@@ -50,3 +50,22 @@ jobs:
           ruff check .
           ruff format --check .
           python -m compileall -q main.py
+
+  app:
+    name: App code checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint, format and type check
+        run: npm run check

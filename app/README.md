@@ -1,10 +1,40 @@
 # 모바일 앱
 
-React Native + TypeScript + Expo를 사용합니다.
-Node.js 24 LTS와 npm으로 개발 환경을 통일합니다.
+React Native + TypeScript + Expo를 사용합니다. Node.js 24 LTS와 npm 11을 사용합니다.
+패키지 버전은 `package.json`과 `package-lock.json`을 기준으로 합니다.
 
-Expo 안정 버전과 해당 버전이 지원하는 React Native 조합을 사용하고, package-lock.json을 커밋합니다.
+## 설치 및 실행
 
-- ESLint: 코드 검사. TypeScript 타입 검사는 별도로 tsc --noEmit을 실행합니다.
-- Prettier: 코드 형식 통일.
-- 앱은 Spring Boot만 호출합니다. DB·AI 서버 비밀값은 앱에 포함하지 않습니다.
+저장소의 `app` 폴더에서 실행합니다.
+
+```bash
+npm ci
+npm start
+```
+
+휴대폰에는 프로젝트의 Expo SDK를 지원하는 Expo Go를 설치하고, 컴퓨터와 같은 네트워크에서 QR 코드를 스캔합니다.
+Android 에뮬레이터는 Android Studio에서 먼저 실행한 뒤 `npm run android`로 연결합니다.
+iOS 시뮬레이터는 macOS와 Xcode가 필요하며 `npm run ios`로 연결합니다.
+
+## 코드 검사
+
+```bash
+npm run check
+```
+
+| 명령                   | 용도                              |
+| ---------------------- | --------------------------------- |
+| `npm run lint`         | ESLint 코드 검사                  |
+| `npm run typecheck`    | TypeScript 타입 검사              |
+| `npm run format:check` | Prettier 형식 검사                |
+| `npm run format`       | 코드 형식 자동 정리               |
+| `npm run lint:fix`     | 자동 수정 가능한 ESLint 문제 정리 |
+
+## 패키지 관리
+
+Expo 관련 패키지는 `npx expo install 패키지명`으로 SDK와 호환되는 버전을 설치합니다.
+패키지를 변경하면 `package.json`과 `package-lock.json`을 함께 커밋합니다.
+
+앱은 Spring Boot API를 호출합니다. DB·AI 서버의 비밀값은 앱에 포함하지 않습니다.
+
+참고: [Expo 프로젝트 생성](https://docs.expo.dev/more/create-expo/), [ESLint·Prettier 설정](https://docs.expo.dev/guides/using-eslint/)
