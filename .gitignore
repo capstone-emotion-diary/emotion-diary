@@ -9,3 +9,42 @@ build/
 __pycache__/
 *.pyc
 .env
+
+# App
+node_modules/
+.expo/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Java
+.gradle/
+*.class
+
+# Python
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Secrets (example files may be committed)
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Local data and model artifacts
+ai/data/
+ai/models/
+ai/checkpoints/
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.log
