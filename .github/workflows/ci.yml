@@ -19,6 +19,27 @@ jobs:
     name: Backend build and format
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: '5432'
+      POSTGRES_DB: emotion_diary_ci
+      POSTGRES_USER: emotion_diary_ci
+      # 이 작업에서 생성하고 폐기하는 테스트 DB 전용 값입니다.
+      POSTGRES_PASSWORD: ci_only_password
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: emotion_diary_ci
+          POSTGRES_USER: emotion_diary_ci
+          POSTGRES_PASSWORD: ci_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U emotion_diary_ci -d emotion_diary_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
