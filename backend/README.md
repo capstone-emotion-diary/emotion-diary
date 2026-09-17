@@ -4,7 +4,41 @@
 - Gradle Wrapper 8.14.3 / Groovy
 - 기본 패키지: `com.capstone.emotiondiary`
 
-## PostgreSQL 연결
+## Docker로 백엔드와 DB 실행
+
+Docker와 Docker Compose v2를 실행한 상태에서 저장소 최상위 폴더의 `.env.example`을 `.env`로 복사하고 `POSTGRES_PASSWORD`를 입력합니다.
+복사 명령은 [로컬 DB 실행 안내](../docs/local-db.md)를 참고합니다.
+
+저장소 최상위 폴더에서 실행합니다.
+
+```bash
+docker compose up --build -d --wait
+docker compose ps
+```
+
+DB와 백엔드가 모두 `healthy`이면 실행 준비가 된 것입니다.
+브라우저에서 `http://127.0.0.1:8080/actuator/health`를 열어 `{"status":"UP"}` 응답을 확인합니다.
+이 상태 확인에는 PostgreSQL 연결 확인도 포함되며, 세부 접속 정보는 응답에 표시하지 않습니다.
+
+- 백엔드 포트는 `.env`의 `BACKEND_PORT`로 변경합니다. 변경한 포트로 접속합니다.
+- 호스트에 공개하는 포트는 내 컴퓨터에서만 접속할 수 있습니다.
+- Compose는 `.env`의 DB 계정·비밀번호를 백엔드 컨테이너에 전달합니다.
+- 컨테이너 간 DB 접속 주소는 항상 `db:5432`입니다. 호스트의 `POSTGRES_HOST`·`POSTGRES_PORT`와 구분합니다.
+- Java 21과 Gradle 빌드는 Docker 안에서 수행합니다. 로컬 Java 설치는 필요하지 않습니다.
+- 소스나 빌드 설정을 변경하면 위 명령을 다시 실행해 이미지를 빌드합니다.
+- 로컬 Java 실행과 Docker 실행을 동시에 사용할 때는 백엔드 포트가 겹치지 않게 합니다.
+
+로그 확인 및 종료:
+
+```bash
+docker compose logs -f backend
+docker compose down
+```
+
+`down`은 DB 데이터를 유지합니다. `down -v`는 데이터 볼륨까지 삭제합니다.
+컨테이너에서 DB가 준비되기를 기다린 뒤 백엔드를 시작하며, 실행 프로세스는 일반 사용자 권한을 사용합니다.
+
+## 로컬 Java 실행 시 PostgreSQL 연결
 
 [로컬 DB 실행 안내](../docs/local-db.md)에 따라 PostgreSQL을 실행합니다.
 Spring Boot 실행 시 `local` 프로필을 사용하며, 접속 정보는 실행 프로세스의 환경변수에서 읽습니다.
@@ -17,11 +51,11 @@ Spring Boot 실행 시 `local` 프로필을 사용하며, 접속 정보는 실�
 | `POSTGRES_USER` | `emotion_diary` |
 | `POSTGRES_PASSWORD` | 필수 입력 |
 
-Docker Compose가 사용하는 최상위 `.env` 파일을 Spring Boot가 자동으로 읽지는 않습니다.
+백엔드를 Java로 직접 실행할 때, Spring Boot는 최상위 `.env` 파일을 자동으로 읽지 않습니다.
 백엔드를 실행할 터미널 또는 IDE의 실행 설정에도 같은 접속 정보를 지정합니다.
 기본값과 다른 DB 이름·계정·포트를 사용했다면 해당 환경변수도 함께 설정합니다.
 
-## 실행
+## 로컬 Java로 실행
 
 아래 명령은 `backend` 폴더에서 실행합니다.
 
