@@ -1,0 +1,11 @@
+# OS & IDE
+.idea/
+.vscode/
+*.DS_Store
+Thumbs.db
+
+# Backend & AI Server (각 폴더 내부 설정 전 최상위 방어)
+build/
+__pycache__/
+*.pyc
+.env
