@@ -92,8 +92,8 @@ jobs:
         run: npm run check
 
   docker:
-    name: Backend Docker and DB
-    needs: backend
+    name: Service containers
+    needs: [backend, ai]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -104,6 +104,7 @@ jobs:
       POSTGRES_PASSWORD: ci_only_password
       POSTGRES_PORT: '15432'
       BACKEND_PORT: '18080'
+      AI_PORT: '18000'
     steps:
       - uses: actions/checkout@v4
       - name: Validate Compose
@@ -113,6 +114,10 @@ jobs:
       - name: Check backend and DB health
         run: |
           curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:${BACKEND_PORT}/actuator/health" |
+            python -c 'import json,sys; data=json.load(sys.stdin); assert data == {"status": "UP"}, data'
+      - name: Check FastAPI health
+        run: |
+          curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:${AI_PORT}/health" |
             python -c 'import json,sys; data=json.load(sys.stdin); assert data == {"status": "UP"}, data'
       - name: Show container logs on failure
         if: failure()

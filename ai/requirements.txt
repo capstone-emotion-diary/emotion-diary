@@ -1,4 +1,2 @@
-fastapi
-uvicorn[standard]
-torch
-transformers
+fastapi==0.141.1
+uvicorn==0.53.0

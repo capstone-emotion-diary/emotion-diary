@@ -34,5 +34,11 @@ services:
       db:
         condition: service_healthy
 
+  ai:
+    build:
+      context: ./ai
+    ports:
+      - "127.0.0.1:${AI_PORT:-8000}:8000"
+
 volumes:
   postgres_data:
