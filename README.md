@@ -40,3 +40,4 @@
 - [앱 개발 환경](app/README.md)
 - [백엔드 실행](backend/README.md)
 - [AI 서버 실행](ai/README.md)
+- [로컬 DB 실행](docs/local-db.md)
