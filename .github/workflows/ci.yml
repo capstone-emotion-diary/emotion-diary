@@ -127,8 +127,8 @@ jobs:
         run: |
           docker compose stop ai
           status=$(curl --silent --show-error --max-time 10 --output /tmp/ai-error.json --write-out '%{http_code}' "http://127.0.0.1:${BACKEND_PORT}/api/ai/health")
-          test "$status" = "503"
-          python -c 'import json; data=json.load(open("/tmp/ai-error.json")); assert data["code"] == "AI_UNAVAILABLE", data'
+          # 컨테이너 중지는 네트워크 상태에 따라 연결 거부 또는 시간 초과가 됩니다.
+          STATUS="$status" python -c 'import json,os; data=json.load(open("/tmp/ai-error.json")); status=os.environ["STATUS"]; print(status, data); expected={"503":"AI_UNAVAILABLE", "504":"AI_TIMEOUT"}; assert status in expected and data["code"] == expected[status], (status, data)'
           curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:${BACKEND_PORT}/actuator/health" |
             python -c 'import json,sys; data=json.load(sys.stdin); assert data == {"status": "UP"}, data'
       - name: Check AI recovery
