@@ -106,6 +106,47 @@ Windows PowerShell에서는 `./gradlew` 대신 `.\gradlew.bat`를 사용합니�
 GitHub Actions는 테스트 전용 PostgreSQL 17 컨테이너를 사용합니다.
 로컬에서 환경변수를 바꾼 뒤 연결 테스트를 다시 확인하려면 `./gradlew test --rerun-tasks`를 사용합니다.
 
+## FastAPI 통신 확인
+
+백엔드의 `GET /api/ai/health`는 FastAPI의 `GET /health`를 호출합니다.
+전체 Compose를 실행한 뒤 `http://127.0.0.1:8080/api/ai/health`에서 `{"status":"UP"}` 응답을 확인합니다.
+
+| 환경변수 | 로컬 Java 기본값 | Compose |
+| --- | --- | --- |
+| `AI_BASE_URL` | `http://127.0.0.1:8000` | `http://ai:8000` |
+| `AI_CONNECT_TIMEOUT` | `2s` | `.env`로 변경 가능 |
+| `AI_READ_TIMEOUT` | `3s` | `.env`로 변경 가능 |
+
+로컬 Java 실행 시에는 위 환경변수를 터미널 또는 IDE에서 지정합니다.
+AI 공개 포트를 변경했다면 로컬 Java의 `AI_BASE_URL`도 해당 포트로 변경합니다.
+Compose 내부 주소는 AI 공개 포트와 관계없이 `http://ai:8000`입니다.
+
+| 상황 | HTTP 상태 | 응답 |
+| --- | --- | --- |
+| 정상 | 200 | `{"status":"UP"}` |
+| 연결 불가 | 503 | `code: AI_UNAVAILABLE` 및 안내 메시지 |
+| 연결·읽기 시간 초과 | 504 | `code: AI_TIMEOUT` 및 안내 메시지 |
+| AI 오류 또는 잘못된 응답 | 502 | `code: AI_BAD_RESPONSE` 및 안내 메시지 |
+
+오류 응답에 내부 주소·원본 오류 응답·예외 상세를 포함하지 않습니다.
+타임아웃은 연결 대기와 각 읽기 대기에 적용되며 전체 요청 시간의 절대 상한은 아닙니다.
+애플리케이션 수준의 자동 재시도는 하지 않습니다.
+
+`/actuator/health`는 백엔드와 DB의 상태 확인이며 AI 서버 상태와 분리합니다.
+AI를 중지해도 백엔드 자체는 실행할 수 있고, 통신 확인 요청에 오류 응답을 반환합니다.
+
+```bash
+docker compose stop ai
+docker compose start ai
+```
+
+HTTP 통신 테스트는 로컬 임시 HTTP 서버로 정상·오류·지연 응답을 확인합니다.
+이 테스트만 실행할 때는 PostgreSQL이나 FastAPI가 필요하지 않습니다.
+
+```bash
+./gradlew test --tests '*AiHealthControllerTest'
+```
+
 ## DB 및 패키지 규칙
 
 Hibernate의 자동 테이블 생성·변경과 SQL 초기화는 사용하지 않습니다.

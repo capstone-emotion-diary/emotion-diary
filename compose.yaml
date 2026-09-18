@@ -23,6 +23,9 @@ services:
       context: ./backend
     environment:
       SPRING_PROFILES_ACTIVE: local
+      AI_BASE_URL: http://ai:8000
+      AI_CONNECT_TIMEOUT: ${AI_CONNECT_TIMEOUT:-2s}
+      AI_READ_TIMEOUT: ${AI_READ_TIMEOUT:-3s}
       POSTGRES_HOST: db
       POSTGRES_PORT: '5432'
       POSTGRES_DB: ${POSTGRES_DB:-emotion_diary}

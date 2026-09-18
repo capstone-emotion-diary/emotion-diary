@@ -119,6 +119,23 @@ jobs:
         run: |
           curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:${AI_PORT}/health" |
             python -c 'import json,sys; data=json.load(sys.stdin); assert data == {"status": "UP"}, data'
+      - name: Check Spring Boot to FastAPI
+        run: |
+          curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:${BACKEND_PORT}/api/ai/health" |
+            python -c 'import json,sys; data=json.load(sys.stdin); assert data == {"status": "UP"}, data'
+      - name: Check AI outage handling
+        run: |
+          docker compose stop ai
+          status=$(curl --silent --show-error --max-time 10 --output /tmp/ai-error.json --write-out '%{http_code}' "http://127.0.0.1:${BACKEND_PORT}/api/ai/health")
+          test "$status" = "503"
+          python -c 'import json; data=json.load(open("/tmp/ai-error.json")); assert data["code"] == "AI_UNAVAILABLE", data'
+          curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:${BACKEND_PORT}/actuator/health" |
+            python -c 'import json,sys; data=json.load(sys.stdin); assert data == {"status": "UP"}, data'
+      - name: Check AI recovery
+        run: |
+          docker compose up -d --wait ai
+          curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:${BACKEND_PORT}/api/ai/health" |
+            python -c 'import json,sys; data=json.load(sys.stdin); assert data == {"status": "UP"}, data'
       - name: Show container logs on failure
         if: failure()
         run: docker compose logs --no-color --tail=150
