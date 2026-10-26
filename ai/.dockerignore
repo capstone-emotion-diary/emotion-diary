@@ -6,3 +6,5 @@
 !privmask/*.py
 !privacy_memory/
 !privacy_memory/*.py
+!conversation/
+!conversation/*.py

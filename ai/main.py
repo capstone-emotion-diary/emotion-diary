@@ -1,13 +1,23 @@
 from fastapi import FastAPI
 
+from conversation.api import ConversationRuntime, conversation_router
+from conversation.config import ConversationSettings
 from privacy_memory.api import MemoryRuntime, MemorySettings, memory_router
 
 
-def create_app(settings: MemorySettings | None = None) -> FastAPI:
+def create_app(
+    settings: MemorySettings | None = None,
+    conversation_settings: ConversationSettings | None = None,
+) -> FastAPI:
     application = FastAPI(title="Emotion Diary AI Server")
     runtime = MemoryRuntime(settings or MemorySettings.from_environment())
     application.state.memory_runtime = runtime
     application.include_router(memory_router(runtime))
+    conversation_runtime = ConversationRuntime(
+        conversation_settings or ConversationSettings.from_environment()
+    )
+    application.state.conversation_runtime = conversation_runtime
+    application.include_router(conversation_router(conversation_runtime))
 
     @application.get("/")
     def read_root():
