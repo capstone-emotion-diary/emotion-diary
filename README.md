@@ -1,6 +1,7 @@
 # Emotion Diary
 
-일기를 분석해 감정을 기록하고 시각화하는 캡스톤 모바일 앱입니다.
+개인정보를 로컬에서 치환하고 과거 기록을 연결하는 일기 앱 캡스톤 프로젝트입니다.
+현재 로컬 마스킹 CLI와 치환 기록 메모리 API를 구현했으며, 모바일 화면 연결과 Android 실기는 후속 작업입니다.
 
 ## 기술 구성
 
@@ -8,8 +9,9 @@
 | --- | --- |
 | 앱 | React Native, TypeScript, Expo, Node.js 24 LTS, npm |
 | 서비스 서버 | Java 21, Spring Boot 3.5, Gradle 8.x (Groovy) |
-| AI 서버 | Python 3.11, FastAPI, KoBERT 파인튜닝 |
-| DB | PostgreSQL 17 + pgvector, Flyway |
+| AI 서버 | Python 3.11, FastAPI, Qwen 응답, 선택적 E5 임베딩 |
+| 로컬 개인정보 처리 | Python CLI, Qwen 또는 NER, SQLite 대응표 |
+| DB | PostgreSQL 17·Flyway(서비스), SQLite 벡터 저장(개인정보 프로토타입) |
 | 배포 | Ubuntu Server 24.04 LTS, Docker Compose, EC2 2대 |
 | 품질 도구 | ESLint + Prettier / Spotless / Ruff |
 
@@ -21,7 +23,7 @@
 | --- | --- |
 | `app/` | 모바일 앱 |
 | `backend/` | 서비스 API 및 DB 접근 |
-| `ai/` | 감정 분석 API 및 모델 |
+| `ai/` | 로컬 마스킹 패키지, 메모리 API, 실제 모델 시연 도구 |
 | `docs/` | 개발 규칙, 시스템 구성 |
 
 ## 협업
@@ -41,3 +43,4 @@
 - [백엔드 실행](backend/README.md)
 - [AI 서버 실행](ai/README.md)
 - [로컬 DB 실행](docs/local-db.md)
+- [개인정보 마스킹 실행·통신 계약](docs/privacy-masking.md)

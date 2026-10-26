@@ -54,7 +54,33 @@ ruff check .
 ruff format --check .
 ```
 
-모델 가중치와 학습 데이터는 Git에 올리지 않습니다.
-감정 분류용 KoBERT와 RAG 검색용 임베딩 모델은 구분합니다.
+## 개인정보 마스킹과 메모리
+
+- `privmask/`: 로컬 탐지·대응표·동명이인 확인·치환·복원 CLI.
+- `privacy_memory/`: 치환 기록의 SQLite 벡터 저장·검색과 실제 모델 응답.
+- `POST /v1/memory`: 인증된 치환 요청만 받는 FastAPI 경로.
+- `scripts/`: 모델 준비와 실제 모델 HTTP 시연. 고정 응답·정답 비교는 포함하지 않습니다.
+
+기본 `/health`는 기존 생존 확인 계약을 유지합니다. 개인정보 메모리 설정이 없으면
+`/v1/memory`는 `503 memory_not_configured`를 반환합니다.
+상태 확인 성공이 모델 준비 완료를 의미하지는 않습니다.
+
+실제 E5 또는 NER를 사용하려면 별도 의존성을 설치합니다.
+
+```bash
+python -m pip install -r requirements-privacy.txt
+python -m scripts.setup_local_model --size 1.7B
+python -m scripts.setup_embedding
+python -m scripts.setup_ner
+python -m scripts.run_demo --semantic --ner-dir models/korean-pii-ner --ner-int8
+```
+
+엔진 다운로드는 Windows x64 기준입니다. 다른 환경은 모델 다운로드의
+`--model-only` 옵션과 플랫폼별 llama.cpp 빌드를 사용합니다.
+가중치·실행 엔진·원문·대응표·실행 결과는 Git에 올리지 않습니다.
+
+시연은 실제 모델을 사용하지만 동명이인 선택은 시나리오의 확인 JSON입니다.
+탐지 정답을 알고 자동 보정하는 기능이나 정확도 평가는 포함하지 않습니다.
+명령별 실행과 Docker의 모델 설정은 [개인정보 마스킹 안내](../docs/privacy-masking.md)를 따릅니다.
 
 참고: [FastAPI Docker 실행 안내](https://fastapi.tiangolo.com/deployment/docker/)
