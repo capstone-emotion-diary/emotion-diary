@@ -1,3 +1,8 @@
 *
 !requirements.txt
+!requirements-privacy.txt
 !main.py
+!privmask/
+!privmask/*.py
+!privacy_memory/
+!privacy_memory/*.py

@@ -1,0 +1,186 @@
+# 로컬 개인정보 마스킹과 메모리 API
+
+로컬에서 개인정보를 토큰으로 바꾸고 FastAPI에서 치환 기록을 저장·검색·응답한 뒤 로컬에서 복원합니다. 초기 범주는 사람, 기관, 전화, 이메일입니다. 이름·기관 탐지는 Qwen 또는 선택적 NER, 연락처는 지원 형식 정규식을 사용합니다.
+
+```text
+로컬 CLI: 원문 → 탐지 → 대상 확인 → 치환
+                      ↓ 인증된 JSON HTTP
+FastAPI: 치환 기록 → E5/HTTP 임베딩 → 과거 검색 → 모델 응답
+                      ↓ 치환 응답
+로컬 CLI: 토큰 검사 → 로컬 대응표로 복원
+```
+
+현재 실행 코드는 Python CLI입니다. Expo 화면이나 Java의 일기 API에 연결한 상태는 아닙니다. 기존 Java→FastAPI 상태 확인 경로와 함께 같은 FastAPI 앱에서 `/v1/memory`를 제공합니다. 현재 벡터 저장은 SQLite 전수 코사인 검색이며 PostgreSQL/pgvector로 옮기지 않았습니다.
+
+## 실행 환경
+
+`ai/`에서 Python 3.11 이상 가상 환경을 사용합니다. 실제 모델을 연결한 PC 동작 확인 환경은 Windows x64/Python 3.12입니다. Android 기기 추론과 휴대폰-PC 통신은 아직 확인하지 않았습니다.
+
+```bash
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# PowerShell: .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt -r requirements-privacy.txt
+```
+
+코어 CLI만 설치할 때는 `python -m pip install -e .`를 사용할 수 있습니다. API·모델 의존성은 `pyproject.toml`의 `api`, `models` 선택 항목으로도 제공합니다. 설치만으로 모델 가중치를 받지는 않습니다.
+
+## 모델 준비와 실제 시연
+
+아래 명령은 `ai/` 기준입니다. Windows x64 엔진과 고정 revision·해시의 모델 파일을 준비합니다.
+
+```bash
+python -m scripts.setup_local_model --size 1.7B
+python -m scripts.setup_embedding
+python -m scripts.setup_ner
+```
+
+다른 플랫폼에서 `setup_local_model`은 `--model-only --size 1.7B`로 가중치만 받고 llama.cpp `b11879` 엔진을 따로 빌드해 `vendor/llama.cpp/b11879/llama-server`에 둡니다. 이 경로의 기기별 동작·성능은 별도 확인이 필요합니다.
+
+NER 탐지 + E5 의미 검색 + Qwen 응답:
+
+```bash
+python -m scripts.run_demo --semantic --ner-dir models/korean-pii-ner --ner-int8
+```
+
+Qwen 탐지 + E5 의미 검색 + Qwen 응답:
+
+```bash
+python -m scripts.run_demo --semantic --strategy verified
+```
+
+실행기는 모델을 시작하고 실제 FastAPI HTTP 요청을 보낸 뒤 직접 시작한 모델을 종료합니다. 다른 프로세스가 포트를 쓰면 실패하며 기존 출력 폴더를 덮어쓰지 않습니다. 기본 모델 포트는 8086입니다. 출력 위치를 생략하면 `ai/runtime/`에 새 폴더를 만듭니다.
+
+이미 받은 모델·vendor를 다른 곳에 보관했다면 `--assets-dir 경로`로 공통 상위 폴더를 지정할 수 있습니다. NER 경로도 실제 위치를 지정합니다. 모델이 없는 상태에서 가짜 탐지나 고정 응답으로 대체하지 않습니다.
+
+시연 문장은 친구·동료 김민수, 가람대학교, 전화·이메일입니다. 대상 선택은 스크립트가 작성하는 확인 JSON이고 자동 동명이인 판별은 아닙니다. 정답 비교·후보 자동 수정·정확도 집계는 하지 않습니다. 처리 완료여도 오탐·미탐·부자연스러운 응답이 남을 수 있으므로 실제 파일을 읽습니다.
+
+결과 폴더:
+
+| 경로 | 내용 |
+|---|---|
+| `phone/` | 원문, 탐지 후보·추적, 확인 결정, 대응표 DB, 복원 결과 |
+| `wire/` | 실제 전송·응답 JSON |
+| `server/` | 치환 기록·벡터·응답 DB |
+| `report.json`, `runner.json` | 실제 사용 모델과 실행·종료 상태 |
+
+## 임의 문장의 로컬 탐지와 확정
+
+입력 파일은 UTF-8 JSON의 두 필드만 사용합니다. 아래는 설명용 입력입니다. 파일을 `runtime/input.json`으로 저장합니다.
+
+```json
+{
+  "request_id": "custom_001",
+  "text": "김민수와 가람대학교에서 만났다."
+}
+```
+
+```bash
+python -m privmask prepare --input runtime/input.json --ner-dir models/korean-pii-ner --ner-int8 --out runtime/prepared.local-only.json
+```
+
+기본 로컬 DB는 `runtime/phone/local.sqlite3`, scope는 `demo`입니다. CLI 전역 옵션 `--db`, `--scope`는 `prepare` 등 하위 명령 앞에 둡니다. LLM 탐지는 NER 옵션 대신 실행 중인 모델의 `--model-url http://127.0.0.1:8081/v1 --model Qwen3-1.7B-Q8_0 --strategy verified`를 사용합니다.
+
+`pending`이 비었으면 확정할 수 있습니다.
+
+```bash
+python -m privmask finalize --request-id custom_001 --out runtime/request.json
+python -m privmask roundtrip --request-id custom_001 --out runtime/roundtrip.local-only.json
+```
+
+`pending`이 있으면 출력에 있는 실제 지문·mention·엔터티 ID로 확인 JSON을 작성합니다. 아래 자리표시자는 실행 전에 실제 값으로 바꿉니다.
+
+```json
+{
+  "request_id": "custom_001",
+  "local_fingerprint": "COPY_FROM_PREPARED",
+  "decisions": [
+    {
+      "mention_id": "m1",
+      "action": "select_existing",
+      "entity_id": "COPY_FROM_CANDIDATES"
+    }
+  ]
+}
+```
+
+```bash
+python -m privmask finalize --request-id custom_001 --confirmation runtime/confirmation.local-only.json --out runtime/request.json
+```
+
+새 동명이인은 `action=create_new`와 선택적 `canonical`, `label`을 사용합니다. 여러 위치를 같은 새 대상으로 만들려면 같은 `new_group`과 일치하는 유형·canonical을 명시합니다. 기관에도 같은 연결 정책이 적용됩니다.
+
+기본 strict는 기존 이름 후보가 하나뿐이어도 확인을 요구합니다. 새 이름이 한 번만 나오면 임시 대상으로 생성할 수 있습니다. 등록된 별칭을 모델이 놓치면 별칭 검토 후보를 추가하고 다시 확인합니다. `not_entity`는 그 보완 후보에만 허용합니다.
+
+수동 후보 수정은 `review --source-request-id 원래ID --request-id 새ID --candidates 후보파일 --out 출력파일`을 사용합니다. 후보 파일은 `candidates` 배열 안에 `sentence_id`, `surface`, `type`, 선택적 `occurrence`를 둡니다. 원래 모델 결과를 보존하고 `manual_review`로 구분합니다. 이미 확정된 요청을 덮어쓰지 않습니다.
+
+## FastAPI에 실제 모델 설정
+
+응답 모델 서버를 먼저 별도 터미널에서 실행합니다. Windows PowerShell 예시:
+
+```powershell
+& '.\vendor\llama.cpp\b11879\llama-server.exe' -m '.\models\Qwen3-1.7B-Q8_0.gguf' --host 127.0.0.1 --port 8081 -c 4096 -t 4 --parallel 1 --jinja --alias Qwen3-1.7B-Q8_0
+```
+
+다른 터미널에서 실제 비밀 토큰을 설정합니다. 아래 토큰은 합성 로컬 시연 예시입니다. 서버는 시작 시 환경 설정을 읽으므로 변경 후 재시작합니다.
+
+```powershell
+$env:PRIVMASK_SERVER_TOKEN = 'synthetic-demo-token-change-me'
+$env:PRIVMASK_E5_DIR = 'models/multilingual-e5-small'
+$env:PRIVMASK_RESPONSE_URL = 'http://127.0.0.1:8081/v1'
+$env:PRIVMASK_RESPONSE_MODEL = 'Qwen3-1.7B-Q8_0'
+python -m uvicorn main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Linux/macOS에서는 같은 환경변수를 `export`로 설정합니다. `PRIVMASK_MEMORY_DB`는 기본 `data/privacy/memory.sqlite3`입니다. 환경변수 `.env`를 Python이 자동 로드하지는 않습니다. Compose는 저장소 루트 `.env`를 사용하고 로컬 Python은 실행 터미널에 설정합니다.
+
+E5 대신 HTTP 임베딩을 쓰려면 `PRIVMASK_E5_DIR`를 비우고 `PRIVMASK_EMBED_URL`, `PRIVMASK_EMBED_MODEL`을 설정합니다. 둘 중 하나만 사용합니다. 선택적 모델 API 키는 `PRIVMASK_EMBED_KEY`, `PRIVMASK_RESPONSE_KEY`로 전달합니다.
+
+송신 터미널에도 같은 Bearer 토큰을 설정한 뒤:
+
+```bash
+python -m privmask send --request-id custom_001 --server http://127.0.0.1:8000 --out runtime/response.json
+python -m privmask restore --request-id custom_001 --response runtime/response.json --out runtime/restored.local-only.json
+```
+
+현재 API는 서버 설정의 한 토큰을 한 scope에 연결합니다. 요청이 주장하는 사용자 ID를 신뢰하지 않습니다. 앱 로그인·JWT·Java 사용자 인증 연동은 후속 작업입니다.
+
+## 통신 계약과 검색 정책
+
+`POST /v1/memory`는 Bearer 인증 후 아래 여섯 필드만 허용합니다. 원문·실제 이름 대응표·로컬 설명 라벨은 보내지 않습니다.
+
+```json
+{
+  "schema_version": "2.0",
+  "policy_version": "pii-v4",
+  "request_id": "custom_001",
+  "masked_text": "[PERSON_001]와 [ORG_001]에서 만났다.",
+  "entity_refs": [
+    {"type": "ORGANIZATION", "token": "[ORG_001]"},
+    {"type": "PERSON", "token": "[PERSON_001]"}
+  ],
+  "active_types": ["PERSON", "ORGANIZATION", "PHONE", "EMAIL"]
+}
+```
+
+`entity_refs`는 실제 토큰을 정렬해 계산한 목록과 같아야 합니다. 응답 필드는 `request_id`, `response_source`, `masked_response`, `retrieved_record_ids`, `retrieved_entity_refs`입니다. 알 수 없는 필드·버전·토큰, 지원 형식의 미치환 연락처를 검사합니다.
+
+문장은 최대 20,000 코드 포인트, HTTP 본문은 최대 200,000바이트입니다. 탐지 위치는 Python 유니코드 코드 포인트의 `[start,end)`입니다. 같은 ID·다른 내용은 충돌하고 같은 요청의 재전송은 저장 응답을 재사용합니다.
+
+검색은 같은 사용자에서 현재 토큰 중 하나 이상을 공유하는 기록을 남긴 뒤 코사인 상위 3개를 선택합니다. 같은 기관만 공유하는 기록도 포함할 수 있습니다. 토큰이 있는데 맞는 기록이 없으면 빈 결과, 입력에 토큰이 없으면 같은 사용자 내 의미 검색입니다. 현재 기록은 검색 후 저장합니다. 유사도 최소 임계값과 ANN 인덱스는 없습니다.
+
+E5는 문서 `passage: `와 질의 `query: `를 구분해 384차원 벡터를 만듭니다. 임베딩 모델·차원이 바뀌면 기존 DB에 섞지 않고 새 DB를 사용해야 합니다. 원문 왕복은 입력 표기, 생성 응답 복원은 표준 표기를 사용합니다. 조사 자동 교정은 없습니다.
+
+## Docker
+
+기본 이미지는 FastAPI만 설치하고 기존 `/health`를 제공합니다. 메모리 설정이 없어도 기존 Compose와 Java 상태 확인은 동작하며 메모리 요청은 503입니다.
+
+컨테이너에서 E5를 직접 실행할 때는 루트 `.env`에 `PRIVMASK_INSTALL_MODELS=true`, `PRIVMASK_E5_DIR=/app/models/multilingual-e5-small`과 토큰·응답 모델 주소를 설정하고 다시 빌드합니다. `ai/models/`가 읽기 전용으로 마운트되고 치환 기록 DB는 `privacy_memory_data` 볼륨에 유지됩니다.
+
+응답·임베딩 주소는 컨테이너에서 실제로 접근 가능한 주소여야 합니다. 컨테이너의 `127.0.0.1`은 호스트 PC가 아닙니다. 호스트 이름만 바꾸면 루프백에 묶인 PC 모델 서버에 접근할 수 있다고 가정하지 않습니다. 모델 서버의 배치·네트워크 연결은 환경에 맞춰 구성합니다. 이 Docker 이미지는 원문 탐지를 위한 모델 서버가 아닙니다.
+
+## 한계
+
+현재 로컬 DB는 암호화하지 않고 지속 토큰으로 기록 연결이 가능합니다. 완전 익명화가 아닙니다. 탐지하지 못한 이름은 치환 문장에 남을 수 있습니다. 새 이름·짧은 별명·영문 이름, 장문, 네 범주 밖 개인정보에는 한계가 있습니다. 토큰 검사만으로 생성 응답의 사실 정확성이나 모든 새 인명 생성을 판별하지는 않습니다.
+
+실제 휴대폰 기종·RAM·추론 시간·발열 측정은 후속 작업입니다. NER는 생성형 LLM과 다른 분류 모델이며, 별도 decision 모델이나 NER·LLM 결합은 구현하지 않았습니다.

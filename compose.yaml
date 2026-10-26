@@ -40,8 +40,25 @@ services:
   ai:
     build:
       context: ./ai
+      args:
+        INSTALL_PRIVACY_MODELS: ${PRIVMASK_INSTALL_MODELS:-false}
+    environment:
+      PRIVMASK_SERVER_TOKEN: ${PRIVMASK_SERVER_TOKEN:-}
+      PRIVMASK_SERVER_SCOPE: ${PRIVMASK_SERVER_SCOPE:-demo}
+      PRIVMASK_MEMORY_DB: /app/data/privacy/memory.sqlite3
+      PRIVMASK_E5_DIR: ${PRIVMASK_E5_DIR:-}
+      PRIVMASK_EMBED_URL: ${PRIVMASK_EMBED_URL:-}
+      PRIVMASK_EMBED_MODEL: ${PRIVMASK_EMBED_MODEL:-}
+      PRIVMASK_EMBED_KEY: ${PRIVMASK_EMBED_KEY:-}
+      PRIVMASK_RESPONSE_URL: ${PRIVMASK_RESPONSE_URL:-}
+      PRIVMASK_RESPONSE_MODEL: ${PRIVMASK_RESPONSE_MODEL:-Qwen3-1.7B-Q8_0}
+      PRIVMASK_RESPONSE_KEY: ${PRIVMASK_RESPONSE_KEY:-}
     ports:
       - "127.0.0.1:${AI_PORT:-8000}:8000"
+    volumes:
+      - privacy_memory_data:/app/data
+      - ./ai/models:/app/models:ro
 
 volumes:
   postgres_data:
+  privacy_memory_data:
