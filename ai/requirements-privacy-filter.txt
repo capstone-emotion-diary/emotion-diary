@@ -1,0 +1,5 @@
+# OpenAI Privacy Filter 선택 경로(--pf-dir). requirements-privacy.txt와 함께 설치한다.
+# CPU 전용 torch: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
+# transformers 5.16 이상은 tokenizers>=0.23.1을 요구해 NER의 tokenizers==0.22.2 고정과 충돌한다.
+torch==2.14.1
+transformers==5.15.1
