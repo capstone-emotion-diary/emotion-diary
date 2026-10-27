@@ -19,6 +19,11 @@ from privmask.transport import NoRedirect, check_url
 from .protocol import ACTIONS, fields, revision, strict_json
 
 SAFE_ERRORS = REMOTE_ERRORS | {
+    "bedrock_access_denied",
+    "bedrock_throttled",
+    "bedrock_invalid_request",
+    "bedrock_model_not_found",
+    "bedrock_request_failed",
     "conversation_not_configured",
     "conversation_model_not_configured",
     "conversation_not_found",

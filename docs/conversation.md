@@ -2,7 +2,7 @@
 
 현재 세션의 사용자·AI 메시지를 순서대로 저장하고 외부 LLM에 전달합니다. 관련 없는 다른 세션이나 과거 일기를 검색하지 않습니다. 세션 생성·조회·턴 전송·종료 API와 로컬 마스킹 연결 CLI를 제공합니다.
 
-대화 모델은 외부 Chat Completions 호환 API를 설정해서 사용합니다. 제공 업체·모델은 자동 선택하지 않습니다. 실제 외부 API의 키가 없는 환경에서는 연결·저장 동작만 확인할 수 있으며, 임시 HTTP 응답 검사를 대화 품질 평가로 설명하지 않습니다.
+대화 모델은 외부 Chat Completions 호환 API 또는 AWS Bedrock Converse를 설정해서 사용합니다. 제공 업체·모델은 자동 선택하지 않습니다. 실제 외부 API의 키가 없는 환경에서는 연결·저장 동작만 확인할 수 있으며, 임시 HTTP 응답 검사를 대화 품질 평가로 설명하지 않습니다.
 
 ## 시작하기
 
@@ -30,6 +30,58 @@ Windows에서는 서버와 CLI를 실행하는 각 터미널에 `PYTHONUTF8=1`�
 
 서버는 E5·NER·GGUF 가중치 없이 대화할 수 있습니다. 원문 탐지·치환은 별도의 로컬 모듈에서 수행합니다. `/health`는 기존과 같이 `{"status":"UP"}`이며 모델 준비 완료를 의미하지 않습니다.
 
+## AWS Bedrock으로 연결
+
+Converse의 system 메시지와 텍스트 대화를 지원하는 모델을 명시적으로 선택합니다.
+`CONVERSATION_MODEL_NAME`에는 모델 ID 또는 추론 프로필 ID/ARN을 입력합니다.
+모델에 따라 직접 모델 ID 대신 추론 프로필이 필요하며 리전별 지원 여부와 호출 권한을 확인합니다.
+
+로컬 Python에서는 AWS CLI 프로필 또는 SSO 로그인을 준비한 뒤 서버 터미널에서 설정합니다.
+다음 예시의 모델 ID는 자리표시자입니다.
+
+```powershell
+$env:AWS_PROFILE = 'emotion-diary-dev'
+# SSO 프로필일 때 먼저 실행: aws sso login --profile emotion-diary-dev
+$env:CONVERSATION_PROVIDER = 'bedrock'
+$env:CONVERSATION_BEDROCK_REGION = 'ap-northeast-2'
+$env:CONVERSATION_MODEL_NAME = 'YOUR_CONVERSE_MODEL_OR_INFERENCE_PROFILE_ID'
+$env:CONVERSATION_SERVER_TOKEN = 'synthetic-service-token-change-me'
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+```
+
+Bedrock에서는 `CONVERSATION_MODEL_BASE_URL`과 `CONVERSATION_MODEL_API_KEY`가 필요 없습니다.
+인증은 Boto3 기본 자격증명 체인을 사용합니다. 로컬 프로필/SSO 또는 임시 자격증명을 사용하고,
+EC2 배포에서는 인스턴스 IAM 역할을 사용합니다. `bedrock:InvokeModel` 권한이 필요하며
+추론 프로필 사용 시 연결된 모델 리소스에 대한 권한도 확인합니다.
+이 서비스의 Bearer 토큰은 AWS 인증과 별개로 CLI와 서버 양쪽에 설정합니다.
+
+Compose는 호스트의 AWS 프로필/SSO 캐시를 자동으로 전달하지 않습니다.
+로컬 Compose 확인에는 `.env`에 임시 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+`AWS_SESSION_TOKEN`을 설정할 수 있습니다. EC2 IAM 역할로 실행할 때는 이 값을 비웁니다.
+컨테이너에서 역할 자격증명 엔드포인트에 접근할 수 있도록 배포 환경을 구성해야 합니다.
+실제 키나 `.env`는 Git에 올리지 않습니다.
+
+Bedrock은 reply/action JSON을 프롬프트로 요청하고 기존 공통 검증을 적용합니다.
+`CONVERSATION_OUTPUT_MODE`는 Chat Completions 전용이며 Bedrock에는 전달하지 않습니다.
+system 지시·이전 user/assistant·새 사용자 메시지를 Converse 형식으로 전달합니다.
+SDK 자동 재시도는 끄고, 유효한 텍스트의 JSON/토큰 검증 실패만 한 번 수정 요청합니다.
+잘린 출력·도구 호출·차단 응답은 저장하지 않고 실패 처리합니다.
+AWS 오류 본문과 자격증명은 API 응답에 노출하지 않습니다.
+권한 거부는 `bedrock_access_denied`, 제한은 `bedrock_throttled`, 잘못된 요청은
+`bedrock_invalid_request` 등 고정 오류 코드로 반환합니다. 실패한 턴은 같은 요청 ID로 재전송합니다.
+
+과금 없는 연결 계약 검사는 `ai/`에서 다음과 같이 실행합니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+이 검사는 SDK 응답을 대체하므로 실제 계정 권한이나 한국어 대화 품질을 검증하지 않습니다.
+실제 모델 연결 후 정정·감정 변화·질문 거절·종료·재개를 포함한 5~10턴 대화를 확인합니다.
+
+참고: [AWS Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html),
+[Boto3 인증](https://docs.aws.amazon.com/boto3/latest/guide/credentials.html).
+
 ## 설정
 
 | 환경변수 | 의미·기본값 |
@@ -37,8 +89,10 @@ Windows에서는 서버와 CLI를 실행하는 각 터미널에 `PYTHONUTF8=1`�
 | `CONVERSATION_SERVER_TOKEN` | 이 서비스에 접근하는 Bearer 토큰, 16자 이상. 비어 있으면 `PRIVMASK_SERVER_TOKEN` 사용 |
 | `CONVERSATION_SERVER_SCOPE` | 서버가 정한 사용자 범위. 비어 있으면 `PRIVMASK_SERVER_SCOPE`, 최종 기본 `demo` |
 | `CONVERSATION_DB_PATH` | 기본 `data/conversation/sessions.sqlite3` |
+| `CONVERSATION_PROVIDER` | `chat_completions` 기본 또는 `bedrock` |
+| `CONVERSATION_BEDROCK_REGION` | Bedrock 리전. 미설정 시 AWS_REGION, AWS_DEFAULT_REGION 순서 |
 | `CONVERSATION_MODEL_BASE_URL` | `/chat/completions`를 붙이기 전의 주소 |
-| `CONVERSATION_MODEL_NAME` | 업체의 명시적인 모델 이름 |
+| `CONVERSATION_MODEL_NAME` | 업체의 모델 이름 또는 Bedrock 모델/추론 프로필 ID·ARN |
 | `CONVERSATION_MODEL_API_KEY` | 외부 모델 인증 키. 서비스 Bearer 토큰과 다름 |
 | `CONVERSATION_OUTPUT_MODE` | `json_object` 기본. 그 형식을 지원하지 않는 호환 모델은 `prompt`를 명시 |
 | `CONVERSATION_TIMEOUT_SECONDS` | 모델 호출당 60초, 최대 120초 |
@@ -48,7 +102,7 @@ Windows에서는 서버와 CLI를 실행하는 각 터미널에 `PYTHONUTF8=1`�
 | `CONVERSATION_MAX_REPLY_CHARS` | 2000 코드 포인트 |
 | `CONVERSATION_MAX_TURNS` | 세션당 확정 사용자·AI 쌍 20개 |
 
-외부 모델 연결은 HTTPS와 키가 필요합니다. 숫자 루프백·localhost는 로컬 호환 서버 확인용으로 HTTP·무키 실행을 허용합니다. 프록시와 리다이렉트는 사용하지 않습니다.
+Chat Completions 외부 모델 연결은 HTTPS와 키가 필요합니다. 숫자 루프백·localhost는 로컬 호환 서버 확인용으로 HTTP·무키 실행을 허용합니다. 프록시와 리다이렉트는 사용하지 않습니다.
 
 어댑터는 `model`, `messages`, `max_tokens`, `stream=false`와 선택적 `response_format={"type":"json_object"}`를 사용합니다. llama.cpp 전용 thinking 옵션을 외부 API에 보내지 않습니다. Native Responses API나 다른 업체의 고유 Messages 형식은 이 어댑터의 대상이 아닙니다. 해당 업체가 위 필드를 지원하는지 확인해야 합니다. 업체 오류를 이유로 형식이나 모델을 자동 변경하지 않습니다.
 

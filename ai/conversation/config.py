@@ -14,6 +14,8 @@ class ConversationSettings:
     server_token: str = ""
     scope: str = "demo"
     database: str = "data/conversation/sessions.sqlite3"
+    provider: str = "chat_completions"
+    bedrock_region: str = ""
     model_base_url: str = ""
     model_name: str = ""
     model_api_key: str = ""
@@ -29,6 +31,10 @@ class ConversationSettings:
     @classmethod
     def from_environment(cls):
         values = {
+            "provider": os.environ.get("CONVERSATION_PROVIDER", "chat_completions"),
+            "bedrock_region": os.environ.get("CONVERSATION_BEDROCK_REGION")
+            or os.environ.get("AWS_REGION")
+            or os.environ.get("AWS_DEFAULT_REGION", ""),
             "server_token": os.environ.get("CONVERSATION_SERVER_TOKEN")
             or os.environ.get("PRIVMASK_SERVER_TOKEN", ""),
             "scope": os.environ.get("CONVERSATION_SERVER_SCOPE")
@@ -56,6 +62,8 @@ class ConversationSettings:
                 values[field] = value
             except ValueError:
                 values["configuration_error"] = True
+        if values["provider"] not in {"chat_completions", "bedrock"}:
+            values["configuration_error"] = True
         if values["output_mode"] not in {"json_object", "prompt"}:
             values["configuration_error"] = True
         return cls(**values)

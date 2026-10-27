@@ -89,7 +89,8 @@ python -m scripts.run_demo --semantic --ner-dir models/korean-pii-ner --ner-int8
 
 `conversation/`은 현재 세션의 사용자·AI 이력을 순서대로 전달하는 별도 대화 서비스입니다.
 세션 생성·조회·턴 전송·종료, 요청 재전송과 revision 검사를 제공합니다.
-외부 Chat Completions 호환 API의 주소·모델·키를 환경변수로 설정합니다.
+외부 Chat Completions 호환 API 또는 AWS Bedrock Converse를 환경변수로 선택합니다.
+Bedrock은 모델/추론 프로필 ID·리전과 AWS SDK 인증을 사용합니다.
 E5·NER를 서버의 필수 의존성으로 추가하지 않습니다.
 
 `python -m scripts.chat`은 기존 마스킹 확정 요청 전송과 세션별 응답 복원을 지원합니다.
