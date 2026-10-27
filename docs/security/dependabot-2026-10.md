@@ -130,3 +130,44 @@
 ## backend/
 
 Gradle(Java) 프로젝트라 npm audit, pip-audit 대상이 아니다. 별도 도구(OWASP dependency-check 등)나 Dependabot 목록으로 확인해야 한다.
+
+## 조치 결과 (2026-10-27, `fix/dependabot-alerts`)
+
+### 고친 것
+
+`app/package-lock.json`만 갱신했다. 명령은 `npm update shell-quote node-forge source-map-js zod --package-lock-only`이고, `npm audit fix --force`는 쓰지 않았다. `package.json`은 바뀌지 않았고 메이저 변경도 없다.
+
+| 경고 | 패키지 | 변경 | 범위 근거 |
+| --- | --- | --- | --- |
+| GHSA-pqg4-j6r4-53mv (critical) | shell-quote | 1.10.0 → 1.12.0 | `react-devtools-core`: `^1.6.1` |
+| GHSA-86w9-cpqp-85rv (high) | node-forge | 1.4.0 → 1.4.2 | `@expo/cli`·`@expo/code-signing-certificates`: `^1.3.3`/`^1.4.0` |
+| GHSA-68fv-2mgg-jv7q (high) | source-map-js | 1.2.1 → 1.2.2 | `postcss`: `^1.2.1` |
+| GHSA-mrhx-c7xc-m3w5 (high) | zod (루트, ESLint용) | 4.6.5 → 4.6.7 | `eslint-plugin-react-hooks`·`zod-validation-error`: `^3.25.0 \|\| ^4.0.0` |
+
+- **npm audit**: 9개(심각 1, 높음 5, 보통 3)에서 6개(심각 0, 높음 3, 보통 3)로 줄었다. 남은 6개의 원인은 아래 보류 1건과 영향 없음 1건이다. 나머지 4건(`expo`, `@expo/cli`, `@expo/config-plugins`, `xcode`)은 이 둘이 연쇄로 표시된 것이다.
+- **로컬 가상환경**: `ai/.venv`의 pip 25.0.1 → 26.2.2, setuptools 78.1.0 → 84.2.1로 올렸다(저장소 변경 없음). `pip check`에서 충돌이 없었다.
+
+### 보류한 것
+
+| 경고 | 패키지 | 이유 |
+| --- | --- | --- |
+| GHSA-mrhx-c7xc-m3w5 (high) | zod 3.25.76 (`expo/node_modules/zod`) | zod 3.x에는 패치가 없다. `@expo/cli`가 `^3.25.76`을 요구하고 최신 58.1.15도 같다. zod 4로 강제하면 메이저 API 변경으로 Expo CLI가 깨질 위험이 있다. 개발 시점 CLI이고 외부 입력 검증에 쓰지 않는다. Expo 업데이트를 기다린다. |
+| (Dependabot 대상 아님) | filelock 3.32.3 (`ai/.venv`) | CPU torch 설치 경로에서 생긴 로컬 문제다. 오프라인 로딩이라 취약 경로를 타지 않는다. Privacy Filter 후속 작업에서 설치 안내로 처리한다. |
+
+### 영향 없음으로 판단한 것
+
+| 경고 | 패키지 | 근거 |
+| --- | --- | --- |
+| GHSA-w5hq-g745-h8pq (moderate) | uuid 7.0.3 | 취약 기능은 v3/v5/v6 + `buf` 인자다. 유일한 사용처 `xcode@3.0.1`은 `lib/pbxProject.js:90`에서 `uuid.v4()`만 호출한다. 고치려면 `xcode`의 `^7.0.3` 범위를 넘는 메이저 강제(7→11)가 필요하다. |
+
+### 테스트 결과
+
+| 영역 | 검사 | 결과 |
+| --- | --- | --- |
+| ai/ | `pytest` | 11 passed (develop 기준 기존 테스트) |
+| ai/ | `ruff check`, `ruff format --check`, `compileall main.py` | 통과 |
+| app/ | `npm ci` 후 `eslint --max-warnings=0` | 통과 |
+| app/ | `tsc --noEmit` | 통과 |
+| app/ | `prettier --check` | 로컬 실패. 원인은 `core.autocrlf=true`로 받은 CRLF 줄바꿈이고, `--end-of-line auto`로는 모두 통과한다. 이번 변경과 무관하다. |
+| app/ | `npx expo-doctor` | 1건 실패: `expo` 57.0.23(고정)과 SDK 최신 패치 57.0.31 차이. 기존 상태이고 범위 밖이다. |
+| backend/ | `gradlew test` | 실행하지 못했다. JDK 21이 없고(JDK 8만 설치, `JAVA_HOME` 미설정), Docker·PostgreSQL이 꺼져 있다. 이 브랜치는 backend/를 바꾸지 않는다. CI 결과로 확인한다. |
