@@ -2,6 +2,8 @@
 
 from privmask.protocol import PrivacyError
 
+from .bedrock_retry import BedrockRetryPolicy
+
 
 def converse(settings, messages):
     if not settings.bedrock_region or not settings.model_name:
@@ -13,19 +15,19 @@ def converse(settings, messages):
     except ImportError:
         raise PrivacyError("conversation_model_not_configured") from None
 
-    try:
-        # 로컬은 AWS 프로필/SSO, 배포는 IAM 역할 등 SDK 기본 인증을 사용한다.
+    def invoke(remaining):
+        # SDK 기본 인증을 사용하고 자체 정책과 SDK 재시도의 중첩을 막는다.
         client = boto3.session.Session().client(
             "bedrock-runtime",
             region_name=settings.bedrock_region,
             config=Config(
-                connect_timeout=min(10, settings.timeout_seconds),
-                read_timeout=settings.timeout_seconds,
+                connect_timeout=min(10, remaining / 2),
+                read_timeout=remaining / 2,
                 retries={"total_max_attempts": 1, "mode": "standard"},
             ),
         )
         try:
-            result = client.converse(
+            return client.converse(
                 modelId=settings.model_name,
                 system=[{"text": messages[0]["content"]}],
                 messages=[
@@ -36,6 +38,9 @@ def converse(settings, messages):
             )
         finally:
             client.close()
+
+    try:
+        result = BedrockRetryPolicy().call(invoke, settings.timeout_seconds)
     except NoCredentialsError:
         raise PrivacyError("conversation_model_not_configured") from None
     except ClientError as exc:

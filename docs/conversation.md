@@ -64,7 +64,24 @@ Compose는 호스트의 AWS 프로필/SSO 캐시를 자동으로 전달하지 �
 Bedrock은 reply/action JSON을 프롬프트로 요청하고 기존 공통 검증을 적용합니다.
 `CONVERSATION_OUTPUT_MODE`는 Chat Completions 전용이며 Bedrock에는 전달하지 않습니다.
 system 지시·이전 user/assistant·새 사용자 메시지를 Converse 형식으로 전달합니다.
-SDK 자동 재시도는 끄고, 유효한 텍스트의 JSON/토큰 검증 실패만 한 번 수정 요청합니다.
+SDK 자동 재시도는 끄고 `conversation/bedrock_retry.py`에서 연결 오류 재시도를 관리합니다.
+최초 호출 포함 최대 4회이며, 대기 시간은 `uniform(0, min(8, 1 * 2^n))`초입니다.
+기본 설정의 세 번 대기 상한은 1초·2초·4초이며 무작위 지연으로 동시 재요청을 분산합니다.
+연결 실패·연결/읽기 시간 초과·연결 중단과 ThrottlingException,
+ServiceUnavailableException, InternalServerException, ModelNotReadyException,
+ModelTimeoutException만 재시도합니다. 인증·권한·모델 ID·입력 오류는 즉시 반환합니다.
+그 외 AWS 오류도 임의로 재시도하지 않습니다.
+
+`CONVERSATION_TIMEOUT_SECONDS`는 Bedrock 한 번의 생성에 대한 재시도 시간 예산입니다.
+지연도 이 예산에 포함하고 각 시도의 연결/읽기 타임아웃을 남은 예산에 맞춰 줄입니다.
+SDK 인증 조회·DNS·소켓 처리 등에 걸리는 시간까지 강제로 중단하는 엄격한 전체 기한은 아닙니다.
+재시도 횟수나 시간 예산을 소진하면 마지막 오류를 기존 공개 코드로 반환합니다.
+읽기 시간 초과·연결 중단 시 AWS가 이미 생성했을 가능성이 있어 중복 호출·과금이 발생할 수 있습니다.
+Converse에는 이 구현의 request_id를 이용한 외부 과금 중복 방지 보장이 없습니다.
+서버에는 최종 검증된 사용자·AI 한 쌍만 저장하고, 실패 시 같은 요청 ID로 다시 보낼 수 있습니다.
+
+유효한 텍스트의 JSON/토큰 검증 실패에 대한 수정 요청 한 번은 별도의 기존 정책입니다.
+수정 생성에도 같은 연결 재시도 정책을 적용하므로 한 턴의 외부 호출 상한은 8회입니다.
 잘린 출력·도구 호출·차단 응답은 저장하지 않고 실패 처리합니다.
 AWS 오류 본문과 자격증명은 API 응답에 노출하지 않습니다.
 권한 거부는 `bedrock_access_denied`, 제한은 `bedrock_throttled`, 잘못된 요청은
@@ -73,7 +90,8 @@ AWS 오류 본문과 자격증명은 API 응답에 노출하지 않습니다.
 실제 모델 연결 후 정정·감정 변화·질문 거절·종료·재개를 포함한 5~10턴 대화를 확인합니다.
 
 참고: [AWS Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html),
-[Boto3 인증](https://docs.aws.amazon.com/boto3/latest/guide/credentials.html).
+[Boto3 인증](https://docs.aws.amazon.com/boto3/latest/guide/credentials.html),
+[AWS 재시도 권장 사항](https://repost.aws/knowledge-center/bedrock-retry-exponential-backoff-api).
 
 ## 설정
 
@@ -88,7 +106,7 @@ AWS 오류 본문과 자격증명은 API 응답에 노출하지 않습니다.
 | `CONVERSATION_MODEL_NAME` | 업체의 모델 이름 또는 Bedrock 모델/추론 프로필 ID·ARN |
 | `CONVERSATION_MODEL_API_KEY` | 외부 모델 인증 키. 서비스 Bearer 토큰과 다름 |
 | `CONVERSATION_OUTPUT_MODE` | `json_object` 기본. 그 형식을 지원하지 않는 호환 모델은 `prompt`를 명시 |
-| `CONVERSATION_TIMEOUT_SECONDS` | 모델 호출당 60초, 최대 120초 |
+| `CONVERSATION_TIMEOUT_SECONDS` | 60초, 최대 120초. Bedrock은 한 생성의 연결 재시도 시간 예산 |
 | `CONVERSATION_MAX_OUTPUT_TOKENS` | 1024 |
 | `CONVERSATION_MAX_MESSAGE_CHARS` | 마스킹된 사용자 메시지 2000 코드 포인트 |
 | `CONVERSATION_MAX_PROMPT_CHARS` | 이력·시스템 지시를 합쳐 20000 코드 포인트 |
