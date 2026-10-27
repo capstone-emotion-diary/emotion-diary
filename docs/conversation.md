@@ -70,13 +70,6 @@ AWS 오류 본문과 자격증명은 API 응답에 노출하지 않습니다.
 권한 거부는 `bedrock_access_denied`, 제한은 `bedrock_throttled`, 잘못된 요청은
 `bedrock_invalid_request` 등 고정 오류 코드로 반환합니다. 실패한 턴은 같은 요청 ID로 재전송합니다.
 
-과금 없는 연결 계약 검사는 `ai/`에서 다음과 같이 실행합니다.
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
-
-이 검사는 SDK 응답을 대체하므로 실제 계정 권한이나 한국어 대화 품질을 검증하지 않습니다.
 실제 모델 연결 후 정정·감정 변화·질문 거절·종료·재개를 포함한 5~10턴 대화를 확인합니다.
 
 참고: [AWS Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html),
