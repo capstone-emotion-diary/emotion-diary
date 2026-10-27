@@ -2,6 +2,7 @@
 
 import ipaddress
 import os
+import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -16,6 +17,8 @@ class ConversationSettings:
     database: str = "data/conversation/sessions.sqlite3"
     provider: str = "chat_completions"
     bedrock_region: str = ""
+    bedrock_prompt_arn: str = ""
+    bedrock_output_mode: str = "prompt"
     model_base_url: str = ""
     model_name: str = ""
     model_api_key: str = ""
@@ -35,6 +38,10 @@ class ConversationSettings:
             "bedrock_region": os.environ.get("CONVERSATION_BEDROCK_REGION")
             or os.environ.get("AWS_REGION")
             or os.environ.get("AWS_DEFAULT_REGION", ""),
+            "bedrock_output_mode": os.environ.get(
+                "CONVERSATION_BEDROCK_OUTPUT_MODE", "prompt"
+            ),
+            "bedrock_prompt_arn": os.environ.get("CONVERSATION_BEDROCK_PROMPT_ARN", ""),
             "server_token": os.environ.get("CONVERSATION_SERVER_TOKEN")
             or os.environ.get("PRIVMASK_SERVER_TOKEN", ""),
             "scope": os.environ.get("CONVERSATION_SERVER_SCOPE")
@@ -64,6 +71,8 @@ class ConversationSettings:
                 values["configuration_error"] = True
         if values["provider"] not in {"chat_completions", "bedrock"}:
             values["configuration_error"] = True
+        if values["bedrock_output_mode"] not in {"prompt", "json_schema"}:
+            values["configuration_error"] = True
         if values["output_mode"] not in {"json_object", "prompt"}:
             values["configuration_error"] = True
         return cls(**values)
@@ -71,6 +80,20 @@ class ConversationSettings:
     def validate_service(self):
         if self.configuration_error or len(self.server_token) < 16 or not self.database:
             raise PrivacyError("conversation_not_configured")
+        if self.provider == "bedrock" and self.bedrock_prompt_arn:
+            match = re.fullmatch(
+                r"arn:aws(?:-cn|-us-gov)?:bedrock:([a-z0-9-]+):[0-9]{12}:"
+                r"prompt/[A-Za-z0-9]{10}:[1-9][0-9]{0,4}",
+                self.bedrock_prompt_arn,
+            )
+            if not match or match[1] != self.bedrock_region:
+                raise PrivacyError("conversation_model_not_configured")
+
+    @property
+    def model_identifier(self):
+        if self.provider == "bedrock" and self.bedrock_prompt_arn:
+            return self.bedrock_prompt_arn
+        return self.model_name
 
     def model_endpoint(self):
         self.validate_service()

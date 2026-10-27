@@ -1,0 +1,108 @@
+name: Sync Bedrock prompts
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - ai/conversation/prompts.py
+      - ai/conversation/bedrock.py
+      - ai/conversation/config.py
+      - ai/conversation/responder.py
+      - ai/conversation/service.py
+      - ai/prompts/conversation.bedrock.json
+      - ai/scripts/sync_bedrock_prompt.py
+      - ai/tests/test_prompt_sync.py
+      - ai/tests/test_bedrock_prompt.py
+      - ai/requirements.txt
+      - .github/workflows/bedrock-prompts.yml
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - ai/conversation/prompts.py
+      - ai/conversation/bedrock.py
+      - ai/conversation/config.py
+      - ai/conversation/responder.py
+      - ai/conversation/service.py
+      - ai/prompts/conversation.bedrock.json
+      - ai/scripts/sync_bedrock_prompt.py
+      - ai/tests/test_prompt_sync.py
+      - ai/tests/test_bedrock_prompt.py
+      - ai/requirements.txt
+      - .github/workflows/bedrock-prompts.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bedrock-prompts-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: Validate without AWS access
+        run: |
+          ruff check .
+          ruff format --check .
+          python -m unittest discover -s tests -p 'test_*.py'
+          python -m scripts.sync_bedrock_prompt --name emotion-diary-conversation-check --dry-run
+
+  sync:
+    needs: validate
+    if: vars.BEDROCK_PROMPT_AUTO_SYNC_ENABLED == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-southeast-2
+      AWS_ROLE_ARN: ${{ vars[github.ref == 'refs/heads/main' && 'BEDROCK_PROMPT_SYNC_ROLE_ARN_PROD' || 'BEDROCK_PROMPT_SYNC_ROLE_ARN_DEV'] }}
+      BEDROCK_PROMPT_ID: ${{ vars[github.ref == 'refs/heads/main' && 'BEDROCK_CONVERSATION_PROMPT_ID_PROD' || 'BEDROCK_CONVERSATION_PROMPT_ID_DEV'] }}
+      BEDROCK_PROMPT_NAME: ${{ github.ref == 'refs/heads/main' && 'emotion-diary-conversation-prod' || 'emotion-diary-conversation-dev' }}
+    defaults:
+      run:
+        working-directory: ai
+    steps:
+      - name: Require AWS configuration
+        run: |
+          if [ -z "$AWS_ROLE_ARN" ] || [ -z "$BEDROCK_PROMPT_ID" ]; then
+            echo 'Configure the branch-specific AWS role ARN and Bedrock prompt ID repository variables.' >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install AWS SDK
+        run: python -m pip install -r requirements.txt
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: prompt-sync-${{ github.run_id }}
+          allowed-account-ids: '516387401043'
+      - name: Update prompt and publish a version
+        run: |
+          python -m scripts.sync_bedrock_prompt \
+            --name "$BEDROCK_PROMPT_NAME" \
+            --prompt-id "$BEDROCK_PROMPT_ID" \
+            --region "$AWS_REGION" \
+            --output runtime/prompt-release.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-prompt-${{ github.sha }}
+          path: ai/runtime/prompt-release.json
+          retention-days: 30

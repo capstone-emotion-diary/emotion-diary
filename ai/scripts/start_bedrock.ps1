@@ -1,0 +1,122 @@
+# AWS CLI 로그인 프로필을 사용해 로컬 대화 서버를 실행합니다.
+[CmdletBinding()]
+param(
+    [string] $ProfileName = 'capstone',
+    [string] $Region = 'ap-southeast-2',
+    [string] $ModelId = 'au.anthropic.claude-sonnet-4-6',
+    [string] $PromptVersionArn = $env:CONVERSATION_BEDROCK_PROMPT_ARN,
+    [switch] $DirectModel,
+    [ValidateSet('prompt', 'json_schema')]
+    [string] $OutputMode = 'json_schema',
+    [ValidateRange(1024, 65535)]
+    [int] $Port = 8000,
+    [switch] $CheckAccess
+)
+
+$ErrorActionPreference = 'Stop'
+$aiDirectory = Split-Path -Parent $PSScriptRoot
+$pythonPath = Join-Path $aiDirectory '.venv\Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $pythonPath)) {
+    throw 'ai/.venv 가상환경이 없습니다. docs/conversation.md의 설치 절차를 먼저 실행하세요.'
+}
+if ($env:AWS_ACCESS_KEY_ID -or $env:AWS_SECRET_ACCESS_KEY -or $env:AWS_SESSION_TOKEN) {
+    throw '현재 터미널의 AWS 임시 키가 프로필보다 우선합니다. 키 환경변수가 없는 터미널에서 실행하세요.'
+}
+
+$env:PYTHONUTF8 = '1'
+$env:AWS_PROFILE = $ProfileName
+$env:AWS_DEFAULT_REGION = $Region
+$env:CONVERSATION_PROVIDER = 'bedrock'
+$env:CONVERSATION_BEDROCK_REGION = $Region
+if ($DirectModel) {
+    $env:CONVERSATION_BEDROCK_PROMPT_ARN = ''
+    $env:CONVERSATION_MODEL_NAME = $ModelId
+} else {
+    if (-not $PromptVersionArn) {
+        $releasePath = Join-Path $aiDirectory 'runtime\bedrock\prompt-release-dev.json'
+        if (-not (Test-Path -LiteralPath $releasePath)) {
+            throw 'PromptVersionArn을 지정하거나 프롬프트 동기화로 로컬 release 파일을 만드세요.'
+        }
+        $release = Get-Content -Raw -LiteralPath $releasePath | ConvertFrom-Json
+        $PromptVersionArn = $release.promptVersionArn
+    }
+    $promptArnPattern = '^arn:aws(?:-cn|-us-gov)?:bedrock:([a-z0-9-]+):[0-9]{12}:prompt/[A-Za-z0-9]{10}:[1-9][0-9]{0,4}$'
+    if ($PromptVersionArn -notmatch $promptArnPattern -or $Matches[1] -ne $Region) {
+        throw '프롬프트 ARN은 요청 리전과 같은 리전의 번호 버전이어야 합니다.'
+    }
+    $env:CONVERSATION_BEDROCK_PROMPT_ARN = $PromptVersionArn
+    $env:CONVERSATION_MODEL_NAME = ''
+}
+$env:CONVERSATION_BEDROCK_OUTPUT_MODE = $OutputMode
+if ($OutputMode -eq 'json_schema' -and -not $env:CONVERSATION_TIMEOUT_SECONDS) {
+    $env:CONVERSATION_TIMEOUT_SECONDS = '120'
+}
+
+# 키 자체는 출력하지 않고 SDK가 로그인 프로필을 읽는지만 확인합니다.
+$credentialCheck = @'
+import json
+import sys
+
+import boto3
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
+
+try:
+    session = boto3.Session()
+    client = session.client(
+        "sts",
+        config=Config(
+            connect_timeout=5,
+            read_timeout=10,
+            retries={"total_max_attempts": 1},
+        ),
+    )
+    try:
+        identity = client.get_caller_identity()
+    finally:
+        client.close()
+    print(json.dumps({"aws_authentication": "ok", "account": identity["Account"]}))
+except (BotoCoreError, ClientError) as exc:
+    print("AWS 인증 실패: " + type(exc).__name__, file=sys.stderr)
+    sys.exit(2)
+'@
+& $pythonPath -c $credentialCheck
+if ($LASTEXITCODE -ne 0) {
+    throw "AWS 인증을 확인하세요: aws login --profile $ProfileName --region $Region"
+}
+if ($CheckAccess) {
+    Write-Host 'AWS 인증 확인 완료. 모델 호출 가능 여부는 별도 실제 호출로 확인해야 합니다.'
+    return
+}
+
+# 로컬 API 인증 토큰은 Git에서 제외되는 runtime 폴더에만 저장합니다.
+if (-not $env:CONVERSATION_SERVER_TOKEN) {
+    $tokenPath = Join-Path $aiDirectory 'runtime\bedrock\server-token.txt'
+    if (-not (Test-Path -LiteralPath $tokenPath)) {
+        $tokenDirectory = Split-Path -Parent $tokenPath
+        New-Item -ItemType Directory -Path $tokenDirectory -Force | Out-Null
+        $tokenBytes = New-Object byte[] 32
+        $randomSource = [Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $randomSource.GetBytes($tokenBytes) } finally { $randomSource.Dispose() }
+        [IO.File]::WriteAllText(
+            $tokenPath,
+            [Convert]::ToBase64String($tokenBytes),
+            [Text.UTF8Encoding]::new($false)
+        )
+    }
+    $env:CONVERSATION_SERVER_TOKEN = [IO.File]::ReadAllText($tokenPath).Trim()
+}
+if ($env:CONVERSATION_SERVER_TOKEN.Length -lt 16) {
+    throw 'CONVERSATION_SERVER_TOKEN은 16자 이상이어야 합니다.'
+}
+
+Write-Host "프로필: $ProfileName / 리전: $Region"
+if ($DirectModel) { Write-Host "모델: $ModelId" } else { Write-Host "관리형 프롬프트: $PromptVersionArn" }
+Write-Host "로컬 서버: http://127.0.0.1:$Port / 중지: Ctrl+C"
+Push-Location $aiDirectory
+try {
+    & $pythonPath -m uvicorn main:app --host 127.0.0.1 --port $Port --workers 1 --no-access-log
+    if ($LASTEXITCODE -ne 0) { throw '로컬 대화 서버가 정상적으로 실행되지 않았습니다.' }
+} finally {
+    Pop-Location
+}

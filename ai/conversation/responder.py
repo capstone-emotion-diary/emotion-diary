@@ -21,6 +21,7 @@ class ConversationResponder:
             else None
         )
         messages = messages_for(turns, text, allowed)
+        response_guidance = ""
         for attempt in range(2):
             if (
                 sum(len(item["content"]) for item in messages)
@@ -28,7 +29,12 @@ class ConversationResponder:
             ):
                 raise PrivacyError("context_limit_reached", stage="generation")
             if settings.provider == "bedrock":
-                raw = converse(settings, messages)
+                raw = converse(
+                    settings,
+                    messages,
+                    allowed=allowed,
+                    response_guidance=response_guidance,
+                )
             else:
                 body = {
                     "model": settings.model_name,
@@ -61,7 +67,6 @@ class ConversationResponder:
             if attempt:
                 raise error
             # 거부된 원문 출력이나 서버 오류 본문을 다음 프롬프트에 복사하지 않는다.
-            messages[0]["content"] += (
-                "\n출력이 검증에 실패했습니다. 마지막 실제 사용자 메시지에 대해 허용 토큰과 reply/action JSON 형식을 지켜 짧게 다시 답하세요."
-            )
+            response_guidance = "출력이 검증에 실패했습니다. 마지막 실제 사용자 메시지에 대해 허용 토큰과 reply/action JSON 형식을 지켜 짧게 다시 답하세요."
+            messages[0]["content"] += "\n" + response_guidance
         raise PrivacyError("invalid_model_response", stage="generation")

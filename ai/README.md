@@ -91,6 +91,12 @@ python -m scripts.run_demo --semantic --ner-dir models/korean-pii-ner --ner-int8
 세션 생성·조회·턴 전송·종료, 요청 재전송과 revision 검사를 제공합니다.
 외부 Chat Completions 호환 API 또는 AWS Bedrock Converse를 환경변수로 선택합니다.
 Bedrock은 모델/추론 프로필 ID·리전과 AWS SDK 인증을 사용합니다.
+이 PC에서 Sonnet 4.6을 실행하려면 `ai` 폴더의 `.\scripts\start_bedrock.ps1`을 사용합니다.
+기본 설정은 `capstone` 프로필·`ap-southeast-2` 리전이며, 로컬 release 파일에 기록된
+AWS 관리형 프롬프트의 번호 버전을 호출합니다. 직접 모델 호출은 `-DirectModel`로 선택합니다.
+현재 프롬프트는 AWS 콘솔에서 수동 수정하며, 새 버전을 적용할 때는
+`-PromptVersionArn`으로 새 번호 버전 ARN을 지정합니다.
+자세한 절차는 [프롬프트 관리 안내](../docs/bedrock-prompt-sync.md)를 참고합니다.
 E5·NER를 서버의 필수 의존성으로 추가하지 않습니다.
 
 `python -m scripts.chat`은 기존 마스킹 확정 요청 전송과 세션별 응답 복원을 지원합니다.

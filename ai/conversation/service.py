@@ -92,8 +92,11 @@ class ConversationService:
                 request,
                 key,
                 response,
-                self.settings.model_name,
-                PROMPT_VERSION,
+                self.settings.model_identifier,
+                self.settings.bedrock_prompt_arn
+                if self.settings.provider == "bedrock"
+                and self.settings.bedrock_prompt_arn
+                else PROMPT_VERSION,
             )
 
     @staticmethod

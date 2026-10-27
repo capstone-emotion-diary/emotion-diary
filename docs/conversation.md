@@ -32,6 +32,76 @@ Windows에서는 서버와 CLI를 실행하는 각 터미널에 `PYTHONUTF8=1`�
 
 ## AWS Bedrock으로 연결
 
+### 이 PC에서 Sonnet 4.6 실행
+
+`capstone` AWS CLI 프로필과 `ap-southeast-2` 리전을 사용하는 실행 스크립트를 제공합니다.
+기본 실행은 AWS 관리형 프롬프트의 번호 버전 ARN을 호출합니다.
+등록된 프롬프트가 `au.anthropic.claude-sonnet-4-6`을 사용하므로 요청은 시드니에서 시작하며,
+호주 추론 프로필에 따라 시드니 또는 멜버른에서 처리될 수 있습니다.
+팀원의 프로필 이름은 `-ProfileName`으로 지정합니다. 모델을 자동 변경하지 않습니다.
+
+`aws login` 인증을 읽으려면 Boto3 1.41.0 이상과 AWS Common Runtime이 필요합니다.
+이 저장소는 `boto3[crt]`를 버전 고정해 설치합니다. 장기 액세스 키는 만들지 않습니다.
+
+```powershell
+cd C:\emotion-diary\ai
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
+aws login --profile capstone --region ap-southeast-2
+.\scripts\start_bedrock.ps1 -PromptVersionArn 'arn:aws:bedrock:ap-southeast-2:516387401043:prompt/RBB6OM2EI9:2'
+```
+
+이미 로그인되어 있다면 `aws login`은 생략합니다. 스크립트는 SDK 인증을 확인한 뒤
+`127.0.0.1:8000`에서 한 worker로 서버를 실행합니다. `Ctrl+C`로 중지합니다.
+다른 포트는 `-Port 8001`, 인증만 확인할 때는 `-CheckAccess`를 사용합니다.
+인증 검사는 실제 모델 응답 성공을 의미하지 않습니다.
+
+현재는 AWS 콘솔에서 수동으로 프롬프트를 수정하고 새 번호 버전을 발행합니다.
+위 명령의 버전 `2`는 현재 검증된 버전이며, 변경 후에는 새 번호 버전 ARN을 지정합니다.
+콘솔 수정 위치와 적용 절차는 [프롬프트 관리 안내](bedrock-prompt-sync.md)를 따릅니다.
+스크립트는 `CONVERSATION_BEDROCK_PROMPT_ARN` 또는 `-PromptVersionArn`을 우선하고,
+없으면 `runtime/bedrock/prompt-release-dev.json`의 `promptVersionArn`을 읽습니다.
+변경을 적용하려면 원하는 번호 버전 ARN으로 서버를 재시작합니다.
+번호 없는 ARN·DRAFT·요청 리전과 다른 ARN은 거부하며 직접 모델로 자동 전환하지 않습니다.
+
+관리형 호출은 `modelId`에 번호 버전 ARN을 지정합니다. 공통 지침·모델·최대 출력 토큰은
+AWS 버전의 설정을 사용하므로 요청에 `system`·`inferenceConfig`를 보내지 않습니다.
+첫 사용자 발언은 `first_user_message` 변수로 전달하고, 그 이후 assistant/user 이력은
+`messages`에 순서대로 붙입니다. 허용 토큰과 재요청 지침은 각각 `allowed_tokens`,
+`response_guidance` 변수로 전달합니다. 첫 발언을 이력에 중복 삽입하지 않습니다.
+생성된 턴의 `model_id`와 `prompt_version`에는 실제 사용한 버전 ARN을 저장합니다.
+
+직접 모델 호출을 명시적으로 사용할 때는 `.\scripts\start_bedrock.ps1 -DirectModel`을
+실행합니다. 이 모드는 기존 코드 지침과 `CONVERSATION_MAX_OUTPUT_TOKENS`를 사용합니다.
+
+Sonnet 실행 스크립트는 `CONVERSATION_BEDROCK_OUTPUT_MODE=json_schema`를 지정해
+reply/action 객체를 JSON 스키마로 제한합니다. 개인정보 토큰·질문 수·응답 길이에 대한
+기존 검증은 계속 적용합니다. 최초 스키마 컴파일에 최대 약 90초가 걸릴 수 있어
+미지정된 시간 예산은 120초로 설정합니다. 직접 호출하는 클라이언트도 이 시간을 고려합니다.
+스키마를 지원하지 않는 모델은 `-OutputMode prompt`를 명시합니다. 자동 전환하지 않습니다.
+
+처음 실행하면 서비스 Bearer 토큰을 `ai/runtime/bedrock/server-token.txt`에 생성합니다.
+토큰은 AWS 자격증명과 별개이며 출력하거나 Git에 올리지 않습니다.
+기존 `CONVERSATION_SERVER_TOKEN`이 있다면 해당 값을 그대로 사용합니다.
+다른 터미널에서 기존 대화 CLI를 사용할 때는 같은 토큰을 설정합니다.
+
+```powershell
+cd C:\emotion-diary\ai
+$env:PYTHONUTF8 = '1'
+$env:CONVERSATION_SERVER_TOKEN = (Get-Content -Raw runtime\bedrock\server-token.txt).Trim()
+.\.venv\Scripts\python.exe -m scripts.chat create --request-id local_sonnet_001
+```
+
+Bedrock 콘솔에서 Anthropic 최초 사용 양식과 적용되는 이용 조건을 확인해야 합니다.
+Sonnet 4.6의 모델 접근 상태가 `AVAILABLE`이어야 실제 대화를 호출할 수 있습니다.
+`AccessDeniedException`이면 양식 제출·구독 상태와 프로젝트 정책을 확인하고,
+모델이나 리전을 자동으로 바꾸지 않습니다. 검증에는 실제 일기가 아닌 합성 문장을 사용합니다.
+
+참고: [Boto3 로그인 인증](https://docs.aws.amazon.com/boto3/latest/guide/credentials.html#login-with-console-credentials),
+[Anthropic 모델 접근](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html),
+[호주 Sonnet 4.6 추론 프로필](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
+
+### 환경변수를 직접 지정하는 방법
+
 Converse의 system 메시지와 텍스트 대화를 지원하는 모델을 명시적으로 선택합니다.
 `CONVERSATION_MODEL_NAME`에는 모델 ID 또는 추론 프로필 ID/ARN을 입력합니다.
 모델에 따라 직접 모델 ID 대신 추론 프로필이 필요하며 리전별 지원 여부와 호출 권한을 확인합니다.
@@ -124,12 +194,14 @@ AWS 오류 본문과 자격증명은 API 응답에 노출하지 않습니다.
 | `CONVERSATION_DB_PATH` | 기본 `data/conversation/sessions.sqlite3` |
 | `CONVERSATION_PROVIDER` | `chat_completions` 기본 또는 `bedrock` |
 | `CONVERSATION_BEDROCK_REGION` | Bedrock 리전. 미설정 시 AWS_REGION, AWS_DEFAULT_REGION 순서 |
+| `CONVERSATION_BEDROCK_PROMPT_ARN` | 관리형 프롬프트의 번호 버전 ARN. Bedrock 리전과 일치해야 함. 비어 있으면 직접 모델 호출 |
+| `CONVERSATION_BEDROCK_OUTPUT_MODE` | 기본 `prompt`. 지원 모델에서 `json_schema`로 reply/action 형식을 제한 |
 | `CONVERSATION_MODEL_BASE_URL` | `/chat/completions`를 붙이기 전의 주소 |
 | `CONVERSATION_MODEL_NAME` | 업체의 모델 이름 또는 Bedrock 모델/추론 프로필 ID·ARN |
 | `CONVERSATION_MODEL_API_KEY` | 외부 모델 인증 키. 서비스 Bearer 토큰과 다름 |
 | `CONVERSATION_OUTPUT_MODE` | `json_object` 기본. 그 형식을 지원하지 않는 호환 모델은 `prompt`를 명시 |
 | `CONVERSATION_TIMEOUT_SECONDS` | 60초, 최대 120초. Bedrock은 한 생성의 연결 재시도 시간 예산 |
-| `CONVERSATION_MAX_OUTPUT_TOKENS` | 1024 |
+| `CONVERSATION_MAX_OUTPUT_TOKENS` | 기본 1024. 직접 모델 호출에 적용. 관리형 호출은 AWS 프롬프트 버전의 설정 사용 |
 | `CONVERSATION_MAX_MESSAGE_CHARS` | 마스킹된 사용자 메시지 2000 코드 포인트 |
 | `CONVERSATION_MAX_PROMPT_CHARS` | 이력·시스템 지시를 합쳐 20000 코드 포인트 |
 | `CONVERSATION_MAX_REPLY_CHARS` | 2000 코드 포인트 |
@@ -258,3 +330,42 @@ $env:CONVERSATION_SERVER_TOKEN = 'synthetic-service-token-change-me'
 문자 한도와 질문 부호 검사는 실제 질문의 의미나 모델의 토큰 한도를 완전히 판정하지 않습니다. 제공 업체·모델을 정한 뒤 비용·입력 토큰 한도와 실제 대화의 적절성을 확인해야 합니다. API 시간 초과·서버 재시작 시 외부 호출·과금이 정확히 한 번만 일어난다고 보장하지 않습니다.
 
 장기 RAG·일기 생성·장문 자동 요약·앱 화면은 이번 구현 범위 밖입니다. 로컬·서버 SQLite는 암호화하지 않습니다. 대화용 모델과 API 키를 실제로 설정하기 전에는 외부 모델의 대화 품질을 검증했다고 표현하지 않습니다.
+
+## 후속 TODO: 긴 대화의 이력·비용 관리
+
+2026-10-27 사용자 메모: 현재의 전체 세션 이력 전달 방식은 유지하고,
+대화가 길어질 때의 입력량·응답 시간·비용 최적화는 후속 개선으로 검토합니다.
+아래 항목은 설계 후보이며 구현 완료를 의미하지 않습니다.
+
+- [ ] 최근 대화 원문과 오래된 대화의 요약을 함께 전달하는 방식을 검토합니다.
+  유지할 턴 수는 실제 대화 품질과 토큰 사용량을 측정해 결정합니다.
+- [ ] 요약에는 사용자 발언의 사실·감정·정정 사항·미해결 질문을 구분해 남기고,
+  AI의 추측을 사용자 사실로 저장하지 않도록 설계합니다.
+- [ ] 원문 출처와 요약 버전을 추적하고, 마스킹·인물 연결 정정 시 영향받은 요약을
+  수정하거나 무효화하는 절차를 마스킹 오류 방어책과 함께 검토합니다.
+- [ ] 입력 토큰 예산과 요약 시점을 정하고, 한도 초과 시 사용자에게 안내하는
+  동작을 검토합니다. 반복 요약으로 중요한 정보가 소실되는지도 확인합니다.
+- [ ] 프롬프트 캐싱과 이력 압축의 효과를 구분해 측정합니다. 캐싱은 반복 처리 비용,
+  요약·선별은 입력 길이를 줄이는 수단으로 평가합니다.
+- [ ] 같은 합성 대화로 전체 이력 방식과 비교해 정정 반영·인물 토큰 보존·문맥 유지·
+  응답 시간·재호출을 포함한 비용을 확인합니다.
+
+## 후속 TODO: 마스킹 오류와 과거 기록 연계의 방어책
+
+2026-10-27 사용자 메모: 마스킹이 잘못되면 과거 기록과 연계한 대화에도 이슈가
+생길 수 있으므로 방어책을 검토해야 합니다. 현재는 대화 파트 개발 단계이므로
+우선순위는 낮게 두되, 과거 기록 검색·장기 메모리를 대화에 연결하기 전에 검토합니다.
+아래 항목은 설계 후보이며 구현 완료를 의미하지 않습니다.
+
+- [ ] 다른 인물을 같은 토큰으로 합치거나 같은 인물을 서로 다른 토큰으로 나누는
+  오류, 토큰 재사용·대응표 변경, 개인정보 탐지 누락의 영향을 구분합니다.
+- [ ] 인물 연결이 불확실하거나 모순되면 해당 과거 기록의 사용을 보류하고,
+  사용자 확인 또는 현재 대화만으로 응답하는 방법을 검토합니다.
+- [ ] 기록의 출처·엔터티 식별자·마스킹 정책과 대응표의 버전을 추적해,
+  서로 다른 기록을 같은 인물의 사실로 단정하는 것을 방지합니다.
+- [ ] 사용자가 마스킹이나 인물 연결을 정정했을 때 영향받은 기록·임베딩·검색 결과·
+  요약·캐시를 찾아 제외하거나 재생성하는 절차를 설계합니다.
+- [ ] 잘못된 과거 정보가 새 대화와 요약에 반복 저장되어 오류를 확산시키는 경우를
+  검토하고, 정정 전 기록의 자동 재사용을 제한하는 방법을 정합니다.
+- [ ] 합성 데이터로 인물 오연결, 정정 후 과거 검색, 계정·세션 경계,
+  원문 노출 여부를 확인하는 시나리오를 준비합니다.
