@@ -42,6 +42,8 @@ class ConversationService:
         valid_id(scope)
         valid_id(session_id)
         turn_request(request, self.settings.max_message_chars)
+        consent = request.get("regenerate_after_attempt")
+        request = {k: v for k, v in request.items() if k != "regenerate_after_attempt"}
         key = fingerprint(request)
         request_id = request["message"]["request_id"]
         session, turns = self.store.snapshot(scope, session_id)
@@ -63,11 +65,18 @@ class ConversationService:
             allowed = tokens_in(text)
             for turn in turns:
                 allowed |= tokens_in(turn["payload"]["masked_text"])
-            generated = model_output(
-                self.responder.respond(turns, text, allowed),
-                allowed,
-                self.settings.max_reply_chars,
-            )
+            self.store.begin_generation(scope, session_id, request, key, consent)
+            try:
+                generated = model_output(
+                    self.responder.respond(turns, text, allowed),
+                    allowed,
+                    self.settings.max_reply_chars,
+                )
+            except PrivacyError as exc:
+                if exc.code != "bedrock_outcome_unknown" and consent is None:
+                    self.store.clear_generation(scope, session_id, request_id)
+                raise
+            # 예기치 않은 중단·DB 저장 실패도 사전 기록을 남겨 재전송을 막는다.
             response = {
                 "session_id": session_id,
                 "request_id": request_id,

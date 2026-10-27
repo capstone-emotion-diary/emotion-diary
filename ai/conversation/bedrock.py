@@ -2,7 +2,7 @@
 
 from privmask.protocol import PrivacyError
 
-from .bedrock_retry import BedrockRetryPolicy
+from .bedrock_retry import BedrockRetryPolicy, outcome_unknown
 
 
 def converse(settings, messages):
@@ -36,6 +36,12 @@ def converse(settings, messages):
                 ],
                 inferenceConfig={"maxTokens": settings.max_output_tokens},
             )
+        except (BotoCoreError, ClientError) as exc:
+            if outcome_unknown(exc):
+                raise PrivacyError(
+                    "bedrock_outcome_unknown", stage="generation"
+                ) from None
+            raise
         finally:
             client.close()
 

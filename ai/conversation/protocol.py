@@ -35,7 +35,15 @@ def close_request(value):
 
 
 def turn_request(value, max_message_chars):
-    fields(value, {"expected_revision", "message"})
+    expected = {"expected_revision", "message"}
+    if isinstance(value, dict) and "regenerate_after_attempt" in value:
+        expected.add("regenerate_after_attempt")
+        attempt = value["regenerate_after_attempt"]
+        if type(attempt) is not int or attempt < 1:
+            raise PrivacyError(
+                "invalid_regeneration_attempt", stage="request_validation"
+            )
+    fields(value, expected)
     revision(value["expected_revision"])
     message = validate_payload(value["message"])
     if len(message["masked_text"]) > max_message_chars:

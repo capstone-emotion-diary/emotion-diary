@@ -37,6 +37,14 @@ class ConversationStore:
                 PRIMARY KEY(scope,session_id,request_id),
                 UNIQUE(scope,session_id,turn_index),
                 FOREIGN KEY(scope,session_id) REFERENCES conversations(scope,session_id))""")
+            # 외부 호출 전에 기록해 재시작·저장 실패 후의 무조건 재호출도 막는다.
+            db.execute("""CREATE TABLE IF NOT EXISTS conversation_generations(
+                scope TEXT NOT NULL, session_id TEXT NOT NULL,
+                request_id TEXT NOT NULL, input_hash TEXT NOT NULL,
+                request_body TEXT NOT NULL, attempt INTEGER NOT NULL,
+                started_at TEXT NOT NULL,
+                PRIMARY KEY(scope,session_id),
+                FOREIGN KEY(scope,session_id) REFERENCES conversations(scope,session_id))""")
 
     @contextmanager
     def transaction(self, write=False):
@@ -108,6 +116,71 @@ class ConversationStore:
             ]
             return session, turns
 
+    def pending_generation(self, scope, session_id):
+        with self.transaction() as db:
+            row = db.execute(
+                "SELECT * FROM conversation_generations WHERE scope=? AND session_id=?",
+                (scope, session_id),
+            ).fetchone()
+            if row is None:
+                return None
+            return {
+                "request_id": row["request_id"],
+                "attempt": row["attempt"],
+                "status": "unresolved",
+                "message": json.loads(row["request_body"])["message"],
+                "duplicate_cost_possible": True,
+            }
+
+    def begin_generation(self, scope, session_id, request, key, consent):
+        request_id = request["message"]["request_id"]
+        with self.transaction(write=True) as db:
+            session = self.session_row(db, scope, session_id)
+            if session["status"] != "active":
+                raise PrivacyError("conversation_closed")
+            if session["revision"] != request["expected_revision"]:
+                raise PrivacyError("stale_conversation_revision")
+            row = db.execute(
+                "SELECT * FROM conversation_generations WHERE scope=? AND session_id=?",
+                (scope, session_id),
+            ).fetchone()
+            attempt = 1
+            if row:
+                if row["request_id"] != request_id:
+                    raise PrivacyError("bedrock_outcome_unknown")
+                if row["input_hash"] != key:
+                    raise PrivacyError("request_id_conflict")
+                if consent is None:
+                    raise PrivacyError("bedrock_outcome_unknown")
+                if consent != row["attempt"]:
+                    raise PrivacyError("stale_regeneration_attempt")
+                attempt = row["attempt"] + 1
+            elif consent is not None:
+                raise PrivacyError("stale_regeneration_attempt")
+            db.execute(
+                "INSERT OR REPLACE INTO conversation_generations VALUES (?,?,?,?,?,?,?)",
+                (
+                    scope,
+                    session_id,
+                    request_id,
+                    key,
+                    canonical_json(request),
+                    attempt,
+                    timestamp(),
+                ),
+            )
+
+    def clear_generation(self, scope, session_id, request_id):
+        with self.transaction(write=True) as db:
+            self.delete_generation(db, scope, session_id, request_id)
+
+    @staticmethod
+    def delete_generation(db, scope, session_id, request_id):
+        db.execute(
+            "DELETE FROM conversation_generations WHERE scope=? AND session_id=? AND request_id=?",
+            (scope, session_id, request_id),
+        )
+
     def view(self, scope, session_id):
         session, turns = self.snapshot(scope, session_id)
         return {
@@ -116,6 +189,7 @@ class ConversationStore:
             "revision": session["revision"],
             "created_at": session["created_at"],
             "updated_at": session["updated_at"],
+            "pending_generation": self.pending_generation(scope, session_id),
             "turns": [
                 {
                     "request_id": turn["request_id"],
@@ -175,6 +249,7 @@ class ConversationStore:
                     now,
                 ),
             )
+            self.delete_generation(db, scope, session_id, request_id)
             return response
 
     def close(self, scope, session_id, request, key):

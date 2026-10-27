@@ -68,6 +68,8 @@ def failure(exc):
         "conversation_closed",
         "stale_conversation_revision",
         "conversation_busy",
+        "bedrock_outcome_unknown",
+        "stale_regeneration_attempt",
     }:
         status = 409
     elif exc.code in {
@@ -80,7 +82,16 @@ def failure(exc):
         status = 502
     else:
         status = 422
-    return JSONResponse(status_code=status, content=exc.details())
+    content = exc.details()
+    if exc.code == "bedrock_outcome_unknown":
+        content.update(
+            status="outcome_unknown",
+            automatic_retry=False,
+            duplicate_cost_possible=True,
+            message="응답을 받지 못했습니다. 다시 생성하면 추가 비용이 발생할 수 있습니다.",
+            next="세션을 조회하고 재생성이 필요하면 현재 attempt에 명시적으로 동의하세요.",
+        )
+    return JSONResponse(status_code=status, content=content)
 
 
 def conversation_router(runtime):

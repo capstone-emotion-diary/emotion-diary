@@ -8,10 +8,7 @@ from dataclasses import dataclass
 RETRYABLE_CODES = frozenset(
     {
         "ThrottlingException",
-        "ServiceUnavailableException",
-        "InternalServerException",
         "ModelNotReadyException",
-        "ModelTimeoutException",
     }
 )
 
@@ -19,10 +16,8 @@ RETRYABLE_CODES = frozenset(
 def is_retryable(error):
     from botocore.exceptions import (
         ClientError,
-        ConnectionClosedError,
         ConnectTimeoutError,
         EndpointConnectionError,
-        ReadTimeoutError,
     )
 
     if isinstance(error, ClientError):
@@ -32,10 +27,31 @@ def is_retryable(error):
         (
             EndpointConnectionError,
             ConnectTimeoutError,
-            ReadTimeoutError,
-            ConnectionClosedError,
         ),
     )
+
+
+def outcome_unknown(error):
+    """응답을 못 받았거나 서버가 생성 전 거부했다고 판단할 수 없는 오류."""
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    if is_retryable(error):
+        return False
+    if isinstance(error, ClientError):
+        code = error.response.get("Error", {}).get("Code")
+        status = error.response.get("ResponseMetadata", {}).get("HTTPStatusCode", 0)
+        if status >= 500:
+            return True
+        return code not in {
+            "AccessDeniedException",
+            "ValidationException",
+            "ResourceNotFoundException",
+            "UnrecognizedClientException",
+            "ExpiredTokenException",
+            "InvalidSignatureException",
+        }
+    # 이 함수는 클라이언트 생성 이후 실제 Converse 호출에서 난 오류에만 사용한다.
+    return isinstance(error, BotoCoreError)
 
 
 @dataclass(frozen=True)

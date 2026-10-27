@@ -19,6 +19,9 @@ from privmask.transport import NoRedirect, check_url
 from .protocol import ACTIONS, fields, revision, strict_json
 
 SAFE_ERRORS = REMOTE_ERRORS | {
+    "bedrock_outcome_unknown",
+    "stale_regeneration_attempt",
+    "invalid_regeneration_attempt",
     "bedrock_access_denied",
     "bedrock_throttled",
     "bedrock_invalid_request",
@@ -152,7 +155,7 @@ class ConversationClient:
             if not entity or entity["entity_id"] != binding["entity_id"]:
                 raise PrivacyError("local_registry_changed", stage="restoration")
 
-    def send(self, session_id, request_id):
+    def send(self, session_id, request_id, *, regenerate_after_attempt=None):
         valid_id(request_id)
         payload = self.engine.payload(request_id)
         with self.store.transaction():
@@ -199,8 +202,12 @@ class ConversationClient:
                 )
                 cached = None
         self.check_bindings(bindings)
+        # 비용 동의는 outbox에 저장하지 않아 평범한 재전송에 자동 재사용되지 않는다.
+        wire_body = dict(body)
+        if regenerate_after_attempt is not None:
+            wire_body["regenerate_after_attempt"] = regenerate_after_attempt
         response = cached or self.request(
-            "POST", f"/v1/conversations/{session_id}/turns", body
+            "POST", f"/v1/conversations/{session_id}/turns", wire_body
         )
         restored = self.restore_response(
             session_id, request_id, body, bindings, response

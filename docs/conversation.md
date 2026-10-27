@@ -67,18 +67,40 @@ system 지시·이전 user/assistant·새 사용자 메시지를 Converse 형식
 SDK 자동 재시도는 끄고 `conversation/bedrock_retry.py`에서 연결 오류 재시도를 관리합니다.
 최초 호출 포함 최대 4회이며, 대기 시간은 `uniform(0, min(8, 1 * 2^n))`초입니다.
 기본 설정의 세 번 대기 상한은 1초·2초·4초이며 무작위 지연으로 동시 재요청을 분산합니다.
-연결 실패·연결/읽기 시간 초과·연결 중단과 ThrottlingException,
-ServiceUnavailableException, InternalServerException, ModelNotReadyException,
-ModelTimeoutException만 재시도합니다. 인증·권한·모델 ID·입력 오류는 즉시 반환합니다.
-그 외 AWS 오류도 임의로 재시도하지 않습니다.
+자동 재시도는 연결을 맺기 전의 실패·연결 시간 초과와 명시적 거부인
+ThrottlingException, ModelNotReadyException으로 제한합니다.
+읽기 시간 초과·전송 후 연결 중단·서버 5xx·ModelTimeoutException은 재시도하지 않습니다.
+그 밖에도 생성 전 거부임을 분류할 수 없는 AWS 오류는 보수적으로 결과 불확실로 처리합니다.
+인증·권한·모델 ID·입력 오류는 즉시 실패를 반환합니다.
 
 `CONVERSATION_TIMEOUT_SECONDS`는 Bedrock 한 번의 생성에 대한 재시도 시간 예산입니다.
 지연도 이 예산에 포함하고 각 시도의 연결/읽기 타임아웃을 남은 예산에 맞춰 줄입니다.
 SDK 인증 조회·DNS·소켓 처리 등에 걸리는 시간까지 강제로 중단하는 엄격한 전체 기한은 아닙니다.
 재시도 횟수나 시간 예산을 소진하면 마지막 오류를 기존 공개 코드로 반환합니다.
-읽기 시간 초과·연결 중단 시 AWS가 이미 생성했을 가능성이 있어 중복 호출·과금이 발생할 수 있습니다.
-Converse에는 이 구현의 request_id를 이용한 외부 과금 중복 방지 보장이 없습니다.
-서버에는 최종 검증된 사용자·AI 한 쌍만 저장하고, 실패 시 같은 요청 ID로 다시 보낼 수 있습니다.
+처리 결과가 불확실하면 HTTP 409 `bedrock_outcome_unknown`과
+`automatic_retry=false`, `duplicate_cost_possible=true`를 반환합니다.
+외부 생성 전에 conversation_generations 테이블에 요청 ID·마스킹 입력·시도 번호를 저장합니다.
+같은 요청의 일반 재전송과 같은 세션의 다른 새 턴은 재호출하지 않고 차단합니다.
+미해결 상태는 서버 재시작 후에도 남으며, 응답 생성 뒤 DB 저장에 실패한 경우도 보수적으로 차단합니다.
+정상 응답은 턴 저장과 같은 트랜잭션에서 미해결 기록을 삭제합니다.
+
+세션 조회의 `pending_generation`은 없으면 null, 있으면 request_id·attempt·마스킹 message와
+`status=unresolved`, `duplicate_cost_possible=true`를 제공합니다.
+이는 현재 실행 중이거나 결과가 불확실한 요청이며, 생성 중에는 세션 잠금으로 재생성을 거부합니다.
+생성 중 앱 연결이 끊겨도 서버 작업은 계속되며, 완료된 같은 요청을 다시 보내면 저장된 응답을 반환합니다.
+조회·일반 재전송은 불확실한 요청을 자동으로 재생성하지 않습니다.
+
+다시 생성하려면 사용자에게 "응답을 받지 못했습니다. 다시 생성하면 추가 비용이 발생할 수 있습니다"를
+표시한 뒤 동의를 받아야 합니다. 같은 turns 요청에 조회한 attempt를
+`regenerate_after_attempt` 정수로 추가합니다. 메시지와 expected_revision은 원래 값 그대로입니다.
+이 값은 한 시도에만 유효하며 새 시도가 불확실하게 끝나도 같은 동의 값으로 다시 호출되지 않습니다.
+같은 동의의 재사용은 `stale_regeneration_attempt`이며, 완료된 요청은 동의 여부와 관계없이 캐시를 반환합니다.
+다시 동의하려면 최신 attempt를 조회해야 합니다. 재생성 중 연결 전 오류가 나더라도
+이전 불확실한 결과가 해소된 것은 아니므로 새로운 명시적 동의를 요구합니다.
+
+Converse에는 외부 과금 중복 방지 보장이 없습니다. 명시적으로 재생성하면 중복 과금될 수 있습니다.
+미해결 상태를 지우거나 새 요청 ID를 발급해 자동 재생성하지 않습니다.
+한 프로세스·한 worker 전제는 유지되며, 여러 서버 인스턴스 동시 실행은 지원하지 않습니다.
 
 유효한 텍스트의 JSON/토큰 검증 실패에 대한 수정 요청 한 번은 별도의 기존 정책입니다.
 수정 생성에도 같은 연결 재시도 정책을 적용하므로 한 턴의 외부 호출 상한은 8회입니다.
@@ -197,7 +219,16 @@ $env:CONVERSATION_SERVER_TOKEN = 'synthetic-service-token-change-me'
 
 로컬 DB에 chat_links·chat_outbox를 추가해 실제 송신 요청, revision, 토큰→엔터티 대응 스냅샷을 보관합니다. 앞선 턴에만 등장했던 토큰도 이 이력으로 복원합니다. 서버의 허용 목록이 로컬의 실제 송신 목록과 다르거나 대응표 엔터티가 바뀌면 복원을 거부합니다. 기존 메모리용 restore 형식에 가짜 검색 기록 ID를 넣지 않습니다.
 
-미완료 송신은 원래 요청·revision으로 재시도합니다. 그 요청이 해결되기 전에는 다른 새 턴을 만들지 않습니다. 잘못된 입력을 수정할 때 같은 request_id를 덮어쓰지 않습니다. 취소하려면 세션 종료 또는 새 세션을 사용하고, 서버가 이미 처리했는지 불확실한 요청은 먼저 같은 ID로 재전송해 결과를 확인합니다.
+미완료 송신은 원래 요청·revision으로 상태를 확인합니다.
+결과 불확실 오류는 show로 pending_generation을 확인하고 사용자가 추가 비용에 동의할 때만:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.chat show --session-id SESSION_ID
+.\.venv\Scripts\python.exe -m scripts.chat send --session-id SESSION_ID --request-id TURN_ID --regenerate-after-attempt 1
+```
+
+위의 1은 예시이며 실제 조회한 attempt를 입력합니다. 이 동의는 로컬 outbox에 저장하지 않습니다.
+일반 send나 talk에서 동의가 자동 재사용되지 않습니다. 그 요청이 해결되기 전에는 다른 새 턴을 만들지 않습니다. 잘못된 입력을 수정할 때 같은 request_id를 덮어쓰지 않습니다. 취소하려면 세션 종료 또는 새 세션을 사용하고, 서버 응답 수신 여부가 불확실한 요청은 조회 또는 일반 send로 저장 결과를 확인합니다. Bedrock 결과 불확실 상태에서는 별도 동의 없이 생성하지 않습니다.
 
 ## 직접 대화하기
 

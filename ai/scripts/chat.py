@@ -79,7 +79,13 @@ def talk(args, engine, client):
                     "request_id": request_id,
                     "input_file": str(input_path),
                     **exc.details(),
-                    "next": "입력은 로컬 파일에 보존됩니다. 확정된 요청은 같은 ID로 send하고 미확정 요청은 입력 파일로 prepare부터 다시 진행하세요.",
+                    "next": (
+                        "응답을 받지 못했습니다. 다시 생성하면 추가 비용이 발생할 수 있습니다. "
+                        "chat show로 pending_generation.attempt를 조회하고, 원할 때만 "
+                        "chat send --regenerate-after-attempt N을 명시하세요."
+                        if exc.code == "bedrock_outcome_unknown"
+                        else "입력은 로컬 파일에 보존됩니다. 같은 ID로 상태를 확인하고 전송하세요."
+                    ),
                 }
             )
             return 2
@@ -98,6 +104,11 @@ def main(argv=None):
     send.add_argument("--session-id", required=True)
     send.add_argument("--request-id", required=True)
     send.add_argument("--out")
+    send.add_argument(
+        "--regenerate-after-attempt",
+        type=int,
+        help="추가 비용 가능성에 동의하고 조회한 미해결 attempt를 한 번 재생성합니다.",
+    )
     show = commands.add_parser("show")
     show.add_argument("--session-id", required=True)
     show.add_argument("--out")
@@ -130,7 +141,11 @@ def main(argv=None):
         if args.command == "create":
             result = client.create(args.request_id)
         elif args.command == "send":
-            result = client.send(args.session_id, args.request_id)
+            result = client.send(
+                args.session_id,
+                args.request_id,
+                regenerate_after_attempt=args.regenerate_after_attempt,
+            )
         elif args.command == "show":
             result = client.show(args.session_id)
         else:
@@ -138,6 +153,12 @@ def main(argv=None):
         output(result, args.out)
         return 0
     except PrivacyError as exc:
+        if exc.code == "bedrock_outcome_unknown":
+            print(
+                "응답을 받지 못했습니다. 다시 생성하면 추가 비용이 발생할 수 있습니다. "
+                "show로 attempt를 확인한 뒤 원할 때만 --regenerate-after-attempt N을 사용하세요.",
+                file=sys.stderr,
+            )
         print(canonical_json({"status": "error", **exc.details()}), file=sys.stderr)
         return 2
     except (OSError, ValueError, sqlite3.Error):
