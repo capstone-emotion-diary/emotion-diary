@@ -17,6 +17,7 @@ RUN groupadd --gid 10001 app \
 COPY --chown=app:app main.py ./
 COPY --chown=app:app privmask ./privmask
 COPY --chown=app:app privacy_memory ./privacy_memory
+COPY --chown=app:app conversation ./conversation
 RUN mkdir -p /app/data/privacy && chown -R app:app /app/data
 USER app
 

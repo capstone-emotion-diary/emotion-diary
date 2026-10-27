@@ -1,7 +1,8 @@
 # Emotion Diary
 
 개인정보를 로컬에서 치환하고 과거 기록을 연결하는 일기 앱 캡스톤 프로젝트입니다.
-현재 로컬 마스킹 CLI와 치환 기록 메모리 API를 구현했으며, 모바일 화면 연결과 Android 실기는 후속 작업입니다.
+현재 로컬 마스킹 CLI, 치환 기록 메모리 API, 현재 세션의 대화를 이어가는 API를 구현했습니다.
+모바일 화면 연결과 Android 실기는 후속 작업입니다.
 
 ## 기술 구성
 
@@ -44,3 +45,4 @@
 - [AI 서버 실행](ai/README.md)
 - [로컬 DB 실행](docs/local-db.md)
 - [개인정보 마스킹 실행·통신 계약](docs/privacy-masking.md)
+- [현재 대화 이어가기와 외부 LLM 연결](docs/conversation.md)

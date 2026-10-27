@@ -84,3 +84,23 @@ python -m scripts.run_demo --semantic --ner-dir models/korean-pii-ner --ner-int8
 명령별 실행과 Docker의 모델 설정은 [개인정보 마스킹 안내](../docs/privacy-masking.md)를 따릅니다.
 
 참고: [FastAPI Docker 실행 안내](https://fastapi.tiangolo.com/deployment/docker/)
+
+## 현재 대화 이어가기
+
+`conversation/`은 현재 세션의 사용자·AI 이력을 순서대로 전달하는 별도 대화 서비스입니다.
+세션 생성·조회·턴 전송·종료, 요청 재전송과 revision 검사를 제공합니다.
+외부 Chat Completions 호환 API 또는 AWS Bedrock Converse를 환경변수로 선택합니다.
+Bedrock은 모델/추론 프로필 ID·리전과 AWS SDK 인증을 사용합니다.
+이 PC에서 Sonnet 4.6을 실행하려면 `ai` 폴더의 `.\scripts\start_bedrock.ps1`을 사용합니다.
+기본 설정은 `capstone` 프로필·`ap-southeast-2` 리전이며, 로컬 release 파일에 기록된
+AWS 관리형 프롬프트의 번호 버전을 호출합니다. 직접 모델 호출은 `-DirectModel`로 선택합니다.
+현재 프롬프트는 AWS 콘솔에서 수동 수정하며, 새 버전을 적용할 때는
+`-PromptVersionArn`으로 새 번호 버전 ARN을 지정합니다.
+자세한 절차는 [프롬프트 관리 안내](../docs/bedrock-prompt-sync.md)를 참고합니다.
+E5·NER를 서버의 필수 의존성으로 추가하지 않습니다.
+
+`python -m scripts.chat`은 기존 마스킹 확정 요청 전송과 세션별 응답 복원을 지원합니다.
+`talk`는 입력을 로컬 모델로 먼저 치환하고 대화하며, 인물 확인이 필요하면 전송 전에 멈춥니다.
+현재 세션을 넘어선 RAG와 일기 생성은 아직 연결하지 않았습니다.
+
+설정·실행·마스킹 담당자와의 접점은 [대화 실행 안내](../docs/conversation.md)를 따릅니다.

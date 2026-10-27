@@ -1,0 +1,93 @@
+"""세션 API의 엄격한 요청·출력 계약."""
+
+import json
+
+from privacy_memory.memory import validate_generated
+from privmask.detection import rule_mentions
+from privmask.protocol import PrivacyError, valid_id, validate_payload
+
+ACTIONS = {"respond", "ask_followup", "offer_wrap_up"}
+
+
+def fields(value, expected):
+    if not isinstance(value, dict) or set(value) != set(expected):
+        raise PrivacyError("invalid_conversation_fields", stage="request_validation")
+    return value
+
+
+def revision(value):
+    if type(value) is not int or value < 0:
+        raise PrivacyError("invalid_revision", stage="request_validation")
+    return value
+
+
+def identity_request(value):
+    fields(value, {"request_id"})
+    valid_id(value["request_id"])
+    return value
+
+
+def close_request(value):
+    fields(value, {"request_id", "expected_revision"})
+    valid_id(value["request_id"])
+    revision(value["expected_revision"])
+    return value
+
+
+def turn_request(value, max_message_chars):
+    expected = {"expected_revision", "message"}
+    if isinstance(value, dict) and "regenerate_after_attempt" in value:
+        expected.add("regenerate_after_attempt")
+        attempt = value["regenerate_after_attempt"]
+        if type(attempt) is not int or attempt < 1:
+            raise PrivacyError(
+                "invalid_regeneration_attempt", stage="request_validation"
+            )
+    fields(value, expected)
+    revision(value["expected_revision"])
+    message = validate_payload(value["message"])
+    if len(message["masked_text"]) > max_message_chars:
+        raise PrivacyError("conversation_message_too_long", stage="request_validation")
+    if not message["masked_text"].strip():
+        raise PrivacyError("invalid_text", stage="request_validation")
+    if rule_mentions(message["masked_text"]):
+        raise PrivacyError("unmasked_contact", stage="request_validation")
+    return value
+
+
+def strict_json(text):
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            if key in value:
+                raise ValueError("duplicate_json_key")
+            value[key] = item
+        return value
+
+    def constant(_):
+        raise ValueError("invalid_json_constant")
+
+    return json.loads(text, object_pairs_hook=pairs, parse_constant=constant)
+
+
+def model_output(value, allowed, max_reply_chars):
+    try:
+        fields(value, {"reply", "action"})
+    except PrivacyError:
+        raise PrivacyError("invalid_model_response", stage="generation") from None
+    reply = value["reply"]
+    if not isinstance(reply, str) or not reply.strip() or len(reply) > max_reply_chars:
+        raise PrivacyError("invalid_conversation_reply", stage="generation")
+    if not isinstance(value["action"], str) or value["action"] not in ACTIONS:
+        raise PrivacyError("invalid_conversation_action", stage="generation")
+    validate_generated(reply, allowed)
+    # 구조화 출력의 reply가 입력 JSON을 그대로 되풀이하는 경우를 구분한다.
+    try:
+        echoed = strict_json(reply)
+    except (ValueError, TypeError):
+        echoed = None
+    if isinstance(echoed, (dict, list)):
+        raise PrivacyError("conversation_json_echo", stage="generation")
+    if reply.count("?") + reply.count("？") > 1:
+        raise PrivacyError("conversation_multiple_questions", stage="generation")
+    return {"reply": reply.strip(), "action": value["action"]}

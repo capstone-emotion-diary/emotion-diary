@@ -1,0 +1,117 @@
+"""세션별 잠금, 이력 구성, 모델 호출과 원자적 턴 저장."""
+
+import threading
+from contextlib import contextmanager
+
+from privmask.protocol import PrivacyError, fingerprint, refs_for, tokens_in, valid_id
+
+from .prompts import PROMPT_VERSION
+from .protocol import close_request, identity_request, model_output, turn_request
+
+
+class ConversationService:
+    def __init__(self, store, responder, settings):
+        self.store = store
+        self.responder = responder
+        self.settings = settings
+        self._locks = {}
+        self._guard = threading.Lock()
+
+    @contextmanager
+    def session_lock(self, scope, session_id):
+        with self._guard:
+            lock = self._locks.setdefault((scope, session_id), threading.Lock())
+        if not lock.acquire(blocking=False):
+            raise PrivacyError("conversation_busy")
+        try:
+            yield
+        finally:
+            lock.release()
+
+    def create(self, scope, request):
+        valid_id(scope)
+        identity_request(request)
+        return self.store.create(scope, request["request_id"])
+
+    def view(self, scope, session_id):
+        valid_id(scope)
+        valid_id(session_id)
+        return self.store.view(scope, session_id)
+
+    def turn(self, scope, session_id, request):
+        valid_id(scope)
+        valid_id(session_id)
+        turn_request(request, self.settings.max_message_chars)
+        consent = request.get("regenerate_after_attempt")
+        request = {k: v for k, v in request.items() if k != "regenerate_after_attempt"}
+        key = fingerprint(request)
+        request_id = request["message"]["request_id"]
+        session, turns = self.store.snapshot(scope, session_id)
+        cached = self.cached(turns, request_id, key)
+        if cached is not None:
+            return cached
+        with self.session_lock(scope, session_id):
+            session, turns = self.store.snapshot(scope, session_id)
+            cached = self.cached(turns, request_id, key)
+            if cached is not None:
+                return cached
+            if session["status"] != "active":
+                raise PrivacyError("conversation_closed")
+            if session["revision"] != request["expected_revision"]:
+                raise PrivacyError("stale_conversation_revision")
+            if len(turns) >= self.settings.max_turns:
+                raise PrivacyError("context_limit_reached")
+            text = request["message"]["masked_text"]
+            allowed = tokens_in(text)
+            for turn in turns:
+                allowed |= tokens_in(turn["payload"]["masked_text"])
+            self.store.begin_generation(scope, session_id, request, key, consent)
+            try:
+                generated = model_output(
+                    self.responder.respond(turns, text, allowed),
+                    allowed,
+                    self.settings.max_reply_chars,
+                )
+            except PrivacyError as exc:
+                if exc.code != "bedrock_outcome_unknown" and consent is None:
+                    self.store.clear_generation(scope, session_id, request_id)
+                raise
+            # 예기치 않은 중단·DB 저장 실패도 사전 기록을 남겨 재전송을 막는다.
+            response = {
+                "session_id": session_id,
+                "request_id": request_id,
+                "revision": session["revision"] + 1,
+                "masked_reply": generated["reply"],
+                "action": generated["action"],
+                "allowed_entity_refs": refs_for(" ".join(sorted(allowed))),
+                "response_source": "model",
+            }
+            return self.store.commit_turn(
+                scope,
+                session_id,
+                request,
+                key,
+                response,
+                self.settings.model_identifier,
+                self.settings.bedrock_prompt_arn
+                if self.settings.provider == "bedrock"
+                and self.settings.bedrock_prompt_arn
+                else PROMPT_VERSION,
+            )
+
+    @staticmethod
+    def cached(turns, request_id, key):
+        for turn in turns:
+            if turn["request_id"] == request_id:
+                if turn["input_hash"] != key:
+                    raise PrivacyError("request_id_conflict")
+                return turn["response"]
+        return None
+
+    def close(self, scope, session_id, request):
+        valid_id(scope)
+        valid_id(session_id)
+        close_request(request)
+        self.store.snapshot(scope, session_id)
+        with self.session_lock(scope, session_id):
+            return self.store.close(scope, session_id, request, fingerprint(request))

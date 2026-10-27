@@ -1,0 +1,72 @@
+"""외부 대화 모델 연결과 공통 출력 검증. 모델을 자동 변경하지 않는다."""
+
+from privmask.protocol import PrivacyError
+from privmask.transport import post_json
+
+from .bedrock import converse
+from .prompts import messages_for
+from .protocol import model_output, strict_json
+
+
+class ConversationResponder:
+    def __init__(self, settings):
+        self.settings = settings
+
+    def respond(self, turns, text, allowed):
+        settings = self.settings
+        settings.validate_service()
+        endpoint = (
+            settings.model_endpoint()
+            if settings.provider == "chat_completions"
+            else None
+        )
+        messages = messages_for(turns, text, allowed)
+        response_guidance = ""
+        for attempt in range(2):
+            if (
+                sum(len(item["content"]) for item in messages)
+                > settings.max_prompt_chars
+            ):
+                raise PrivacyError("context_limit_reached", stage="generation")
+            if settings.provider == "bedrock":
+                raw = converse(
+                    settings,
+                    messages,
+                    allowed=allowed,
+                    response_guidance=response_guidance,
+                )
+            else:
+                body = {
+                    "model": settings.model_name,
+                    "messages": messages,
+                    "max_tokens": settings.max_output_tokens,
+                    "stream": False,
+                }
+                if settings.output_mode == "json_object":
+                    body["response_format"] = {"type": "json_object"}
+                result = post_json(
+                    endpoint,
+                    body,
+                    settings.model_api_key or None,
+                    timeout=settings.timeout_seconds,
+                )
+                try:
+                    choice = result["choices"][0]
+                    if choice.get("finish_reason") != "stop":
+                        raise PrivacyError("model_output_truncated", stage="generation")
+                    raw = choice["message"]["content"]
+                except (KeyError, IndexError, TypeError):
+                    raw = None
+            try:
+                parsed = strict_json(raw)
+                return model_output(parsed, allowed, settings.max_reply_chars)
+            except (KeyError, IndexError, TypeError, ValueError):
+                error = PrivacyError("invalid_model_response", stage="generation")
+            except PrivacyError as exc:
+                error = PrivacyError(exc.code, stage="generation")
+            if attempt:
+                raise error
+            # 거부된 원문 출력이나 서버 오류 본문을 다음 프롬프트에 복사하지 않는다.
+            response_guidance = "출력이 검증에 실패했습니다. 마지막 실제 사용자 메시지에 대해 허용 토큰과 reply/action JSON 형식을 지켜 짧게 다시 답하세요."
+            messages[0]["content"] += "\n" + response_guidance
+        raise PrivacyError("invalid_model_response", stage="generation")
