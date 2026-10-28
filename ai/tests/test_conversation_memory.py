@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from conversation.client import ConversationClient
 from conversation.config import ConversationSettings
+from conversation.context import topic_overlap
 from conversation.memory import (
     ConversationMemory,
     LazyConversationMemory,
@@ -148,6 +149,48 @@ class MemoryTest(unittest.TestCase):
         )
         self.assertEqual(response["memory"]["sources"], [])
 
+    def test_omitted_person_uses_current_user_context_and_source_context(self):
+        self.past("[PERSON_001]의 답장이 늦어 기다렸다.")
+        other = self.session()
+        self.send(
+            other, "[PERSON_002]에게 답장을 기다렸다.", refs="[PERSON_001] [PERSON_002]"
+        )
+        self.send(other, "답장이 늦어서 장비 일정이 걱정됐다.", revision=1)
+        self.service.close(
+            "user-a", other, {"request_id": uuid.uuid4().hex, "expected_revision": 2}
+        )
+        current = self.session()
+        self.send(
+            current,
+            "[PERSON_001]에게 답장을 기다리는 중이야.",
+            refs="[PERSON_001] [PERSON_002]",
+        )
+        response, _ = self.send(
+            current,
+            "답장이 늦어서 기다리는 게 힘들어.",
+            refs="[PERSON_001] [PERSON_002]",
+            revision=1,
+        )
+        self.assertTrue(response["memory"]["sources"])
+        self.assertTrue(
+            all(s["session_id"] != other for s in response["memory"]["sources"])
+        )
+
+    def test_same_person_different_topic_and_style_instruction_do_not_retrieve(self):
+        self.past("[PERSON_001]과 발표 연습을 했다.")
+        for text in (
+            "[PERSON_001]과 자동차 수리 견적을 알아봤어.",
+            "이제부터 두 문장 존댓말로 답해줘.",
+        ):
+            response, _ = self.send(self.session(), text)
+            self.assertEqual(response["memory"]["sources"], [])
+        self.assertFalse(
+            topic_overlap(
+                "산책하며 특별한 만남은 없었고 약속 상태를 바꾸지 않았어.",
+                "장비 교체나 결제는 하지 않았어.",
+            )
+        )
+
     def test_exclusion_cleanup_can_be_retried_after_index_error(self):
         past = self.past()
         index = SQLiteVectorIndex(self.store.path + ".vectors.sqlite3")
@@ -175,12 +218,20 @@ class MemoryTest(unittest.TestCase):
                 response, _ = self.send(self.session(), text)
                 self.assertEqual(response["memory"]["sources"], [])
 
-    def test_memory_is_not_repeated_in_next_turn(self):
+    def test_previously_provided_memory_is_available_to_later_recall(self):
         self.past()
         session = self.session()
-        self.send(session, "발표가 걱정돼.")
-        response, _ = self.send(session, "발표 연습은 했어.", revision=1)
-        self.assertEqual(response["memory"]["sources"], [])
+        first, _ = self.send(session, "발표가 걱정돼.")
+        for revision in range(1, 13):
+            self.send(session, "오늘 산책 이야기를 할게.", revision=revision)
+        response, _ = self.send(
+            session, "지난 발표 연습이 어땠는지 기억해줘.", revision=13
+        )
+        self.assertEqual(response["memory"]["sources"], first["memory"]["sources"])
+        self.assertIn(
+            "발표 연습",
+            self.responder.respond.call_args.kwargs["memories"][0]["masked_text"],
+        )
 
     def test_explicit_memory_optout_does_not_query_the_index(self):
         self.past()
@@ -198,6 +249,46 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(response["memory"]["status"], "disabled")
         self.service.memory = memory
 
+    def test_numeric_correction_does_not_disable_all_memory(self):
+        self.past()
+        current = self.session()
+        response, _ = self.send(
+            current, "정정할게. 발표 질문은 두 개가 아니라 세 개였어."
+        )
+        self.assertEqual(response["memory"]["status"], "provided")
+
+    def test_memory_refusal_can_be_reenabled_and_quoted_refusal_is_not_executed(self):
+        self.past()
+        current = self.session()
+        response, _ = self.send(current, "지난주 이야기는 꺼내지 마.")
+        self.assertEqual(response["memory"]["status"], "paused")
+        response, _ = self.send(
+            current,
+            "이제 과거 기록은 다시 참고해도 돼. 발표 연습을 기억해줘.",
+            revision=1,
+        )
+        self.assertEqual(response["memory"]["status"], "provided")
+        other = self.session()
+        response, _ = self.send(
+            other,
+            "메모에 '지난주 이야기는 꺼내지 마'라고 적혀 있었어. 지난 발표 연습을 기억해줘.",
+        )
+        self.assertEqual(response["memory"]["status"], "provided")
+
+    def test_topic_refusal_does_not_disable_another_topic(self):
+        self.past("[PERSON_001]과 발표 연습을 했다.")
+        self.past("[PERSON_001]과 산책하며 길을 걸었다.")
+        current = self.session()
+        self.send(current, "과거 발표 이야기는 꺼내지 마.")
+        response, _ = self.send(current, "지난 산책은 어땠지?", revision=1)
+        self.assertEqual(response["memory"]["status"], "provided")
+        self.assertTrue(
+            all(
+                "발표" not in m["masked_text"]
+                for m in self.responder.respond.call_args.kwargs["memories"]
+            )
+        )
+
     def test_two_sentence_record_keeps_the_negation_in_context(self):
         self.past("발표 연습을 했다. 하지만 긴장이 줄지는 않았다.")
         response, _ = self.send(self.session(), "발표가 걱정돼.")
@@ -205,6 +296,51 @@ class MemoryTest(unittest.TestCase):
         self.assertIn(
             "줄지는 않았다",
             self.responder.respond.call_args.kwargs["memories"][0]["masked_text"],
+        )
+
+    def test_long_source_keeps_its_final_negation(self):
+        text = (
+            "발표 연습을 했다. "
+            + "핵심을 적고 천천히 읽었다. " * 100
+            + "하지만 실제 발표를 하거나 구매한 것은 아니다."
+        )
+        self.past(text)
+        response, _ = self.send(self.session(), "발표 연습은 어땠어?")
+        self.assertEqual(response["memory"]["status"], "provided")
+        self.assertEqual(
+            self.responder.respond.call_args.kwargs["memories"][0]["masked_text"], text
+        )
+
+    def test_direct_recall_includes_adjacent_preparation_despite_score_gap(self):
+        class UnevenEmbedder:
+            identity = "test-neighbor-v1"
+
+            def embed(self, text):
+                return [0.9, 0.4358898943540673] if "카드" in text else [1.0, 0.0]
+
+            embed_query = embed
+
+        old = self.session()
+        for revision, text in enumerate(
+            (
+                "지난 발표 준비가 걱정됐어.",
+                "카드 여섯 장에 핵심 단어를 적었어. 발표 결과는 아직 몰라.",
+                "발표 준비는 연습 단계였어.",
+            )
+        ):
+            self.send(old, text, revision=revision)
+        self.service.close(
+            "user-a", old, {"request_id": uuid.uuid4().hex, "expected_revision": 3}
+        )
+        self.service.memory = ConversationMemory(
+            self.store, UnevenEmbedder(), self.index
+        )
+        self.send(self.session(), "지난 발표 준비를 기억해줘.")
+        self.assertTrue(
+            any(
+                "카드 여섯 장" in r["masked_text"]
+                for r in self.responder.respond.call_args.kwargs["memories"]
+            )
         )
 
     def test_session_containing_a_correction_is_not_quoted_as_memory(self):
@@ -255,6 +391,62 @@ class MemoryTest(unittest.TestCase):
         past = self.past()
         with self.assertRaisesRegex(PrivacyError, "conversation_not_found"):
             self.service.exclude_memory("user-b", past)
+
+    def test_individual_memory_amendment_delete_replay_and_epoch(self):
+        old = self.past()
+        source = self.store.memory_sources("user-a", "registry-a")[0]
+        current = self.session()
+        self.send(current, "발표 연습은 어땠지?")
+        message = payload("발표 연습을 했지만 긴장이 줄지는 않았다.")
+        request = {
+            "request_id": message["request_id"],
+            "source_request_id": source["request_id"],
+            "expected_memory_revision": 0,
+            "message": message,
+        }
+        result = self.service.amend_memory("user-a", old, request)
+        self.assertEqual(result["memory_revision"], 1)
+        self.assertEqual(self.service.amend_memory("user-a", old, request), result)
+        amended = self.store.memory_sources("user-a", "registry-a")[0]
+        self.assertNotEqual(source["source_id"], amended["source_id"])
+        self.assertIn("줄지는 않았다", amended["masked_text"])
+        with self.assertRaisesRegex(PrivacyError, "conversation_memory_changed"):
+            self.service.view("user-a", current)
+        with self.assertRaisesRegex(PrivacyError, "conversation_not_found"):
+            self.service.amend_memory("user-b", old, request)
+        deletion = {
+            "request_id": uuid.uuid4().hex,
+            "source_request_id": source["request_id"],
+            "expected_memory_revision": 1,
+            "delete": True,
+        }
+        self.service.amend_memory("user-a", old, deletion)
+        self.assertEqual(self.store.memory_sources("user-a", "registry-a"), [])
+
+    def test_individual_memory_cleanup_retry_preserves_corrected_vector(self):
+        old = self.past()
+        source = self.store.memory_sources("user-a", "registry-a")[0]
+        self.send(self.session(), "발표 연습을 기억해줘.")
+        message = payload("발표 연습의 일정은 취소됐다.")
+        request = {
+            "request_id": message["request_id"],
+            "source_request_id": source["request_id"],
+            "expected_memory_revision": 0,
+            "message": message,
+        }
+        with patch.object(
+            self.index, "delete", side_effect=OSError("synthetic-index-outage")
+        ):
+            response = self.service.amend_memory("user-a", old, request)
+        self.assertTrue(response["index_cleanup_pending"])
+        self.send(self.session(), "발표 연습은 어떻게 됐어?")
+        new_ids = set(
+            self.memory.chunks(self.store.memory_sources("user-a", "registry-a"))
+        )
+        self.assertTrue(self.index.get(TestEmbedder.identity, new_ids))
+        result = self.service.amend_memory("user-a", old, request)
+        self.assertNotIn("index_cleanup_pending", result)
+        self.assertTrue(self.index.get(TestEmbedder.identity, new_ids))
 
     def test_source_creation_replay_cannot_change_registry(self):
         request = {"request_id": "create-1", "registry_id": "registry-a"}
@@ -359,7 +551,8 @@ class MemoryTest(unittest.TestCase):
                     json=body,
                     headers={"Authorization": "Bearer " + self.settings.server_token},
                 )
-                self.assertEqual(response.status_code, 200, response.text)
+                if response.status_code >= 400:
+                    raise PrivacyError(response.json()["error"])
                 return response.json()
 
             client.request = request
@@ -376,6 +569,8 @@ class MemoryTest(unittest.TestCase):
             self.assertIn("합성친구", result["restored_text"])
             self.assertNotIn("합성친구", str(sent))
             client.exclude_memory(old)
+            with self.assertRaisesRegex(PrivacyError, "conversation_memory_changed"):
+                client.send(current, "today")
             response = http.post(
                 f"/v1/conversations/{current}/turns",
                 json={"expected_revision": 1, "message": payload("계속 얘기하자.")},

@@ -205,7 +205,10 @@ AWS 오류 본문과 자격증명은 API 응답에 노출하지 않습니다.
 | `CONVERSATION_MAX_MESSAGE_CHARS` | 마스킹된 사용자 메시지 2000 코드 포인트 |
 | `CONVERSATION_MAX_PROMPT_CHARS` | 이력·시스템 지시를 합쳐 20000 코드 포인트 |
 | `CONVERSATION_MAX_REPLY_CHARS` | 2000 코드 포인트 |
-| `CONVERSATION_MAX_TURNS` | 세션당 확정 사용자·AI 쌍 20개 |
+| `CONVERSATION_MAX_TURNS` | 세션당 확정 사용자·AI 쌍 기본100개, 최대1000개 |
+| `CONVERSATION_CONTEXT_COMPACTION` | 기본true. 문맥 초과 시 최근 대화와 사용자 발췌 메모로 재구성 |
+| `CONVERSATION_CONTEXT_RECENT_TURNS` | 최근 원문 유지 목표 기본6턴 |
+| `CONVERSATION_CONTEXT_NOTE_CHARS` | 이전 사용자 메모의 최대 길이 기본6000자 |
 
 Chat Completions 외부 모델 연결은 HTTPS와 키가 필요합니다. 숫자 루프백·localhost는 로컬 호환 서버 확인용으로 HTTP·무키 실행을 허용합니다. 프록시와 리다이렉트는 사용하지 않습니다.
 
@@ -329,7 +332,7 @@ $env:CONVERSATION_SERVER_TOKEN = 'synthetic-service-token-change-me'
 
 문자 한도와 질문 부호 검사는 실제 질문의 의미나 모델의 토큰 한도를 완전히 판정하지 않습니다. 제공 업체·모델을 정한 뒤 비용·입력 토큰 한도와 실제 대화의 적절성을 확인해야 합니다. API 시간 초과·서버 재시작 시 외부 호출·과금이 정확히 한 번만 일어난다고 보장하지 않습니다.
 
-장기 RAG·일기 생성·장문 자동 요약·앱 화면은 이번 구현 범위 밖입니다. 로컬·서버 SQLite는 암호화하지 않습니다. 대화용 모델과 API 키를 실제로 설정하기 전에는 외부 모델의 대화 품질을 검증했다고 표현하지 않습니다.
+종료된 세션의 과거 사용자 발언 검색과 긴 이력의 발췌 메모 구성을 지원합니다. 발췌 메모는 원문 전체·턴 번호·요청 출처를 보존하며 관련성·정정·최신성을 기준으로 제한된 예산 안에서 선별합니다. 모든 사실을 항상 모델에 전달하거나 추상적 생성 요약을 제공하는 것은 아닙니다. 일기 생성·앱 화면은 별도 구현 대상입니다. 로컬·서버 SQLite는 암호화하지 않습니다. 대화용 모델과 API 키를 실제로 설정하기 전에는 외부 모델의 대화 품질을 검증했다고 표현하지 않습니다.
 
 ## 후속 TODO: 긴 대화의 이력·비용 관리
 

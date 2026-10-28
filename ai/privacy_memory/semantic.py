@@ -10,7 +10,8 @@ from privmask.protocol import PrivacyError, fingerprint
 class E5Embedder:
     kind = "model"
 
-    def __init__(self, directory):
+    def __init__(self, directory, *, windowed=False):
+        self.windowed = windowed
         try:
             import numpy as np
             import onnxruntime as ort
@@ -38,7 +39,8 @@ class E5Embedder:
                     raise PrivacyError("embedding_checksum_mismatch", stage="retrieval")
             self.np = np
             self.tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
-            self.tokenizer.enable_truncation(max_length=512)
+            # 길이는 직접 검사한다. 토크나이저가 먼저 자르면 뒷부분 부정·조건을 잃는다.
+            self.tokenizer.no_truncation()
             self.tokenizer.enable_padding(pad_id=1, pad_token="<pad>")
             options = ort.SessionOptions()
             options.intra_op_num_threads = 2
@@ -49,21 +51,50 @@ class E5Embedder:
             )
             self.input_names = {value.name for value in self.session.get_inputs()}
             self.identity = "e5-onnx:" + fingerprint(
-                {"manifest": manifest, "implementation": "mean-mask-l2-v1"}
+                {
+                    "manifest": manifest,
+                    "implementation": "window-mean-mask-l2-v2"
+                    if windowed
+                    else "mean-mask-l2-v1",
+                }
             )
         except (OSError, ValueError, KeyError):
             raise PrivacyError("invalid_embedding_files", stage="retrieval") from None
 
     def _embed(self, text, prefix):
         encoded = self.tokenizer.encode(prefix + text)
-        if len(encoded.ids) >= 512:
-            # 긴 기록을 조용히 잘라 저장하지 않는다. 이번 시연은 짧은 문장으로 제한한다.
+        if len(encoded.ids) < 512 or (self.windowed and len(encoded.ids) == 512):
+            return self._vector(encoded.ids, encoded.attention_mask, encoded.type_ids)
+        if not self.windowed:
             raise PrivacyError("embedding_input_too_long", stage="retrieval")
+        prefix_ids = self.tokenizer.encode(prefix, add_special_tokens=False).ids
+        content = self.tokenizer.encode(text, add_special_tokens=False).ids
+        start = self.tokenizer.token_to_id("<s>")
+        end = self.tokenizer.token_to_id("</s>")
+        if start is None or end is None:
+            raise PrivacyError("invalid_embedding_files", stage="retrieval")
+        budget = 512 - len(prefix_ids) - 2
+        if len(content) > budget * 64:
+            raise PrivacyError("embedding_input_too_long", stage="retrieval")
+        # 모든 토큰 창을 임베딩한다. 이 분할은 검색 벡터 전용이며 원문 근거는 통째로 전달한다.
+        vectors, weights = [], []
+        for offset in range(0, len(content), budget):
+            chunk = content[offset : offset + budget]
+            ids = [start, *prefix_ids, *chunk, end]
+            vectors.append(self._vector(ids, [1] * len(ids), [0] * len(ids)))
+            weights.append(len(chunk))
+        pooled = self.np.average(self.np.array(vectors), axis=0, weights=weights)
+        norm = self.np.linalg.norm(pooled)
+        if not self.np.isfinite(norm) or norm == 0:
+            raise PrivacyError("invalid_embedding", stage="retrieval")
+        return (pooled / norm).tolist()
+
+    def _vector(self, ids, attention_mask, type_ids):
         np = self.np
         inputs = {
-            "input_ids": np.array([encoded.ids], dtype=np.int64),
-            "attention_mask": np.array([encoded.attention_mask], dtype=np.int64),
-            "token_type_ids": np.array([encoded.type_ids], dtype=np.int64),
+            "input_ids": np.array([ids], dtype=np.int64),
+            "attention_mask": np.array([attention_mask], dtype=np.int64),
+            "token_type_ids": np.array([type_ids], dtype=np.int64),
         }
         hidden = self.session.run(
             None, {k: v for k, v in inputs.items() if k in self.input_names}

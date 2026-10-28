@@ -1,12 +1,20 @@
 """세션별 잠금, 이력 구성, 모델 호출과 원자적 턴 저장."""
 
+import sqlite3
 import threading
 from contextlib import contextmanager
 
 from privmask.protocol import PrivacyError, fingerprint, refs_for, tokens_in, valid_id
 
 from .prompts import PROMPT_VERSION
-from .protocol import close_request, identity_request, model_output, turn_request
+from .protocol import (
+    close_request,
+    fields,
+    identity_request,
+    model_output,
+    revision,
+    turn_request,
+)
 
 
 class ConversationService:
@@ -39,6 +47,8 @@ class ConversationService:
     def view(self, scope, session_id):
         valid_id(scope)
         valid_id(session_id)
+        session, _ = self.store.snapshot(scope, session_id)
+        self.store.check_memory_epoch(scope, session)
         return self.store.view(scope, session_id)
 
     def turn(self, scope, session_id, request):
@@ -166,3 +176,39 @@ class ConversationService:
             if self.memory
             else self.store.exclude_memory(scope, session_id)
         )
+
+    def amend_memory(self, scope, session_id, request):
+        valid_id(scope)
+        valid_id(session_id)
+        expected = {"request_id", "source_request_id", "expected_memory_revision"}
+        deleting = isinstance(request, dict) and request.get("delete") is True
+        fields(request, expected | ({"delete"} if deleting else {"message"}))
+        valid_id(request["request_id"])
+        valid_id(request["source_request_id"])
+        revision(request["expected_memory_revision"])
+        if not deleting:
+            turn_request(
+                {"expected_revision": 0, "message": request["message"]},
+                self.settings.max_message_chars,
+            )
+            if request["message"]["request_id"] != request["request_id"]:
+                raise PrivacyError("request_id_conflict")
+        response = self.store.amend_memory(scope, session_id, request)
+        pending = self.store.pending_memory_cleanup(
+            scope, session_id, request["request_id"]
+        )
+        if pending and self.memory is not None:
+            try:
+                self.memory.delete_ids(pending)
+                self.store.finish_memory_cleanup(
+                    scope, session_id, request["request_id"]
+                )
+                pending = set()
+            except Exception as exc:
+                if not isinstance(
+                    exc, (OSError, ImportError, sqlite3.Error)
+                ) and not type(exc).__module__.startswith("psycopg"):
+                    raise
+        if pending:
+            response = {**response, "index_cleanup_pending": True}
+        return response

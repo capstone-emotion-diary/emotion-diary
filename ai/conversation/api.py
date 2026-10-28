@@ -12,6 +12,7 @@ from starlette.requests import ClientDisconnect
 from privmask.protocol import PrivacyError, valid_id
 
 from .config import ConversationSettings
+from .diary import DiaryService
 from .memory import LazyConversationMemory
 from .protocol import strict_json
 from .responder import ConversationResponder
@@ -57,6 +58,14 @@ class ConversationRuntime:
             return service.turn(scope, session_id, body)
         if operation == "exclude_memory":
             return service.exclude_memory(scope, session_id)
+        if operation == "amend_memory":
+            return service.amend_memory(scope, session_id, body)
+        if operation == "view_diary":
+            return DiaryService(service.store, self.settings).view(scope, session_id)
+        if operation in {"draft", "edit_draft", "confirm_diary"}:
+            return DiaryService(service.store, self.settings).execute(
+                scope, session_id, operation, body
+            )
         return service.close(scope, session_id, body)
 
 
@@ -79,6 +88,9 @@ def failure(exc):
         "conversation_memory_changed_start_new_session",
         "memory_source_must_be_closed",
         "stale_regeneration_attempt",
+        "stale_memory_revision",
+        "stale_diary_revision",
+        "diary_already_confirmed",
     }:
         status = 409
     elif exc.code in {
@@ -112,7 +124,7 @@ def conversation_router(runtime):
             if session_id is not None:
                 valid_id(session_id)
             body = None
-            if operation not in {"view", "exclude_memory"}:
+            if operation not in {"view", "exclude_memory", "view_diary"}:
                 if request.headers.get("Transfer-Encoding"):
                     return JSONResponse(
                         status_code=400,
@@ -161,5 +173,25 @@ def conversation_router(runtime):
     @router.delete("/v1/conversations/{session_id}/memory")
     async def exclude_memory(session_id: str, request: Request):
         return await invoke(request, "exclude_memory", session_id)
+
+    @router.post("/v1/conversations/{session_id}/memory/amendments")
+    async def amend_memory(session_id: str, request: Request):
+        return await invoke(request, "amend_memory", session_id)
+
+    @router.post("/v1/conversations/{session_id}/diary-draft")
+    async def draft(session_id: str, request: Request):
+        return await invoke(request, "draft", session_id)
+
+    @router.get("/v1/conversations/{session_id}/diary-draft")
+    async def view_diary(session_id: str, request: Request):
+        return await invoke(request, "view_diary", session_id)
+
+    @router.patch("/v1/conversations/{session_id}/diary-draft")
+    async def edit_draft(session_id: str, request: Request):
+        return await invoke(request, "edit_draft", session_id)
+
+    @router.post("/v1/conversations/{session_id}/diary-draft/confirm")
+    async def confirm_diary(session_id: str, request: Request):
+        return await invoke(request, "confirm_diary", session_id)
 
     return router

@@ -4,7 +4,9 @@ from privmask.protocol import PrivacyError
 from privmask.transport import post_json
 
 from .bedrock import converse
-from .prompts import messages_for
+from .dialogue import check_dialogue_reply, dialogue_state
+from .history import prepare_history
+from .prompts import GROUNDING_POLICY
 from .protocol import model_output, strict_json
 
 
@@ -20,8 +22,14 @@ class ConversationResponder:
             if settings.provider == "chat_completions"
             else None
         )
-        messages = messages_for(turns, text, allowed, memories)
-        response_guidance = ""
+        state = dialogue_state(turns, text)
+        # 기존 번호 버전의 관리형 프롬프트에도 강화된 지침을 매 호출 전달한다.
+        response_guidance = GROUNDING_POLICY + "\n" + state.guidance()
+        messages, response_guidance = prepare_history(
+            turns, text, allowed, memories, response_guidance, settings
+        )
+        #  직접 호출도 관리형 호출과 같은 동적 상태·메모를 받는다.
+        messages[0]["content"] += "\n" + response_guidance
         for attempt in range(2):
             if (
                 sum(len(item["content"]) for item in messages)
@@ -60,7 +68,8 @@ class ConversationResponder:
                     raw = None
             try:
                 parsed = strict_json(raw)
-                return model_output(parsed, allowed, settings.max_reply_chars)
+                value = model_output(parsed, allowed, settings.max_reply_chars)
+                return check_dialogue_reply(value, state)
             except (KeyError, IndexError, TypeError, ValueError):
                 error = PrivacyError("invalid_model_response", stage="generation")
             except PrivacyError as exc:
@@ -68,6 +77,12 @@ class ConversationResponder:
             if attempt:
                 raise error
             # 거부된 원문 출력이나 서버 오류 본문을 다음 프롬프트에 복사하지 않는다.
-            response_guidance = "출력이 검증에 실패했습니다. 마지막 실제 사용자 메시지에 대해 허용 토큰과 reply/action JSON 형식을 지켜 짧게 다시 답하세요."
-            messages[0]["content"] += "\n" + response_guidance
+            repair = f"출력 검증 실패({error.code}). 마지막 실제 사용자 메시지에 대해 허용 토큰과 reply/action JSON 형식, 최대 {state.max_sentences}문장과 마무리 요구를 지켜 짧게 다시 답하세요."
+            if error.code == "conversation_uncertainty_lost":
+                repair += (
+                    " 사용자의 추정 내용을 바꿨습니다. 다음 사용자 원문 문장을 문자 그대로 따옴표 안에 인용하고, 행동·감정·의도를 덧붙이지 마세요: "
+                    + str(list(state.uncertain_clauses))
+                )
+            response_guidance += "\n" + repair
+            messages[0]["content"] += "\n" + repair
         raise PrivacyError("invalid_model_response", stage="generation")

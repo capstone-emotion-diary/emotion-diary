@@ -16,6 +16,9 @@ from privmask.protocol import (
     tokens_in,
 )
 
+from .context import active_people, retrieval_query, topic_overlap
+from .controls import memory_allowed, memory_rules, wrapping_up
+
 STOP_WORDS = {
     "오늘",
     "내일",
@@ -184,8 +187,7 @@ class ConversationMemory:
 
     @staticmethod
     def chunks(sources):
-        # 부정·조건·정정이 앞 문장과 떨어지지 않도록 한 사용자 발언을 보존한다.
-        # E5 한도를 넘으면 retrieve에서 제외하며 조용히 절단하지 않는다.
+        # 임베딩은 토큰 창을 사용하되 모델에 전달할 사용자 근거는 통째로 보존한다.
         return {
             fingerprint([s["source_id"], s["masked_text"]]): dict(s) for s in sources
         }
@@ -193,19 +195,17 @@ class ConversationMemory:
     def retrieve(self, scope, registry_id, text, turns, permitted):
         if not registry_id:
             return [], "no_registry"
-        if any(
-            w in text
-            for w in ("마무리", "여기까지", "그만 얘기", "꺼내지 마", "말하지 마")
-        ):
+        query_text = retrieval_query(text, turns)
+        if query_text is None:
+            return [], "empty"
+        if wrapping_up(text):
             return [], "paused"
-        if any(
-            w in user_text
-            for user_text in [text] + [t["payload"]["masked_text"] for t in turns]
-            for w in ("정정", "잘못 말", "다른 사람", "꺼내지 마", "말하지 마")
-        ):
-            return [], "paused"
+        rules = memory_rules(turns, text)
         with self._lock:
             sources = self.store.memory_sources(scope, registry_id)
+            permitted_sources = [s for s in sources if memory_allowed(s, rules)]
+            if sources and not permitted_sources:
+                return [], "paused"
             corrections = {
                 r["session_id"]
                 for r in sources
@@ -214,14 +214,27 @@ class ConversationMemory:
                     for w in ("정정", "아니라", "잘못 말", "실수로 말")
                 )
             }
-            current_refs = tokens_in(text)
+            current_refs = active_people(text, turns) or tokens_in(text)
             # 복원할 수 없는 인물이 포함된 기억은 모델에 보내지 않는다.
             chunks = {
                 i: c
-                for i, c in self.chunks(sources).items()
+                for i, c in self.chunks(permitted_sources).items()
                 if tokens_in(c["masked_text"]) <= permitted
-                and c["session_id"] not in corrections
-                and related_entities(current_refs, tokens_in(c["masked_text"]))
+                and set(c.get("context_people", [])) <= permitted
+                and (
+                    c["session_id"] not in corrections
+                    or c.get("memory_revision", 0) > 0
+                )
+                and related_entities(
+                    current_refs,
+                    set(c.get("context_people", [])) or tokens_in(c["masked_text"]),
+                )
+                and (
+                    not current_refs
+                    or not c.get("context_people")
+                    or set(c["context_people"]) <= current_refs
+                )
+                and topic_overlap(query_text, c["masked_text"])
             }
             if not chunks:
                 return [], "empty"
@@ -244,9 +257,6 @@ class ConversationMemory:
             if not vectors:
                 return [], "empty"
             # 최신 발언이 우선이며, 짧은 지시어는 최근 사용자 발언으로 보완한다.
-            query_text = text
-            if len(terms(text)) < 2 and turns:
-                query_text = turns[-1]["payload"]["masked_text"] + "\n" + text
             query = unit_vector(self.embedder.embed_query(query_text))
             if any(len(v) != len(query) for v in vectors.values()):
                 raise PrivacyError("memory_embedding_contract_changed")
@@ -268,22 +278,41 @@ class ConversationMemory:
                     scores[i] = scores.get(i, 0) + 1 / (60 + rank)
             similarity = dict((i, score) for score, i in dense)
             best_similarity = max(similarity.values(), default=-1)
-            prior = {
-                r["source_id"]
-                for turn in turns
-                for r in turn["response"].get("memory", {}).get("sources", [])
-            }
+            ranked = sorted(scores, key=lambda k: (-scores[k], k))
+            neighbors = set()
+            if ranked and re.search(r"지난|예전|그때|기억", text):
+                anchor = chunks[ranked[0]]
+                neighbors = {
+                    i
+                    for i in ranked
+                    if chunks[i]["session_id"] == anchor["session_id"]
+                    and abs(
+                        chunks[i].get("turn_index", -10) - anchor.get("turn_index", 0)
+                    )
+                    == 1
+                }
+                # 직접 회상에서는 가장 관련된 발언의 인접 설명도 함께 보아 준비/조건을 잃지 않는다.
+                ranked = [
+                    ranked[0],
+                    *[i for i in ranked if i in neighbors],
+                    *[i for i in ranked[1:] if i not in neighbors],
+                ]
             selected, seen, size = [], set(), 0
-            for i in sorted(scores, key=lambda k: (-scores[k], k)):
+            for i in ranked:
                 chunk = chunks[i]
                 value = chunk["masked_text"]
                 if similarity.get(i, -1) < self.min_similarity:
                     continue
-                if similarity.get(i, -1) < best_similarity - 0.03:
+                if (
+                    i not in neighbors
+                    and similarity.get(i, -1) < best_similarity - 0.03
+                ):
                     continue
-                if chunk["source_id"] in prior or chunk["source_id"] in seen:
+                # 과거에 모델에 전달했다는 이유로 재검색을 막지 않는다.
+                # 사용자에게 같은 기억을 반복해서 말하지 않는 것은 응답 정책이다.
+                if chunk["source_id"] in seen:
                     continue
-                if size + len(value) > 1800:
+                if size + len(value) > 6000:
                     continue
                 selected.append(chunk)
                 seen.add(chunk["source_id"])
@@ -307,6 +336,9 @@ class ConversationMemory:
         self.index.delete(set(chunks))
         return result
 
+    def delete_ids(self, ids):
+        self.index.delete(ids)
+
 
 def memory_context(records):
     return canonical_json(
@@ -315,6 +347,11 @@ def memory_context(records):
                 "source_id": r["source_id"],
                 "recorded_at": r["recorded_at"],
                 "masked_text": r["masked_text"],
+                **(
+                    {"context_people": r["context_people"]}
+                    if r.get("context_people")
+                    else {}
+                ),
             }
             for r in records
         ]
@@ -335,7 +372,7 @@ class LazyConversationMemory:
             if self._memory is None:
                 from privacy_memory.semantic import E5Embedder
 
-                embedder = E5Embedder(self.settings.memory_e5_directory)
+                embedder = E5Embedder(self.settings.memory_e5_directory, windowed=True)
                 index = (
                     PostgresVectorIndex(self.settings.memory_postgres_dsn)
                     if self.settings.memory_postgres_dsn
@@ -362,6 +399,14 @@ class LazyConversationMemory:
             if type(exc).__module__.startswith("psycopg"):
                 return [], "unavailable"
             raise
+
+    def delete_ids(self, ids):
+        index = (
+            PostgresVectorIndex(self.settings.memory_postgres_dsn)
+            if self.settings.memory_postgres_dsn
+            else SQLiteVectorIndex(self.settings.database + ".vectors.sqlite3")
+        )
+        index.delete(ids)
 
     def exclude(self, scope, session_id):
         session, _ = self.store.snapshot(scope, session_id)

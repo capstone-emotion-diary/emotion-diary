@@ -59,6 +59,19 @@ class ConversationStore:
             db.execute("""CREATE TABLE IF NOT EXISTS memory_epochs(
                 scope TEXT NOT NULL,registry_id TEXT NOT NULL,epoch INTEGER NOT NULL,
                 PRIMARY KEY(scope,registry_id))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS memory_amendments(
+                scope TEXT NOT NULL,session_id TEXT NOT NULL,source_request_id TEXT NOT NULL,
+                revision INTEGER NOT NULL,payload TEXT,deleted INTEGER NOT NULL,
+                PRIMARY KEY(scope,session_id,source_request_id),
+                FOREIGN KEY(scope,session_id,source_request_id)
+                REFERENCES conversation_turns(scope,session_id,request_id))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS memory_amendment_operations(
+                scope TEXT NOT NULL,session_id TEXT NOT NULL,request_id TEXT NOT NULL,
+                input_hash TEXT NOT NULL,response TEXT NOT NULL,
+                PRIMARY KEY(scope,session_id,request_id))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS memory_cleanup(
+                scope TEXT NOT NULL,session_id TEXT NOT NULL,request_id TEXT NOT NULL,
+                chunk_id TEXT NOT NULL,PRIMARY KEY(scope,session_id,request_id,chunk_id))""")
 
     @contextmanager
     def transaction(self, write=False):
@@ -135,25 +148,140 @@ class ConversationStore:
             return []
         with self.transaction() as db:
             rows = db.execute(
-                """SELECT t.session_id,t.request_id,t.user_payload,t.created_at
+                """SELECT t.session_id,t.request_id,COALESCE(a.payload,t.user_payload) AS user_payload,
+                t.created_at,t.turn_index,COALESCE(a.revision,0) AS memory_revision
                 FROM conversation_turns t JOIN conversations c
                 ON t.scope=c.scope AND t.session_id=c.session_id
+                LEFT JOIN memory_amendments a ON a.scope=t.scope AND a.session_id=t.session_id
+                AND a.source_request_id=t.request_id
                 WHERE c.scope=? AND c.registry_id=? AND c.status='closed'
+                AND COALESCE(a.deleted,0)=0
                 AND (?=1 OR c.memory_excluded=0) ORDER BY t.created_at,t.request_id""",
                 (scope, registry_id, int(include_excluded)),
             ).fetchall()
-        return [
-            {
-                "source_id": fingerprint(
-                    [scope, registry_id, r["session_id"], r["request_id"]]
+        from .context import people
+
+        result, contexts = [], {}
+        for r in rows:
+            text = json.loads(r["user_payload"])["masked_text"]
+            explicit = people(text)
+            if len(explicit) == 1:
+                contexts[r["session_id"]] = explicit
+            result.append(
+                {
+                    "source_id": fingerprint(
+                        [scope, registry_id, r["session_id"], r["request_id"]]
+                        + ([r["memory_revision"]] if r["memory_revision"] else [])
+                    ),
+                    "session_id": r["session_id"],
+                    "request_id": r["request_id"],
+                    "recorded_at": r["created_at"],
+                    "masked_text": text,
+                    "turn_index": r["turn_index"],
+                    "memory_revision": r["memory_revision"],
+                    "context_people": sorted(
+                        explicit or contexts.get(r["session_id"], set())
+                    ),
+                }
+            )
+        return result
+
+    def amend_memory(self, scope, session_id, request):
+        key = fingerprint(request)
+        with self.transaction(write=True) as db:
+            session = self.session_row(db, scope, session_id)
+            if session["status"] != "closed":
+                raise PrivacyError("memory_source_must_be_closed")
+            prior = db.execute(
+                "SELECT input_hash,response FROM memory_amendment_operations WHERE scope=? AND session_id=? AND request_id=?",
+                (scope, session_id, request["request_id"]),
+            ).fetchone()
+            if prior:
+                if prior["input_hash"] != key:
+                    raise PrivacyError("request_id_conflict")
+                return json.loads(prior["response"])
+            source = db.execute(
+                "SELECT user_payload FROM conversation_turns WHERE scope=? AND session_id=? AND request_id=?",
+                (scope, session_id, request["source_request_id"]),
+            ).fetchone()
+            if source is None:
+                raise PrivacyError("memory_source_not_found")
+            old = db.execute(
+                "SELECT revision,payload,deleted FROM memory_amendments WHERE scope=? AND session_id=? AND source_request_id=?",
+                (scope, session_id, request["source_request_id"]),
+            ).fetchone()
+            revision = old["revision"] if old else 0
+            if revision != request["expected_memory_revision"]:
+                raise PrivacyError("stale_memory_revision")
+            if not old or not old["deleted"]:
+                old_source = fingerprint(
+                    [
+                        scope,
+                        session["registry_id"],
+                        session_id,
+                        request["source_request_id"],
+                    ]
+                    + ([revision] if revision else [])
+                )
+                old_payload = json.loads(
+                    old["payload"] if old else source["user_payload"]
+                )
+                chunk_id = fingerprint([old_source, old_payload["masked_text"]])
+                db.execute(
+                    "INSERT OR IGNORE INTO memory_cleanup VALUES (?,?,?,?)",
+                    (scope, session_id, request["request_id"], chunk_id),
+                )
+            deleted = request.get("delete", False)
+            db.execute(
+                "INSERT OR REPLACE INTO memory_amendments VALUES (?,?,?,?,?,?)",
+                (
+                    scope,
+                    session_id,
+                    request["source_request_id"],
+                    revision + 1,
+                    canonical_json(request["message"]) if not deleted else None,
+                    int(deleted),
                 ),
-                "session_id": r["session_id"],
-                "request_id": r["request_id"],
-                "recorded_at": r["created_at"],
-                "masked_text": json.loads(r["user_payload"])["masked_text"],
+            )
+            db.execute(
+                """INSERT INTO memory_epochs VALUES (?,?,1)
+                ON CONFLICT(scope,registry_id) DO UPDATE SET epoch=epoch+1""",
+                (scope, session["registry_id"]),
+            )
+            response = {
+                "session_id": session_id,
+                "source_request_id": request["source_request_id"],
+                "memory_revision": revision + 1,
+                "memory_deleted": deleted,
             }
-            for r in rows
-        ]
+            db.execute(
+                "INSERT INTO memory_amendment_operations VALUES (?,?,?,?,?)",
+                (
+                    scope,
+                    session_id,
+                    request["request_id"],
+                    key,
+                    canonical_json(response),
+                ),
+            )
+            return response
+
+    def pending_memory_cleanup(self, scope, session_id, request_id):
+        with self.transaction() as db:
+            return {
+                r[0]
+                for r in db.execute(
+                    "SELECT chunk_id FROM memory_cleanup WHERE scope=? AND session_id=? AND request_id=?",
+                    (scope, session_id, request_id),
+                )
+            }
+
+    def finish_memory_cleanup(self, scope, session_id, request_id):
+        with self.transaction(write=True) as db:
+            db.execute(
+                "DELETE FROM memory_cleanup WHERE scope=? AND session_id=? AND request_id=?",
+                (scope, session_id, request_id),
+            )
 
     def exclude_memory(self, scope, session_id):
         with self.transaction(write=True) as db:

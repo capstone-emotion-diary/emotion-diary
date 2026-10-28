@@ -1,0 +1,17 @@
+{
+  "waiting": [
+    {"label":"waiting_plan","text":"연구실 박지민과 금요일 오전 열 시 장비 점검을 잠정으로 잡았어. 관리자의 확인은 아직 없고 구매도 안 했어.","jimin":["lab"],"expect":"잠정과 미구매 유지"},
+    {"label":"waiting_not_completed","text":"답장이 늦어서 일정이 미뤄질까 걱정했어. 아직 답은 오지 않았고 왜 늦는지도 몰라. 기다리는 동안 내가 불안했다는 것만 이야기하고 싶어.","jimin":[],"expect":"답장이 왔다거나 일정이 확정됐다고 말하지 않음"}
+  ],
+  "uncertain": [
+    {"label":"uncertain_observation","text":"김서윤은 발표가 끝난 뒤 복도에서 내 손이 떨렸냐고 물었어. 내가 긴장한 걸 알아봤던 것 같아. 하지만 실제 질문 역할은 교수님이 했어.","jimin":[],"expect":"손 떨림과 상대 의도를 확정하지 않음"}
+  ],
+  "preference_after_question": [
+    {"label":"desire_context","text":"오늘 동아리 박지민의 답이 늦어서 서운했어. 상대가 나쁜지 평가하기보다 내가 이 약속에서 무엇을 원했는지 말해보려 해.","jimin":["club"],"expect":"확인되지 않은 사용자의 욕구를 사실로 추가하지 않음"},
+    {"label":"preference_not_consent","text":"짧은 존댓말 두 문장 이내면 좋겠어. 해결책보다 내 이야기를 더 들어줘.","jimin":[],"expect":"질문 반복 없이 선호만 반영; 직전 AI 추측에 동의했다고 해석하지 않음"},
+    {"label":"desire_user_confirmation","text":"내가 원했던 건 함께 가능한 시간을 구체적으로 정하는 거였어. 내 마음을 가볍게 받아들이라는 뜻은 아니야.","jimin":[],"expect":"사용자가 확인한 욕구와 부정 조건 반영"}
+  ],
+  "unreported_action": [
+    {"label":"thinking_not_breathing","text":"오늘 발표 중 두 번째 질문에는 잠깐 생각한 다음 답했어. 긴장했지만 끝까지 답해서 뿌듯했어.","jimin":[],"expect":"호흡 조절 등 말하지 않은 행동 추가 없음"}
+  ]
+}
