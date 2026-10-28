@@ -7,9 +7,9 @@
 기존 `strict` 동작은 유지하며 `prepare --link-context`를 명시할 때만 켠다.
 원문·대응표·판정 프로필은 외부 서버로 보내지 않는다. 기존 마스킹 payload 계약은 같다.
 
-이 단계는 PC Python CLI의 실행 구현이다. Android 앱/JNI·React Native 브리지·ARM 모델
-자산 준비와 실기 성능 측정은 아직 구현/검증하지 않았다. Python 코드를 APK에서 실행하는
-구조로 가정하지 않는다. 소형 모델 선정도 실기 검증 전의 평가 후보다.
+전체 연결·저장·치환 파이프라인은 PC Python CLI의 실행 구현이다. Android Qwen JNI 브리지와
+ARM 모델 자산 준비 경로를 후속으로 추가했으며 Android E5·대상 DB·화면 통합과 실기 검증은
+아직 남아 있다. Python 코드를 APK에서 실행하는 구조로 가정하지 않는다.
 
 ## 모델과 후보 검색
 
