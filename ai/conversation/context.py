@@ -5,6 +5,34 @@ import re
 from privmask.protocol import TOKEN, tokens_in
 
 GENERAL = {
+    "않",
+    "없",
+    "있",
+    "아니",
+    "했",
+    "하는",
+    "했던",
+    "같아",
+    "모르",
+    "모른",
+    "때문",
+    "필요",
+    "기록",
+    "추가",
+    "특별",
+    "상태",
+    "내용",
+    "정도",
+    "상황",
+    "말하",
+    "말할",
+    "말해",
+    "말했",
+    "알아",
+    "사실",
+    "정확",
+    "실제",
+    "모두",
     "오늘",
     "내일",
     "어제",
@@ -71,7 +99,7 @@ def active_people(text, turns):
 
 def topic_words(text):
     words = re.findall(r"[가-힣]{2,}|[a-zA-Z]{3,}", TOKEN.sub(" ", text.lower()))
-    return {
+    result = {
         re.sub(
             r"(?:했어|했는데|했지만|이었다|였어|했고|할게|하는|했던|하기|에서|에게|으로|까지|처럼|은|는|이|가|을|를|도)$",
             "",
@@ -80,6 +108,7 @@ def topic_words(text):
         for w in words
         if not any(w.startswith(g) for g in GENERAL)
     }
+    return {word for word in result if len(word) >= 2}
 
 
 def topic_overlap(first, second):

@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from conversation.client import ConversationClient
 from conversation.config import ConversationSettings
+from conversation.context import topic_overlap
 from conversation.memory import (
     ConversationMemory,
     LazyConversationMemory,
@@ -183,6 +184,12 @@ class MemoryTest(unittest.TestCase):
         ):
             response, _ = self.send(self.session(), text)
             self.assertEqual(response["memory"]["sources"], [])
+        self.assertFalse(
+            topic_overlap(
+                "산책하며 특별한 만남은 없었고 약속 상태를 바꾸지 않았어.",
+                "장비 교체나 결제는 하지 않았어.",
+            )
+        )
 
     def test_exclusion_cleanup_can_be_retried_after_index_error(self):
         past = self.past()
