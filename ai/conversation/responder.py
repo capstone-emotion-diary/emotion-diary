@@ -78,6 +78,11 @@ class ConversationResponder:
                 raise error
             # 거부된 원문 출력이나 서버 오류 본문을 다음 프롬프트에 복사하지 않는다.
             repair = f"출력 검증 실패({error.code}). 마지막 실제 사용자 메시지에 대해 허용 토큰과 reply/action JSON 형식, 최대 {state.max_sentences}문장과 마무리 요구를 지켜 짧게 다시 답하세요."
+            if error.code == "conversation_uncertainty_lost":
+                repair += (
+                    " 사용자의 추정 내용을 바꿨습니다. 다음 사용자 원문 문장을 문자 그대로 따옴표 안에 인용하고, 행동·감정·의도를 덧붙이지 마세요: "
+                    + str(list(state.uncertain_clauses))
+                )
             response_guidance += "\n" + repair
             messages[0]["content"] += "\n" + repair
         raise PrivacyError("invalid_model_response", stage="generation")

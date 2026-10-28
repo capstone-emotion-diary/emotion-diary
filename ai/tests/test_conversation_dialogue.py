@@ -14,6 +14,41 @@ def turn(text, reply="잘 들었어요."):
 
 
 class DialogueTest(unittest.TestCase):
+    def test_uncertain_observation_is_not_changed_to_fact_and_other_fact_is_allowed(
+        self,
+    ):
+        text = "[PERSON_003]이 손이 떨렸냐고 물었어. 내가 긴장한 걸 알아봤던 것 같아. 실제 질문은 교수님이 했어."
+        with patch(
+            "conversation.responder.converse",
+            side_effect=[
+                json.dumps(
+                    {
+                        "reply": "[PERSON_003]이 긴장한 모습을 알아봐 줬군요.",
+                        "action": "respond",
+                    }
+                ),
+                json.dumps(
+                    {
+                        "reply": "‘내가 긴장한 걸 알아봤던 것 같아’라고 표현하셨군요.",
+                        "action": "respond",
+                    }
+                ),
+            ],
+        ) as invoke:
+            value = self.responder().respond([], text, {"[PERSON_003]"})
+        self.assertEqual(invoke.call_count, 2)
+        self.assertIn("내가 긴장한 걸 알아봤던 것 같아", value["reply"])
+        with patch(
+            "conversation.responder.converse",
+            return_value=json.dumps(
+                {"reply": "실제 질문은 교수님이 하셨군요.", "action": "respond"}
+            ),
+        ):
+            self.assertEqual(
+                self.responder().respond([], text, {"[PERSON_003]"})["reply"],
+                "실제 질문은 교수님이 하셨군요.",
+            )
+
     def test_question_budget_and_explicit_request_override(self):
         turns = [
             turn("발표가 걱정돼.", "무엇이 걱정됐나요?"),

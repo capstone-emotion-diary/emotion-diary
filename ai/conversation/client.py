@@ -31,6 +31,7 @@ SAFE_ERRORS = REMOTE_ERRORS | {
     "conversation_wrap_up_question",
     "conversation_repeated_question",
     "conversation_question_budget",
+    "conversation_uncertainty_lost",
     "bedrock_outcome_unknown",
     "stale_regeneration_attempt",
     "invalid_regeneration_attempt",

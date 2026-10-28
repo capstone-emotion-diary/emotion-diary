@@ -4,7 +4,7 @@
 
 ## 자동 검증
 
-- Python: **126 passed, 3 skipped, 1 xfailed, 5 subtests passed**.
+- Python: **127 passed, 3 skipped, 1 xfailed, 5 subtests passed**.
 - Ruff 검사·형식 검사 통과.
 - SQLite 원본, 세션/대응표 격리, 기억 재검색, 정정/거절/재허용, 토큰 창, 발췌 문맥, 선호·질문 제어, 개별 기억 수정·삭제·색인 정리 재시도, 오래된 로컬 캐시, 발췌 일기 초안·수정·명시 확정·중복 저장 방지를 포함한다.
 - skip은 환경 의존 모델/pgvector 시험을 포함한다. 실제 pgvector 운영 연결·모바일·Java 로그인 위임을 통과했다고 주장하지 않는다.
@@ -38,6 +38,8 @@
 
 정책을 강화했다는 이유만으로 사실성 항목을 완료 체크하지 않는다.
 
+추정 보존 실패를 본 뒤 현재 사용자 추정 문장의 인물·어휘 겹침을 보수적으로 검사하는 검증을 추가했다. 첫 실모델 시험에서는2회 생성 모두 원문을 확정·변형해 `conversation_uncertainty_lost`로 차단됐고 잘못된 답변을 반환하지 않았다. 이후 원문 인용 지침을 구체화한 최종2회에는 원래의 ‘내가 긴장한 걸 알아봤던 것 같아’를 그대로 인용했다. 다만 한 답변에는 사용자가 말하지 않은 관심·감정 추측이 덧붙었다. 이 검증은 감지한 추정 문장의 보존을 위한 제한된 규칙이며 모든 주장의 사실성을 보장하지 않는다. 별개의 확인된 ‘교수님이 질문했다’는 문장은 차단하지 않는 회귀 사례도 포함한다.
+
 ## 실제 NER·규칙 통합 확인
 
 고정된 NER 파일을 기존 setup_ner 스크립트로 내려받고 체크섬을 확인했다. 모델 가중치는 Git에 넣지 않는다.
@@ -67,3 +69,5 @@
 - `ai/runtime/evaluation/conversation-improvements-20261028-v2/run-1/latest-retrieval-replay.json`
 - `ai/runtime/evaluation/grounding-followup-20261028-v1/run-1/report.json` 및 run-2
 - `ai/runtime/evaluation/actual-masking-20261028-v2/report.json`
+- `ai/runtime/evaluation/uncertainty-guard-20261028-v1/run-1/report.json` (차단 실패 기록)
+- `ai/runtime/evaluation/uncertainty-guard-20261028-v3/run-1/report.json` 및 run-2 (최종 인용 보존)
