@@ -142,18 +142,29 @@ class ConversationStore:
                 AND (?=1 OR c.memory_excluded=0) ORDER BY t.created_at,t.request_id""",
                 (scope, registry_id, int(include_excluded)),
             ).fetchall()
-        return [
-            {
-                "source_id": fingerprint(
-                    [scope, registry_id, r["session_id"], r["request_id"]]
-                ),
-                "session_id": r["session_id"],
-                "request_id": r["request_id"],
-                "recorded_at": r["created_at"],
-                "masked_text": json.loads(r["user_payload"])["masked_text"],
-            }
-            for r in rows
-        ]
+        from .context import people
+
+        result, contexts = [], {}
+        for r in rows:
+            text = json.loads(r["user_payload"])["masked_text"]
+            explicit = people(text)
+            if len(explicit) == 1:
+                contexts[r["session_id"]] = explicit
+            result.append(
+                {
+                    "source_id": fingerprint(
+                        [scope, registry_id, r["session_id"], r["request_id"]]
+                    ),
+                    "session_id": r["session_id"],
+                    "request_id": r["request_id"],
+                    "recorded_at": r["created_at"],
+                    "masked_text": text,
+                    "context_people": sorted(
+                        explicit or contexts.get(r["session_id"], set())
+                    ),
+                }
+            )
+        return result
 
     def exclude_memory(self, scope, session_id):
         with self.transaction(write=True) as db:

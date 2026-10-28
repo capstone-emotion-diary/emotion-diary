@@ -148,6 +148,42 @@ class MemoryTest(unittest.TestCase):
         )
         self.assertEqual(response["memory"]["sources"], [])
 
+    def test_omitted_person_uses_current_user_context_and_source_context(self):
+        self.past("[PERSON_001]의 답장이 늦어 기다렸다.")
+        other = self.session()
+        self.send(
+            other, "[PERSON_002]에게 답장을 기다렸다.", refs="[PERSON_001] [PERSON_002]"
+        )
+        self.send(other, "답장이 늦어서 장비 일정이 걱정됐다.", revision=1)
+        self.service.close(
+            "user-a", other, {"request_id": uuid.uuid4().hex, "expected_revision": 2}
+        )
+        current = self.session()
+        self.send(
+            current,
+            "[PERSON_001]에게 답장을 기다리는 중이야.",
+            refs="[PERSON_001] [PERSON_002]",
+        )
+        response, _ = self.send(
+            current,
+            "답장이 늦어서 기다리는 게 힘들어.",
+            refs="[PERSON_001] [PERSON_002]",
+            revision=1,
+        )
+        self.assertTrue(response["memory"]["sources"])
+        self.assertTrue(
+            all(s["session_id"] != other for s in response["memory"]["sources"])
+        )
+
+    def test_same_person_different_topic_and_style_instruction_do_not_retrieve(self):
+        self.past("[PERSON_001]과 발표 연습을 했다.")
+        for text in (
+            "[PERSON_001]과 자동차 수리 견적을 알아봤어.",
+            "이제부터 두 문장 존댓말로 답해줘.",
+        ):
+            response, _ = self.send(self.session(), text)
+            self.assertEqual(response["memory"]["sources"], [])
+
     def test_exclusion_cleanup_can_be_retried_after_index_error(self):
         past = self.past()
         index = SQLiteVectorIndex(self.store.path + ".vectors.sqlite3")

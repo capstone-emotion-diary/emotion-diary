@@ -16,6 +16,8 @@ from privmask.protocol import (
     tokens_in,
 )
 
+from .context import active_people, retrieval_query, topic_overlap
+
 STOP_WORDS = {
     "오늘",
     "내일",
@@ -193,6 +195,9 @@ class ConversationMemory:
     def retrieve(self, scope, registry_id, text, turns, permitted):
         if not registry_id:
             return [], "no_registry"
+        query_text = retrieval_query(text, turns)
+        if query_text is None:
+            return [], "empty"
         if any(
             w in text
             for w in ("마무리", "여기까지", "그만 얘기", "꺼내지 마", "말하지 마")
@@ -214,14 +219,24 @@ class ConversationMemory:
                     for w in ("정정", "아니라", "잘못 말", "실수로 말")
                 )
             }
-            current_refs = tokens_in(text)
+            current_refs = active_people(text, turns) or tokens_in(text)
             # 복원할 수 없는 인물이 포함된 기억은 모델에 보내지 않는다.
             chunks = {
                 i: c
                 for i, c in self.chunks(sources).items()
                 if tokens_in(c["masked_text"]) <= permitted
+                and set(c.get("context_people", [])) <= permitted
                 and c["session_id"] not in corrections
-                and related_entities(current_refs, tokens_in(c["masked_text"]))
+                and related_entities(
+                    current_refs,
+                    set(c.get("context_people", [])) or tokens_in(c["masked_text"]),
+                )
+                and (
+                    not current_refs
+                    or not c.get("context_people")
+                    or set(c["context_people"]) <= current_refs
+                )
+                and topic_overlap(query_text, c["masked_text"])
             }
             if not chunks:
                 return [], "empty"
@@ -244,9 +259,6 @@ class ConversationMemory:
             if not vectors:
                 return [], "empty"
             # 최신 발언이 우선이며, 짧은 지시어는 최근 사용자 발언으로 보완한다.
-            query_text = text
-            if len(terms(text)) < 2 and turns:
-                query_text = turns[-1]["payload"]["masked_text"] + "\n" + text
             query = unit_vector(self.embedder.embed_query(query_text))
             if any(len(v) != len(query) for v in vectors.values()):
                 raise PrivacyError("memory_embedding_contract_changed")
@@ -312,6 +324,7 @@ def memory_context(records):
                 "source_id": r["source_id"],
                 "recorded_at": r["recorded_at"],
                 "masked_text": r["masked_text"],
+                "context_people": r.get("context_people", []),
             }
             for r in records
         ]
