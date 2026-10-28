@@ -19,6 +19,8 @@ from privmask.transport import NoRedirect, check_url
 from .protocol import ACTIONS, fields, revision, strict_json
 
 SAFE_ERRORS = REMOTE_ERRORS | {
+    "conversation_sentence_limit",
+    "conversation_wrap_up_question",
     "bedrock_outcome_unknown",
     "stale_regeneration_attempt",
     "invalid_regeneration_attempt",
