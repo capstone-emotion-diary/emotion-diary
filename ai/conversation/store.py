@@ -130,7 +130,7 @@ class ConversationStore:
         ):
             raise PrivacyError("conversation_memory_changed_start_new_session")
 
-    def memory_sources(self, scope, registry_id):
+    def memory_sources(self, scope, registry_id, *, include_excluded=False):
         if not registry_id:
             return []
         with self.transaction() as db:
@@ -139,8 +139,8 @@ class ConversationStore:
                 FROM conversation_turns t JOIN conversations c
                 ON t.scope=c.scope AND t.session_id=c.session_id
                 WHERE c.scope=? AND c.registry_id=? AND c.status='closed'
-                AND c.memory_excluded=0 ORDER BY t.created_at,t.request_id""",
-                (scope, registry_id),
+                AND (?=1 OR c.memory_excluded=0) ORDER BY t.created_at,t.request_id""",
+                (scope, registry_id, int(include_excluded)),
             ).fetchall()
         return [
             {

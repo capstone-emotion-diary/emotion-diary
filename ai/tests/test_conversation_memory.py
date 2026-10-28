@@ -4,8 +4,9 @@ import os
 import tempfile
 import unittest
 import uuid
+from dataclasses import replace
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
@@ -13,6 +14,7 @@ from conversation.client import ConversationClient
 from conversation.config import ConversationSettings
 from conversation.memory import (
     ConversationMemory,
+    LazyConversationMemory,
     PostgresVectorIndex,
     SQLiteVectorIndex,
 )
@@ -136,6 +138,35 @@ class MemoryTest(unittest.TestCase):
             refs="[PERSON_001] [PERSON_002]",
         )
         self.assertEqual(response["memory"]["sources"], [])
+
+    def test_person_filter_does_not_accept_a_shared_organization(self):
+        self.past("[PERSON_001]과 [ORG_001]에서 발표 연습을 했다.")
+        response, _ = self.send(
+            self.session(),
+            "[PERSON_002]와 [ORG_001]에서 발표 연습을 하려 해.",
+            refs="[PERSON_001] [PERSON_002] [ORG_001]",
+        )
+        self.assertEqual(response["memory"]["sources"], [])
+
+    def test_exclusion_cleanup_can_be_retried_after_index_error(self):
+        past = self.past()
+        index = SQLiteVectorIndex(self.store.path + ".vectors.sqlite3")
+        memory = ConversationMemory(self.store, TestEmbedder(), index)
+        memory.retrieve("user-a", "registry-a", "발표가 걱정돼.", [], {"[PERSON_001]"})
+        ids = set(memory.chunks(self.store.memory_sources("user-a", "registry-a")))
+        lazy = LazyConversationMemory(
+            self.store, replace(self.settings, database=self.store.path)
+        )
+        with patch.object(
+            SQLiteVectorIndex, "delete", side_effect=OSError("synthetic-index-outage")
+        ):
+            response = lazy.exclude("user-a", past)
+        self.assertTrue(response["index_cleanup_pending"])
+        self.assertEqual(self.store.memory_sources("user-a", "registry-a"), [])
+        self.assertTrue(index.get(TestEmbedder.identity, ids))
+        response = lazy.exclude("user-a", past)
+        self.assertNotIn("index_cleanup_pending", response)
+        self.assertEqual(index.get(TestEmbedder.identity, ids), {})
 
     def test_unrelated_query_and_wrapup_do_not_force_a_memory(self):
         self.past()

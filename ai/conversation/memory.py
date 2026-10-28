@@ -42,6 +42,15 @@ def terms(text):
     }
 
 
+def related_entities(current, previous):
+    current_people = {t for t in current if t.startswith("[PERSON_")}
+    previous_people = {t for t in previous if t.startswith("[PERSON_")}
+    if current_people and previous_people:
+        # 같은 기관·연락처가 서로 다른 인물의 일치를 대신하지 못하게 한다.
+        return bool(current_people & previous_people)
+    return not (current and previous and not current & previous)
+
+
 class SQLiteVectorIndex:
     def __init__(self, path):
         self.path = str(path)
@@ -212,11 +221,7 @@ class ConversationMemory:
                 for i, c in self.chunks(sources).items()
                 if tokens_in(c["masked_text"]) <= permitted
                 and c["session_id"] not in corrections
-                and not (
-                    current_refs
-                    and tokens_in(c["masked_text"])
-                    and not current_refs & tokens_in(c["masked_text"])
-                )
+                and related_entities(current_refs, tokens_in(c["masked_text"]))
             }
             if not chunks:
                 return [], "empty"
@@ -292,7 +297,9 @@ class ConversationMemory:
         chunks = self.chunks(
             [
                 r
-                for r in self.store.memory_sources(scope, session["registry_id"])
+                for r in self.store.memory_sources(
+                    scope, session["registry_id"], include_excluded=True
+                )
                 if r["session_id"] == session_id
             ]
         )
@@ -362,7 +369,9 @@ class LazyConversationMemory:
             ConversationMemory.chunks(
                 [
                     r
-                    for r in self.store.memory_sources(scope, session["registry_id"])
+                    for r in self.store.memory_sources(
+                        scope, session["registry_id"], include_excluded=True
+                    )
                     if r["session_id"] == session_id
                 ]
             )
