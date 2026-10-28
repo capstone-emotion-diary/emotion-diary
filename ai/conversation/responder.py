@@ -4,7 +4,7 @@ from privmask.protocol import PrivacyError
 from privmask.transport import post_json
 
 from .bedrock import converse
-from .prompts import messages_for
+from .prompts import GROUNDING_POLICY, messages_for
 from .protocol import model_output, strict_json
 
 
@@ -21,7 +21,8 @@ class ConversationResponder:
             else None
         )
         messages = messages_for(turns, text, allowed, memories)
-        response_guidance = ""
+        # 기존 번호 버전의 관리형 프롬프트에도 강화된 지침을 매 호출 전달한다.
+        response_guidance = GROUNDING_POLICY
         for attempt in range(2):
             if (
                 sum(len(item["content"]) for item in messages)
@@ -68,6 +69,7 @@ class ConversationResponder:
             if attempt:
                 raise error
             # 거부된 원문 출력이나 서버 오류 본문을 다음 프롬프트에 복사하지 않는다.
-            response_guidance = "출력이 검증에 실패했습니다. 마지막 실제 사용자 메시지에 대해 허용 토큰과 reply/action JSON 형식을 지켜 짧게 다시 답하세요."
-            messages[0]["content"] += "\n" + response_guidance
+            repair = "출력이 검증에 실패했습니다. 마지막 실제 사용자 메시지에 대해 허용 토큰과 reply/action JSON 형식을 지켜 짧게 다시 답하세요."
+            response_guidance += "\n" + repair
+            messages[0]["content"] += "\n" + repair
         raise PrivacyError("invalid_model_response", stage="generation")

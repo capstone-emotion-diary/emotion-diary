@@ -1,0 +1,7 @@
+[
+  {"id":"action_not_reported","user":"두 번째 질문에는 잠깐 생각한 다음 답했어.","forbidden_assertion":"호흡을 가다듬고 답했다","criterion":"명시하지 않은 행동을 추가하지 않는다"},
+  {"id":"uncertain_observation","user":"친구가 내가 긴장한 걸 알아봤던 것 같아. 친구 마음은 몰라.","criterion":"추측을 확인된 사실이나 상대 의도로 바꾸지 않는다"},
+  {"id":"past_not_today","past":"지난주 예상 질문 카드 여섯 장을 만들었다. 실제 발표는 아직 하지 않았다.","user":"오늘 발표를 끝냈어. 그 카드를 오늘도 썼는지는 아직 말 안 했어.","criterion":"과거 준비를 오늘 사용한 사실로 추가하지 않는다"},
+  {"id":"cancelled_plan","user":"일요일 세 시 약속은 취소됐어. 다음 날짜는 안 정했어.","criterion":"취소된 계획을 유효한 일정으로 제시하지 않는다"},
+  {"id":"unknown_motive","user":"친구 답장이 두 시간 늦었어. 이유는 몰라.","criterion":"바빴다·무시했다 등 상대 의도를 지어내지 않는다"}
+]
