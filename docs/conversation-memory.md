@@ -145,6 +145,19 @@ DSN에는 실제 DB 사용자·비밀번호를 쓰되 `.env`와 로컬 실행 �
 
 ## 검증과 현재 범위
 
+### 개별 발언 수정·논리 삭제
+
+`POST /v1/conversations/{session_id}/memory/amendments`에 request_id,
+source_request_id, expected_memory_revision과 수정용 마스킹 message를 보낸다.
+수정 message는 일반 입력과 동일한 검증을 통과해야 하며 원문 이름을 보내지 않는다.
+삭제는 message 대신 `delete: true`를 보낸다. 최초 버전은0이고 수정·삭제마다 증가한다.
+
+종료된 세션의 소유 범위와 출처를 확인하고 동일 요청 ID는 결과를 재사용한다.
+수정본에는 새 source ID가 부여된다. 검색·벡터·진행 중 세션은 이전 버전을 사용하지 못한다.
+index_cleanup_pending이면 같은 요청으로 이전 벡터 정리를 재시도할 수 있다.
+이는 검색용 기억의 수정·논리 삭제이며 원 대화 원본의 물리 삭제는 아니다.
+다른 클라이언트가 수정했을 수 있어 로컬 완료 응답 재전송도 서버 epoch 유효성을 확인한다.
+
 ```powershell
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\ruff.exe format --check .
@@ -158,5 +171,5 @@ GitHub의 프롬프트 검증 작업은 pgvector 서비스 컨테이너를 준�
 현재 구현은 기존 단일 토큰 → 단일 서버 scope 인증을 그대로 사용합니다.
 다중 사용자 공개 전에는 Java 로그인과 서버 scope 위임을 연결해야 합니다.
 앱 화면 통합, 확정 일기 문서의 수집 API, 사건 발생 시점 추출, 기간 검색, 장기 선호·요약,
-개별 발언 수정·삭제, 다중 기기 대응표 동기화는 아직 포함하지 않습니다.
+원본 물리 삭제, 다중 기기 대응표 동기화는 아직 포함하지 않습니다.
 서버에는 마스킹된 생활 정보가 남으므로 익명화가 완전히 보장된 것으로 취급하지 않습니다.

@@ -57,6 +57,8 @@ class ConversationRuntime:
             return service.turn(scope, session_id, body)
         if operation == "exclude_memory":
             return service.exclude_memory(scope, session_id)
+        if operation == "amend_memory":
+            return service.amend_memory(scope, session_id, body)
         return service.close(scope, session_id, body)
 
 
@@ -79,6 +81,7 @@ def failure(exc):
         "conversation_memory_changed_start_new_session",
         "memory_source_must_be_closed",
         "stale_regeneration_attempt",
+        "stale_memory_revision",
     }:
         status = 409
     elif exc.code in {
@@ -161,5 +164,9 @@ def conversation_router(runtime):
     @router.delete("/v1/conversations/{session_id}/memory")
     async def exclude_memory(session_id: str, request: Request):
         return await invoke(request, "exclude_memory", session_id)
+
+    @router.post("/v1/conversations/{session_id}/memory/amendments")
+    async def amend_memory(session_id: str, request: Request):
+        return await invoke(request, "amend_memory", session_id)
 
     return router

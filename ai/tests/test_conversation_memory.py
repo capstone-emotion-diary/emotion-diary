@@ -392,6 +392,62 @@ class MemoryTest(unittest.TestCase):
         with self.assertRaisesRegex(PrivacyError, "conversation_not_found"):
             self.service.exclude_memory("user-b", past)
 
+    def test_individual_memory_amendment_delete_replay_and_epoch(self):
+        old = self.past()
+        source = self.store.memory_sources("user-a", "registry-a")[0]
+        current = self.session()
+        self.send(current, "발표 연습은 어땠지?")
+        message = payload("발표 연습을 했지만 긴장이 줄지는 않았다.")
+        request = {
+            "request_id": message["request_id"],
+            "source_request_id": source["request_id"],
+            "expected_memory_revision": 0,
+            "message": message,
+        }
+        result = self.service.amend_memory("user-a", old, request)
+        self.assertEqual(result["memory_revision"], 1)
+        self.assertEqual(self.service.amend_memory("user-a", old, request), result)
+        amended = self.store.memory_sources("user-a", "registry-a")[0]
+        self.assertNotEqual(source["source_id"], amended["source_id"])
+        self.assertIn("줄지는 않았다", amended["masked_text"])
+        with self.assertRaisesRegex(PrivacyError, "conversation_memory_changed"):
+            self.service.view("user-a", current)
+        with self.assertRaisesRegex(PrivacyError, "conversation_not_found"):
+            self.service.amend_memory("user-b", old, request)
+        deletion = {
+            "request_id": uuid.uuid4().hex,
+            "source_request_id": source["request_id"],
+            "expected_memory_revision": 1,
+            "delete": True,
+        }
+        self.service.amend_memory("user-a", old, deletion)
+        self.assertEqual(self.store.memory_sources("user-a", "registry-a"), [])
+
+    def test_individual_memory_cleanup_retry_preserves_corrected_vector(self):
+        old = self.past()
+        source = self.store.memory_sources("user-a", "registry-a")[0]
+        self.send(self.session(), "발표 연습을 기억해줘.")
+        message = payload("발표 연습의 일정은 취소됐다.")
+        request = {
+            "request_id": message["request_id"],
+            "source_request_id": source["request_id"],
+            "expected_memory_revision": 0,
+            "message": message,
+        }
+        with patch.object(
+            self.index, "delete", side_effect=OSError("synthetic-index-outage")
+        ):
+            response = self.service.amend_memory("user-a", old, request)
+        self.assertTrue(response["index_cleanup_pending"])
+        self.send(self.session(), "발표 연습은 어떻게 됐어?")
+        new_ids = set(
+            self.memory.chunks(self.store.memory_sources("user-a", "registry-a"))
+        )
+        self.assertTrue(self.index.get(TestEmbedder.identity, new_ids))
+        result = self.service.amend_memory("user-a", old, request)
+        self.assertNotIn("index_cleanup_pending", result)
+        self.assertTrue(self.index.get(TestEmbedder.identity, new_ids))
+
     def test_source_creation_replay_cannot_change_registry(self):
         request = {"request_id": "create-1", "registry_id": "registry-a"}
         self.service.create("user-a", request)
@@ -495,7 +551,8 @@ class MemoryTest(unittest.TestCase):
                     json=body,
                     headers={"Authorization": "Bearer " + self.settings.server_token},
                 )
-                self.assertEqual(response.status_code, 200, response.text)
+                if response.status_code >= 400:
+                    raise PrivacyError(response.json()["error"])
                 return response.json()
 
             client.request = request
@@ -512,6 +569,8 @@ class MemoryTest(unittest.TestCase):
             self.assertIn("합성친구", result["restored_text"])
             self.assertNotIn("합성친구", str(sent))
             client.exclude_memory(old)
+            with self.assertRaisesRegex(PrivacyError, "conversation_memory_changed"):
+                client.send(current, "today")
             response = http.post(
                 f"/v1/conversations/{current}/turns",
                 json={"expected_revision": 1, "message": payload("계속 얘기하자.")},

@@ -221,7 +221,10 @@ class ConversationMemory:
                 for i, c in self.chunks(permitted_sources).items()
                 if tokens_in(c["masked_text"]) <= permitted
                 and set(c.get("context_people", [])) <= permitted
-                and c["session_id"] not in corrections
+                and (
+                    c["session_id"] not in corrections
+                    or c.get("memory_revision", 0) > 0
+                )
                 and related_entities(
                     current_refs,
                     set(c.get("context_people", [])) or tokens_in(c["masked_text"]),
@@ -333,6 +336,9 @@ class ConversationMemory:
         self.index.delete(set(chunks))
         return result
 
+    def delete_ids(self, ids):
+        self.index.delete(ids)
+
 
 def memory_context(records):
     return canonical_json(
@@ -393,6 +399,14 @@ class LazyConversationMemory:
             if type(exc).__module__.startswith("psycopg"):
                 return [], "unavailable"
             raise
+
+    def delete_ids(self, ids):
+        index = (
+            PostgresVectorIndex(self.settings.memory_postgres_dsn)
+            if self.settings.memory_postgres_dsn
+            else SQLiteVectorIndex(self.settings.database + ".vectors.sqlite3")
+        )
+        index.delete(ids)
 
     def exclude(self, scope, session_id):
         session, _ = self.store.snapshot(scope, session_id)

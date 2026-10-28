@@ -19,6 +19,8 @@ from privmask.transport import NoRedirect, check_url
 from .protocol import ACTIONS, fields, revision, strict_json
 
 SAFE_ERRORS = REMOTE_ERRORS | {
+    "memory_source_not_found",
+    "stale_memory_revision",
     "conversation_sentence_limit",
     "conversation_wrap_up_question",
     "conversation_repeated_question",
@@ -250,6 +252,9 @@ class ConversationClient:
         wire_body = dict(body)
         if regenerate_after_attempt is not None:
             wire_body["regenerate_after_attempt"] = regenerate_after_attempt
+        if cached is not None:
+            # 다른 클라이언트의 기억 수정·제외를 로컬 캐시가 우회하지 못하게 한다.
+            self.show(session_id)
         response = cached or self.request(
             "POST", f"/v1/conversations/{session_id}/turns", wire_body
         )
@@ -361,6 +366,29 @@ class ConversationClient:
     def exclude_memory(self, session_id):
         self.link(session_id)
         return self.request("DELETE", f"/v1/conversations/{session_id}/memory")
+
+    def amend_memory(
+        self,
+        session_id,
+        source_request_id,
+        request_id,
+        expected_memory_revision=0,
+        *,
+        delete=False,
+    ):
+        self.link(session_id)
+        body = {
+            "request_id": request_id,
+            "source_request_id": source_request_id,
+            "expected_memory_revision": expected_memory_revision,
+        }
+        if delete:
+            body["delete"] = True
+        else:
+            body["message"] = self.engine.payload(request_id)
+        return self.request(
+            "POST", f"/v1/conversations/{session_id}/memory/amendments", body
+        )
 
     def close(self, session_id, request_id=None):
         with self.store.transaction():
