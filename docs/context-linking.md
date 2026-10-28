@@ -14,8 +14,8 @@
 ## 모델과 후보 검색
 
 - 첫 평가 후보: Qwen3-1.7B Q4_K_M GGUF + llama.cpp, thinking 비활성화.
-- 현재 `setup_local_model --size 1.7B`는 Q8_0을 받는다. Q4_K_M을 자동으로 받는 명령이
-  아니다. 검증한 Q4 GGUF를 별도 준비해 서버 alias를 `Qwen3-1.7B-Q4_K_M`으로 맞춘다.
+- `setup_local_model --model-only --size 1.7B --quant Q4_K_M`으로 고정 revision의 Q4 파일을
+  준비한다. 서버 alias를 `Qwen3-1.7B-Q4_K_M`으로 맞춘다.
 - 서버 실행 파일·GGUF revision 및 SHA-256은 실행 환경에서 고정하고 기록한다.
   `--link-model-revision`은 캐시/판정 재현성용 기록이며 서버 파일의 해시를 원격 검증하지 않는다.
 - 첨부 `embedding-alias-linker-source.zip`의 E5 query/passage, mean pooling + L2,
@@ -91,3 +91,8 @@ python -m scripts.evaluate_linking --e5-dir models/multilingual-e5-small --model
    추론은 UI 스레드 밖에서 직렬화한다. NER/E5/LLM 동시 메모리와 취소·해제를 측정한다.
 5. 동일 정답 사례로 Qwen3 0.6B/1.7B, N=3/5, Q4 양자화를 비교한다. 파일 크기를 실행 RAM으로
    간주하지 않는다. 결과를 보고 기본 모델과 허용 입력 예산을 확정한다.
+
+## Android 후속 구현
+
+로컬 Qwen JNI 모듈과 TypeScript 판정 검증을 추가했다. 전체 앱 마스킹 연결과 실제 기기
+검증은 아직 남아 있다. 현재 범위와 실행 계약은 [Android 런타임](android-identity-runtime.md)을 참고한다.

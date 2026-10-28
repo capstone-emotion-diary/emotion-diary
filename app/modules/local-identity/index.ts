@@ -5,7 +5,10 @@ import type { LinkBundle, LinkPlan } from './types';
 import { validateBundle, validateDecisions } from './validation';
 
 type NativeIdentity = {
-  loadModel(filename: string, sha256: string): Promise<{
+  loadModel(
+    filename: string,
+    sha256: string,
+  ): Promise<{
     sha256: string;
     runtime: string;
     abi: string;
@@ -18,7 +21,9 @@ type NativeIdentity = {
 function runtime(): NativeIdentity {
   const module = requireOptionalNativeModule<NativeIdentity>('LocalIdentity');
   if (!module) {
-    throw new Error('Android 개발 빌드에서 LocalIdentity 모듈을 사용할 수 있습니다.');
+    throw new Error(
+      'Android 개발 빌드에서 LocalIdentity 모듈을 사용할 수 있습니다.',
+    );
   }
   return module;
 }

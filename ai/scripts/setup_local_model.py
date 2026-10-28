@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import platform
+import re
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -75,13 +76,37 @@ def download(url, target, expected):
     )
 
 
+def pinned_file_sha256(repository, revision, filename):
+    """고정 revision의 공식 HF LFS 해시를 조회한다. 실패하면 다운로드하지 않는다."""
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("invalid_model_revision")
+    url = f"https://huggingface.co/api/models/{repository}/revision/{revision}?blobs=true"
+    with urllib.request.urlopen(url, timeout=30) as response:
+        raw = response.read(2_000_001)
+    if len(raw) > 2_000_000:
+        raise ValueError("model_metadata_too_large")
+    metadata = json.loads(raw)
+    if metadata.get("sha") != revision:
+        raise ValueError("model_revision_mismatch")
+    for item in metadata.get("siblings", []):
+        if item.get("rfilename") == filename:
+            result = item.get("lfs", {}).get("sha256")
+            if isinstance(result, str) and re.fullmatch(r"[a-f0-9]{64}", result):
+                return result
+            raise ValueError("model_lfs_hash_missing")
+    raise ValueError("model_file_not_published_at_revision")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--model-only", action="store_true", help="Termux/Linux에서도 모델만 다운로드"
     )
     parser.add_argument("--size", choices=list(MODELS), default="0.6B")
+    parser.add_argument("--quant", choices=["Q8_0", "Q4_K_M"], default="Q8_0")
     args = parser.parse_args()
+    if args.quant == "Q4_K_M" and args.size != "1.7B":
+        parser.error("이번 Q4 준비 경로는 --size 1.7B만 지원한다.")
     if not args.model_only:
         if platform.system() != "Windows" or platform.machine().lower() not in (
             "amd64",
@@ -105,6 +130,9 @@ def main():
                     raise RuntimeError("invalid_archive_path")
             zipped.extractall(destination)
     repository, revision, model_file, model_sha = MODELS[args.size]
+    if args.quant == "Q4_K_M":
+        model_file = model_file.replace("Q8_0", "Q4_K_M")
+        model_sha = pinned_file_sha256(repository, revision, model_file)
     download(
         f"https://huggingface.co/{repository}/resolve/{revision}/{model_file}",
         ROOT / "models" / model_file,

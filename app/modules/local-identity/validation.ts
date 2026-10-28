@@ -30,7 +30,8 @@ export function validateBundle(bundle: LinkBundle): void {
       m.end > points.length ||
       points.slice(m.start, m.end).join('') !== m.surface ||
       m.candidates.length > 10 ||
-      new Set(m.candidates.map((c) => c.entity_id)).size !== m.candidates.length ||
+      new Set(m.candidates.map((c) => c.entity_id)).size !==
+        m.candidates.length ||
       m.candidates.some((c) => !c.entity_id || (c.type && c.type !== m.type))
     ) {
       throw new Error('invalid_link_bundle');
@@ -46,7 +47,10 @@ export function validateDecisions(
 ): LinkPlan[] {
   validateBundle(bundle);
   const root = record(value);
-  if (Object.keys(root).join() !== 'decisions' || !Array.isArray(root.decisions)) {
+  if (
+    Object.keys(root).join() !== 'decisions' ||
+    !Array.isArray(root.decisions)
+  ) {
     throw new Error('invalid_link_decisions');
   }
   if (root.decisions.length !== bundle.mentions.length) {
@@ -93,7 +97,11 @@ export function validateDecisions(
       }
       case 'create_new':
         if (target) throw new Error('invalid_new_link_target');
-        if (!/^(그\\s+사람|이\\s+사람|걔|그녀|그분|우리\\s+팀장|엄마)$/.test(mention.surface)) {
+        if (
+          !/^(그\s+사람|이\s+사람|걔|그녀|그분|우리\s+팀장|엄마)$/.test(
+            mention.surface,
+          )
+        ) {
           plan = {
             ...plan,
             action: 'new',

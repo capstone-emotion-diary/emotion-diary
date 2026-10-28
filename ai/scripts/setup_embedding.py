@@ -1,8 +1,9 @@
 """고정된 공식 E5 ONNX 파일을 models 아래에 준비한다."""
 
+import argparse
 import json
 
-from .setup_local_model import ROOT, download
+from .setup_local_model import ROOT, download, pinned_file_sha256
 
 REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
 FILES = {
@@ -12,8 +13,19 @@ FILES = {
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--variant", choices=["pc", "arm64", "portable"], default="pc")
+    args = parser.parse_args()
+    files = dict(FILES)
     folder = ROOT / "models" / "multilingual-e5-small"
-    for filename, digest in FILES.items():
+    if args.variant != "pc":
+        filename = "model_qint8_arm64.onnx" if args.variant == "arm64" else "model.onnx"
+        files = {
+            "tokenizer.json": FILES["tokenizer.json"],
+            filename: pinned_file_sha256("intfloat/multilingual-e5-small", REVISION, "onnx/" + filename),
+        }
+        folder = folder.with_name("multilingual-e5-small-" + args.variant)
+    for filename, digest in files.items():
         download(
             f"https://huggingface.co/intfloat/multilingual-e5-small/resolve/{REVISION}/onnx/{filename}",
             folder / filename,
@@ -24,7 +36,7 @@ def main():
             {
                 "repository": "intfloat/multilingual-e5-small",
                 "revision": REVISION,
-                "files_sha256": FILES,
+                "files_sha256": files,
                 "license": "MIT",
                 "pooling": "attention_mask_mean_then_l2",
                 "prefixes": {"query": "query: ", "document": "passage: "},
