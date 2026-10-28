@@ -275,13 +275,35 @@ class ConversationMemory:
                     scores[i] = scores.get(i, 0) + 1 / (60 + rank)
             similarity = dict((i, score) for score, i in dense)
             best_similarity = max(similarity.values(), default=-1)
+            ranked = sorted(scores, key=lambda k: (-scores[k], k))
+            neighbors = set()
+            if ranked and re.search(r"지난|예전|그때|기억", text):
+                anchor = chunks[ranked[0]]
+                neighbors = {
+                    i
+                    for i in ranked
+                    if chunks[i]["session_id"] == anchor["session_id"]
+                    and abs(
+                        chunks[i].get("turn_index", -10) - anchor.get("turn_index", 0)
+                    )
+                    == 1
+                }
+                # 직접 회상에서는 가장 관련된 발언의 인접 설명도 함께 보아 준비/조건을 잃지 않는다.
+                ranked = [
+                    ranked[0],
+                    *[i for i in ranked if i in neighbors],
+                    *[i for i in ranked[1:] if i not in neighbors],
+                ]
             selected, seen, size = [], set(), 0
-            for i in sorted(scores, key=lambda k: (-scores[k], k)):
+            for i in ranked:
                 chunk = chunks[i]
                 value = chunk["masked_text"]
                 if similarity.get(i, -1) < self.min_similarity:
                     continue
-                if similarity.get(i, -1) < best_similarity - 0.03:
+                if (
+                    i not in neighbors
+                    and similarity.get(i, -1) < best_similarity - 0.03
+                ):
                     continue
                 # 과거에 모델에 전달했다는 이유로 재검색을 막지 않는다.
                 # 사용자에게 같은 기억을 반복해서 말하지 않는 것은 응답 정책이다.

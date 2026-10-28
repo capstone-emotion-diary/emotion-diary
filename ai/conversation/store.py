@@ -135,7 +135,7 @@ class ConversationStore:
             return []
         with self.transaction() as db:
             rows = db.execute(
-                """SELECT t.session_id,t.request_id,t.user_payload,t.created_at
+                """SELECT t.session_id,t.request_id,t.user_payload,t.created_at,t.turn_index
                 FROM conversation_turns t JOIN conversations c
                 ON t.scope=c.scope AND t.session_id=c.session_id
                 WHERE c.scope=? AND c.registry_id=? AND c.status='closed'
@@ -159,6 +159,7 @@ class ConversationStore:
                     "request_id": r["request_id"],
                     "recorded_at": r["created_at"],
                     "masked_text": text,
+                    "turn_index": r["turn_index"],
                     "context_people": sorted(
                         explicit or contexts.get(r["session_id"], set())
                     ),

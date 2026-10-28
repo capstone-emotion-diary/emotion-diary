@@ -304,6 +304,38 @@ class MemoryTest(unittest.TestCase):
             self.responder.respond.call_args.kwargs["memories"][0]["masked_text"], text
         )
 
+    def test_direct_recall_includes_adjacent_preparation_despite_score_gap(self):
+        class UnevenEmbedder:
+            identity = "test-neighbor-v1"
+
+            def embed(self, text):
+                return [0.9, 0.4358898943540673] if "카드" in text else [1.0, 0.0]
+
+            embed_query = embed
+
+        old = self.session()
+        for revision, text in enumerate(
+            (
+                "지난 발표 준비가 걱정됐어.",
+                "카드 여섯 장에 핵심 단어를 적었어. 발표 결과는 아직 몰라.",
+                "발표 준비는 연습 단계였어.",
+            )
+        ):
+            self.send(old, text, revision=revision)
+        self.service.close(
+            "user-a", old, {"request_id": uuid.uuid4().hex, "expected_revision": 3}
+        )
+        self.service.memory = ConversationMemory(
+            self.store, UnevenEmbedder(), self.index
+        )
+        self.send(self.session(), "지난 발표 준비를 기억해줘.")
+        self.assertTrue(
+            any(
+                "카드 여섯 장" in r["masked_text"]
+                for r in self.responder.respond.call_args.kwargs["memories"]
+            )
+        )
+
     def test_session_containing_a_correction_is_not_quoted_as_memory(self):
         session = self.session()
         self.send(session, "발표 연습이 도움이 됐다.")

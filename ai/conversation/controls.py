@@ -14,7 +14,7 @@ def control_text(text):
 def wrapping_up(text):
     return bool(
         re.search(
-            r"(?:여기까지|마무리해|그만\s*(?:얘기|이야기)|더\s*질문하지\s*말고)",
+            r"(?:여기까지|마무리해|마칠게|끝낼게|마치고\s*싶|끝내고\s*싶|그만\s*(?:얘기|이야기|할게)|더\s*질문하지\s*말고)",
             control_text(text),
         )
     )
