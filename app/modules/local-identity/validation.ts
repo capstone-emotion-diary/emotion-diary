@@ -116,6 +116,72 @@ export function validateDecisions(
       default:
         throw new Error('invalid_link_action');
     }
+    if (plan.action === 'existing' || d.action === 'link_mention') {
+      const before = Array.from(bundle.text)
+        .slice(Math.max(0, mention.start - 40), mention.start)
+        .join('');
+      if (
+        /(?:처음\s*(?:만난|소개받은)|새로\s*만난|새\s*(?:회사|기관)|다른\s*(?:사람(?:인)?\s*)?)\s*$/.test(
+          before,
+        )
+      ) {
+        plan = {
+          mentionId: mention.mention_id,
+          action: 'unresolved',
+          evidence,
+        };
+      }
+      if (
+        d.action === 'link_existing' &&
+        /^(그\s+사람|이\s+사람|걔|그녀|그분|우리\s+팀장|엄마)$/.test(
+          mention.surface,
+        )
+      ) {
+        const profile = mention.candidates.find((c) => c.entity_id === target)!;
+        let anchored = [profile.canonical, ...(profile.aliases ?? [])].some(
+          (name) =>
+            name &&
+            !/^(그\s+사람|이\s+사람|걔|그녀|그분|우리\s+팀장|엄마)$/.test(
+              name,
+            ) &&
+            bundle.text.includes(name),
+        );
+        const role =
+          mention.surface === '엄마'
+            ? '엄마'
+            : mention.surface.includes('팀장')
+              ? '팀장'
+              : null;
+        const roleMatches = mention.candidates.filter(
+          (c) => role && c.label?.includes(role),
+        );
+        let sessionAnchor =
+          profile.recent_in_session &&
+          mention.candidates.filter((c) => c.recent_in_session).length === 1 &&
+          (profile.contexts ?? []).some((previous) =>
+            [profile.canonical, ...(profile.aliases ?? [])].some(
+              (name) =>
+                name &&
+                !/^(그\s+사람|이\s+사람|걔|그녀|그분|우리\s+팀장|엄마)$/.test(
+                  name,
+                ) &&
+                previous.includes(name),
+            ),
+          );
+        if (/누군지.{0,15}모르/.test(bundle.text))
+          anchored = sessionAnchor = false;
+        if (
+          !anchored &&
+          !sessionAnchor &&
+          !(roleMatches.length === 1 && roleMatches[0].entity_id === target)
+        )
+          plan = {
+            mentionId: mention.mention_id,
+            action: 'unresolved',
+            evidence,
+          };
+      }
+    }
     if (!evidence || mention.alias_overflow) {
       plan = { mentionId: mention.mention_id, action: 'unresolved', evidence };
     }

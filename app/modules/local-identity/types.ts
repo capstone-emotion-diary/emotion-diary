@@ -9,6 +9,7 @@ export type Candidate = {
   contexts?: string[];
   status?: string;
   semantic_similarity?: number;
+  recent_in_session?: boolean;
 };
 
 export type LinkMention = {

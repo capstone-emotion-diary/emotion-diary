@@ -45,7 +45,7 @@ class LocalIdentityModule : Module() {
     }
 
     private external fun nativeLoad(path: String)
-    private external fun nativeJudge(system: ByteArray, bundle: ByteArray): ByteArray
+    private external fun nativeJudge(system: ByteArray, bundle: ByteArray, grammar: ByteArray): ByteArray
     private external fun nativeCancel()
     private external fun nativeUnload()
 
@@ -102,10 +102,10 @@ class LocalIdentityModule : Module() {
             mapOf("sha256" to actual, "runtime" to "llama.cpp-b11879", "abi" to "arm64-v8a")
         }
 
-        AsyncFunction("judge") { system: String, bundle: String ->
+        AsyncFunction("judge") { system: String, bundle: String, grammar: String ->
             check(!closed.get()) { "identity_module_closed" }
-            require(system.length <= 6000 && bundle.length <= 20000) { "identity_input_budget_exceeded" }
-            nativeJudge(system.toByteArray(Charsets.UTF_8), bundle.toByteArray(Charsets.UTF_8)).toString(Charsets.UTF_8)
+            require(system.length <= 6000 && bundle.length <= 20000 && grammar.length <= 64000) { "identity_input_budget_exceeded" }
+            nativeJudge(system.toByteArray(Charsets.UTF_8), bundle.toByteArray(Charsets.UTF_8), grammar.toByteArray(Charsets.UTF_8)).toString(Charsets.UTF_8)
         }
 
         Function("cancel") { nativeCancel() }

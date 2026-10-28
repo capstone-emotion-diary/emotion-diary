@@ -1,0 +1,10 @@
+[
+  {"id":"explicit_new_homonym","entities":[{"key":"colleague","type":"PERSON","canonical":"김민수","label":"회사 동료"}],"text":"회사 동료 김민수 말고, 오늘 처음 만난 다른 김민수와 인사했다","mentions":[{"surface":"김민수","type":"PERSON"},{"surface":"김민수","type":"PERSON"}],"expected":["colleague","new_person"]},
+  {"id":"topic_change","entities":[{"key":"friend","type":"PERSON","canonical":"정유진","label":"대학 동창"}],"text":"대학 동창 정유진과 평소의 취업 이야기 대신 오늘은 고양이 이야기를 했다","mentions":[{"surface":"정유진","type":"PERSON"}],"expected":["friend"]},
+  {"id":"registered_short_name","entities":[{"key":"colleague","type":"PERSON","canonical":"이진수","label":"팀 동료","aliases":["진수"]}],"text":"팀 동료 진수와 회의를 했다","mentions":[{"surface":"진수","type":"PERSON"}],"expected":["colleague"]},
+  {"id":"organization_abbreviation","entities":[{"key":"university","type":"ORGANIZATION","canonical":"가람대학교","label":"내가 다니는 대학교","aliases":["가람대"]}],"text":"오늘도 가람대에서 수업을 들었다","mentions":[{"surface":"가람대","type":"ORGANIZATION"}],"expected":["university"]},
+  {"id":"two_new_people","entities":[],"text":"오늘 처음으로 박하진과 오서윤을 각각 소개받았다","mentions":[{"surface":"박하진","type":"PERSON"},{"surface":"오서윤","type":"PERSON"}],"expected":["new_a","new_b"]},
+  {"id":"new_name_and_reference","entities":[],"text":"😀오늘 윤서준을 처음 만났다. 그 사람이 나에게 인사했다","mentions":[{"surface":"윤서준","type":"PERSON"}],"expected":["new_a","new_a"]},
+  {"id":"insufficient_reference_with_memory","entities":[{"key":"coworker","type":"PERSON","canonical":"최도현","label":"회사 동료"},{"key":"friend","type":"PERSON","canonical":"한예린","label":"대학 친구"}],"text":"그 사람이 먼저 연락했다. 누군지는 아직 모르겠다","mentions":[],"expected":[null]},
+  {"id":"new_organization","entities":[{"key":"school","type":"ORGANIZATION","canonical":"가람대학교","label":"대학교"}],"text":"오늘 처음 문을 연 새 회사 다온연구소를 방문했다","mentions":[{"surface":"다온연구소","type":"ORGANIZATION"}],"expected":["new_org"]}
+]

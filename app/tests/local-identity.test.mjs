@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { decisionGrammar } from '../modules/local-identity/grammar.ts';
 
 import {
   codePointToUtf16,
@@ -34,6 +36,16 @@ const d = (mention_id, action, target = '', evidence = '김민수') => ({
   action,
   target,
   evidence,
+});
+
+test('PC와 Android의 요청별 판정 grammar가 동일함', () => {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL('./fixtures/link-grammar.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  assert.equal(decisionGrammar(fixture.bundle), fixture.grammar);
 });
 
 test('기존 대상과 대명사 연결', () => {
@@ -110,4 +122,34 @@ test('대명사만으로 신규 인물 생성하지 않음', () => {
     )[0].action,
     'unresolved',
   );
+});
+
+test('명시적인 다른 인물 단서와 선행사 없는 지칭은 자동 연결을 막음', () => {
+  for (const [text, surface] of [
+    ['처음 만난 다른 김민수가 왔다', '김민수'],
+    ['걔가 왔다', '걔'],
+  ]) {
+    const start = text.indexOf(surface);
+    const input = {
+      text,
+      mentions: [
+        {
+          mention_id: 'm1',
+          type: 'PERSON',
+          surface,
+          start,
+          end: start + surface.length,
+          candidates: [
+            { entity_id: 'person-a', canonical: '김민수', label: '회사 동료' },
+          ],
+          alias_overflow: false,
+        },
+      ],
+    };
+    const plans = validateDecisions(
+      { decisions: [d('m1', 'link_existing', 'person-a', surface)] },
+      input,
+    );
+    assert.equal(plans[0].action, 'unresolved');
+  }
 });

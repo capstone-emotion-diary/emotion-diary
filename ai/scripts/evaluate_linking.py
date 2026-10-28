@@ -4,6 +4,7 @@ import argparse
 import json
 import tempfile
 import time
+from copy import copy
 from pathlib import Path
 
 from privacy_memory.semantic import E5Embedder
@@ -48,8 +49,8 @@ class RecordingJudge:
 
 def evaluate(cases, resolver, *, include_traces=False):
     results = []
-    original_judge = resolver.judge
-    recorder = RecordingJudge(original_judge)
+    resolver = copy(resolver)
+    recorder = RecordingJudge(resolver.judge)
     resolver.judge = recorder
     for case in cases:
         with tempfile.TemporaryDirectory() as temporary:
@@ -138,7 +139,6 @@ def evaluate(cases, resolver, *, include_traces=False):
                     )
             finally:
                 store.close()
-    resolver.judge = original_judge
     return {
         "cases": results,
         "correct": sum(r["correct"] for r in results),

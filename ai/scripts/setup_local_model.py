@@ -134,7 +134,14 @@ def main():
     repository, revision, model_file, model_sha = MODELS[args.size]
     if args.quant == "Q4_K_M":
         model_file = model_file.replace("Q8_0", "Q4_K_M")
-        model_sha = pinned_file_sha256(repository, revision, model_file)
+        try:
+            model_sha = pinned_file_sha256(repository, revision, model_file)
+        except ValueError as error:
+            if str(error) != "model_file_not_published_at_revision":
+                raise
+            parser.error(
+                "고정 공식 revision에는 Q4가 없습니다. Q8을 준비하고 scripts.quantize_identity_model로 명시적으로 재양자화하세요."
+            )
     download(
         f"https://huggingface.co/{repository}/resolve/{revision}/{model_file}",
         ROOT / "models" / model_file,

@@ -4,6 +4,7 @@ import contract from './link-contract.json';
 import type { LinkBundle, LinkPlan } from './types';
 import { validateBundle, validateDecisions } from './validation';
 import { createPipeline } from './background';
+import { decisionGrammar } from './grammar';
 import type { NativeBackground } from './background';
 
 type NativeIdentity = NativeBackground & {
@@ -15,7 +16,7 @@ type NativeIdentity = NativeBackground & {
     runtime: string;
     abi: string;
   }>;
-  judge(system: string, bundle: string): Promise<string>;
+  judge(system: string, bundle: string, grammar: string): Promise<string>;
   cancel(): void;
   unload(): Promise<void>;
 };
@@ -39,7 +40,11 @@ export const localIdentity = {
     validateBundle(bundle);
     // 입력 JSON 안의 ChatML 제어 문자가 실제 역할 토큰으로 해석되지 않게 한다.
     const encoded = JSON.stringify(bundle).replace(/</g, '\\u003c');
-    const raw = await runtime().judge(contract.system, encoded);
+    const raw = await runtime().judge(
+      contract.system,
+      encoded,
+      decisionGrammar(bundle),
+    );
     return validateDecisions(JSON.parse(raw) as unknown, bundle);
   },
   cancel: () => runtime().cancel(),
@@ -65,8 +70,8 @@ export async function openBackgroundPipeline(options: {
   topK?: number;
 }) {
   if (loading) throw new Error('identity_model_loading');
-  loading = true;
   const native = runtime();
+  loading = true;
   const current = ++generation;
   const check = () => {
     if (generation !== current) throw new Error('identity_runtime_changed');
@@ -80,7 +85,7 @@ export async function openBackgroundPipeline(options: {
       native,
       {
         encoderIdentity: `e5-android-v1:${JSON.stringify(options.embeddingHashes)}`,
-        modelIdentity: `qwen-llama-b11879:${options.qwenSha256}`,
+        modelIdentity: `qwen-llama-b11879-v3:${options.qwenSha256}:${await native.hash(contract.system)}`,
         hash: (text) => native.hash(text),
         uuid: () => native.uuid(),
         async embed(text, query) {

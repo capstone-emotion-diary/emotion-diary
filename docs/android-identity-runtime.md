@@ -1,71 +1,43 @@
-# Android 대상 연결 런타임: 2단계
+# Android 백그라운드 대상 연결 런타임
 
-## 현재 구현 범위
+전체 호출 방법은 [백그라운드 파이프라인](background-pipeline.md)을 참고한다.
+화면·파일 선택기는 구현 범위에서 제외하며, 모델 배치와 앞단의 검증된 span 공급은 호출자가 담당한다.
 
-Expo 로컬 모듈 `app/modules/local-identity`가 앱 내부 Qwen3 GGUF를 로드하고, 문맥과 후보
-JSON을 JNI/llama.cpp에 전달한 뒤 TypeScript에서 연결 결과를 검증한다. HTTP로 원문을
-보내지 않으며 원문·응답은 로그에 출력하지 않는다. 기존 PR #9의 같은 브랜치에 누적한다.
+## 구현
 
-아직 일기 화면 연결, Android E5 토크나이저/실행, SQLite 대상 메모리·토큰 발급·치환 이식은
-남아 있다. Android 전체 마스킹 완료를 의미하지 않는다. CI ARM64 컴파일과 실제 기기의
-모델 로딩·판정·메모리/발열 검증도 구분한다.
+- Qwen3: llama.cpp b11879 고정 커밋 `c49edf0963a76d5e78b2a7278c9bd5b71d26c84f`, ARM64 CPU,
+  2개 스레드, context 4096, 출력 768 토큰, thinking 비활성화.
+- E5: ONNX Runtime Android 1.23.2 CPU, SentencePiece 0.2.1, HF Unigram ID·점수 및
+  Precompiled 문자 정규화 보존, query/passage 접두사, mask mean pooling + L2.
+  >=512 토큰은 자르지 않고 거부한다. ARM 전용 파일이 없는 고정 revision에서는 범용
+  `model.onnx`를 사용하며 ARM 최적화 성능을 보장하지 않는다.
+- 입력별 GBNF로 멘션별 판정 수·후보 ID·앞선 멘션 ID·원문 인용을 제한한다.
+  TypeScript에서 유형·근거·별칭 충돌·명시적 새 대상 단서·지칭의 문맥 근거를 다시 검증한다.
+- 사용자별 SQLite 메모리, 캐시, 원문 snapshot, 동일 대상 토큰 재사용, 신규 그룹당 1회 발급,
+  미확정 보류, 사용자 확인 API, 치환·왕복 복원·허용 토큰에 한정한 응답 복원.
+- 추론은 DB 잠금 밖에서 실행하고 CAS 트랜잭션으로 확정한다. 다른 확정이 먼저 이루어지면
+  오래된 계획은 거부한다. 같은 요청 ID의 재전송은 기존 결과를 반환한다.
+- 모든 모델 파일은 앱 내부 `files/identity-models/`에 배치하고 로딩 전에 SHA-256을 검증한다.
+  원문은 기기 밖 추론 서버로 전송하지 않는다. DB는 `noBackupFilesDir`에 저장한다.
+- Qwen 취소·120초 제한·해제, E5 직렬 실행·해제와 모듈 종료 정리를 제공한다.
+  모델을 교체하면 이전 파이프라인 인스턴스는 추론을 계속할 수 없다.
+- Python 코드 포인트 오프셋과 JS/Kotlin UTF-16 차이를 이모지 테스트로 확인한다.
 
-## 실행 계약
-
-- llama.cpp b11879 고정 커밋 `c49edf0963a76d5e78b2a7278c9bd5b71d26c84f`.
-- arm64-v8a CPU, 2개 스레드, context 4096, 최대 출력 768 토큰으로 시작한다.
-- Qwen3 architecture만 허용한다. Q4_K_M 1.7B는 실기 평가 후보이며 성능 보장은 아니다.
-- 앱 내부 파일의 SHA-256을 로딩 전에 검사한다. 승인 해시는 호출자가 관리한다.
-- 실제 입력 토큰 수와 출력 예산을 함께 검사한다. context 초과 시 잘라내지 않고 실패한다.
-- JSON grammar로 출력 형태를 제한한 뒤 후보 ID·멘션 연결·근거를 다시 검증한다.
-- busy 호출 거부, 추론 취소, 120초 제한, 모델 해제를 제공한다. 여러 판정에서 모델을 재사용한다.
-- UTF-8 byte 배열로 JNI를 통과시킨다. Python 코드 포인트와 JS UTF-16의 차이는
-  `codePointToUtf16`로 처리하며 이모지를 포함한 테스트를 둔다.
-- 프롬프트 JSON은 Python SYSTEM과 동일한지 CI에서 검사한다.
-- 문법적으로 유효한 JSON이나 원문 근거 조각이 의미적 동일인 판정을 보장하지는 않는다.
-
-## 모델 준비
-
-PC의 `ai/`에서:
-
-```powershell
-python -m scripts.setup_local_model --model-only --size 1.7B --quant Q4_K_M
-python -m scripts.setup_embedding --variant arm64
-```
-
-Q4와 ARM 파일은 고정 revision의 공식 Hugging Face LFS 메타데이터에서 SHA-256을 확인하고
-다운로드한 바이트를 검증한다. 해당 revision에 파일이 없으면 명시적으로 실패한다.
-ARM 자산은 별도 폴더에 저장하여 PC manifest를 덮어쓰지 않는다.
-`--variant portable`은 범용 model.onnx 준비 경로이며 속도/메모리 최적화는 아니다.
-자산 준비가 가능하다는 것과 실제 Android E5 실행 검증은 구분한다.
-
-## 개발 빌드와 사용
+## 빌드
 
 `app/`에서 `npm ci`, `npx expo prebuild --platform android --no-install`,
 `npx expo run:android`로 개발 빌드를 만든다. Expo Go에서는 사용할 수 없다.
-모델 가중치는 앱/저장소에 포함하지 않는다.
+모델 가중치는 저장소/APK에 넣지 않는다. 화면 구현은 필요하지 않으며
+`openBackgroundPipeline`을 호출하는 계층에서 기존 화면 또는 작업에 연결할 수 있다.
 
-개발용으로 앱 내부 `files/identity-models/`에 검증된 GGUF를 준비해야 한다.
-다운로드/SAF 가져오기 화면은 후속이다. 파일명은 영문·숫자·점·밑줄·하이픈과 .gguf만 허용한다.
-파일을 준비한 뒤:
+## 검증 경계
 
-```typescript
-import { localIdentity } from './modules/local-identity';
+PC HF와 내보낸 SentencePiece 자산은 한글 자모·이모지·공백을 포함한 16개 토큰 ID 사례로
+비교한다. PC의 Python/TypeScript 테스트, CI의 Android ARM64 컴파일, 실제 기기의 실행은
+서로 다른 검증이다. 실제 Android의 ICU 버전별 토큰 ID/벡터 비교, NER+E5+Qwen 동시 RAM,
+지연·발열·취소 성능은 실기에서 추가 측정해야 한다. 짧은 합성 평가 통과를 일반 한국어
+동일인 판정 정확도로 간주하지 않는다.
 
-await localIdentity.loadModel('Qwen3-1.7B-Q4_K_M.gguf', approvedSha256);
-const plans = await localIdentity.decide(bundle);
-// plans는 연결 제안이다. Android 대상 DB 저장·토큰 치환은 후속이다.
-await localIdentity.unload();
-```
-
-bundle은 Python과 같은 코드 포인트 span과 같은 유형의 상위 N개 후보를 포함한다.
-`localIdentity.cancel()`로 추론을 취소한다. 오류 시 대상 ID를 임의로 선택하거나 외부 LLM으로
-우회하지 않는다. 휴대폰별 메모리·발열·지연은 실기에서 측정해야 한다.
-
-## 남은 통합
-
-1. ARM E5와 tokenizer의 실제 Android 실행 및 PC 벡터 비교.
-2. Android SQLite 대상 메모리·후보 검색·확정/보류·원문 치환과 복원.
-3. 모델 가져오기 및 일기 화면, 사용자 확인 화면.
-4. Qwen 0.6B/1.7B, N=3/5 평가: 오병합·미확정·후보 recall·총 지연·RAM·발열.
-5. 사후 병합/분리와 서버 대표 대상 ID 동기화.
+사후 병합·분리와 서버 대표 ID 동기화는 기존 전송 계약 밖의 후속 범위다.
+이미 서버에 저장한 토큰을 자동 재작성하지 않는다. 현재 SQLite JSON 상태는 사용자당
+16 MiB에서 명시적으로 중단하며, 대규모 장기 보관은 별도 마이그레이션이 필요하다.

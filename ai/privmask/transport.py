@@ -94,6 +94,7 @@ def chat(
     local_only=False,
     structured=False,
     max_tokens=1536,
+    grammar=None,
 ):
     body = {
         "model": model,
@@ -107,6 +108,8 @@ def chat(
         body["response_format"] = {"type": "json_object"}
         if isinstance(structured, dict):
             body["response_format"]["schema"] = structured
+    if grammar is not None:
+        body["grammar"] = grammar
     result = post_json(
         check_url(base_url, local_only) + "/chat/completions",
         body,

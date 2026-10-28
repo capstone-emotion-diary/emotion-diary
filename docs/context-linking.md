@@ -7,15 +7,16 @@
 기존 `strict` 동작은 유지하며 `prepare --link-context`를 명시할 때만 켠다.
 원문·대응표·판정 프로필은 외부 서버로 보내지 않는다. 기존 마스킹 payload 계약은 같다.
 
-전체 연결·저장·치환 파이프라인은 PC Python CLI의 실행 구현이다. Android Qwen JNI 브리지와
-ARM 모델 자산 준비 경로를 후속으로 추가했으며 Android E5·대상 DB·화면 통합과 실기 검증은
-아직 남아 있다. Python 코드를 APK에서 실행하는 구조로 가정하지 않는다.
+PC Python CLI와 Android용 화면 없는 백그라운드 파이프라인을 제공한다. Android에도 E5 실행,
+SQLite 대상 메모리·후보 검색·치환·복원을 추가했다. 화면은 요청 범위에서 제외한다.
+실기 정확도·벡터 비교·RAM/발열 검증은 남아 있다. Python을 APK에서 실행하지 않는다.
+호출 방법과 모델 준비의 최신 경계는 [백그라운드 파이프라인](background-pipeline.md)을 참고한다.
 
 ## 모델과 후보 검색
 
 - 첫 평가 후보: Qwen3-1.7B Q4_K_M GGUF + llama.cpp, thinking 비활성화.
-- `setup_local_model --model-only --size 1.7B --quant Q4_K_M`으로 고정 revision의 Q4 파일을
-  준비한다. 서버 alias를 `Qwen3-1.7B-Q4_K_M`으로 맞춘다.
+- 공식 고정 revision에는 Q8만 있다. Q4는 `scripts.quantize_identity_model`로 검증된 Q8을
+  명시적으로 재양자화하며 출처와 출력 해시를 기록한다. 서버 alias는 `Qwen3-1.7B-Q4_K_M`이다.
 - 서버 실행 파일·GGUF revision 및 SHA-256은 실행 환경에서 고정하고 기록한다.
   `--link-model-revision`은 캐시/판정 재현성용 기록이며 서버 파일의 해시를 원격 검증하지 않는다.
 - 첨부 `embedding-alias-linker-source.zip`의 E5 query/passage, mean pooling + L2,

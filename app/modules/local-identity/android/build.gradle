@@ -19,6 +19,7 @@ android {
             cmake {
                 cppFlags '-std=c++17'
                 arguments '-DANDROID_STL=c++_shared'
+                targets 'local_identity'
             }
         }
         consumerProguardFiles 'consumer-rules.pro'

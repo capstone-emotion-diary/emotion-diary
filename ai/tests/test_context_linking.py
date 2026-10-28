@@ -240,7 +240,9 @@ class ContextLinkingTest(unittest.TestCase):
             LocalLinkJudge("https://example.com/v1")
         judge = LocalLinkJudge()
         with patch("privmask.linking.chat", return_value='{"decisions": []}') as mock:
-            self.assertEqual(judge.decide({"mentions": []}), {"decisions": []})
+            self.assertEqual(
+                judge.decide({"text": "", "mentions": []}), {"decisions": []}
+            )
             self.assertTrue(mock.call_args.kwargs["local_only"])
             self.assertEqual(mock.call_args.kwargs["max_tokens"], 768)
 
@@ -363,7 +365,28 @@ class ContextLinkingTest(unittest.TestCase):
     def test_runtime_does_not_silently_fallback_on_bad_model_json(self):
         with patch("privmask.linking.chat", return_value="not JSON"):
             with self.assertRaisesRegex(PrivacyError, "invalid_link_json"):
-                LocalLinkJudge().decide({})
+                LocalLinkJudge().decide({"text": "", "mentions": []})
+
+    def test_explicit_other_person_link_is_held_for_confirmation(self):
+        entity = self.store.register("alice", "PERSON", "김민수", "회사 동료")
+        text = "오늘 처음 만난 다른 김민수와 인사했다"
+        resolver = self.resolver([decision("m1", "link_existing", entity["entity_id"])])
+        prepared = self.engine.prepare(
+            "new_conflict", text, detector("김민수"), resolver=resolver
+        )
+        self.assertIsNone(prepared["mentions"][0]["action"])
+        self.assertTrue(prepared["pending"])
+
+    def test_unanchored_reference_cannot_select_arbitrary_existing_person(self):
+        entity = self.store.register("alice", "PERSON", "김민수", "회사 동료")
+        resolver = self.resolver(
+            [decision("m1", "link_existing", entity["entity_id"], "걔")]
+        )
+        prepared = self.engine.prepare(
+            "unanchored", "걔가 왔다", detector(), resolver=resolver
+        )
+        self.assertIsNone(prepared["mentions"][0]["action"])
+        self.assertTrue(prepared["pending"])
 
 
 if __name__ == "__main__":

@@ -526,6 +526,8 @@ export class BackgroundPipeline {
   ): Promise<string> {
     const { state } = await this.storage.read(scope);
     const allowed = new Set(allowedTokens);
+    if (contactSpans(text).length)
+      throw new Error('generated_unmasked_contact');
     if (marker.test(text.replace(tokenPattern, '')))
       throw new Error('malformed_token');
     return text.replace(tokenPattern, (token) => {

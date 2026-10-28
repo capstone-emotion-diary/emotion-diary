@@ -45,14 +45,7 @@ std::string bytes(JNIEnv * env, jbyteArray value) {
     env->GetByteArrayRegion(value, 0, n, reinterpret_cast<jbyte *>(result.data()));
     return result;
 }
-const char * grammar = R"GBNF(
-root ::= "{\"decisions\":[" (decision ("," decision)*)? "]}"
-decision ::= "{\"mention_id\":" string ",\"action\":" action ",\"target\":" string ",\"evidence\":" string "}"
-action ::= "\"link_existing\"" | "\"link_mention\"" | "\"create_new\"" | "\"unresolved\""
-string ::= "\"" ([^"\\\x00-\x1f] | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F]))* "\""
-)GBNF";
-
-std::string generate(const std::string & system, const std::string & bundle) {
+std::string generate(const std::string & system, const std::string & bundle, const std::string & request_grammar) {
     if (!context || !model) throw std::runtime_error("identity_model_not_loaded");
     if (bundle.find("<|") != std::string::npos || system.find("<|") != std::string::npos) {
         throw std::runtime_error("identity_reserved_control_token");
@@ -75,7 +68,7 @@ std::string generate(const std::string & system, const std::string & bundle) {
     llama_memory_clear(llama_get_memory(context), true);
     auto chain = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>(
         llama_sampler_chain_init(llama_sampler_chain_default_params()), llama_sampler_free);
-    auto * constraints = llama_sampler_init_grammar(vocab, grammar, "root");
+    auto * constraints = llama_sampler_init_grammar(vocab, request_grammar.c_str(), "root");
     if (!constraints) throw std::runtime_error("identity_grammar_failed");
     llama_sampler_chain_add(chain.get(), constraints);
     llama_sampler_chain_add(chain.get(), llama_sampler_init_greedy());
@@ -148,13 +141,13 @@ Java_expo_modules_localidentity_LocalIdentityModule_nativeLoad(JNIEnv * env, job
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_expo_modules_localidentity_LocalIdentityModule_nativeJudge(JNIEnv * env, jobject, jbyteArray system, jbyteArray bundle) {
+Java_expo_modules_localidentity_LocalIdentityModule_nativeJudge(JNIEnv * env, jobject, jbyteArray system, jbyteArray bundle, jbyteArray request_grammar) {
     std::unique_lock<std::mutex> lock(gate, std::try_to_lock);
     if (!lock.owns_lock()) { fail(env, "identity_runtime_busy"); return nullptr; }
     try {
         cancelled.store(false);
         deadline.store(now_ms() + 120000);
-        const auto output = generate(bytes(env, system), bytes(env, bundle));
+        const auto output = generate(bytes(env, system), bytes(env, bundle), bytes(env, request_grammar));
         deadline.store(0);
         auto result = env->NewByteArray(output.size());
         if (result) env->SetByteArrayRegion(result, 0, output.size(), reinterpret_cast<const jbyte *>(output.data()));

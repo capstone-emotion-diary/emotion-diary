@@ -21,6 +21,16 @@ def reference_surface(surface):
     return bool(REFERENCE.fullmatch(surface))
 
 
+def explicit_new_context(text, mention):
+    before = text[max(0, mention.start - 40) : mention.start]
+    return bool(
+        re.search(
+            r"(?:처음\s*(?:만난|소개받은)|새로\s*만난|새\s*(?:회사|기관)|다른\s*(?:사람(?:인)?\s*)?)\s*$",
+            before,
+        )
+    )
+
+
 def add_references(text, mentions):
     """이름 탐지기를 대체하지 않는 최소 대명사·관계 호칭 후보 보완기."""
     result = list(mentions)
@@ -90,11 +100,13 @@ evidence는 전달된 현재 원문의 짧은 연속 부분 문자열을 복사�
 다음은 출력 규칙 예시이며 현재 입력의 인물과 관계없다.
 예시1: text="박하늘을 처음 만났다. 하늘이 웃었다", m1="박하늘", m2="하늘", 두 candidates=[]:
 {"decisions":[{"mention_id":"m1","action":"create_new","target":"","evidence":"박하늘을 처음 만났다"},{"mention_id":"m2","action":"link_mention","target":"m1","evidence":"하늘이 웃었다"}]}
-예시2: text="그분이 왔다", m1="그분", candidates=[], 선행사 없음:
+예시2: text="그분이 왔다", m1="그분", candidates에 회사 동료가 있어도 선행사·관계 단서 없음:
 {"decisions":[{"mention_id":"m1","action":"unresolved","target":"","evidence":""}]}
 예시3: text="다솜원에 갔다", m1="다솜원", candidates에 entity_id="e7", canonical="다솜연구원", aliases=["다솜원"]:
 {"decisions":[{"mention_id":"m1","action":"link_existing","target":"e7","evidence":"다솜원"}]}
 예시3의 evidence를 "다솜연구원"으로 바꾸면 원문에 없으므로 틀리다.
+예시4: 후보 e8은 회사 동료 "박하늘"이다. text="회사 박하늘 말고 처음 만난 다른 박하늘"의 두 번째 "박하늘"은 create_new다. 같은 이름이어도 앞선 mention에 연결하지 마라.
+예시5: 후보에 "다솜대학교"만 있고 text="처음 방문한 새 회사 새빛연구소"의 "새빛연구소"는 create_new다. 이름·관계가 다른 후보에 억지로 연결하지 마라.
 현재 입력에 대한 JSON 외 설명이나 사고 과정을 출력하지 마라. /no_think"""
 
 
@@ -114,7 +126,7 @@ class LocalLinkJudge:
         self.max_tokens = max_tokens
         self.identity = fingerprint(
             [
-                "local-link-judge-v2",
+                "local-link-judge-v3-bounded-grammar",
                 self.base_url,
                 model,
                 model_revision,
@@ -124,6 +136,8 @@ class LocalLinkJudge:
         )
 
     def decide(self, bundle):
+        from .link_grammar import decision_grammar
+
         raw = chat(
             self.base_url,
             self.model,
@@ -132,7 +146,7 @@ class LocalLinkJudge:
                 {"role": "user", "content": canonical_json(bundle)},
             ],
             local_only=True,
-            structured=DECISION_SCHEMA,
+            grammar=decision_grammar(bundle),
             max_tokens=self.max_tokens,
         )
         try:
@@ -149,7 +163,7 @@ class ContextResolver:
         self.max_prompt_chars = max_prompt_chars
         self.identity = fingerprint(
             [
-                "context-resolver-v1",
+                "context-resolver-v2-conservative-guards",
                 retriever.identity,
                 judge.identity,
                 max_mentions,
@@ -260,6 +274,66 @@ class ContextResolver:
                     )
             elif action != "unresolved" or target:
                 raise PrivacyError("invalid_link_action", stage="identity")
+            if plan["action"] == "select_existing" or action == "link_mention":
+                if explicit_new_context(text, mention):
+                    plan.update(
+                        action=None, entity_id=None, basis="explicit_new_conflict"
+                    )
+                if action == "link_existing" and reference_surface(mention.surface):
+                    profile = next(
+                        c
+                        for c in candidates[mention.mention_id]["candidates"]
+                        if c["entity_id"] == target
+                    )
+                    anchored = any(
+                        name in text
+                        for name in [profile["canonical"], *profile.get("aliases", [])]
+                        if name and not reference_surface(name)
+                    )
+                    role = (
+                        "엄마"
+                        if mention.surface == "엄마"
+                        else "팀장"
+                        if "팀장" in mention.surface
+                        else None
+                    )
+                    role_matches = [
+                        c
+                        for c in candidates[mention.mention_id]["candidates"]
+                        if role and role in c.get("label", "")
+                    ]
+                    session_anchor = (
+                        profile.get("recent_in_session", False)
+                        and sum(
+                            bool(c.get("recent_in_session"))
+                            for c in candidates[mention.mention_id]["candidates"]
+                        )
+                        == 1
+                        and any(
+                            name in previous
+                            for previous in profile.get("contexts", [])
+                            for name in [
+                                profile["canonical"],
+                                *profile.get("aliases", []),
+                            ]
+                            if name and not reference_surface(name)
+                        )
+                    )
+                    if re.search(r"누군지.{0,15}모르", text):
+                        anchored = session_anchor = False
+                    if (
+                        not anchored
+                        and not session_anchor
+                        and not (
+                            len(role_matches) == 1
+                            and role_matches[0]["entity_id"] == target
+                        )
+                    ):
+                        plan.update(
+                            action=None,
+                            entity_id=None,
+                            basis="reference_without_anchor",
+                        )
             # 근거 없음·후보 초과·미확정 선행사는 자동 확정하지 않는다.
             if not evidence or candidates[mention.mention_id]["alias_overflow"]:
                 plan.update(action=None, entity_id=None, basis="model_unresolved")

@@ -310,6 +310,10 @@ test('원문 없는 span, 겹침, 연락처 충돌, 토큰 위조 입력 거부'
 test('응답 복원은 허용된 사용자 토큰만 사용', async (t) => {
   const { engine } = setup(t);
   const entity = await engine.register('alice', 'PERSON', '김민수');
+  await assert.rejects(
+    engine.restore('alice', '번호는010-1234-5678', []),
+    /generated_unmasked_contact/,
+  );
   assert.equal(
     await engine.restore('alice', `${entity.token}와 이야기해 보세요`, [
       entity.token,

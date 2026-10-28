@@ -16,6 +16,9 @@ def ascii_argument(path):
     path = Path(path).resolve()
     if os.name != "nt":
         return str(path)
+    relative = os.path.relpath(path, Path.cwd())
+    if relative.isascii():
+        return relative
     # 이 Windows llama.cpp 배포의 narrow argv가 한글 경로를 손상시키는 문제를 피한다.
     value = ctypes.create_unicode_buffer(32768)
     if not ctypes.windll.kernel32.GetShortPathNameW(str(path), value, len(value)):
@@ -24,6 +27,10 @@ def ascii_argument(path):
 
 
 def quantize(source, runtime_directory, archive, out):
+    if os.name != "nt":
+        raise ValueError("quantizer_archive_is_windows_only")
+    if out.exists() or source.resolve() == out.resolve():
+        raise ValueError("quantization_output_exists")
     repository, revision, filename, expected = MODELS["1.7B"]
     if sha256(source) != expected or sha256(archive) != BINARY_SHA:
         raise ValueError("quantization_source_checksum_mismatch")
