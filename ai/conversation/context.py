@@ -49,12 +49,21 @@ def people(text):
 
 
 def active_people(text, turns):
+    corrected = re.search(r"\[PERSON_\d+\].{0,12}아니라\s*(\[PERSON_\d+\])", text)
+    if corrected:
+        return {corrected.group(1)}
     explicit = people(text)
     if explicit:
         return explicit
     # 복원 이름을 추측하지 않는다. 최근 사용자가 직접 말한 토큰만 이어받는다.
     for turn in reversed(turns[-8:]):
-        explicit = people(turn["payload"]["masked_text"])
+        previous = turn["payload"]["masked_text"]
+        corrected = re.search(
+            r"\[PERSON_\d+\].{0,12}아니라\s*(\[PERSON_\d+\])", previous
+        )
+        if corrected:
+            return {corrected.group(1)}
+        explicit = people(previous)
         if explicit:
             return explicit
     return set()

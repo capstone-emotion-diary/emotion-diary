@@ -17,6 +17,7 @@ from privmask.protocol import (
 )
 
 from .context import active_people, retrieval_query, topic_overlap
+from .controls import memory_allowed, memory_rules, wrapping_up
 
 STOP_WORDS = {
     "오늘",
@@ -197,19 +198,14 @@ class ConversationMemory:
         query_text = retrieval_query(text, turns)
         if query_text is None:
             return [], "empty"
-        if any(
-            w in text
-            for w in ("마무리", "여기까지", "그만 얘기", "꺼내지 마", "말하지 마")
-        ):
+        if wrapping_up(text):
             return [], "paused"
-        if any(
-            w in user_text
-            for user_text in [text] + [t["payload"]["masked_text"] for t in turns]
-            for w in ("정정", "잘못 말", "다른 사람", "꺼내지 마", "말하지 마")
-        ):
-            return [], "paused"
+        rules = memory_rules(turns, text)
         with self._lock:
             sources = self.store.memory_sources(scope, registry_id)
+            permitted_sources = [s for s in sources if memory_allowed(s, rules)]
+            if sources and not permitted_sources:
+                return [], "paused"
             corrections = {
                 r["session_id"]
                 for r in sources
@@ -222,7 +218,7 @@ class ConversationMemory:
             # 복원할 수 없는 인물이 포함된 기억은 모델에 보내지 않는다.
             chunks = {
                 i: c
-                for i, c in self.chunks(sources).items()
+                for i, c in self.chunks(permitted_sources).items()
                 if tokens_in(c["masked_text"]) <= permitted
                 and set(c.get("context_people", [])) <= permitted
                 and c["session_id"] not in corrections

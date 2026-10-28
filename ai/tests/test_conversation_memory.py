@@ -242,6 +242,46 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(response["memory"]["status"], "disabled")
         self.service.memory = memory
 
+    def test_numeric_correction_does_not_disable_all_memory(self):
+        self.past()
+        current = self.session()
+        response, _ = self.send(
+            current, "정정할게. 발표 질문은 두 개가 아니라 세 개였어."
+        )
+        self.assertEqual(response["memory"]["status"], "provided")
+
+    def test_memory_refusal_can_be_reenabled_and_quoted_refusal_is_not_executed(self):
+        self.past()
+        current = self.session()
+        response, _ = self.send(current, "지난주 이야기는 꺼내지 마.")
+        self.assertEqual(response["memory"]["status"], "paused")
+        response, _ = self.send(
+            current,
+            "이제 과거 기록은 다시 참고해도 돼. 발표 연습을 기억해줘.",
+            revision=1,
+        )
+        self.assertEqual(response["memory"]["status"], "provided")
+        other = self.session()
+        response, _ = self.send(
+            other,
+            "메모에 '지난주 이야기는 꺼내지 마'라고 적혀 있었어. 지난 발표 연습을 기억해줘.",
+        )
+        self.assertEqual(response["memory"]["status"], "provided")
+
+    def test_topic_refusal_does_not_disable_another_topic(self):
+        self.past("[PERSON_001]과 발표 연습을 했다.")
+        self.past("[PERSON_001]과 산책하며 길을 걸었다.")
+        current = self.session()
+        self.send(current, "과거 발표 이야기는 꺼내지 마.")
+        response, _ = self.send(current, "지난 산책은 어땠지?", revision=1)
+        self.assertEqual(response["memory"]["status"], "provided")
+        self.assertTrue(
+            all(
+                "발표" not in m["masked_text"]
+                for m in self.responder.respond.call_args.kwargs["memories"]
+            )
+        )
+
     def test_two_sentence_record_keeps_the_negation_in_context(self):
         self.past("발표 연습을 했다. 하지만 긴장이 줄지는 않았다.")
         response, _ = self.send(self.session(), "발표가 걱정돼.")
