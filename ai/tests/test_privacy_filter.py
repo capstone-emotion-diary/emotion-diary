@@ -2,6 +2,7 @@
 
 import pytest
 
+from privmask.detection import rule_mentions
 from privmask.privacy_filter import (
     PrivacyFilterDetector,
     decode_bioes,
@@ -140,8 +141,8 @@ def test_contacts_are_discarded_by_default_and_rule_still_masks():
     assert detector.metadata["discarded_labels"] == {"private_phone": 1}
 
 
-def test_contacts_option_adds_only_what_regex_missed():
-    # 한글 바로 뒤에 붙은 번호는 정규식 경계 조건 때문에 놓친다.
+def test_contacts_option_does_not_duplicate_rule_matches():
+    # 한글 뒤 번호도 규칙이 먼저 탐지하므로 모델 결과를 중복 추가하지 않는다.
     text = "번호는010-1234-5678 이고 메일은 a@b.com 이다."
     entities = [
         entity("private_phone", text, "010-1234-5678"),
@@ -151,8 +152,31 @@ def test_contacts_option_adds_only_what_regex_missed():
     detector = PrivacyFilterDetector(backend, contacts=True)
     mentions = detector.detect(text)
     assert [(m.type, m.source) for m in mentions] == [
-        ("PHONE", "privacy_filter"),
+        ("PHONE", "rule"),
         ("EMAIL", "rule"),
+    ]
+    assert detector.metadata["contacts_added"] == 0
+
+
+def test_contacts_option_adds_only_what_regex_missed(monkeypatch):
+    # 연락처 형식 검증은 유지하고, 규칙 탐지의 전화번호 누락만 재현한다.
+    def missing_phone(text):
+        return [mention for mention in rule_mentions(text) if mention[0] != "PHONE"]
+
+    monkeypatch.setattr("privmask.privacy_filter.rule_mentions", missing_phone)
+    monkeypatch.setattr("privmask.detection.rule_mentions", missing_phone)
+    text = "번호는010-1234-5678 이고 메일은 a@b.com 이다."
+    backend = FakeBackend(
+        [
+            entity("private_phone", text, "010-1234-5678"),
+            entity("private_email", text, "a@b.com"),
+        ]
+    )
+    detector = PrivacyFilterDetector(backend, contacts=True)
+    mentions = detector.detect(text)
+    assert [(m.type, m.surface, m.start, m.end, m.source) for m in mentions] == [
+        ("PHONE", "010-1234-5678", *span(text, "010-1234-5678"), "privacy_filter"),
+        ("EMAIL", "a@b.com", *span(text, "a@b.com"), "rule"),
     ]
     assert detector.metadata["contacts_added"] == 1
 
