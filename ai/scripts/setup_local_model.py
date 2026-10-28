@@ -80,7 +80,9 @@ def pinned_file_sha256(repository, revision, filename):
     """고정 revision의 공식 HF LFS 해시를 조회한다. 실패하면 다운로드하지 않는다."""
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("invalid_model_revision")
-    url = f"https://huggingface.co/api/models/{repository}/revision/{revision}?blobs=true"
+    url = (
+        f"https://huggingface.co/api/models/{repository}/revision/{revision}?blobs=true"
+    )
     with urllib.request.urlopen(url, timeout=30) as response:
         raw = response.read(2_000_001)
     if len(raw) > 2_000_000:

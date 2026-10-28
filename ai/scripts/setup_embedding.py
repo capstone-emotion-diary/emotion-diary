@@ -22,7 +22,9 @@ def main():
         filename = "model_qint8_arm64.onnx" if args.variant == "arm64" else "model.onnx"
         files = {
             "tokenizer.json": FILES["tokenizer.json"],
-            filename: pinned_file_sha256("intfloat/multilingual-e5-small", REVISION, "onnx/" + filename),
+            filename: pinned_file_sha256(
+                "intfloat/multilingual-e5-small", REVISION, "onnx/" + filename
+            ),
         }
         folder = folder.with_name("multilingual-e5-small-" + args.variant)
     for filename, digest in files.items():
