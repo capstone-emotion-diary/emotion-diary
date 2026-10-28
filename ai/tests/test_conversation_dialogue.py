@@ -14,6 +14,17 @@ def turn(text, reply="잘 들었어요."):
 
 
 class DialogueTest(unittest.TestCase):
+    def test_question_budget_and_explicit_request_override(self):
+        turns = [
+            turn("발표가 걱정돼.", "무엇이 걱정됐나요?"),
+            turn("첫 질문이었어.", "어떤 느낌이었나요?"),
+        ]
+        self.assertFalse(dialogue_state(turns, "그냥 계속 들어줘.").can_ask)
+        self.assertTrue(dialogue_state(turns, "나한테 질문해줘.").can_ask)
+        self.assertFalse(
+            dialogue_state(turns[:1], "앞으로 두 문장으로 답해줘.").can_ask
+        )
+
     def responder(self):
         return ConversationResponder(
             ConversationSettings(
