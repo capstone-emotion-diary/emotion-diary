@@ -108,6 +108,11 @@ class ConversationSettings:
             "false",
         }:
             values["configuration_error"] = True
+        if os.environ.get("CONVERSATION_CONTEXT_COMPACTION", "true") not in {
+            "true",
+            "false",
+        }:
+            values["configuration_error"] = True
         if values["bedrock_output_mode"] not in {"prompt", "json_schema"}:
             values["configuration_error"] = True
         if values["output_mode"] not in {"json_object", "prompt"}:

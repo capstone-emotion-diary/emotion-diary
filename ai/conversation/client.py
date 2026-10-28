@@ -454,7 +454,8 @@ class ConversationClient:
         for source_id in response["source_request_ids"]:
             valid_id(source_id)
         if (
-            response["status"] not in {"draft", "confirmed"}
+            not isinstance(response["status"], str)
+            or response["status"] not in {"draft", "confirmed"}
             or response["generation_mode"] != "user_excerpt"
         ):
             raise PrivacyError("invalid_conversation_response", stage="restoration")
