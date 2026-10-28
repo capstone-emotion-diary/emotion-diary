@@ -186,8 +186,7 @@ class ConversationMemory:
 
     @staticmethod
     def chunks(sources):
-        # 부정·조건·정정이 앞 문장과 떨어지지 않도록 한 사용자 발언을 보존한다.
-        # E5 한도를 넘으면 retrieve에서 제외하며 조용히 절단하지 않는다.
+        # 임베딩은 토큰 창을 사용하되 모델에 전달할 사용자 근거는 통째로 보존한다.
         return {
             fingerprint([s["source_id"], s["masked_text"]]): dict(s) for s in sources
         }
@@ -292,7 +291,7 @@ class ConversationMemory:
                 # 사용자에게 같은 기억을 반복해서 말하지 않는 것은 응답 정책이다.
                 if chunk["source_id"] in seen:
                     continue
-                if size + len(value) > 1800:
+                if size + len(value) > 6000:
                     continue
                 selected.append(chunk)
                 seen.add(chunk["source_id"])
@@ -324,7 +323,11 @@ def memory_context(records):
                 "source_id": r["source_id"],
                 "recorded_at": r["recorded_at"],
                 "masked_text": r["masked_text"],
-                "context_people": r.get("context_people", []),
+                **(
+                    {"context_people": r["context_people"]}
+                    if r.get("context_people")
+                    else {}
+                ),
             }
             for r in records
         ]

@@ -251,6 +251,19 @@ class MemoryTest(unittest.TestCase):
             self.responder.respond.call_args.kwargs["memories"][0]["masked_text"],
         )
 
+    def test_long_source_keeps_its_final_negation(self):
+        text = (
+            "발표 연습을 했다. "
+            + "핵심을 적고 천천히 읽었다. " * 100
+            + "하지만 실제 발표를 하거나 구매한 것은 아니다."
+        )
+        self.past(text)
+        response, _ = self.send(self.session(), "발표 연습은 어땠어?")
+        self.assertEqual(response["memory"]["status"], "provided")
+        self.assertEqual(
+            self.responder.respond.call_args.kwargs["memories"][0]["masked_text"], text
+        )
+
     def test_session_containing_a_correction_is_not_quoted_as_memory(self):
         session = self.session()
         self.send(session, "발표 연습이 도움이 됐다.")
