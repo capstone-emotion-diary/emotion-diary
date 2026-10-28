@@ -12,7 +12,7 @@ class ConversationResponder:
     def __init__(self, settings):
         self.settings = settings
 
-    def respond(self, turns, text, allowed):
+    def respond(self, turns, text, allowed, *, memories=None):
         settings = self.settings
         settings.validate_service()
         endpoint = (
@@ -20,7 +20,7 @@ class ConversationResponder:
             if settings.provider == "chat_completions"
             else None
         )
-        messages = messages_for(turns, text, allowed)
+        messages = messages_for(turns, text, allowed, memories)
         response_guidance = ""
         for attempt in range(2):
             if (
@@ -34,6 +34,7 @@ class ConversationResponder:
                     messages,
                     allowed=allowed,
                     response_guidance=response_guidance,
+                    memories=memories,
                 )
             else:
                 body = {

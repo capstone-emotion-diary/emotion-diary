@@ -4,30 +4,24 @@ on:
   push:
     branches: [develop, main]
     paths:
-      - ai/conversation/prompts.py
-      - ai/conversation/bedrock.py
-      - ai/conversation/config.py
-      - ai/conversation/responder.py
-      - ai/conversation/service.py
+      - ai/conversation/**
+      - ai/privacy_memory/**
       - ai/prompts/conversation.bedrock.json
       - ai/scripts/sync_bedrock_prompt.py
-      - ai/tests/test_prompt_sync.py
-      - ai/tests/test_bedrock_prompt.py
+      - ai/tests/**
       - ai/requirements.txt
+      - ai/requirements-dev.txt
       - .github/workflows/bedrock-prompts.yml
   pull_request:
     branches: [develop, main]
     paths:
-      - ai/conversation/prompts.py
-      - ai/conversation/bedrock.py
-      - ai/conversation/config.py
-      - ai/conversation/responder.py
-      - ai/conversation/service.py
+      - ai/conversation/**
+      - ai/privacy_memory/**
       - ai/prompts/conversation.bedrock.json
       - ai/scripts/sync_bedrock_prompt.py
-      - ai/tests/test_prompt_sync.py
-      - ai/tests/test_bedrock_prompt.py
+      - ai/tests/**
       - ai/requirements.txt
+      - ai/requirements-dev.txt
       - .github/workflows/bedrock-prompts.yml
   workflow_dispatch:
 
@@ -42,6 +36,22 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      TEST_MEMORY_POSTGRES_DSN: postgresql://memory_ci:ci_only_password@127.0.0.1:5432/memory_ci
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.1-pg17
+        env:
+          POSTGRES_USER: memory_ci
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: memory_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U memory_ci -d memory_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: ai

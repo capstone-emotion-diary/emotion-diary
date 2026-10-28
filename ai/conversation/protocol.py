@@ -4,7 +4,7 @@ import json
 
 from privacy_memory.memory import validate_generated
 from privmask.detection import rule_mentions
-from privmask.protocol import PrivacyError, valid_id, validate_payload
+from privmask.protocol import PrivacyError, refs_for, valid_id, validate_payload
 
 ACTIONS = {"respond", "ask_followup", "offer_wrap_up"}
 
@@ -22,7 +22,11 @@ def revision(value):
 
 
 def identity_request(value):
-    fields(value, {"request_id"})
+    expected = {"request_id"}
+    if isinstance(value, dict) and "registry_id" in value:
+        expected.add("registry_id")
+        valid_id(value["registry_id"])
+    fields(value, expected)
     valid_id(value["request_id"])
     return value
 
@@ -36,6 +40,25 @@ def close_request(value):
 
 def turn_request(value, max_message_chars):
     expected = {"expected_revision", "message"}
+    if isinstance(value, dict) and "use_memory" in value:
+        expected.add("use_memory")
+        if type(value["use_memory"]) is not bool:
+            raise PrivacyError("invalid_conversation_fields")
+    if isinstance(value, dict) and "memory_entity_refs" in value:
+        expected.add("memory_entity_refs")
+        refs = value["memory_entity_refs"]
+        if (
+            not isinstance(refs, list)
+            or len(refs) > 1000
+            or any(
+                not isinstance(ref, dict)
+                or set(ref) != {"type", "token"}
+                or not isinstance(ref["token"], str)
+                for ref in refs
+            )
+            or refs != refs_for(" ".join(ref["token"] for ref in refs))
+        ):
+            raise PrivacyError("invalid_entity_refs")
     if isinstance(value, dict) and "regenerate_after_attempt" in value:
         expected.add("regenerate_after_attempt")
         attempt = value["regenerate_after_attempt"]

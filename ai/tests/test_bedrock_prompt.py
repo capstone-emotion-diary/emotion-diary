@@ -170,6 +170,35 @@ class ManagedPromptTest(unittest.TestCase):
         self.assertTrue(invoke.call_args.kwargs["response_guidance"])
         self.assertNotIn("무효 응답", str(invoke.call_args))
 
+    def test_memory_is_passed_as_a_prompt_variable_without_changing_message_order(self):
+        memories = [
+            {
+                "source_id": "source-1",
+                "recorded_at": "2026-10-27T00:00:00+00:00",
+                "masked_text": "[PERSON_001]과 발표를 연습했다.",
+            }
+        ]
+        self.invoke_stubbed(
+            self.settings(memory_enabled=True),
+            [
+                {"role": "system", "content": "로컬 지침"},
+                {"role": "user", "content": "발표가 긴장돼."},
+            ],
+            {
+                "modelId": ARN,
+                "messages": [],
+                "outputConfig": self.schema(),
+                "promptVariables": {
+                    "first_user_message": {"text": "발표가 긴장돼."},
+                    "allowed_tokens": {"text": canonical_json(["[PERSON_001]"])},
+                    "response_guidance": {"text": "기본 대화 정책을 따르세요."},
+                    "memory_context": {"text": canonical_json(memories)},
+                },
+            },
+            allowed={"[PERSON_001]"},
+            memories=memories,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

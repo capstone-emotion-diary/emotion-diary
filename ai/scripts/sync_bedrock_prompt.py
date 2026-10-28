@@ -12,7 +12,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
-from conversation.prompts import POLICY
+from conversation.prompts import MEMORY_POLICY, POLICY
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "prompts/conversation.bedrock.json"
 MANAGED_FIELDS = ("name", "defaultVariant", "variants")
@@ -51,6 +51,10 @@ def prompt_definition(name, configuration):
                         "system": [
                             {"text": POLICY},
                             {
+                                "text": MEMORY_POLICY
+                                + "\n과거 기록 데이터:\n{{memory_context}}"
+                            },
+                            {
                                 "text": "허용 토큰: {{allowed_tokens}}\n"
                                 "{{response_guidance}}"
                             },
@@ -59,6 +63,7 @@ def prompt_definition(name, configuration):
                             {"name": "first_user_message"},
                             {"name": "allowed_tokens"},
                             {"name": "response_guidance"},
+                            {"name": "memory_context"},
                         ],
                     }
                 },
@@ -191,6 +196,7 @@ def main(argv=None):
                 promptVersionArn=version["arn"],
                 sha256=digest,
                 published=published,
+                supportsMemoryContext=True,
             )
         encoded = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
         if args.output:

@@ -6,6 +6,8 @@ param(
     [string] $ModelId = 'au.anthropic.claude-sonnet-4-6',
     [string] $PromptVersionArn = $env:CONVERSATION_BEDROCK_PROMPT_ARN,
     [switch] $DirectModel,
+    [switch] $EnableMemory,
+    [string] $MemoryE5Directory,
     [ValidateSet('prompt', 'json_schema')]
     [string] $OutputMode = 'json_schema',
     [ValidateRange(1024, 65535)]
@@ -28,6 +30,18 @@ $env:AWS_PROFILE = $ProfileName
 $env:AWS_DEFAULT_REGION = $Region
 $env:CONVERSATION_PROVIDER = 'bedrock'
 $env:CONVERSATION_BEDROCK_REGION = $Region
+$env:CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT = 'false'
+if ($EnableMemory) {
+    if (-not $MemoryE5Directory) {
+        $MemoryE5Directory = Join-Path $aiDirectory 'models\multilingual-e5-small'
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $MemoryE5Directory 'manifest.json'))) {
+        throw 'E5 모델을 먼저 설치하세요: python -m scripts.setup_embedding'
+    }
+    $env:CONVERSATION_MEMORY_ENABLED = 'true'
+    $env:CONVERSATION_MEMORY_E5_DIR = $MemoryE5Directory
+    $env:CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT = 'true'
+}
 if ($DirectModel) {
     $env:CONVERSATION_BEDROCK_PROMPT_ARN = ''
     $env:CONVERSATION_MODEL_NAME = $ModelId
@@ -39,6 +53,9 @@ if ($DirectModel) {
         }
         $release = Get-Content -Raw -LiteralPath $releasePath | ConvertFrom-Json
         $PromptVersionArn = $release.promptVersionArn
+        if ($release.supportsMemoryContext) {
+            $env:CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT = 'true'
+        }
     }
     $promptArnPattern = '^arn:aws(?:-cn|-us-gov)?:bedrock:([a-z0-9-]+):[0-9]{12}:prompt/[A-Za-z0-9]{10}:[1-9][0-9]{0,4}$'
     if ($PromptVersionArn -notmatch $promptArnPattern -or $Matches[1] -ne $Region) {
@@ -55,6 +72,7 @@ if ($OutputMode -eq 'json_schema' -and -not $env:CONVERSATION_TIMEOUT_SECONDS) {
 # 키 자체는 출력하지 않고 SDK가 로그인 프로필을 읽는지만 확인합니다.
 $credentialCheck = @'
 import json
+import os
 import sys
 
 import boto3
@@ -75,6 +93,20 @@ try:
         identity = client.get_caller_identity()
     finally:
         client.close()
+    prompt_arn = os.environ.get("CONVERSATION_BEDROCK_PROMPT_ARN", "")
+    if os.environ.get("CONVERSATION_MEMORY_ENABLED") == "true" and prompt_arn:
+        identifier, version = prompt_arn.rsplit(":", 1)
+        prompt_client = session.client("bedrock-agent", config=Config(
+            connect_timeout=5, read_timeout=10, retries={"total_max_attempts": 1}))
+        try:
+            prompt = prompt_client.get_prompt(promptIdentifier=identifier, promptVersion=version)
+        finally:
+            prompt_client.close()
+        variant = next(v for v in prompt["variants"] if v["name"] == prompt["defaultVariant"])
+        variables = {v["name"] for v in variant["templateConfiguration"]["chat"]["inputVariables"]}
+        if "memory_context" not in variables:
+            print("기억 기능은 memory_context 변수가 있는 새 프롬프트 버전 ARN이 필요합니다.", file=sys.stderr)
+            sys.exit(2)
     print(json.dumps({"aws_authentication": "ok", "account": identity["Account"]}))
 except (BotoCoreError, ClientError) as exc:
     print("AWS 인증 실패: " + type(exc).__name__, file=sys.stderr)

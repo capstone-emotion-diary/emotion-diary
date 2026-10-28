@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-api = ["fastapi==0.141.1", "uvicorn==0.53.0", "boto3[crt]==1.43.118"]
+api = ["fastapi==0.141.1", "uvicorn==0.53.0", "boto3[crt]==1.43.118", "psycopg[binary]==3.3.6"]
 models = ["onnxruntime==1.23.2", "tokenizers==0.22.2", "numpy==2.2.6"]
 
 [project.scripts]
