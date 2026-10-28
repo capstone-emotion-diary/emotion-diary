@@ -5,7 +5,8 @@ from privmask.transport import post_json
 
 from .bedrock import converse
 from .dialogue import check_dialogue_reply, dialogue_state
-from .prompts import GROUNDING_POLICY, messages_for
+from .history import prepare_history
+from .prompts import GROUNDING_POLICY
 from .protocol import model_output, strict_json
 
 
@@ -21,11 +22,14 @@ class ConversationResponder:
             if settings.provider == "chat_completions"
             else None
         )
-        messages = messages_for(turns, text, allowed, memories)
         state = dialogue_state(turns, text)
         # 기존 번호 버전의 관리형 프롬프트에도 강화된 지침을 매 호출 전달한다.
         response_guidance = GROUNDING_POLICY + "\n" + state.guidance()
-        messages[0]["content"] += "\n" + state.guidance()
+        messages, response_guidance = prepare_history(
+            turns, text, allowed, memories, response_guidance, settings
+        )
+        #  직접 호출도 관리형 호출과 같은 동적 상태·메모를 받는다.
+        messages[0]["content"] += "\n" + response_guidance
         for attempt in range(2):
             if (
                 sum(len(item["content"]) for item in messages)

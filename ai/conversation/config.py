@@ -29,7 +29,10 @@ class ConversationSettings:
     max_message_chars: int = 2000
     max_prompt_chars: int = 20000
     max_reply_chars: int = 2000
-    max_turns: int = 20
+    max_turns: int = 100
+    context_compaction_enabled: bool = True
+    context_recent_turns: int = 6
+    context_note_chars: int = 6000
     memory_enabled: bool = False
     memory_e5_directory: str = ""
     memory_postgres_dsn: str = ""
@@ -63,6 +66,10 @@ class ConversationSettings:
             "output_mode": os.environ.get("CONVERSATION_OUTPUT_MODE", "json_object"),
             "memory_enabled": os.environ.get("CONVERSATION_MEMORY_ENABLED", "false")
             == "true",
+            "context_compaction_enabled": os.environ.get(
+                "CONVERSATION_CONTEXT_COMPACTION", "true"
+            )
+            == "true",
             "memory_e5_directory": os.environ.get("CONVERSATION_MEMORY_E5_DIR", ""),
             "memory_postgres_dsn": os.environ.get(
                 "CONVERSATION_MEMORY_POSTGRES_DSN", ""
@@ -74,7 +81,9 @@ class ConversationSettings:
             "max_message_chars": ("CONVERSATION_MAX_MESSAGE_CHARS", 2000, 1, 20000),
             "max_prompt_chars": ("CONVERSATION_MAX_PROMPT_CHARS", 20000, 1000, 200000),
             "max_reply_chars": ("CONVERSATION_MAX_REPLY_CHARS", 2000, 1, 20000),
-            "max_turns": ("CONVERSATION_MAX_TURNS", 20, 1, 100),
+            "max_turns": ("CONVERSATION_MAX_TURNS", 100, 1, 1000),
+            "context_recent_turns": ("CONVERSATION_CONTEXT_RECENT_TURNS", 6, 1, 20),
+            "context_note_chars": ("CONVERSATION_CONTEXT_NOTE_CHARS", 6000, 0, 50000),
         }
         for field, (variable, default, lower, upper) in limits.items():
             try:
