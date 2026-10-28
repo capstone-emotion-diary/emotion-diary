@@ -11,16 +11,18 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+from contextlib import nullcontext
 from pathlib import Path
 
 from privacy_memory.semantic import E5Embedder
 from privmask.link_grammar import decision_grammar
-from privmask.linking import SYSTEM, ContextResolver, LocalLinkJudge
+from privmask.linking import SYSTEM, ContextResolver, LocalLinkJudge, mention_context
 from privmask.local import LocalStore, MaskingEngine
-from privmask.protocol import PrivacyError, canonical_json
+from privmask.protocol import PrivacyError, canonical_json, fingerprint
 from privmask.retrieval import CandidateRetriever
 from privmask.transport import post_json
 from scripts.evaluate_linking import AnnotatedDetector
+from scripts.model_profile import profile_request
 
 
 def timing_summary(values):
@@ -62,14 +64,21 @@ def system_info():
 
 
 class TimedJudge(LocalLinkJudge):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, request_timeout=300, **kwargs):
         super().__init__(*args, **kwargs)
         self.last_metrics = {}
+        self.request_timeout = request_timeout
 
     def decide(self, bundle):
-        response = post_json(
-            self.base_url + "/chat/completions",
-            {
+        trace = getattr(self, "trace", None)
+
+        def span(name):
+            return trace.span(name) if trace else nullcontext()
+
+        with span("gbnf_build"):
+            grammar = decision_grammar(bundle)
+        with span("prompt_build"):
+            body = {
                 "model": self.model,
                 "messages": [
                     {"role": "system", "content": SYSTEM},
@@ -80,23 +89,29 @@ class TimedJudge(LocalLinkJudge):
                 "stream": False,
                 "chat_template_kwargs": {"enable_thinking": False},
                 "cache_prompt": False,
-                "grammar": decision_grammar(bundle),
-            },
-            local_only=True,
-        )
-        choice = response["choices"][0]
-        if choice.get("finish_reason") != "stop":
-            raise PrivacyError("model_output_truncated")
-        self.last_metrics = {
-            "usage": response.get("usage", {}),
-            "server_timings": response.get("timings", {}),
-        }
-        return json.loads(choice["message"]["content"])
+                "grammar": grammar,
+            }
+        with span("qwen_http"):
+            response = post_json(
+                self.base_url + "/chat/completions",
+                body,
+                local_only=True,
+                timeout=self.request_timeout,
+            )
+        with span("qwen_json_decode"):
+            choice = response["choices"][0]
+            if choice.get("finish_reason") != "stop":
+                raise PrivacyError("model_output_truncated")
+            self.last_metrics = {
+                "usage": response.get("usage", {}),
+                "server_timings": response.get("timings", {}),
+            }
+            return json.loads(choice["message"]["content"])
 
 
 def run(args):
     report = {
-        "version": 1,
+        "version": 2,
         "status": "running",
         "system": system_info(),
         "source_revision": args.source_revision,
@@ -111,14 +126,23 @@ def run(args):
             "top_k": 5,
             "thinking": False,
             "prompt_cache": False,
+            "benchmark_request_timeout_seconds": args.request_timeout,
+            "budget_reference_seconds": 120,
         },
         "notes": [
             "First load/call in a fresh process; OS file cache is not cleared.",
             "E5 init includes file verification; server startup includes model/context/HTTP setup.",
-            "prepare includes E5 retrieval + Qwen + local plan save; excludes NER/finalize/RN/JNI/network service.",
+            "Profiles time prepare/finalize/roundtrip/restore with supplied spans; NER/RN/JNI/remote service are excluded.",
+            "Profiles use fresh database copies outside the timer so finalized observations do not change later trials.",
+            "Restore uses a synthetic echoed masked payload, not a generated remote server response.",
+            "query_miss evicts query vectors before timing; existing candidate passage vectors remain cached.",
+            "Profile components use exclusive time and sum to the request total; do not sum inclusive parent events.",
             "Synthetic workloads with five registered people; no phone speed conversion is applied.",
         ],
         "samples": [],
+        "profiles": [],
+        "profile_cache": args.profile_cache,
+        "profile_only": args.profile_only,
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
@@ -159,7 +183,9 @@ def run(args):
         )
         report["encoder_identity"] = encoder.identity
         base = f"http://127.0.0.1:{args.port}/v1"
-        judge = TimedJudge(base, model_revision=actual)
+        judge = TimedJudge(
+            base, model_revision=actual, request_timeout=args.request_timeout
+        )
         command = [
             str(args.server.resolve()),
             "-m",
@@ -285,17 +311,18 @@ def run(args):
                                 result, mentions, candidates, text
                             )
 
-                        if first:
-                            measure("qwen_first_call", model_call, True)
-                            first = False
-                        for _ in range(args.warmups):
-                            model_call()
-                        for _ in range(args.iterations):
-                            measure(
-                                f"qwen_{count}_mentions_5_candidates_warm",
-                                model_call,
-                                True,
-                            )
+                        if not args.profile_only:
+                            if first:
+                                measure("qwen_first_call", model_call, True)
+                                first = False
+                            for _ in range(args.warmups):
+                                model_call()
+                            for _ in range(args.iterations):
+                                measure(
+                                    f"qwen_{count}_mentions_5_candidates_warm",
+                                    model_call,
+                                    True,
+                                )
                         engine = MaskingEngine(store, "benchmark")
                         for iteration in range(args.warmups):
                             engine.prepare(
@@ -305,21 +332,59 @@ def run(args):
                                 resolver=resolver,
                                 session_id="benchmark",
                             )
+                        # Copy the same seed before each timed request. Finalize must not
+                        # change profiles, IDs, cache state or prompt size in the next trial.
                         for iteration in range(args.iterations):
-                            prepared = measure(
-                                f"prepare_{count}_mentions_5_candidates_warm",
-                                lambda: engine.prepare(
-                                    f"trial-{iteration}",
-                                    text,
+                            trial = LocalStore(
+                                str(Path(temporary) / f"trial-{iteration}.sqlite3")
+                            )
+                            try:
+                                store.db.backup(trial.db)
+                                if args.profile_cache == "query_miss":
+                                    for mention in mentions:
+                                        query = f"이름: {mention.surface}. 문맥: {mention_context(text, mention)}"
+                                        key = fingerprint(
+                                            ["benchmark", encoder.identity, True, query]
+                                        )
+                                        trial.db.execute(
+                                            "DELETE FROM link_vectors WHERE scope=? AND cache_key=?",
+                                            ("benchmark", key),
+                                        )
+                                trial_engine = MaskingEngine(trial, "benchmark")
+                                profile = profile_request(
+                                    trial,
+                                    encoder,
+                                    retriever,
+                                    resolver,
+                                    judge,
+                                    trial_engine,
                                     detector,
-                                    resolver=resolver,
-                                    session_id="benchmark",
-                                ),
-                                True,
-                            )
-                            report["samples"][-1]["pending_mentions"] = len(
-                                prepared["pending"]
-                            )
+                                    text,
+                                    f"profile-{iteration}",
+                                )
+                                profile.update(
+                                    mention_count=count,
+                                    iteration=iteration,
+                                    cache_mode=args.profile_cache,
+                                    usage=judge.last_metrics.get("usage", {}),
+                                    over_120s_reference=any(
+                                        event["name"] == "qwen_http"
+                                        and event["inclusive_ms"] > 120000
+                                        for event in profile["events"]
+                                    ),
+                                )
+                                report["profiles"].append(profile)
+                                report["samples"].append(
+                                    {
+                                        "stage": f"prepare_{count}_mentions_5_candidates_{args.profile_cache}",
+                                        "milliseconds": profile["prepare_ms"],
+                                        **judge.last_metrics,
+                                        "pending_mentions": profile["pending_mentions"],
+                                    }
+                                )
+                                save()
+                            finally:
+                                trial.close()
                     finally:
                         store.close()
         stages = {sample["stage"] for sample in report["samples"]}
@@ -329,6 +394,26 @@ def run(args):
             )
             for stage in sorted(stages)
         }
+        report["profile_timings"] = {}
+        for count in (1, 3):
+            profiles = [p for p in report["profiles"] if p["mention_count"] == count]
+            names = {row["name"] for p in profiles for row in p["components"]}
+            report["profile_timings"][str(count)] = {
+                "total": timing_summary([p["total_ms"] for p in profiles]),
+                "components": {
+                    name: timing_summary(
+                        [
+                            row["milliseconds"]
+                            for p in profiles
+                            for row in p["components"]
+                            if row["name"] == name
+                        ]
+                    )
+                    for name in sorted(names)
+                },
+                "finalized_count": sum(p["finalized"] for p in profiles),
+                "note": "Per-component medians are independent and need not sum to median total. Use a per-request components ledger for additive percentages.",
+            }
         report["status"] = "completed"
     except Exception as error:
         report.update(status="failed", error=str(error))
@@ -365,9 +450,25 @@ def main():
     parser.add_argument("--warmups", type=int, choices=range(1, 4), default=1)
     parser.add_argument("--port", type=int, default=18081)
     parser.add_argument("--source-revision", default="working-tree")
+    parser.add_argument(
+        "--profile-only",
+        action="store_true",
+        help="Skip separate direct-LLM trials; measure the actual request stages",
+    )
+    parser.add_argument(
+        "--profile-cache", choices=["query_miss", "warm"], default="query_miss"
+    )
+    parser.add_argument(
+        "--request-timeout",
+        type=int,
+        default=300,
+        help="Benchmark HTTP deadline in seconds; production/native deadlines are unchanged",
+    )
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("port must be 1024..65535")
+    if not 30 <= args.request_timeout <= 600:
+        parser.error("request timeout must be 30..600 seconds")
     run(args)
 
 

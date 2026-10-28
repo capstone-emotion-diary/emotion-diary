@@ -31,6 +31,11 @@ SHA-256과 `matches_reference_q4`를 기록한다. 기준과 다르면 동일 �
 
 ## 측정 구간
 
+동작별 비중과 중첩 시간의 중복 합산을 방지하는 상세 계측은
+[마스킹 요청 병목 측정](model-bottleneck-profile.md)을 참고한다. Actions는 기본적으로
+상세 프로파일을 실행한다. query 벡터를 매번 다시 계산하는 `query_miss`가 기본이며,
+query까지 캐시하는 `warm`도 선택할 수 있다.
+
 - `e5_initialization`: 파일 해시 확인·토크나이저·ONNX 세션 준비.
 - `e5_first_query`: 프로세스의 첫 query 임베딩 실행.
 - `e5_tokenize_warm`: 워밍업 후 query 접두사 포함 토큰화.
@@ -38,8 +43,9 @@ SHA-256과 `matches_reference_q4`를 기록한다. 기준과 다르면 동일 �
 - `qwen_server_startup`: 새 프로세스의 모델·context·HTTP 서버 준비.
 - `qwen_first_call`: 현재 프로세스에서 첫 실제 대상 연결 판정.
 - `qwen_{1,3}_mentions_5_candidates_warm`: 실제 프롬프트·후보·grammar를 사용한 반복 판정.
-- `prepare_{1,3}_mentions_5_candidates_warm`: 기존 PC `MaskingEngine.prepare` 경로의
-  E5 후보 검색 + Qwen 판정 + 로컬 계획 저장. 대상 벡터 캐시가 준비된 상태다.
+- `prepare_{1,3}_mentions_5_candidates_{query_miss,warm}`: 기존 PC `MaskingEngine.prepare`
+  경로의 E5 후보 검색 + Qwen 판정 + 로컬 계획 저장. passage는 캐시하고 query는 선택한
+  cache 모드를 따른다. 예전 보고서의 `warm`은 query와 passage 모두 캐시한 조건이다.
 
 `prepare` 구간은 NER·finalize 치환·서버 왕복·React Native/JNI bridge를 포함하지 않는다.
 직접 Qwen 판정은 검색된 후보 프로필을 전달하며, prepare 경로는 운영 resolver의 입력
@@ -61,7 +67,7 @@ E5 측정은 최소 10회, Qwen/prepare는 선택한 횟수만 반복한다.
 ```sh
 gh workflow run ci.yml --repo capstone-emotion-diary/emotion-diary \
   --ref feat/local-context-linking \
-  -f model_benchmark=true -f benchmark_iterations=5
+  -f model_benchmark=true -f benchmark_iterations=5 -f profile_cache=query_miss
 ```
 
 수동 입력을 켜면 모델 속도 작업만 실행한다. 기본 PR 검사에서는 모델을 내려받아 벤치마크를

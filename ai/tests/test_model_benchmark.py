@@ -44,6 +44,7 @@ class ModelBenchmarkTest(unittest.TestCase):
             self.assertIs(body["cache_prompt"], False)
             self.assertIs(body["chat_template_kwargs"]["enable_thinking"], False)
             self.assertTrue(body["grammar"].startswith("root ::="))
+            self.assertEqual(call.call_args.kwargs["timeout"], 300)
             self.assertEqual(judge.last_metrics["usage"]["completion_tokens"], 7)
             response["choices"][0]["finish_reason"] = "length"
             with self.assertRaisesRegex(PrivacyError, "model_output_truncated"):
