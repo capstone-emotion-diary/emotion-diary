@@ -19,6 +19,12 @@ from privmask.transport import NoRedirect, check_url
 from .protocol import ACTIONS, fields, revision, strict_json
 
 SAFE_ERRORS = REMOTE_ERRORS | {
+    "invalid_diary_sources",
+    "diary_source_limit",
+    "diary_draft_not_found",
+    "stale_diary_revision",
+    "diary_already_confirmed",
+    "diary_confirmation_required",
     "memory_source_not_found",
     "stale_memory_revision",
     "conversation_sentence_limit",
@@ -73,6 +79,10 @@ class ConversationClient:
                 request_id TEXT NOT NULL,body TEXT NOT NULL,bindings TEXT NOT NULL,
                 response TEXT,PRIMARY KEY(scope,server,session_id,request_id),
                 FOREIGN KEY(scope,server,session_id) REFERENCES chat_links(scope,server,session_id));
+            CREATE TABLE IF NOT EXISTS chat_diary_bindings(
+                scope TEXT NOT NULL,server TEXT NOT NULL,session_id TEXT NOT NULL,
+                draft_id TEXT NOT NULL,bindings TEXT NOT NULL,
+                PRIMARY KEY(scope,server,session_id,draft_id));
         """)
         with self.store.transaction():
             self.store.db.execute(
@@ -362,6 +372,128 @@ class ConversationClient:
     def show(self, session_id):
         self.link(session_id)
         return self.request("GET", f"/v1/conversations/{session_id}")
+
+    def diary_draft(self, session_id, request_id, source_request_ids=None):
+        body = {
+            "request_id": request_id,
+            "expected_revision": self.link(session_id)["revision"],
+        }
+        if source_request_ids is not None:
+            body["source_request_ids"] = source_request_ids
+        return self.restore_diary(
+            session_id,
+            self.request("POST", f"/v1/conversations/{session_id}/diary-draft", body),
+        )
+
+    def diary_view(self, session_id):
+        return self.restore_diary(
+            session_id,
+            self.request("GET", f"/v1/conversations/{session_id}/diary-draft"),
+        )
+
+    def diary_edit(self, session_id, draft_id, expected_draft_revision, request_id):
+        body = {
+            "request_id": request_id,
+            "draft_id": draft_id,
+            "expected_draft_revision": expected_draft_revision,
+            "message": self.engine.payload(request_id),
+        }
+        return self.restore_diary(
+            session_id,
+            self.request("PATCH", f"/v1/conversations/{session_id}/diary-draft", body),
+        )
+
+    def diary_confirm(
+        self,
+        session_id,
+        draft_id,
+        expected_draft_revision,
+        request_id,
+        reviewed_source_ids,
+    ):
+        body = {
+            "request_id": request_id,
+            "draft_id": draft_id,
+            "expected_draft_revision": expected_draft_revision,
+            "confirmed": True,
+            "reviewed_source_ids": reviewed_source_ids,
+        }
+        return self.restore_diary(
+            session_id,
+            self.request(
+                "POST", f"/v1/conversations/{session_id}/diary-draft/confirm", body
+            ),
+        )
+
+    def restore_diary(self, session_id, response):
+        fields(
+            response,
+            {
+                "draft_id",
+                "draft_revision",
+                "source_revision",
+                "status",
+                "entry_id",
+                "masked_text",
+                "allowed_entity_refs",
+                "source_request_ids",
+                "generation_mode",
+            },
+        )
+        valid_id(response["draft_id"])
+        revision(response["draft_revision"])
+        revision(response["source_revision"])
+        if (
+            not isinstance(response["masked_text"], str)
+            or not 0 < len(response["masked_text"]) <= 20000
+            or not isinstance(response["source_request_ids"], list)
+            or not response["source_request_ids"]
+        ):
+            raise PrivacyError("invalid_conversation_response", stage="restoration")
+        for source_id in response["source_request_ids"]:
+            valid_id(source_id)
+        if (
+            response["status"] not in {"draft", "confirmed"}
+            or response["generation_mode"] != "user_excerpt"
+        ):
+            raise PrivacyError("invalid_conversation_response", stage="restoration")
+        if (response["status"] == "confirmed") != (response["entry_id"] is not None):
+            raise PrivacyError("invalid_conversation_response", stage="restoration")
+        if response["entry_id"] is not None:
+            valid_id(response["entry_id"])
+        if response["allowed_entity_refs"] != refs_for(response["masked_text"]):
+            raise PrivacyError("invalid_conversation_refs", stage="restoration")
+        key = (self.scope, self.server, session_id, response["draft_id"])
+        with self.store.transaction():
+            prior = self.store.db.execute(
+                "SELECT bindings FROM chat_diary_bindings WHERE scope=? AND server=? AND session_id=? AND draft_id=?",
+                key,
+            ).fetchone()
+            bindings = (
+                json.loads(prior[0])
+                if prior
+                else json.loads(self.link(session_id)["bindings"])
+            )
+            self.check_bindings(bindings)
+            for ref in response["allowed_entity_refs"]:
+                entity = self.store.entity(self.scope, token=ref["token"])
+                if entity is None or entity["type"] != ref["type"]:
+                    raise PrivacyError(
+                        "response_token_not_registered", stage="restoration"
+                    )
+                bindings[ref["token"]] = {
+                    k: entity[k] for k in ("entity_id", "canonical", "label")
+                }
+            validate_generated(response["masked_text"], set(bindings))
+            self.store.db.execute(
+                "INSERT OR REPLACE INTO chat_diary_bindings VALUES (?,?,?,?,?)",
+                (*key, canonical_json(bindings)),
+            )
+            restored = TOKEN.sub(
+                lambda match: bindings[match.group()]["canonical"],
+                response["masked_text"],
+            )
+        return {**response, "restored_text": restored}
 
     def exclude_memory(self, session_id):
         self.link(session_id)
