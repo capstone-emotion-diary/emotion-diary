@@ -10,6 +10,7 @@ import java.util.UUID
 class LocalIdentityModule : Module() {
     private val closed = AtomicBoolean(false)
     private val embedding = E5Runtime()
+    private val qwen = QwenRuntime()
     private val memoryGate = Any()
     private var memory: IdentityMemory? = null
 
@@ -39,15 +40,6 @@ class LocalIdentityModule : Module() {
         require(actual.equals(expected, ignoreCase = true)) { "embedding_checksum_mismatch" }
         return file
     }
-
-    companion object {
-        init { System.loadLibrary("local_identity") }
-    }
-
-    private external fun nativeLoad(path: String)
-    private external fun nativeJudge(system: ByteArray, bundle: ByteArray, grammar: ByteArray): ByteArray
-    private external fun nativeCancel()
-    private external fun nativeUnload()
 
     override fun definition() = ModuleDefinition {
         Name("LocalIdentity")
@@ -93,10 +85,10 @@ class LocalIdentityModule : Module() {
             val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
             require(actual.equals(expectedSha256, ignoreCase = true)) { "identity_model_checksum_mismatch" }
             check(!closed.get()) { "identity_module_closed" }
-            nativeLoad(file.absolutePath)
+            qwen.load(file.absolutePath)
             if (closed.get()) {
-                nativeCancel()
-                nativeUnload()
+                qwen.cancel()
+                qwen.unload()
                 error("identity_module_closed")
             }
             mapOf("sha256" to actual, "runtime" to "llama.cpp-b11879", "abi" to "arm64-v8a")
@@ -104,20 +96,19 @@ class LocalIdentityModule : Module() {
 
         AsyncFunction("judge") { system: String, bundle: String, grammar: String ->
             check(!closed.get()) { "identity_module_closed" }
-            require(system.length <= 6000 && bundle.length <= 20000 && grammar.length <= 64000) { "identity_input_budget_exceeded" }
-            nativeJudge(system.toByteArray(Charsets.UTF_8), bundle.toByteArray(Charsets.UTF_8), grammar.toByteArray(Charsets.UTF_8)).toString(Charsets.UTF_8)
+            qwen.judge(system, bundle, grammar)
         }
 
-        Function("cancel") { nativeCancel() }
+        Function("cancel") { qwen.cancel() }
         AsyncFunction("unload") {
-            nativeCancel()
-            nativeUnload()
+            qwen.cancel()
+            qwen.unload()
         }
         OnDestroy {
             closed.set(true)
-            nativeCancel()
+            qwen.cancel()
             Thread {
-                nativeUnload()
+                qwen.unload()
                 embedding.close()
                 synchronized(memoryGate) { memory?.close(); memory = null }
             }.start()

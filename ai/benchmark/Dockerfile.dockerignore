@@ -1,0 +1,14 @@
+*
+!requirements-privacy.txt
+!privmask/
+!privmask/*.py
+!privacy_memory/
+!privacy_memory/*.py
+!scripts/
+!scripts/*.py
+!vendor/
+vendor/*
+!vendor/llama-benchmark/
+vendor/llama-benchmark/*
+!vendor/llama-benchmark/bin/
+!vendor/llama-benchmark/bin/**

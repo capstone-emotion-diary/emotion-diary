@@ -99,7 +99,7 @@ std::string generate(const std::string & system, const std::string & bundle, con
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_expo_modules_localidentity_LocalIdentityModule_nativeLoad(JNIEnv * env, jobject, jstring path) {
+Java_expo_modules_localidentity_QwenRuntime_load(JNIEnv * env, jobject, jstring path) {
     std::unique_lock<std::mutex> lock(gate, std::try_to_lock);
     if (!lock.owns_lock()) { fail(env, "identity_runtime_busy"); return; }
     try {
@@ -141,7 +141,7 @@ Java_expo_modules_localidentity_LocalIdentityModule_nativeLoad(JNIEnv * env, job
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_expo_modules_localidentity_LocalIdentityModule_nativeJudge(JNIEnv * env, jobject, jbyteArray system, jbyteArray bundle, jbyteArray request_grammar) {
+Java_expo_modules_localidentity_QwenRuntime_nativeJudge(JNIEnv * env, jobject, jbyteArray system, jbyteArray bundle, jbyteArray request_grammar) {
     std::unique_lock<std::mutex> lock(gate, std::try_to_lock);
     if (!lock.owns_lock()) { fail(env, "identity_runtime_busy"); return nullptr; }
     try {
@@ -161,11 +161,11 @@ Java_expo_modules_localidentity_LocalIdentityModule_nativeJudge(JNIEnv * env, jo
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_expo_modules_localidentity_LocalIdentityModule_nativeCancel(JNIEnv *, jobject) {
+Java_expo_modules_localidentity_QwenRuntime_cancel(JNIEnv *, jobject) {
     cancelled.store(true);
 }
 extern "C" JNIEXPORT void JNICALL
-Java_expo_modules_localidentity_LocalIdentityModule_nativeUnload(JNIEnv *, jobject) {
+Java_expo_modules_localidentity_QwenRuntime_unload(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(gate);
     clear_model();
 }

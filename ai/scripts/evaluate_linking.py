@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import math
+import statistics
 import tempfile
 import time
 from copy import copy
@@ -14,6 +16,33 @@ from privmask.local import LocalStore, MaskingEngine
 from privmask.ner import explicit_mentions
 from privmask.protocol import PrivacyError
 from privmask.retrieval import CandidateRetriever
+
+
+def summarize(results):
+    """Case-level metrics: extra abstentions never count as exact answers."""
+    completed = [r for r in results if "error" not in r]
+    automatic = [r for r in completed if r["payload"] is not None]
+    held = [r for r in completed if r["pending"]]
+    durations = sorted(r["elapsed_seconds"] for r in results)
+    total = len(results)
+    return {
+        "automatic_cases": len(automatic),
+        "correct_automatic_cases": sum(r["correct"] for r in automatic),
+        "incorrect_automatic_cases": sum(not r["correct"] for r in automatic),
+        "held_cases": len(held),
+        "correct_held_cases": sum(r["correct"] for r in held),
+        "additional_confirmation_cases": sum(
+            r["expected_fully_resolved"] for r in held
+        ),
+        "automatic_case_rate": len(automatic) / total if total else None,
+        "automatic_case_accuracy": (
+            sum(r["correct"] for r in automatic) / len(automatic) if automatic else None
+        ),
+        "latency_seconds_p50": statistics.median(durations) if durations else None,
+        "latency_seconds_p95": durations[math.ceil(0.95 * total) - 1]
+        if total
+        else None,
+    }
 
 
 class AnnotatedDetector:
@@ -131,6 +160,7 @@ def evaluate(cases, resolver, *, include_traces=False):
                         "pending": len(prepared["pending"]),
                         "prepared": prepared,
                         "payload": payload,
+                        "expected_fully_resolved": all(v is not None for v in expected),
                     }
                 )
                 if include_traces:
@@ -145,6 +175,7 @@ def evaluate(cases, resolver, *, include_traces=False):
         "total": len(results),
         "errors": sum("error" in r for r in results),
         "resolver": resolver.identity,
+        "metrics": summarize(results),
         "note": "실제 모델 결과. 사람 지정 span 사용: 탐지 정확도나 Android 성능 평가는 아님",
     }
 

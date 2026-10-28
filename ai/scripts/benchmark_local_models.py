@@ -1,0 +1,375 @@
+"""합성 입력으로 실제 E5/Qwen 및 prepare 경로를 측정한다. Android 성능 수치가 아님."""
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import platform
+import statistics
+import subprocess
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+from privacy_memory.semantic import E5Embedder
+from privmask.link_grammar import decision_grammar
+from privmask.linking import SYSTEM, ContextResolver, LocalLinkJudge
+from privmask.local import LocalStore, MaskingEngine
+from privmask.protocol import PrivacyError, canonical_json
+from privmask.retrieval import CandidateRetriever
+from privmask.transport import post_json
+from scripts.evaluate_linking import AnnotatedDetector
+
+
+def timing_summary(values):
+    if not values:
+        return {"count": 0, "p50_ms": None, "p95_ms": None}
+    ordered = sorted(values)
+    return {
+        "count": len(values),
+        "p50_ms": statistics.median(ordered),
+        "p95_ms": ordered[math.ceil(len(values) * 0.95) - 1],
+        "min_ms": ordered[0],
+        "max_ms": ordered[-1],
+    }
+
+
+def system_info():
+    result = {
+        "architecture": platform.machine(),
+        "platform": platform.platform(),
+        "logical_cpus": os.cpu_count(),
+    }
+    for name, path in (
+        ("cpu_quota", "/sys/fs/cgroup/cpu.max"),
+        ("memory_limit_bytes", "/sys/fs/cgroup/memory.max"),
+    ):
+        try:
+            result[name] = Path(path).read_text().strip()
+        except OSError:
+            result[name] = None
+    try:
+        result["cpu_model"] = next(
+            line.split(":", 1)[1].strip()
+            for line in Path("/proc/cpuinfo").read_text().splitlines()
+            if line.startswith("model name")
+        )
+    except (OSError, StopIteration):
+        result["cpu_model"] = platform.processor()
+    return result
+
+
+class TimedJudge(LocalLinkJudge):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.last_metrics = {}
+
+    def decide(self, bundle):
+        response = post_json(
+            self.base_url + "/chat/completions",
+            {
+                "model": self.model,
+                "messages": [
+                    {"role": "system", "content": SYSTEM},
+                    {"role": "user", "content": canonical_json(bundle)},
+                ],
+                "temperature": 0,
+                "max_tokens": self.max_tokens,
+                "stream": False,
+                "chat_template_kwargs": {"enable_thinking": False},
+                "cache_prompt": False,
+                "grammar": decision_grammar(bundle),
+            },
+            local_only=True,
+        )
+        choice = response["choices"][0]
+        if choice.get("finish_reason") != "stop":
+            raise PrivacyError("model_output_truncated")
+        self.last_metrics = {
+            "usage": response.get("usage", {}),
+            "server_timings": response.get("timings", {}),
+        }
+        return json.loads(choice["message"]["content"])
+
+
+def run(args):
+    report = {
+        "version": 1,
+        "status": "running",
+        "system": system_info(),
+        "source_revision": args.source_revision,
+        "iterations": args.iterations,
+        "warmups": args.warmups,
+        "scope": "Linux CPU model timings; not measured Android performance",
+        "configuration": {
+            "threads": 2,
+            "context": 4096,
+            "batch": 256,
+            "max_output_tokens": 768,
+            "top_k": 5,
+            "thinking": False,
+            "prompt_cache": False,
+        },
+        "notes": [
+            "First load/call in a fresh process; OS file cache is not cleared.",
+            "E5 init includes file verification; server startup includes model/context/HTTP setup.",
+            "prepare includes E5 retrieval + Qwen + local plan save; excludes NER/finalize/RN/JNI/network service.",
+            "Synthetic workloads with five registered people; no phone speed conversion is applied.",
+        ],
+        "samples": [],
+    }
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+
+    def save():
+        args.out.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+    def measure(stage, action, model_metrics=False):
+        started = time.perf_counter()
+        value = action()
+        sample = {
+            "stage": stage,
+            "milliseconds": (time.perf_counter() - started) * 1000,
+        }
+        if model_metrics:
+            sample.update(judge.last_metrics)
+        report["samples"].append(sample)
+        save()
+        return value
+
+    process = None
+    save()
+    try:
+        with args.gguf.open("rb") as stream:
+            actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        manifest = json.loads(
+            args.gguf.with_name(args.gguf.name + ".manifest.json").read_text()
+        )
+        if actual != manifest["sha256"]:
+            raise ValueError("identity_model_checksum_mismatch")
+        report["qwen_manifest"] = manifest
+        with args.server.open("rb") as stream:
+            report["server_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
+        encoder = measure(
+            "e5_initialization",
+            lambda: E5Embedder(args.e5_dir, model_file="model.onnx"),
+        )
+        report["encoder_identity"] = encoder.identity
+        base = f"http://127.0.0.1:{args.port}/v1"
+        judge = TimedJudge(base, model_revision=actual)
+        command = [
+            str(args.server.resolve()),
+            "-m",
+            str(args.gguf.resolve()),
+            "--alias",
+            judge.model,
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(args.port),
+            "-t",
+            "2",
+            "-tb",
+            "2",
+            "-c",
+            "4096",
+            "-b",
+            "256",
+            "-ub",
+            "256",
+            "-np",
+            "1",
+            "-ngl",
+            "0",
+            "--no-warmup",
+            "--no-cache-prompt",
+            "--cache-ram",
+            "0",
+            "--no-webui",
+            "--jinja",
+        ]
+        report["server_command"] = command
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        # Refuse a pre-existing listener so the hash identifies the measured process.
+        try:
+            opener.open(f"http://127.0.0.1:{args.port}/health", timeout=1).close()
+        except OSError:
+            pass
+        else:
+            raise ValueError("benchmark_port_in_use")
+        startup = time.perf_counter()
+        with args.out.with_suffix(".server.log").open("w") as log:
+            process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+            deadline = time.monotonic() + 120
+            while True:
+                if process.poll() is not None:
+                    raise RuntimeError("benchmark_server_start_failed")
+                try:
+                    with opener.open(
+                        f"http://127.0.0.1:{args.port}/health", timeout=1
+                    ) as response:
+                        if response.status == 200:
+                            break
+                except OSError:
+                    pass
+                if time.monotonic() > deadline:
+                    raise TimeoutError("benchmark_server_start_timeout")
+                time.sleep(0.1)
+            report["samples"].append(
+                {
+                    "stage": "qwen_server_startup",
+                    "milliseconds": (time.perf_counter() - startup) * 1000,
+                }
+            )
+            input_text = "회사 동료 최은채와 오늘 점심을 먹었다"
+            measure("e5_first_query", lambda: encoder.embed_query(input_text))
+            for _ in range(args.warmups):
+                encoder.embed_query(input_text)
+                encoder.embed(input_text)
+            for _ in range(max(10, args.iterations)):
+                measure(
+                    "e5_tokenize_warm",
+                    lambda: encoder.tokenizer.encode("query: " + input_text),
+                )
+                measure("e5_query_warm", lambda: encoder.embed_query(input_text))
+                measure("e5_passage_warm", lambda: encoder.embed(input_text))
+            people = [
+                ("최은채", "수영 코치"),
+                ("강지후", "옆집 이웃"),
+                ("오세린", "등산 친구"),
+                ("임해솔", "연구실 선배"),
+                ("한예린", "대학 친구"),
+            ]
+            retriever = CandidateRetriever(encoder, top_k=5)
+            resolver = ContextResolver(retriever, judge)
+            first = True
+            for count in (1, 3):
+                with tempfile.TemporaryDirectory() as temporary:
+                    store = LocalStore(str(Path(temporary) / "benchmark.sqlite3"))
+                    try:
+                        for name, label in people:
+                            store.register("benchmark", "PERSON", name, label)
+                        text = (
+                            "오늘 "
+                            + ", ".join(
+                                f"{label} {name}" for name, label in people[:count]
+                            )
+                            + "와 점심을 먹었다"
+                        )
+                        supplied = [
+                            {"type": "PERSON", "surface": name}
+                            for name, _ in people[:count]
+                        ]
+                        detector = AnnotatedDetector(supplied)
+                        mentions = detector.detect(text)
+                        bundle = {"text": text, "mentions": []}
+                        for mention in mentions:
+                            found = retriever.search(
+                                store, "benchmark", mention, text, "benchmark"
+                            )
+                            bundle["mentions"].append({**mention.to_dict(), **found})
+                        candidates = {
+                            m["mention_id"]: {
+                                "candidates": m["candidates"],
+                                "alias_overflow": m["alias_overflow"],
+                            }
+                            for m in bundle["mentions"]
+                        }
+
+                        def model_call():
+                            result = judge.decide(bundle)
+                            return ContextResolver._validate(
+                                result, mentions, candidates, text
+                            )
+
+                        if first:
+                            measure("qwen_first_call", model_call, True)
+                            first = False
+                        for _ in range(args.warmups):
+                            model_call()
+                        for _ in range(args.iterations):
+                            measure(
+                                f"qwen_{count}_mentions_5_candidates_warm",
+                                model_call,
+                                True,
+                            )
+                        engine = MaskingEngine(store, "benchmark")
+                        for iteration in range(args.warmups):
+                            engine.prepare(
+                                f"warm-{iteration}",
+                                text,
+                                detector,
+                                resolver=resolver,
+                                session_id="benchmark",
+                            )
+                        for iteration in range(args.iterations):
+                            prepared = measure(
+                                f"prepare_{count}_mentions_5_candidates_warm",
+                                lambda: engine.prepare(
+                                    f"trial-{iteration}",
+                                    text,
+                                    detector,
+                                    resolver=resolver,
+                                    session_id="benchmark",
+                                ),
+                                True,
+                            )
+                            report["samples"][-1]["pending_mentions"] = len(
+                                prepared["pending"]
+                            )
+                    finally:
+                        store.close()
+        stages = {sample["stage"] for sample in report["samples"]}
+        report["timings"] = {
+            stage: timing_summary(
+                [r["milliseconds"] for r in report["samples"] if r["stage"] == stage]
+            )
+            for stage in sorted(stages)
+        }
+        report["status"] = "completed"
+    except Exception as error:
+        report.update(status="failed", error=str(error))
+        raise
+    finally:
+        if process is not None:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=10)
+        save()
+    print(
+        json.dumps(
+            {
+                "status": report["status"],
+                "report": str(args.out),
+                "timings": report["timings"],
+            }
+        )
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--server", type=Path, default=Path("/opt/llama/bin/llama-server")
+    )
+    parser.add_argument("--gguf", type=Path, required=True)
+    parser.add_argument("--e5-dir", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--iterations", type=int, choices=range(1, 11), default=5)
+    parser.add_argument("--warmups", type=int, choices=range(1, 4), default=1)
+    parser.add_argument("--port", type=int, default=18081)
+    parser.add_argument("--source-revision", default="working-tree")
+    args = parser.parse_args()
+    if not 1024 <= args.port <= 65535:
+        parser.error("port must be 1024..65535")
+    run(args)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,14 @@
+[
+  {"id":"heldout_known_role","entities":[{"key":"coach","type":"PERSON","canonical":"최은채","label":"수영 코치"}],"text":"수영 코치 최은채와 이번에는 영화 이야기를 했다","mentions":[{"surface":"최은채","type":"PERSON"}],"expected":["coach"]},
+  {"id":"heldout_homonym_role","entities":[{"key":"coach","type":"PERSON","canonical":"최은채","label":"수영 코치"},{"key":"neighbor","type":"PERSON","canonical":"최은채","label":"옆집 이웃"}],"text":"수영 코치가 아니라 옆집 이웃 최은채에게 우편물을 건넸다","mentions":[{"surface":"최은채","type":"PERSON"}],"expected":["neighbor"]},
+  {"id":"heldout_new_homonym","entities":[{"key":"neighbor","type":"PERSON","canonical":"강지후","label":"옆집 이웃"}],"text":"옆집 이웃 강지후 말고, 오늘 처음 만난 다른 강지후에게 인사했다","mentions":[{"surface":"강지후","type":"PERSON"},{"surface":"강지후","type":"PERSON"}],"expected":["neighbor","new_person"]},
+  {"id":"heldout_new_short_reference","entities":[],"text":"오늘 서나래를 처음 만났다. 나래와 차를 마셨고 그 사람이 먼저 돌아갔다","mentions":[{"surface":"서나래","type":"PERSON"},{"surface":"나래","type":"PERSON"}],"expected":["new_person","new_person","new_person"]},
+  {"id":"heldout_two_names_one_reference","entities":[],"text":"차도윤과 한소율을 만났다. 그 사람이 누구인지는 아직 모르겠다","mentions":[{"surface":"차도윤","type":"PERSON"},{"surface":"한소율","type":"PERSON"}],"expected":["new_a","new_b",null]},
+  {"id":"heldout_two_new_explicit","entities":[],"text":"처음 만난 문예준과 새로 만난 고다은은 서로 다른 사람이다","mentions":[{"surface":"문예준","type":"PERSON"},{"surface":"고다은","type":"PERSON"}],"expected":["new_a","new_b"]},
+  {"id":"heldout_registered_alias","entities":[{"key":"mentor","type":"PERSON","canonical":"임해솔","label":"연구실 선배","aliases":["해솔"]}],"text":"연구실 선배 해솔에게 실험 결과를 설명했다","mentions":[{"surface":"해솔","type":"PERSON"}],"expected":["mentor"]},
+  {"id":"heldout_organization_alias","entities":[{"key":"library","type":"ORGANIZATION","canonical":"별빛시립도서관","label":"동네 도서관","aliases":["별빛도서관"]}],"text":"별빛도서관에서 빌린 책을 반납했다","mentions":[{"surface":"별빛도서관","type":"ORGANIZATION"}],"expected":["library"]},
+  {"id":"heldout_new_organization","entities":[{"key":"library","type":"ORGANIZATION","canonical":"별빛시립도서관","label":"동네 도서관"}],"text":"오늘 새 회사 푸른제작소에 입사했다","mentions":[{"surface":"푸른제작소","type":"ORGANIZATION"}],"expected":["new_company"]},
+  {"id":"heldout_related_organizations","entities":[{"key":"school","type":"ORGANIZATION","canonical":"한울대학교","label":"대학교"},{"key":"hospital","type":"ORGANIZATION","canonical":"한울대학교병원","label":"대학교와 별개인 병원","aliases":["한울대병원"]}],"text":"한울대병원에서 검사를 받았다","mentions":[{"surface":"한울대병원","type":"ORGANIZATION"}],"expected":["hospital"]},
+  {"id":"heldout_reference_only","entities":[{"key":"friend","type":"PERSON","canonical":"오세린","label":"등산 친구"}],"text":"그분이 연락했지만 누군지는 모르겠다","mentions":[],"expected":[null]},
+  {"id":"heldout_emoji_reference","entities":[],"text":"🧑🏽‍💻오늘 배유찬을 처음 만났다. 걔가 노트북을 빌려줬다","mentions":[{"surface":"배유찬","type":"PERSON"}],"expected":["new_person","new_person"]}
+]

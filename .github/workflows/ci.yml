@@ -6,16 +6,75 @@ on:
   push:
     branches: [develop, main]
   workflow_dispatch:
+    inputs:
+      model_benchmark:
+        description: 'Run actual E5/Qwen CPU speed benchmark (2 CPUs, 4 GiB; not Android hardware)'
+        type: boolean
+        default: false
+      benchmark_iterations:
+        description: 'Timed repetitions per Qwen/prepare workload'
+        type: choice
+        default: '5'
+        options: ['3', '5', '10']
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && inputs.model_benchmark && 'model-benchmark' || 'checks' }}
   cancel-in-progress: true
 
 jobs:
+  model-benchmark:
+    name: E5 and Qwen CPU speed (cloud approximation)
+    if: github.event_name == 'workflow_dispatch' && inputs.model_benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install runtime build tools
+        run: python -m pip install cmake ninja
+      - name: Prepare fixed engine, verified Q4 and portable E5
+        run: |
+          python -m scripts.setup_embedding --variant portable
+          python -m scripts.setup_model_benchmark
+      - name: Build isolated benchmark image
+        run: docker build -f benchmark/Dockerfile -t emotion-diary-model-benchmark .
+      - name: Measure actual models with two CPUs and 4 GiB
+        env:
+          BENCHMARK_ITERATIONS: ${{ inputs.benchmark_iterations }}
+          BENCHMARK_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p runtime/model-speed
+          docker run --rm --network none --cpus 2 --memory 4g --memory-swap 4g \
+            --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$PWD/models,dst=/models,readonly" \
+            --mount "type=bind,src=$PWD/runtime/model-speed,dst=/out" \
+            emotion-diary-model-benchmark \
+            --e5-dir /models/multilingual-e5-small-portable \
+            --gguf /models/Qwen3-1.7B-Q4_K_M.gguf \
+            --iterations "$BENCHMARK_ITERATIONS" --warmups 1 \
+            --source-revision "$BENCHMARK_SOURCE_SHA" --out /out/model-speed.json
+      - name: Save model speed report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-speed-cloud-cpu
+          path: ai/runtime/model-speed/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Show timing summary
+        if: always()
+        run: python -m scripts.summarize_model_benchmark runtime/model-speed/model-speed.json >> "$GITHUB_STEP_SUMMARY"
+
   backend:
+    if: github.event_name != 'workflow_dispatch' || !inputs.model_benchmark
     name: Backend build and format
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -53,6 +112,7 @@ jobs:
         run: ./gradlew --no-daemon spotlessCheck test bootJar
 
   ai:
+    if: github.event_name != 'workflow_dispatch' || !inputs.model_benchmark
     name: Python static checks
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -79,6 +139,7 @@ jobs:
           E5_TOKENIZER_PATH=runtime/e5-tokenizer.json python -m pytest -q tests/test_android_tokenizer.py
 
   app:
+    if: github.event_name != 'workflow_dispatch' || !inputs.model_benchmark
     name: App code checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -103,6 +164,7 @@ jobs:
           node --test tests/*.test.mjs
 
   android-identity:
+    if: github.event_name != 'workflow_dispatch' || !inputs.model_benchmark
     name: Android identity native build
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -131,11 +193,18 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Install CMake
         run: sdkmanager "cmake;3.31.6"
-      - name: Compile ARM64 local module
+      - name: Compile ARM64 local module and device test APK (no device execution)
         working-directory: app/android
-        run: ./gradlew :local-identity:assembleDebug -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2
+        run: ./gradlew :local-identity:assembleDebug :local-identity:assembleDebugAndroidTest -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2
+      - name: Save device test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-arm64-device-tests
+          path: app/modules/local-identity/android/build/outputs/apk/androidTest/debug/*.apk
+          if-no-files-found: error
 
   docker:
+    if: github.event_name != 'workflow_dispatch' || !inputs.model_benchmark
     name: Service containers
     needs: [backend, ai]
     runs-on: ubuntu-latest
