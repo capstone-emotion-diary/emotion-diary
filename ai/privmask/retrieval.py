@@ -20,7 +20,7 @@ def unit_vector(vector):
     ):
         raise PrivacyError("invalid_link_embedding", stage="identity")
     norm = math.sqrt(sum(v * v for v in vector))
-    if not norm:
+    if not norm or not math.isfinite(norm):
         raise PrivacyError("invalid_link_embedding", stage="identity")
     if abs(norm - 1.0) < 1e-12:
         return vector

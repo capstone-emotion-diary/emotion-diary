@@ -28,7 +28,9 @@ def add_references(text, mentions):
         start, end = match.span()
         if any(start < m.end and m.start < end for m in result):
             continue
-        result.append(Mention("", "PERSON", match.group(), start, end, "local_reference"))
+        result.append(
+            Mention("", "PERSON", match.group(), start, end, "local_reference")
+        )
     return [
         replace(m, mention_id=f"m{i + 1}")
         for i, m in enumerate(sorted(result, key=lambda m: (m.start, m.end)))
@@ -54,7 +56,12 @@ DECISION_SCHEMA = {
                     "mention_id": {"type": "string"},
                     "action": {
                         "type": "string",
-                        "enum": ["link_existing", "link_mention", "create_new", "unresolved"],
+                        "enum": [
+                            "link_existing",
+                            "link_mention",
+                            "create_new",
+                            "unresolved",
+                        ],
                     },
                     "target": {"type": "string"},
                     "evidence": {"type": "string"},
@@ -96,7 +103,14 @@ class LocalLinkJudge:
         self.model = model
         self.max_tokens = max_tokens
         self.identity = fingerprint(
-            ["local-link-judge-v1", self.base_url, model, model_revision, max_tokens, SYSTEM]
+            [
+                "local-link-judge-v1",
+                self.base_url,
+                model,
+                model_revision,
+                max_tokens,
+                SYSTEM,
+            ]
         )
 
     def decide(self, bundle):
@@ -124,14 +138,24 @@ class ContextResolver:
         self.max_mentions = max_mentions
         self.max_prompt_chars = max_prompt_chars
         self.identity = fingerprint(
-            ["context-resolver-v1", retriever.identity, judge.identity, max_mentions, max_prompt_chars]
+            [
+                "context-resolver-v1",
+                retriever.identity,
+                judge.identity,
+                max_mentions,
+                max_prompt_chars,
+            ]
         )
 
     def resolve(self, text, mentions, store, scope, session_id):
         valid_id(session_id)
         targets = [m for m in mentions if m.type in ("PERSON", "ORGANIZATION")]
         if not targets:
-            return {}, {"resolver": self.identity, "session_id": session_id, "candidates": {}}
+            return {}, {
+                "resolver": self.identity,
+                "session_id": session_id,
+                "candidates": {},
+            }
         # 첫 단계의 모바일 예산. 뒷부분을 버리거나 독립 청크로 쪼개 동일성을 깨지 않는다.
         if len(targets) > self.max_mentions or len(text) > 2200:
             raise PrivacyError("link_input_budget_exceeded", stage="identity")
@@ -148,8 +172,10 @@ class ContextResolver:
                     "alias_overflow": candidates[m.mention_id]["alias_overflow"],
                     "candidates": [
                         {
-                            "entity_id": c["entity_id"], "canonical": c["canonical"],
-                            "label": c["label"][:80], "status": c["status"],
+                            "entity_id": c["entity_id"],
+                            "canonical": c["canonical"],
+                            "label": c["label"][:80],
+                            "status": c["status"],
                             "aliases": c["aliases"][:4],
                             "contexts": [v[:100] for v in c["contexts"]],
                             "recent_in_session": c["recent_in_session"],
@@ -158,7 +184,8 @@ class ContextResolver:
                         }
                         for c in candidates[m.mention_id]["candidates"]
                     ],
-                } for m in targets
+                }
+                for m in targets
             ],
         }
         if len(canonical_json(bundle)) > self.max_prompt_chars:
@@ -188,16 +215,24 @@ class ContextResolver:
             ):
                 raise PrivacyError("invalid_link_decision", stage="identity")
             action, target, evidence = (
-                decision["action"], decision["target"], decision["evidence"]
+                decision["action"],
+                decision["target"],
+                decision["evidence"],
             )
             if len(evidence) > 160 or (evidence and evidence not in text):
                 raise PrivacyError("invalid_link_evidence", stage="identity")
             plan = {"action": None, "entity_id": None, "basis": "model_unresolved"}
             if action == "link_existing":
-                allowed = {c["entity_id"] for c in candidates[mention.mention_id]["candidates"]}
+                allowed = {
+                    c["entity_id"] for c in candidates[mention.mention_id]["candidates"]
+                }
                 if target not in allowed:
-                    raise PrivacyError("link_target_not_in_candidates", stage="identity")
-                plan.update(action="select_existing", entity_id=target, basis="model_existing")
+                    raise PrivacyError(
+                        "link_target_not_in_candidates", stage="identity"
+                    )
+                plan.update(
+                    action="select_existing", entity_id=target, basis="model_existing"
+                )
             elif action == "link_mention":
                 if target not in seen or seen[target].type != mention.type:
                     raise PrivacyError("invalid_link_antecedent", stage="identity")
@@ -208,8 +243,10 @@ class ContextResolver:
                     raise PrivacyError("invalid_new_link_target", stage="identity")
                 if not reference_surface(mention.surface):
                     plan.update(
-                        action="create_new", canonical=mention.surface,
-                        new_group=mention.mention_id, basis="model_new",
+                        action="create_new",
+                        canonical=mention.surface,
+                        new_group=mention.mention_id,
+                        basis="model_new",
                     )
             elif action != "unresolved" or target:
                 raise PrivacyError("invalid_link_action", stage="identity")

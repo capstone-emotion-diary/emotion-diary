@@ -196,7 +196,8 @@ class LocalStore:
             if entity["type"] != kind:
                 continue
             aliases = [
-                r[0] for r in self.db.execute(
+                r[0]
+                for r in self.db.execute(
                     "SELECT surface FROM aliases WHERE scope=? AND entity_id=? ORDER BY surface",
                     (scope, entity["entity_id"]),
                 )
@@ -206,14 +207,21 @@ class LocalStore:
                 WHERE scope=? AND entity_id=? ORDER BY rowid DESC LIMIT 2""",
                 (scope, entity["entity_id"]),
             ).fetchall()
-            profiles.append({
-                "entity_id": entity["entity_id"], "type": kind,
-                "token": entity["token"],
-                "canonical": entity["canonical"], "label": entity["label"],
-                "status": entity["status"], "aliases": aliases,
-                "contexts": [r["context"] for r in observations],
-                "recent_in_session": any(r["session_id"] == session_id for r in observations),
-            })
+            profiles.append(
+                {
+                    "entity_id": entity["entity_id"],
+                    "type": kind,
+                    "token": entity["token"],
+                    "canonical": entity["canonical"],
+                    "label": entity["label"],
+                    "status": entity["status"],
+                    "aliases": aliases,
+                    "contexts": [r["context"] for r in observations],
+                    "recent_in_session": any(
+                        r["session_id"] == session_id for r in observations
+                    ),
+                }
+            )
         return profiles
 
 
@@ -260,7 +268,16 @@ class MaskingEngine:
             )
         ]
 
-    def prepare(self, request_id, text, detector, mode="strict", *, resolver=None, session_id="default"):
+    def prepare(
+        self,
+        request_id,
+        text,
+        detector,
+        mode="strict",
+        *,
+        resolver=None,
+        session_id="default",
+    ):
         valid_id(request_id)
         if not isinstance(text, str) or not text or len(text) > 20000:
             raise PrivacyError("invalid_text")
@@ -318,7 +335,9 @@ class MaskingEngine:
         counts = Counter((m.type, m.surface) for m in mentions)
         with self.store.transaction():
             if self.store.revision(self.scope) != registry_revision:
-                raise PrivacyError("stale_registry_prepare_new_request", stage="identity")
+                raise PrivacyError(
+                    "stale_registry_prepare_new_request", stage="identity"
+                )
             row = self._request(request_id)
             if row:
                 if row["input_key"] != key:
@@ -335,10 +354,14 @@ class MaskingEngine:
                 if mention.mention_id in context_plans:
                     decision = context_plans[mention.mention_id]
                     action, entity_id, basis = (
-                        decision["action"], decision.get("entity_id"), decision["basis"]
+                        decision["action"],
+                        decision.get("entity_id"),
+                        decision["basis"],
                     )
                     item.update(decision)
-                    candidates = resolution["candidates"][mention.mention_id]["candidates"]
+                    candidates = resolution["candidates"][mention.mention_id][
+                        "candidates"
+                    ]
                 elif mention.source == "registry_hint":
                     basis = "known_alias_not_detected"
                 elif value_type:
@@ -379,7 +402,8 @@ class MaskingEngine:
                                         "token",
                                         "label",
                                         "status",
-                                    ) if k in c
+                                    )
+                                    if k in c
                                 }
                                 for c in candidates
                             ],
@@ -527,10 +551,15 @@ class MaskingEngine:
 
                 if not reference_surface(mention["surface"]):
                     self.store.alias(
-                        self.scope, entity["entity_id"],
+                        self.scope,
+                        entity["entity_id"],
                         normalize(mention["type"], mention["surface"]),
-                        "user_confirmed" if manual else (
-                            "model_predicted" if "resolution" in prepared else "provisional"
+                        "user_confirmed"
+                        if manual
+                        else (
+                            "model_predicted"
+                            if "resolution" in prepared
+                            else "provisional"
                         ),
                     )
                 if manual:
@@ -548,15 +577,26 @@ class MaskingEngine:
                 if "resolution" in prepared:
                     from .detection import Mention
 
-                    span = Mention(**{k: mention[k] for k in Mention.__dataclass_fields__})
+                    span = Mention(
+                        **{k: mention[k] for k in Mention.__dataclass_fields__}
+                    )
                     self.store.db.execute(
                         "INSERT INTO link_observations VALUES (?,?,?,?,?,?,?,?)",
                         (
-                            self.scope, request_id, span.mention_id, entity["entity_id"],
-                            prepared["resolution"]["session_id"], span.surface,
+                            self.scope,
+                            request_id,
+                            span.mention_id,
+                            entity["entity_id"],
+                            prepared["resolution"]["session_id"],
+                            span.surface,
                             mention_context(row["original"], span, radius=60),
-                            canonical_json({"decision": decision, "manual": manual,
-                                            "resolver": prepared["resolution"]["resolver"]}),
+                            canonical_json(
+                                {
+                                    "decision": decision,
+                                    "manual": manual,
+                                    "resolver": prepared["resolution"]["resolver"],
+                                }
+                            ),
                         ),
                     )
             if "resolution" in prepared:
@@ -692,4 +732,3 @@ class MaskingEngine:
                 for t, e in mapping.items()
             ],
         }
-

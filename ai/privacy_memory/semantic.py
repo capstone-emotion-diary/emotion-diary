@@ -10,7 +10,9 @@ from privmask.protocol import PrivacyError, fingerprint
 class E5Embedder:
     kind = "model"
 
-    def __init__(self, directory, *, windowed=False, model_file="model_qint8_avx512_vnni.onnx"):
+    def __init__(
+        self, directory, *, windowed=False, model_file="model_qint8_avx512_vnni.onnx"
+    ):
         self.windowed = windowed
         try:
             import numpy as np
@@ -53,11 +55,11 @@ class E5Embedder:
             )
             self.input_names = {value.name for value in self.session.get_inputs()}
             contract = {
-                    "manifest": manifest,
-                    "implementation": "window-mean-mask-l2-v2"
-                    if windowed
-                    else "mean-mask-l2-v1",
-                }
+                "manifest": manifest,
+                "implementation": "window-mean-mask-l2-v2"
+                if windowed
+                else "mean-mask-l2-v1",
+            }
             if model_file != "model_qint8_avx512_vnni.onnx":
                 contract["model_file"] = model_file
             self.identity = "e5-onnx:" + fingerprint(contract)
@@ -115,4 +117,3 @@ class E5Embedder:
 
     def embed_query(self, text):
         return self._embed(text, "query: ")
-
