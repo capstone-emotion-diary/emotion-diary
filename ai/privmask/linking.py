@@ -85,7 +85,17 @@ unresolved: 정답 후보 누락 가능성, 근거 부족, 충돌 시. target은
 KAIST/한국과학기술원 같은 별칭과 서울대/서울대병원 같은 별개 대상을 구별하라.
 evidence는 전달된 현재 원문의 짧은 연속 부분 문자열을 복사한다(최대 160자).
 근거가 없으면 evidence는 빈 문자열이고 action은 unresolved다.
-후보 점수는 동일인 확률이 아니다. JSON 외 설명이나 사고 과정을 출력하지 마라. /no_think"""
+후보 점수는 동일인 확률이 아니다.
+빈 candidates에서는 link_existing을 절대로 사용하지 마라. mention_id는 entity_id가 아니다.
+다음은 출력 규칙 예시이며 현재 입력의 인물과 관계없다.
+예시1: text="박하늘을 처음 만났다. 하늘이 웃었다", m1="박하늘", m2="하늘", 두 candidates=[]:
+{"decisions":[{"mention_id":"m1","action":"create_new","target":"","evidence":"박하늘을 처음 만났다"},{"mention_id":"m2","action":"link_mention","target":"m1","evidence":"하늘이 웃었다"}]}
+예시2: text="그분이 왔다", m1="그분", candidates=[], 선행사 없음:
+{"decisions":[{"mention_id":"m1","action":"unresolved","target":"","evidence":""}]}
+예시3: text="다솜원에 갔다", m1="다솜원", candidates에 entity_id="e7", canonical="다솜연구원", aliases=["다솜원"]:
+{"decisions":[{"mention_id":"m1","action":"link_existing","target":"e7","evidence":"다솜원"}]}
+예시3의 evidence를 "다솜연구원"으로 바꾸면 원문에 없으므로 틀리다.
+현재 입력에 대한 JSON 외 설명이나 사고 과정을 출력하지 마라. /no_think"""
 
 
 class LocalLinkJudge:
@@ -104,7 +114,7 @@ class LocalLinkJudge:
         self.max_tokens = max_tokens
         self.identity = fingerprint(
             [
-                "local-link-judge-v1",
+                "local-link-judge-v2",
                 self.base_url,
                 model,
                 model_revision,

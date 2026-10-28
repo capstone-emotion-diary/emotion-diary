@@ -1,0 +1,549 @@
+import type { LinkBundle, LinkMention, LinkPlan } from './types.ts';
+import { validateBundle } from './validation.ts';
+import type {
+  BackgroundRuntime,
+  Confirmation,
+  Entity,
+  Finalized,
+  MemoryState,
+  MemoryStorage,
+  Payload,
+  Prepared,
+  PrivacyType,
+  Span,
+} from './pipeline-types.ts';
+
+const types: PrivacyType[] = ['PERSON', 'ORGANIZATION', 'PHONE', 'EMAIL'];
+const prefixes = {
+  PERSON: 'PERSON',
+  ORGANIZATION: 'ORG',
+  PHONE: 'PHONE',
+  EMAIL: 'EMAIL',
+};
+const reference = /^(그\s+사람|이\s+사람|걔|그녀|그분|우리\s+팀장|엄마)$/u;
+const marker = /\[(?:PERSON|ORG|PHONE|EMAIL)_/i;
+const tokenPattern = /\[(PERSON|ORG|PHONE|EMAIL)_[0-9]{3,}\]/g;
+const emailPattern =
+  /[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}/g;
+const phonePattern =
+  /(?<![0-9A-Za-z_+])(?:\+82[ -]?10[ -]?[0-9]{4}[ -]?[0-9]{4}|01[016789][ -]?[0-9]{3,4}[ -]?[0-9]{4})(?![0-9])/g;
+const aliasKey = (s: string) =>
+  s.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim();
+const pointLength = (s: string) => Array.from(s).length;
+
+function id(value: string) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/.test(value))
+    throw new Error('invalid_id');
+}
+export function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_, item: unknown) => {
+    if (item && typeof item === 'object' && !Array.isArray(item)) {
+      return Object.fromEntries(
+        Object.entries(item).sort(([a], [b]) => a.localeCompare(b, 'en')),
+      );
+    }
+    return item;
+  });
+}
+function normalized(kind: PrivacyType, surface: string): string {
+  if (kind === 'PHONE') return surface.replace(/[ -]/g, '');
+  if (kind === 'EMAIL') {
+    const at = surface.lastIndexOf('@');
+    return surface.slice(0, at) + surface.slice(at).toLowerCase();
+  }
+  return surface;
+}
+function unit(vector: number[]): number[] {
+  if (
+    !vector.length ||
+    vector.length > 8192 ||
+    vector.some((v) => !Number.isFinite(v))
+  )
+    throw new Error('invalid_link_embedding');
+  const norm = Math.hypot(...vector);
+  if (!norm || !Number.isFinite(norm))
+    throw new Error('invalid_link_embedding');
+  return vector.map((v) => v / norm);
+}
+function context(text: string, span: Span): string {
+  return Array.from(text)
+    .slice(Math.max(0, span.start - 100), span.end + 100)
+    .join('');
+}
+export function contactSpans(text: string): Span[] {
+  const result: Span[] = [];
+  for (const [kind, pattern] of [
+    ['EMAIL', emailPattern],
+    ['PHONE', phonePattern],
+  ] as const) {
+    for (const match of text.matchAll(pattern)) {
+      const start = pointLength(text.slice(0, match.index));
+      const end = start + pointLength(match[0]);
+      if (!result.some((s) => s.start <= start && end <= s.end))
+        result.push({ type: kind, surface: match[0], start, end });
+    }
+  }
+  return result;
+}
+export function verifiedSpans(
+  text: string,
+  supplied: Span[],
+): Prepared['spans'] {
+  if (!text || pointLength(text) > 2200 || marker.test(text))
+    throw new Error('invalid_pipeline_text');
+  const spans = [...supplied];
+  for (const rule of contactSpans(text)) {
+    const overlaps = spans.filter(
+      (s) => s.start < rule.end && rule.start < s.end,
+    );
+    if (
+      overlaps.length &&
+      !overlaps.every(
+        (s) =>
+          s.type === rule.type && s.start === rule.start && s.end === rule.end,
+      )
+    )
+      throw new Error('contact_span_conflict');
+    if (!overlaps.length) spans.push(rule);
+  }
+  const references =
+    /(?<![가-힣A-Za-z0-9_])(?:그\s+사람|이\s+사람|걔|그녀|그분|우리\s+팀장|엄마)(?=$|[\s,.!?。！？]|(?:은|는|이|가|을|를|와|과|랑|에게|한테|도|의|께|이라고|이랑)(?=$|[\s,.!?]))/gu;
+  for (const m of text.matchAll(references)) {
+    const start = pointLength(text.slice(0, m.index));
+    const end = start + pointLength(m[0]);
+    if (!spans.some((s) => s.start < end && start < s.end))
+      spans.push({ type: 'PERSON', surface: m[0], start, end });
+  }
+  const points = Array.from(text);
+  let end = 0;
+  return spans
+    .sort((a, b) => a.start - b.start || a.end - b.end)
+    .map((s, i) => {
+      if (
+        !types.includes(s.type) ||
+        !Number.isInteger(s.start) ||
+        !Number.isInteger(s.end) ||
+        s.start < end ||
+        s.end <= s.start ||
+        s.end > points.length ||
+        points.slice(s.start, s.end).join('') !== s.surface
+      )
+        throw new Error('invalid_pipeline_span');
+      end = s.end;
+      return { ...s, mentionId: `m${i + 1}` };
+    });
+}
+
+export class BackgroundPipeline {
+  private storage: MemoryStorage;
+  private runtime: BackgroundRuntime;
+  private topK: number;
+  constructor(storage: MemoryStorage, runtime: BackgroundRuntime, topK = 5) {
+    this.storage = storage;
+    this.runtime = runtime;
+    this.topK = topK;
+    if (!Number.isInteger(topK) || topK < 1 || topK > 10)
+      throw new Error('invalid_link_top_k');
+  }
+
+  private async mutate<T>(
+    scope: string,
+    change: (state: MemoryState) => T,
+  ): Promise<T> {
+    id(scope);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const { revision, state } = await this.storage.read(scope);
+      const result = change(state);
+      if (await this.storage.compareAndSwap(scope, revision, state))
+        return result;
+    }
+    throw new Error('identity_memory_busy');
+  }
+
+  private async vector(scope: string, text: string, query: boolean) {
+    const key = await this.runtime.hash(
+      stableJson([scope, this.runtime.encoderIdentity, query, text]),
+    );
+    const cached = await this.storage.vector(scope, key);
+    if (cached) return unit(cached);
+    const vector = unit(await this.runtime.embed(text, query));
+    await this.storage.cacheVector(scope, key, vector);
+    return vector;
+  }
+
+  private async candidates(
+    scope: string,
+    state: MemoryState,
+    span: Span,
+    text: string,
+    sessionId: string,
+  ) {
+    const entities = state.entities.filter((e) => e.type === span.type);
+    if (!entities.length) return { candidates: [], alias_overflow: false };
+    const q = await this.vector(
+      scope,
+      `이름: ${span.surface}. 문맥: ${context(text, span)}`,
+      true,
+    );
+    const ranked = [];
+    for (const e of entities) {
+      const aliases = e.aliases.map((a) => a.surface).sort();
+      const observations = e.observations.slice(-2).reverse();
+      const contexts = observations.map((o) => o.context);
+      const document = `이름: ${e.canonical}. 설명: ${Array.from(e.label).slice(0, 80).join('')}. 별칭: ${aliases.slice(0, 4).join(' / ')}. 최근 문맥: ${contexts.slice(0, 2).join(' / ')}`;
+      const v = await this.vector(scope, document, false);
+      if (v.length !== q.length)
+        throw new Error('link_embedding_dimension_changed');
+      ranked.push({
+        entity_id: e.id,
+        canonical: e.canonical,
+        label: Array.from(e.label).slice(0, 80).join(''),
+        type: span.type as LinkMention['type'],
+        aliases: aliases.slice(0, 4),
+        contexts: contexts.map((c) => Array.from(c).slice(0, 100).join('')),
+        status: e.status,
+        recent_in_session: observations.some((o) => o.sessionId === sessionId),
+        alias_match: [e.canonical, ...aliases].some(
+          (s) => aliasKey(s) === aliasKey(span.surface),
+        ),
+        semantic_similarity: q.reduce((s, a, i) => s + a * v[i], 0),
+      });
+    }
+    ranked.sort(
+      (a, b) =>
+        b.semantic_similarity - a.semantic_similarity ||
+        a.entity_id.localeCompare(b.entity_id),
+    );
+    const exact = ranked.filter((c) => c.alias_match);
+    return {
+      candidates: [...exact, ...ranked.filter((c) => !c.alias_match)].slice(
+        0,
+        this.topK,
+      ),
+      alias_overflow: exact.length > this.topK,
+    };
+  }
+
+  async prepare(
+    scope: string,
+    requestId: string,
+    sessionId: string,
+    text: string,
+    supplied: Span[],
+  ): Promise<Prepared> {
+    [scope, requestId, sessionId].forEach(id);
+    const spans = verifiedSpans(text, supplied);
+    const inputKey = await this.runtime.hash(
+      stableJson([
+        scope,
+        requestId,
+        sessionId,
+        text,
+        spans,
+        this.topK,
+        this.runtime.modelIdentity,
+        this.runtime.encoderIdentity,
+      ]),
+    );
+    const { state } = await this.storage.read(scope);
+    const previous = state.requests.find(
+      (r) => r.prepared.requestId === requestId,
+    );
+    if (previous) {
+      if (previous.prepared.inputKey !== inputKey)
+        throw new Error('request_id_conflict');
+      return previous.prepared;
+    }
+    const mentions: LinkMention[] = [];
+    for (const s of spans) {
+      if (s.type === 'PERSON' || s.type === 'ORGANIZATION')
+        mentions.push({
+          mention_id: s.mentionId,
+          type: s.type,
+          surface: s.surface,
+          start: s.start,
+          end: s.end,
+          ...(await this.candidates(scope, state, s, text, sessionId)),
+        });
+    }
+    const bundle: LinkBundle = { text, mentions };
+    validateBundle(bundle);
+    // Inference never holds a SQLite write transaction.
+    const plans = mentions.length ? await this.runtime.decide(bundle) : [];
+    const prepared: Prepared = {
+      requestId,
+      scope,
+      sessionId,
+      inputKey,
+      entityRevision: state.entityRevision,
+      text,
+      spans,
+      bundle,
+      plans,
+      modelIdentity: this.runtime.modelIdentity,
+      encoderIdentity: this.runtime.encoderIdentity,
+    };
+    return this.mutate(scope, (current) => {
+      const raced = current.requests.find(
+        (r) => r.prepared.requestId === requestId,
+      );
+      if (raced) {
+        if (raced.prepared.inputKey !== inputKey)
+          throw new Error('request_id_conflict');
+        return raced.prepared;
+      }
+      if (current.entityRevision !== prepared.entityRevision)
+        throw new Error('stale_registry_prepare_new_request');
+      current.requests.push({ prepared });
+      return prepared;
+    });
+  }
+
+  async register(
+    scope: string,
+    type: LinkMention['type'],
+    canonical: string,
+    label = '',
+    aliases: string[] = [],
+  ): Promise<Entity> {
+    this.checkName(type, canonical);
+    if (pointLength(label) > 1000 || aliases.length > 100)
+      throw new Error('invalid_registration');
+    aliases.forEach((a) => this.checkName(type, a));
+    return this.mutate(scope, (state) => {
+      const entity = this.create(state, type, canonical, label, true);
+      for (const surface of aliases)
+        entity.aliases.push({ surface, source: 'user_confirmed' });
+      state.entityRevision++;
+      return entity;
+    });
+  }
+
+  private checkName(type: PrivacyType, name: string) {
+    if (
+      !types.includes(type) ||
+      !name.trim() ||
+      pointLength(name) > 1000 ||
+      marker.test(name) ||
+      ((type === 'PERSON' || type === 'ORGANIZATION') && reference.test(name))
+    )
+      throw new Error('invalid_entity_value');
+  }
+
+  private create(
+    state: MemoryState,
+    type: PrivacyType,
+    canonical: string,
+    label: string,
+    confirmed: boolean,
+  ): Entity {
+    this.checkName(type, canonical);
+    const count = (state.counters[type] ?? 0) + 1;
+    state.counters[type] = count;
+    const entity: Entity = {
+      id: this.runtime.uuid(),
+      type,
+      canonical,
+      token: `[${prefixes[type]}_${String(count).padStart(3, '0')}]`,
+      label,
+      status: confirmed ? 'confirmed' : 'provisional',
+      aliases: [
+        {
+          surface: canonical,
+          source: confirmed ? 'user_confirmed' : 'model_predicted',
+        },
+      ],
+      observations: [],
+    };
+    state.entities.push(entity);
+    return entity;
+  }
+
+  async finalize(
+    scope: string,
+    requestId: string,
+    confirmation: Confirmation[] = [],
+  ): Promise<Payload> {
+    id(requestId);
+    const confirmationKey = await this.runtime.hash(stableJson(confirmation));
+    return this.mutate(scope, (state) => {
+      const row = state.requests.find(
+        (r) => r.prepared.requestId === requestId,
+      );
+      if (!row) throw new Error('request_not_prepared');
+      if (row.finalized) {
+        if (
+          confirmation.length &&
+          row.finalized.confirmationKey !== confirmationKey
+        )
+          throw new Error('confirmation_conflict');
+        return row.finalized.payload;
+      }
+      const p = row.prepared;
+      if (p.entityRevision !== state.entityRevision)
+        throw new Error('stale_registry_prepare_new_request');
+      const manual = new Map(confirmation.map((c) => [c.mentionId, c]));
+      if (
+        manual.size !== confirmation.length ||
+        confirmation.some(
+          (c) => !p.bundle.mentions.some((m) => m.mention_id === c.mentionId),
+        )
+      )
+        throw new Error('invalid_confirmation');
+      const groups = new Map<string, Entity>();
+      const snapshot: Finalized['snapshot'] = [];
+      const points = Array.from(p.text);
+      for (const span of p.spans) {
+        const override = manual.get(span.mentionId);
+        const plan: LinkPlan | Confirmation | undefined =
+          override ?? p.plans.find((v) => v.mentionId === span.mentionId);
+        const contact = span.type === 'PHONE' || span.type === 'EMAIL';
+        let entity: Entity | undefined;
+        if (contact) {
+          entity =
+            state.entities.find(
+              (e) =>
+                e.type === span.type &&
+                normalized(e.type, e.canonical) ===
+                  normalized(span.type, span.surface),
+            ) ?? this.create(state, span.type, span.surface, '', true);
+        } else if (plan?.action === 'existing') {
+          if (
+            !override &&
+            !p.bundle.mentions
+              .find((m) => m.mention_id === span.mentionId)
+              ?.candidates.some((c) => c.entity_id === plan.entityId) &&
+            !p.plans.some(
+              (v) =>
+                v.entityId === plan.entityId && v.mentionId !== span.mentionId,
+            )
+          )
+            throw new Error('link_target_not_in_candidates');
+          entity = state.entities.find(
+            (e) => e.id === plan.entityId && e.type === span.type,
+          );
+        } else if (plan?.action === 'new') {
+          const group = plan.newGroup ?? span.mentionId;
+          id(group);
+          const key = `${span.type}:${group}`;
+          const canonical = plan.canonical ?? span.surface;
+          entity = groups.get(key);
+          if (entity && plan.canonical && entity.canonical !== canonical)
+            throw new Error('new_group_conflict');
+          if (!entity) {
+            entity = this.create(
+              state,
+              span.type,
+              canonical,
+              override?.label ?? '',
+              Boolean(override),
+            );
+            groups.set(key, entity);
+          }
+        }
+        if (!entity) throw new Error('confirmation_required');
+        const source = contact
+          ? 'rule'
+          : override
+            ? 'user_confirmed'
+            : 'model_predicted';
+        if (override) entity.status = 'confirmed';
+        if (!reference.test(span.surface)) {
+          const alias = entity.aliases.find((a) => a.surface === span.surface);
+          if (!alias)
+            entity.aliases.push({
+              surface: span.surface,
+              source: override ? 'user_confirmed' : 'model_predicted',
+            });
+          else if (override) alias.source = 'user_confirmed';
+        }
+        entity.observations.push({
+          requestId,
+          sessionId: p.sessionId,
+          mentionId: span.mentionId,
+          surface: span.surface,
+          context: context(p.text, span),
+          evidence:
+            p.plans.find((v) => v.mentionId === span.mentionId)?.evidence ?? '',
+          source,
+        });
+        snapshot.push({
+          mentionId: span.mentionId,
+          entityId: entity.id,
+          token: entity.token,
+          surface: span.surface,
+        });
+      }
+      for (let i = p.spans.length - 1; i >= 0; i--)
+        points.splice(
+          p.spans[i].start,
+          p.spans[i].end - p.spans[i].start,
+          snapshot[i].token,
+        );
+      const masked = points.join('');
+      if (contactSpans(masked).length) throw new Error('unmasked_contact');
+      const tokens = [...new Set(masked.match(tokenPattern) ?? [])].sort();
+      const payload: Payload = {
+        schema_version: '2.0',
+        policy_version: 'pii-v4',
+        request_id: requestId,
+        masked_text: masked,
+        entity_refs: tokens.map((token) => ({
+          type: state.entities.find((e) => e.token === token)!.type,
+          token,
+        })),
+        active_types: [...types],
+      };
+      row.finalized = { payload, confirmationKey, snapshot };
+      state.entityRevision++;
+      return payload;
+    });
+  }
+
+  async roundtrip(scope: string, requestId: string): Promise<string> {
+    const { state } = await this.storage.read(scope);
+    const row = state.requests.find((r) => r.prepared.requestId === requestId);
+    if (!row?.finalized) throw new Error('request_not_finalized');
+    let index = 0;
+    const text = row.finalized.payload.masked_text.replace(
+      tokenPattern,
+      (token) => {
+        const mention = row.finalized!.snapshot[index++];
+        if (!mention || mention.token !== token)
+          throw new Error('roundtrip_token_order');
+        return mention.surface;
+      },
+    );
+    if (index !== row.finalized.snapshot.length || text !== row.prepared.text)
+      throw new Error('roundtrip_mismatch');
+    return text;
+  }
+
+  async restore(
+    scope: string,
+    text: string,
+    allowedTokens: string[],
+  ): Promise<string> {
+    const { state } = await this.storage.read(scope);
+    const allowed = new Set(allowedTokens);
+    if (marker.test(text.replace(tokenPattern, '')))
+      throw new Error('malformed_token');
+    return text.replace(tokenPattern, (token) => {
+      const entity = state.entities.find((e) => e.token === token);
+      if (!entity || !allowed.has(token))
+        throw new Error('generated_token_not_allowed');
+      return entity.canonical;
+    });
+  }
+}
+
+export type {
+  BackgroundRuntime,
+  Confirmation,
+  Entity,
+  MemoryState,
+  MemoryStorage,
+  Payload,
+  Prepared,
+  Span,
+} from './pipeline-types.ts';

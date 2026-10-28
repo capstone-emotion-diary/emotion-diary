@@ -3,8 +3,10 @@ import { requireOptionalNativeModule } from 'expo';
 import contract from './link-contract.json';
 import type { LinkBundle, LinkPlan } from './types';
 import { validateBundle, validateDecisions } from './validation';
+import { createPipeline } from './background';
+import type { NativeBackground } from './background';
 
-type NativeIdentity = {
+type NativeIdentity = NativeBackground & {
   loadModel(
     filename: string,
     sha256: string,
@@ -29,8 +31,10 @@ function runtime(): NativeIdentity {
 }
 
 export const localIdentity = {
-  loadModel: (filename: string, sha256: string) =>
-    runtime().loadModel(filename, sha256),
+  loadModel: (filename: string, sha256: string) => {
+    generation++;
+    return runtime().loadModel(filename, sha256);
+  },
   async decide(bundle: LinkBundle): Promise<LinkPlan[]> {
     validateBundle(bundle);
     // 입력 JSON 안의 ChatML 제어 문자가 실제 역할 토큰으로 해석되지 않게 한다.
@@ -39,7 +43,65 @@ export const localIdentity = {
     return validateDecisions(JSON.parse(raw) as unknown, bundle);
   },
   cancel: () => runtime().cancel(),
-  unload: () => runtime().unload(),
+  unload: async () => {
+    generation++;
+    await runtime().unload();
+    await runtime().unloadEmbedding();
+  },
 };
 
+let generation = 0;
+let loading = false;
+
+/** Headless Android entry point. Model files are provisioned by the caller. */
+export async function openBackgroundPipeline(options: {
+  qwenFilename: string;
+  qwenSha256: string;
+  embeddingHashes: {
+    'e5.onnx': string;
+    'e5-normalizer.model': string;
+    'e5-tokenizer.model': string;
+  };
+  topK?: number;
+}) {
+  if (loading) throw new Error('identity_model_loading');
+  loading = true;
+  const native = runtime();
+  const current = ++generation;
+  const check = () => {
+    if (generation !== current) throw new Error('identity_runtime_changed');
+  };
+  try {
+    await native.loadEmbedding(options.embeddingHashes);
+    check();
+    await native.loadModel(options.qwenFilename, options.qwenSha256);
+    check();
+    return createPipeline(
+      native,
+      {
+        encoderIdentity: `e5-android-v1:${JSON.stringify(options.embeddingHashes)}`,
+        modelIdentity: `qwen-llama-b11879:${options.qwenSha256}`,
+        hash: (text) => native.hash(text),
+        uuid: () => native.uuid(),
+        async embed(text, query) {
+          check();
+          const result = await native.embed(text, query);
+          check();
+          return result;
+        },
+        async decide(bundle) {
+          check();
+          const result = await localIdentity.decide(bundle);
+          check();
+          return result;
+        },
+      },
+      options.topK ?? 5,
+    );
+  } finally {
+    loading = false;
+  }
+}
+
 export type { LinkBundle, LinkPlan } from './types';
+export type { Confirmation, Payload, Prepared, Span } from './pipeline-types';

@@ -1,1 +1,2 @@
 -keep class expo.modules.localidentity.LocalIdentityModule { *; }
+-keep class expo.modules.localidentity.E5Runtime { *; }

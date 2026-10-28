@@ -1,0 +1,331 @@
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+
+import { BackgroundPipeline } from '../modules/local-identity/pipeline.ts';
+import { nativeStorage } from '../modules/local-identity/background.ts';
+import { validateDecisions } from '../modules/local-identity/validation.ts';
+
+// Exercise the native storage contract against real SQLite, including reopen/CAS.
+function database(path = ':memory:') {
+  const db = new DatabaseSync(path);
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS memory(scope TEXT PRIMARY KEY, revision INTEGER, state TEXT); CREATE TABLE IF NOT EXISTS vectors(scope TEXT, key TEXT, vector TEXT, PRIMARY KEY(scope,key));',
+  );
+  return {
+    db,
+    async readMemory(scope) {
+      return (
+        db
+          .prepare('SELECT revision,state FROM memory WHERE scope=?')
+          .get(scope) ?? { revision: 0, state: null }
+      );
+    },
+    async compareAndSwapMemory(scope, revision, state) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const row = db
+          .prepare('SELECT revision FROM memory WHERE scope=?')
+          .get(scope);
+        if ((row?.revision ?? 0) !== revision) return false;
+        db.prepare('INSERT OR REPLACE INTO memory VALUES (?,?,?)').run(
+          scope,
+          revision + 1,
+          state,
+        );
+        db.exec('COMMIT');
+        return true;
+      } finally {
+        if (db.isTransaction) db.exec('ROLLBACK');
+      }
+    },
+    async readVector(scope, key) {
+      return (
+        db
+          .prepare('SELECT vector FROM vectors WHERE scope=? AND key=?')
+          .get(scope, key)?.vector ?? null
+      );
+    },
+    async cacheVector(scope, key, vector) {
+      db.prepare('INSERT OR REPLACE INTO vectors VALUES (?,?,?)').run(
+        scope,
+        key,
+        vector,
+      );
+    },
+  };
+}
+const hash = async (value) => createHash('sha256').update(value).digest('hex');
+function runtime(
+  choose = (m) => ({ action: 'create_new', target: '', evidence: m.surface }),
+) {
+  return {
+    modelIdentity: 'scripted-boundary-test-not-model-quality',
+    encoderIdentity: 'deterministic-boundary-test-not-real-e5',
+    hash,
+    uuid: randomUUID,
+    async embed() {
+      return [1, 0.1];
+    },
+    async decide(bundle) {
+      const decisions = bundle.mentions.map((m, i) => ({
+        mention_id: m.mention_id,
+        ...choose(m, i, bundle),
+      }));
+      return validateDecisions({ decisions }, bundle);
+    },
+  };
+}
+const span = (text, surface, from = 0, type = 'PERSON') => {
+  const start = Array.from(text.slice(0, text.indexOf(surface, from))).length;
+  return { type, surface, start, end: start + Array.from(surface).length };
+};
+function setup(t, judge, topK = 5) {
+  const native = database();
+  t.after(() => native.db.close());
+  const storage = nativeStorage(native);
+  return {
+    native,
+    storage,
+    engine: new BackgroundPipeline(storage, runtime(judge), topK),
+  };
+}
+
+test('새 이름·별칭·대명사와 연락처: 같은 토큰, 이모지 왕복, 전송 계약', async (t) => {
+  const { engine, storage } = setup(t, (m, i) => ({
+    action: i ? 'link_mention' : 'create_new',
+    target: i ? 'm1' : '',
+    evidence: m.surface,
+  }));
+  const text =
+    '😀김민수와 민수랑 밥을 먹고 걔가 번호는010-1234-5678, 메일 a@EXAMPLE.com을 줬다';
+  const prepared = await engine.prepare('alice', 'r1', 's1', text, [
+    span(text, '김민수'),
+    span(text, '민수', text.indexOf('김민수') + 3),
+  ]);
+  assert.equal((await storage.read('alice')).state.entities.length, 0);
+  assert.equal(prepared.plans.length, 3);
+  const wire = await engine.finalize('alice', 'r1');
+  assert.equal((wire.masked_text.match(/\[PERSON_001\]/g) ?? []).length, 3);
+  assert.ok(!JSON.stringify(wire).includes('김민수'));
+  assert.ok(!JSON.stringify(wire).includes('EXAMPLE.com'));
+  assert.deepEqual(Object.keys(wire).sort(), [
+    'active_types',
+    'entity_refs',
+    'masked_text',
+    'policy_version',
+    'request_id',
+    'schema_version',
+  ]);
+  assert.equal(await engine.roundtrip('alice', 'r1'), text);
+  assert.deepEqual(await engine.finalize('alice', 'r1'), wire);
+  const entities = (await storage.read('alice')).state.entities;
+  assert.deepEqual(
+    entities[0].aliases.map((a) => a.surface),
+    ['김민수', '민수'],
+  );
+  assert.equal(entities[0].observations[2].surface, '걔');
+  assert.equal(entities[0].status, 'provisional');
+});
+
+test('동명이인 분리와 기존 대상 재사용: 이름 일치도 LLM을 거친다', async (t) => {
+  let selected;
+  let calls = 0;
+  const { engine, storage } = setup(t, (m) => {
+    calls++;
+    assert.equal(m.candidates.length, 2);
+    return {
+      action: 'link_existing',
+      target: selected.id,
+      evidence: '동창 김민수',
+    };
+  });
+  const coworker = await engine.register(
+    'alice',
+    'PERSON',
+    '김민수',
+    '회사 동료',
+  );
+  selected = await engine.register('alice', 'PERSON', '김민수', '대학 동창');
+  const text = '동창 김민수를 만났다';
+  await engine.prepare('alice', 'r1', 's1', text, [span(text, '김민수')]);
+  const payload = await engine.finalize('alice', 'r1');
+  assert.ok(payload.masked_text.includes(selected.token));
+  assert.ok(!payload.masked_text.includes(coworker.token));
+  assert.equal(calls, 1);
+  assert.equal((await storage.read('alice')).state.entities.length, 2);
+});
+
+test('미확정은 저장 전체 롤백, 확인 후에만 한 번 토큰 발급', async (t) => {
+  const { engine, storage } = setup(t, (m, i) => ({
+    action: i ? 'unresolved' : 'create_new',
+    target: '',
+    evidence: i ? '' : m.surface,
+  }));
+  const text = '김민수와 이영희가 왔다';
+  await engine.prepare('alice', 'r1', 's1', text, [
+    span(text, '김민수'),
+    span(text, '이영희'),
+  ]);
+  await assert.rejects(engine.finalize('alice', 'r1'), /confirmation_required/);
+  let state = (await storage.read('alice')).state;
+  assert.equal(state.entities.length, 0);
+  assert.deepEqual(state.counters, {});
+  const confirmation = [{ mentionId: 'm2', action: 'new', label: '동창' }];
+  const result = await engine.finalize('alice', 'r1', confirmation);
+  assert.equal(await engine.roundtrip('alice', 'r1'), text);
+  state = (await storage.read('alice')).state;
+  assert.equal(state.entities[0].status, 'provisional');
+  assert.equal(state.entities[1].status, 'confirmed');
+  assert.equal(state.entities[1].observations[0].source, 'user_confirmed');
+  assert.deepEqual(await engine.finalize('alice', 'r1', confirmation), result);
+  await assert.rejects(
+    engine.finalize('alice', 'r1', [
+      { mentionId: 'm2', action: 'existing', entityId: state.entities[0].id },
+    ]),
+    /confirmation_conflict/,
+  );
+});
+
+test('별칭 충돌이 후보 예산을 넘으면 자동 확정 보류', async (t) => {
+  const { engine } = setup(
+    t,
+    (m) => ({
+      action: 'link_existing',
+      target: m.candidates[0].entity_id,
+      evidence: m.surface,
+    }),
+    1,
+  );
+  await engine.register('alice', 'PERSON', '김민수', '회사');
+  await engine.register('alice', 'PERSON', '김민수', '동창');
+  const text = '김민수가 왔다';
+  const prepared = await engine.prepare('alice', 'r1', 's1', text, [
+    span(text, '김민수'),
+  ]);
+  assert.equal(prepared.plans[0].action, 'unresolved');
+  await assert.rejects(engine.finalize('alice', 'r1'), /confirmation_required/);
+});
+
+test('추론 중 메모리 변경과 다른 요청 확정은 stale prepare를 거부', async (t) => {
+  const native = database();
+  t.after(() => native.db.close());
+  const storage = nativeStorage(native);
+  const rt = runtime();
+  const engine = new BackgroundPipeline(storage, rt);
+  const other = new BackgroundPipeline(storage, runtime());
+  rt.decide = async (bundle) => {
+    await other.register('alice', 'PERSON', '이영희');
+    return runtime().decide(bundle);
+  };
+  const text = '김민수가 왔다';
+  await assert.rejects(
+    engine.prepare('alice', 'r1', 's1', text, [span(text, '김민수')]),
+    /stale_registry/,
+  );
+  assert.equal((await storage.read('alice')).state.requests.length, 0);
+  await other.prepare('alice', 'r2', 's1', text, [span(text, '김민수')]);
+  await other.prepare('alice', 'r3', 's1', text, [span(text, '김민수')]);
+  await other.finalize('alice', 'r2');
+  await assert.rejects(other.finalize('alice', 'r3'), /stale_registry/);
+});
+
+test('SQLite 재시작·scope 분리·요청 충돌·벡터 캐시', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'identity-'));
+  const path = join(directory, 'memory.sqlite3');
+  let native = database(path);
+  let engine = new BackgroundPipeline(nativeStorage(native), runtime());
+  const text = '김민수가 왔다';
+  await engine.prepare('alice', 'r1', 's1', text, [span(text, '김민수')]);
+  const wire = await engine.finalize('alice', 'r1');
+  native.db.close();
+  native = database(path);
+  t.after(() => {
+    native.db.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  engine = new BackgroundPipeline(
+    nativeStorage(native),
+    runtime((m) => ({
+      action: 'link_existing',
+      target: m.candidates[0].entity_id,
+      evidence: m.surface,
+    })),
+  );
+  assert.deepEqual(await engine.finalize('alice', 'r1'), wire);
+  assert.equal(await engine.roundtrip('alice', 'r1'), text);
+  assert.equal(
+    (await nativeStorage(native).read('bob')).state.entities.length,
+    0,
+  );
+  await assert.rejects(
+    engine.prepare('alice', 'r1', 's1', text + '!', [span(text, '김민수')]),
+    /request_id_conflict/,
+  );
+  await engine.prepare('alice', 'r2', 's1', text, [span(text, '김민수')]);
+  assert.ok(
+    native.db
+      .prepare('SELECT count(*) AS n FROM vectors WHERE scope=?')
+      .get('alice').n > 0,
+  );
+  assert.equal(
+    native.db
+      .prepare('SELECT count(*) AS n FROM vectors WHERE scope=?')
+      .get('bob').n,
+    0,
+  );
+});
+
+test('동시 요청의 CAS 재시도로 draft 유실 방지', async (t) => {
+  const { engine, storage } = setup(t);
+  const text = '김민수가 왔다';
+  await Promise.all(
+    ['r1', 'r2'].map((r) =>
+      engine.prepare('alice', r, 's1', text, [span(text, '김민수')]),
+    ),
+  );
+  assert.equal((await storage.read('alice')).state.requests.length, 2);
+  const results = await Promise.allSettled(
+    ['r1', 'r2'].map((r) => engine.finalize('alice', r)),
+  );
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.equal((await storage.read('alice')).state.entities.length, 1);
+});
+
+test('원문 없는 span, 겹침, 연락처 충돌, 토큰 위조 입력 거부', async (t) => {
+  const { engine } = setup(t);
+  for (const [text, spans] of [
+    ['😀김민수', [{ type: 'PERSON', surface: '김민수', start: 2, end: 5 }]],
+    ['김민수', [span('김민수', '김민수'), span('김민수', '민수')]],
+    ['[PERSON_001] 김민수', []],
+    ['010-1234-5678', [span('010-1234-5678', '010-1234-5678')]],
+  ])
+    await assert.rejects(engine.prepare('alice', 'r1', 's1', text, spans));
+});
+
+test('응답 복원은 허용된 사용자 토큰만 사용', async (t) => {
+  const { engine } = setup(t);
+  const entity = await engine.register('alice', 'PERSON', '김민수');
+  assert.equal(
+    await engine.restore('alice', `${entity.token}와 이야기해 보세요`, [
+      entity.token,
+    ]),
+    '김민수와 이야기해 보세요',
+  );
+  await assert.rejects(
+    engine.restore('bob', entity.token, [entity.token]),
+    /generated_token_not_allowed/,
+  );
+  await assert.rejects(
+    engine.restore('alice', '[PERSON_999]', ['[PERSON_999]']),
+    /generated_token_not_allowed/,
+  );
+  await assert.rejects(
+    engine.restore('alice', '[PERSON_abc]', []),
+    /malformed_token/,
+  );
+});

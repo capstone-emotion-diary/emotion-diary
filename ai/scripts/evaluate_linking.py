@@ -11,6 +11,7 @@ from privmask.cli import output
 from privmask.linking import ContextResolver, LocalLinkJudge
 from privmask.local import LocalStore, MaskingEngine
 from privmask.ner import explicit_mentions
+from privmask.protocol import PrivacyError
 from privmask.retrieval import CandidateRetriever
 
 
@@ -30,8 +31,26 @@ class AnnotatedDetector:
         return explicit_mentions(text, spans)
 
 
-def evaluate(cases, resolver):
+class RecordingJudge:
+    """평가 보고서 전용. 운영 경로에는 원문·모델 출력 로깅을 추가하지 않는다."""
+
+    def __init__(self, judge):
+        self.judge = judge
+        self.identity = judge.identity
+        self.bundle = None
+        self.result = None
+
+    def decide(self, bundle):
+        self.bundle = bundle
+        self.result = self.judge.decide(bundle)
+        return self.result
+
+
+def evaluate(cases, resolver, *, include_traces=False):
     results = []
+    original_judge = resolver.judge
+    recorder = RecordingJudge(original_judge)
+    resolver.judge = recorder
     for case in cases:
         with tempfile.TemporaryDirectory() as temporary:
             store = LocalStore(str(Path(temporary) / "local.sqlite3"))
@@ -48,12 +67,27 @@ def evaluate(cases, resolver):
                     ids[entity["key"]] = row["entity_id"]
                 engine = MaskingEngine(store, "evaluation")
                 started = time.perf_counter()
-                prepared = engine.prepare(
-                    case["id"],
-                    case["text"],
-                    AnnotatedDetector(case["mentions"]),
-                    resolver=resolver,
-                )
+                recorder.bundle = recorder.result = None
+                try:
+                    prepared = engine.prepare(
+                        case["id"],
+                        case["text"],
+                        AnnotatedDetector(case["mentions"]),
+                        resolver=resolver,
+                    )
+                except PrivacyError as error:
+                    failure = {
+                        "id": case["id"],
+                        "correct": False,
+                        "error": error.code,
+                        "elapsed_seconds": round(time.perf_counter() - started, 4),
+                    }
+                    if include_traces:
+                        failure.update(
+                            judge_input=recorder.bundle, judge_output=recorder.result
+                        )
+                    results.append(failure)
+                    continue
                 plans = prepared["mentions"]
                 expected = case["expected"]
                 if len(plans) != len(expected):
@@ -98,12 +132,18 @@ def evaluate(cases, resolver):
                         "payload": payload,
                     }
                 )
+                if include_traces:
+                    results[-1].update(
+                        judge_input=recorder.bundle, judge_output=recorder.result
+                    )
             finally:
                 store.close()
+    resolver.judge = original_judge
     return {
         "cases": results,
         "correct": sum(r["correct"] for r in results),
         "total": len(results),
+        "errors": sum("error" in r for r in results),
         "resolver": resolver.identity,
         "note": "실제 모델 결과. 사람 지정 span 사용: 탐지 정확도나 Android 성능 평가는 아님",
     }
@@ -119,6 +159,11 @@ def main():
     parser.add_argument("--model-revision", required=True)
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--out", required=True, help="원문 포함: 로컬 전용 출력 경로")
+    parser.add_argument(
+        "--include-traces",
+        action="store_true",
+        help="합성 평가용 원문/모델 출력을 로컬 보고서에 기록",
+    )
     args = parser.parse_args()
     started = time.perf_counter()
     embedder = E5Embedder(args.e5_dir, model_file=args.e5_file)
@@ -127,7 +172,9 @@ def main():
         LocalLinkJudge(args.model_url, args.model, model_revision=args.model_revision),
     )
     report = evaluate(
-        json.loads(Path(args.cases).read_text(encoding="utf-8")), resolver
+        json.loads(Path(args.cases).read_text(encoding="utf-8")),
+        resolver,
+        include_traces=args.include_traces,
     )
     report["total_with_embedding_load_seconds"] = round(
         time.perf_counter() - started, 4

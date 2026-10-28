@@ -20,5 +20,14 @@ FetchContent_Declare(llamacpp
     URL https://github.com/ggml-org/llama.cpp/archive/c49edf0963a76d5e78b2a7278c9bd5b71d26c84f.tar.gz
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(llamacpp)
-add_library(local_identity SHARED local_identity.cpp)
-target_link_libraries(local_identity PRIVATE llama android log)
+set(SPM_ENABLE_SHARED OFF CACHE BOOL "" FORCE)
+set(SPM_BUILD_TEST OFF CACHE BOOL "" FORCE)
+set(SPM_ENABLE_TCMALLOC OFF CACHE BOOL "" FORCE)
+set(SPM_ENABLE_NFKC_COMPILE OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(sentencepiece
+    URL https://github.com/google/sentencepiece/archive/refs/tags/v0.2.1.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(sentencepiece)
+add_library(local_identity SHARED local_identity.cpp e5_tokenizer.cpp)
+target_include_directories(local_identity PRIVATE ${sentencepiece_SOURCE_DIR}/src)
+target_link_libraries(local_identity PRIVATE llama sentencepiece-static android log)
