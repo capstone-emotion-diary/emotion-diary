@@ -86,13 +86,14 @@ def post_json(url, body, api_key=None, timeout=120, local_only=False):
 
 
 def chat(
-    base_url, model, messages, *, api_key=None, local_only=False, structured=False
+    base_url, model, messages, *, api_key=None, local_only=False, structured=False,
+    max_tokens=1536,
 ):
     body = {
         "model": model,
         "messages": messages,
         "temperature": 0,
-        "max_tokens": 1536,
+        "max_tokens": max_tokens,
         "stream": False,
         "chat_template_kwargs": {"enable_thinking": False},
     }
@@ -116,3 +117,4 @@ def chat(
         return content
     except (KeyError, IndexError, TypeError):
         raise PrivacyError("invalid_model_response") from None
+

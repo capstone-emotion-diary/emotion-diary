@@ -1,0 +1,97 @@
+"""정답 멘션으로 실제 E5 + 로컬 LLM 연결 품질·지연을 측정한다. 가짜 모델 대체 없음."""
+
+import argparse
+import json
+import tempfile
+import time
+from pathlib import Path
+
+from privacy_memory.semantic import E5Embedder
+from privmask.cli import output
+from privmask.linking import ContextResolver, LocalLinkJudge
+from privmask.local import LocalStore, MaskingEngine
+from privmask.ner import explicit_mentions
+from privmask.retrieval import CandidateRetriever
+
+
+class AnnotatedDetector:
+    source = "human_annotated_spans"
+
+    def __init__(self, mentions):
+        self.mentions = mentions
+
+    def detect(self, text):
+        spans, cursor = [], 0
+        for item in self.mentions:
+            surface = item["surface"]
+            start = text.index(surface, cursor)
+            cursor = start + len(surface)
+            spans.append((item["type"], start, cursor))
+        return explicit_mentions(text, spans)
+
+
+def evaluate(cases, resolver):
+    results = []
+    for case in cases:
+        with tempfile.TemporaryDirectory() as temporary:
+            store = LocalStore(str(Path(temporary) / "local.sqlite3"))
+            try:
+                ids = {}
+                for entity in case["entities"]:
+                    row = store.register("evaluation", entity["type"], entity["canonical"], entity.get("label", ""), entity.get("aliases", []))
+                    ids[entity["key"]] = row["entity_id"]
+                engine = MaskingEngine(store, "evaluation")
+                started = time.perf_counter()
+                prepared = engine.prepare(case["id"], case["text"], AnnotatedDetector(case["mentions"]), resolver=resolver)
+                plans = prepared["mentions"]
+                expected = case["expected"]
+                if len(plans) != len(expected):
+                    correct = False
+                else:
+                    # 새 그룹의 발급 ID 자체보다 사람이 정한 동일성 분할을 비교한다.
+                    assigned = []
+                    correct = True
+                    for plan, target in zip(plans, expected):
+                        if target is None:
+                            correct &= plan["action"] is None
+                            assigned.append(None)
+                        elif target in ids:
+                            correct &= plan["action"] == "select_existing" and plan["entity_id"] == ids[target]
+                            assigned.append(plan.get("entity_id"))
+                        else:
+                            correct &= plan["action"] == "create_new"
+                            assigned.append("new:" + plan.get("new_group", plan["mention_id"]))
+                    for i in range(len(expected)):
+                        for j in range(i):
+                            if expected[i] is not None and expected[j] is not None:
+                                correct &= (expected[i] == expected[j]) == (assigned[i] == assigned[j])
+                payload = engine.finalize(case["id"]) if not prepared["pending"] else None
+                if payload is not None:
+                    assert engine.roundtrip(case["id"]) == case["text"]
+                results.append({"id": case["id"], "correct": bool(correct), "elapsed_seconds": round(time.perf_counter() - started, 4), "pending": len(prepared["pending"]), "prepared": prepared, "payload": payload})
+            finally:
+                store.close()
+    return {"cases": results, "correct": sum(r["correct"] for r in results), "total": len(results), "resolver": resolver.identity, "note": "실제 모델 결과. 사람 지정 span 사용: 탐지 정확도나 Android 성능 평가는 아님"}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cases", default="evaluation/linking-cases.json")
+    parser.add_argument("--e5-dir", required=True)
+    parser.add_argument("--e5-file", default="model_qint8_avx512_vnni.onnx")
+    parser.add_argument("--model-url", default="http://127.0.0.1:8081/v1")
+    parser.add_argument("--model", default="Qwen3-1.7B-Q4_K_M")
+    parser.add_argument("--model-revision", required=True)
+    parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--out", required=True, help="원문 포함: 로컬 전용 출력 경로")
+    args = parser.parse_args()
+    started = time.perf_counter()
+    embedder = E5Embedder(args.e5_dir, model_file=args.e5_file)
+    resolver = ContextResolver(CandidateRetriever(embedder, args.top_k), LocalLinkJudge(args.model_url, args.model, model_revision=args.model_revision))
+    report = evaluate(json.loads(Path(args.cases).read_text(encoding="utf-8")), resolver)
+    report["total_with_embedding_load_seconds"] = round(time.perf_counter() - started, 4)
+    output(report, args.out)
+
+
+if __name__ == "__main__":
+    main()

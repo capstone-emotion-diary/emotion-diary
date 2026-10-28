@@ -69,7 +69,7 @@ jobs:
       - name: Lint, format and tests
         run: |
           ruff check .
-          ruff format --check .
+          ruff format --check --diff .
           python -m compileall -q main.py
           python -m pytest -q
 
@@ -143,3 +143,4 @@ jobs:
       - name: Remove CI containers and volumes
         if: always()
         run: docker compose down --volumes
+

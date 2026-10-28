@@ -80,6 +80,15 @@ def main(argv=None):
         default="verified",
     )
     prepare.add_argument("--out", required=True)
+    prepare.add_argument("--link-context", action="store_true", help="임베딩 상위 N개 + 로컬 LLM 대상 판정")
+    prepare.add_argument("--link-top-k", type=int, default=5)
+    prepare.add_argument("--link-e5-dir", help="로컬 E5 모델 폴더")
+    prepare.add_argument("--link-e5-file", default="model_qint8_avx512_vnni.onnx",
+                         help="manifest에 해시가 있는 ONNX 파일; Android는 ARM 호환 파일 사용")
+    prepare.add_argument("--link-model-url", default="http://127.0.0.1:8081/v1")
+    prepare.add_argument("--link-model", default="Qwen3-1.7B-Q4_K_M")
+    prepare.add_argument("--link-model-revision", help="GGUF 해시 또는 고정 revision; 실행 모델과 일치시킬 것")
+    prepare.add_argument("--session-id", default="default", help="대화 세션 ID; 사용자 scope와 별개")
     finalize = commands.add_parser("finalize")
     finalize.add_argument("--request-id", required=True)
     finalize.add_argument("--confirmation")
@@ -139,8 +148,24 @@ def main(argv=None):
                     os.environ.get("PRIVMASK_DETECTOR_KEY"),
                     strategy=args.strategy,
                 )
+            resolver = None
+            if args.link_context:
+                if not args.link_e5_dir:
+                    raise PrivacyError("link_embedding_required", stage="identity")
+                from privacy_memory.semantic import E5Embedder
+
+                from .linking import ContextResolver, LocalLinkJudge
+                from .retrieval import CandidateRetriever
+
+                embedder = E5Embedder(args.link_e5_dir, model_file=args.link_e5_file)
+                resolver = ContextResolver(
+                    CandidateRetriever(embedder, args.link_top_k),
+                    LocalLinkJudge(args.link_model_url, args.link_model,
+                                   model_revision=args.link_model_revision),
+                )
             result = engine.prepare(
-                item["request_id"], item["text"], detector, args.mode
+                item["request_id"], item["text"], detector, args.mode,
+                resolver=resolver, session_id=args.session_id,
             )
             result = {
                 **result,
@@ -199,3 +224,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
