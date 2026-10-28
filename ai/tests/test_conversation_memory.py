@@ -175,12 +175,20 @@ class MemoryTest(unittest.TestCase):
                 response, _ = self.send(self.session(), text)
                 self.assertEqual(response["memory"]["sources"], [])
 
-    def test_memory_is_not_repeated_in_next_turn(self):
+    def test_previously_provided_memory_is_available_to_later_recall(self):
         self.past()
         session = self.session()
-        self.send(session, "발표가 걱정돼.")
-        response, _ = self.send(session, "발표 연습은 했어.", revision=1)
-        self.assertEqual(response["memory"]["sources"], [])
+        first, _ = self.send(session, "발표가 걱정돼.")
+        for revision in range(1, 13):
+            self.send(session, "오늘 산책 이야기를 할게.", revision=revision)
+        response, _ = self.send(
+            session, "지난 발표 연습이 어땠는지 기억해줘.", revision=13
+        )
+        self.assertEqual(response["memory"]["sources"], first["memory"]["sources"])
+        self.assertIn(
+            "발표 연습",
+            self.responder.respond.call_args.kwargs["memories"][0]["masked_text"],
+        )
 
     def test_explicit_memory_optout_does_not_query_the_index(self):
         self.past()

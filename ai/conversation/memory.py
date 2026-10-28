@@ -268,11 +268,6 @@ class ConversationMemory:
                     scores[i] = scores.get(i, 0) + 1 / (60 + rank)
             similarity = dict((i, score) for score, i in dense)
             best_similarity = max(similarity.values(), default=-1)
-            prior = {
-                r["source_id"]
-                for turn in turns
-                for r in turn["response"].get("memory", {}).get("sources", [])
-            }
             selected, seen, size = [], set(), 0
             for i in sorted(scores, key=lambda k: (-scores[k], k)):
                 chunk = chunks[i]
@@ -281,7 +276,9 @@ class ConversationMemory:
                     continue
                 if similarity.get(i, -1) < best_similarity - 0.03:
                     continue
-                if chunk["source_id"] in prior or chunk["source_id"] in seen:
+                # 과거에 모델에 전달했다는 이유로 재검색을 막지 않는다.
+                # 사용자에게 같은 기억을 반복해서 말하지 않는 것은 응답 정책이다.
+                if chunk["source_id"] in seen:
                     continue
                 if size + len(value) > 1800:
                     continue
