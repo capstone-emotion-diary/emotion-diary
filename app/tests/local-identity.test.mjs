@@ -153,3 +153,25 @@ test('명시적인 다른 인물 단서와 선행사 없는 지칭은 자동 연
     assert.equal(plans[0].action, 'unresolved');
   }
 });
+
+test('짧은 별칭으로 보이는 새 이름을 별개 신규 대상으로 단정하지 않음', () => {
+  const input = structuredClone(bundle);
+  input.text = '김민수와 민수가 왔다';
+  input.mentions[0] = {
+    ...input.mentions[0],
+    start: 0,
+    end: 3,
+    candidates: [],
+  };
+  input.mentions[1] = {
+    ...input.mentions[1],
+    surface: '민수',
+    start: 5,
+    end: 7,
+  };
+  const plans = validateDecisions(
+    { decisions: [d('m1', 'create_new'), d('m2', 'create_new', '', '민수')] },
+    input,
+  );
+  assert.equal(plans[1].action, 'unresolved');
+});

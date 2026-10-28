@@ -116,6 +116,34 @@ export function validateDecisions(
       default:
         throw new Error('invalid_link_action');
     }
+    if (d.action === 'create_new' && plan.action === 'new') {
+      const before = Array.from(bundle.text)
+        .slice(Math.max(0, mention.start - 40), mention.start)
+        .join('');
+      const explicitNew =
+        /(?:처음\s*(?:만난|소개받은)|새로\s*만난|새\s*(?:회사|기관)|다른\s*(?:사람(?:인)?\s*)?)\s*$/.test(
+          before,
+        );
+      const possibleAlias = bundle.mentions
+        .slice(0, i)
+        .some(
+          (previous, at) =>
+            previous.type === mention.type &&
+            Math.min(
+              Array.from(previous.surface).length,
+              Array.from(mention.surface).length,
+            ) >= 2 &&
+            (previous.surface.endsWith(mention.surface) ||
+              mention.surface.endsWith(previous.surface)) &&
+            plans[at].action === 'new',
+        );
+      if (possibleAlias && !explicitNew)
+        plan = {
+          mentionId: mention.mention_id,
+          action: 'unresolved',
+          evidence,
+        };
+    }
     if (plan.action === 'existing' || d.action === 'link_mention') {
       const before = Array.from(bundle.text)
         .slice(Math.max(0, mention.start - 40), mention.start)

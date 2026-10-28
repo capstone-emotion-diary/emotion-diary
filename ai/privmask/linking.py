@@ -274,6 +274,25 @@ class ContextResolver:
                     )
             elif action != "unresolved" or target:
                 raise PrivacyError("invalid_link_action", stage="identity")
+            if (
+                action == "create_new"
+                and plan["action"] == "create_new"
+                and not explicit_new_context(text, mention)
+            ):
+                possible_alias = any(
+                    previous.type == mention.type
+                    and min(len(previous.surface), len(mention.surface)) >= 2
+                    and (
+                        previous.surface.endswith(mention.surface)
+                        or mention.surface.endswith(previous.surface)
+                    )
+                    and plans[mid].get("action") == "create_new"
+                    for mid, previous in seen.items()
+                )
+                if possible_alias:
+                    plan.update(
+                        action=None, entity_id=None, basis="possible_alias_split"
+                    )
             if plan["action"] == "select_existing" or action == "link_mention":
                 if explicit_new_context(text, mention):
                     plan.update(

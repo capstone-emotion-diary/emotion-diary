@@ -377,6 +377,23 @@ class ContextLinkingTest(unittest.TestCase):
         self.assertIsNone(prepared["mentions"][0]["action"])
         self.assertTrue(prepared["pending"])
 
+    def test_possible_same_input_short_alias_is_not_silently_split(self):
+        resolver = self.resolver(
+            [
+                decision("m1", "create_new"),
+                decision("m2", "create_new", evidence="민수"),
+            ]
+        )
+        prepared = self.engine.prepare(
+            "split_alias",
+            "김민수와 민수가 왔다",
+            detector("김민수", "민수"),
+            resolver=resolver,
+        )
+        self.assertIsNone(prepared["mentions"][1]["action"])
+        with self.assertRaisesRegex(PrivacyError, "confirmation_required"):
+            self.engine.finalize("split_alias")
+
     def test_unanchored_reference_cannot_select_arbitrary_existing_person(self):
         entity = self.store.register("alice", "PERSON", "김민수", "회사 동료")
         resolver = self.resolver(
