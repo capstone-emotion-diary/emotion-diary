@@ -140,8 +140,8 @@ def test_contacts_are_discarded_by_default_and_rule_still_masks():
     assert detector.metadata["discarded_labels"] == {"private_phone": 1}
 
 
-def test_contacts_option_adds_only_what_regex_missed():
-    # 한글 바로 뒤에 붙은 번호는 정규식 경계 조건 때문에 놓친다.
+def test_contacts_option_preserves_regex_matches():
+    # 한글 뒤 번호도 정규식이 탐지하므로 모델의 같은 연락처를 중복 추가하지 않는다.
     text = "번호는010-1234-5678 이고 메일은 a@b.com 이다."
     entities = [
         entity("private_phone", text, "010-1234-5678"),
@@ -151,10 +151,10 @@ def test_contacts_option_adds_only_what_regex_missed():
     detector = PrivacyFilterDetector(backend, contacts=True)
     mentions = detector.detect(text)
     assert [(m.type, m.source) for m in mentions] == [
-        ("PHONE", "privacy_filter"),
+        ("PHONE", "rule"),
         ("EMAIL", "rule"),
     ]
-    assert detector.metadata["contacts_added"] == 1
+    assert detector.metadata["contacts_added"] == 0
 
 
 def test_unsupported_contact_format_stops_without_raw_text():

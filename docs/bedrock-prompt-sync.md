@@ -111,7 +111,9 @@ AWS DRAFT 수정과 서비스 적용은 다른 단계입니다. 이 워크플로
 관리형 프롬프트는 공통 지침·생성 설정과 변수 자리표시자만 저장합니다.
 실제 첫 사용자 발언은 `first_user_message` 변수로, 나머지 대화는 `messages`로 전달합니다.
 사용자별 허용 토큰과 출력 재요청 지침은 `allowed_tokens`, `response_guidance` 변수로
-전달합니다. 첫 사용자 발언은 `messages`에 다시 넣지 않습니다.
+전달합니다. 기억을 지원하는 새 템플릿은 `memory_context` 변수도 받습니다.
+실제 기록은 이 변수로 매번 전달하며 템플릿에 저장하지 않습니다.
+기존 번호 버전에 변수가 자동 추가되는 것은 아닙니다. 첫 사용자 발언은 `messages`에 다시 넣지 않습니다.
 프롬프트를 저장해도 입력 토큰은 과금되며 캐싱은 별도 기능입니다.
 
 참고: [UpdatePrompt](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_UpdatePrompt.html),

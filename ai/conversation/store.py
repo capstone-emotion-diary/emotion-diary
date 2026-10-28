@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from privmask.protocol import PrivacyError, canonical_json
+from privmask.protocol import PrivacyError, canonical_json, fingerprint
 
 
 def timestamp():
@@ -46,6 +46,20 @@ class ConversationStore:
                 PRIMARY KEY(scope,session_id),
                 FOREIGN KEY(scope,session_id) REFERENCES conversations(scope,session_id))""")
 
+            columns = {r[1] for r in db.execute("PRAGMA table_info(conversations)")}
+            for name, definition in {
+                "registry_id": "TEXT NOT NULL DEFAULT ''",
+                "memory_epoch": "INTEGER NOT NULL DEFAULT 0",
+                "memory_excluded": "INTEGER NOT NULL DEFAULT 0",
+            }.items():
+                if name not in columns:
+                    db.execute(
+                        f"ALTER TABLE conversations ADD COLUMN {name} {definition}"
+                    )
+            db.execute("""CREATE TABLE IF NOT EXISTS memory_epochs(
+                scope TEXT NOT NULL,registry_id TEXT NOT NULL,epoch INTEGER NOT NULL,
+                PRIMARY KEY(scope,registry_id))""")
+
     @contextmanager
     def transaction(self, write=False):
         db = sqlite3.connect(self.path, timeout=5, isolation_level=None)
@@ -72,13 +86,15 @@ class ConversationStore:
             raise PrivacyError("conversation_not_found")
         return dict(row)
 
-    def create(self, scope, request_id):
+    def create(self, scope, request_id, registry_id=""):
         with self.transaction(write=True) as db:
             existing = db.execute(
-                "SELECT creation_response FROM conversations WHERE scope=? AND creation_request_id=?",
+                "SELECT creation_response,registry_id FROM conversations WHERE scope=? AND creation_request_id=?",
                 (scope, request_id),
             ).fetchone()
             if existing:
+                if existing[1] != registry_id:
+                    raise PrivacyError("request_id_conflict")
                 return json.loads(existing[0])
             session_id = uuid.uuid4().hex
             response = {"session_id": session_id, "status": "active", "revision": 0}
@@ -89,7 +105,72 @@ class ConversationStore:
                 VALUES (?,?,?,?,'active',0,?,?)""",
                 (scope, session_id, request_id, canonical_json(response), now, now),
             )
+            db.execute(
+                "UPDATE conversations SET registry_id=?,memory_epoch=? WHERE scope=? AND session_id=?",
+                (registry_id, self.epoch(db, scope, registry_id), scope, session_id),
+            )
             return response
+
+    @staticmethod
+    def epoch(db, scope, registry_id):
+        row = db.execute(
+            "SELECT epoch FROM memory_epochs WHERE scope=? AND registry_id=?",
+            (scope, registry_id),
+        ).fetchone()
+        return row[0] if row else 0
+
+    def check_memory_epoch(self, scope, session):
+        if session["registry_id"]:
+            with self.transaction() as db:
+                self.require_memory_epoch(db, scope, session)
+
+    def require_memory_epoch(self, db, scope, session):
+        if session["registry_id"] and session["memory_epoch"] != self.epoch(
+            db, scope, session["registry_id"]
+        ):
+            raise PrivacyError("conversation_memory_changed_start_new_session")
+
+    def memory_sources(self, scope, registry_id, *, include_excluded=False):
+        if not registry_id:
+            return []
+        with self.transaction() as db:
+            rows = db.execute(
+                """SELECT t.session_id,t.request_id,t.user_payload,t.created_at
+                FROM conversation_turns t JOIN conversations c
+                ON t.scope=c.scope AND t.session_id=c.session_id
+                WHERE c.scope=? AND c.registry_id=? AND c.status='closed'
+                AND (?=1 OR c.memory_excluded=0) ORDER BY t.created_at,t.request_id""",
+                (scope, registry_id, int(include_excluded)),
+            ).fetchall()
+        return [
+            {
+                "source_id": fingerprint(
+                    [scope, registry_id, r["session_id"], r["request_id"]]
+                ),
+                "session_id": r["session_id"],
+                "request_id": r["request_id"],
+                "recorded_at": r["created_at"],
+                "masked_text": json.loads(r["user_payload"])["masked_text"],
+            }
+            for r in rows
+        ]
+
+    def exclude_memory(self, scope, session_id):
+        with self.transaction(write=True) as db:
+            session = self.session_row(db, scope, session_id)
+            if session["status"] != "closed":
+                raise PrivacyError("memory_source_must_be_closed")
+            if not session["memory_excluded"]:
+                db.execute(
+                    "UPDATE conversations SET memory_excluded=1 WHERE scope=? AND session_id=?",
+                    (scope, session_id),
+                )
+                db.execute(
+                    """INSERT INTO memory_epochs VALUES (?,?,1)
+                    ON CONFLICT(scope,registry_id) DO UPDATE SET epoch=epoch+1""",
+                    (scope, session["registry_id"]),
+                )
+            return {"session_id": session_id, "memory_excluded": True}
 
     def snapshot(self, scope, session_id):
         # 세션의 버전과 턴을 같은 읽기 트랜잭션에서 조회한다.
@@ -213,6 +294,7 @@ class ConversationStore:
         request_id = request["message"]["request_id"]
         with self.transaction(write=True) as db:
             session = self.session_row(db, scope, session_id)
+            self.require_memory_epoch(db, scope, session)
             prior = db.execute(
                 "SELECT input_hash,response FROM conversation_turns WHERE scope=? AND session_id=? AND request_id=?",
                 (scope, session_id, request_id),

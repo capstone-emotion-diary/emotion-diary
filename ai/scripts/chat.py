@@ -104,6 +104,7 @@ def main(argv=None):
     send.add_argument("--session-id", required=True)
     send.add_argument("--request-id", required=True)
     send.add_argument("--out")
+    send.add_argument("--no-memory", action="store_true")
     send.add_argument(
         "--regenerate-after-attempt",
         type=int,
@@ -116,6 +117,9 @@ def main(argv=None):
     close.add_argument("--session-id", required=True)
     close.add_argument("--request-id")
     close.add_argument("--out")
+    exclude = commands.add_parser("exclude-memory")
+    exclude.add_argument("--session-id", required=True)
+    exclude.add_argument("--out")
     interactive = commands.add_parser("talk")
     interactive.add_argument("--session-id")
     interactive.add_argument("--ner-dir")
@@ -145,9 +149,12 @@ def main(argv=None):
                 args.session_id,
                 args.request_id,
                 regenerate_after_attempt=args.regenerate_after_attempt,
+                use_memory=not args.no_memory,
             )
         elif args.command == "show":
             result = client.show(args.session_id)
+        elif args.command == "exclude-memory":
+            result = client.exclude_memory(args.session_id)
         else:
             result = client.close(args.session_id, args.request_id)
         output(result, args.out)

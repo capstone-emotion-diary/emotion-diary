@@ -41,6 +41,8 @@ SAFE_ERRORS = REMOTE_ERRORS | {
     "invalid_conversation_action",
     "conversation_json_echo",
     "conversation_multiple_questions",
+    "conversation_memory_changed_start_new_session",
+    "memory_source_must_be_closed",
 }
 
 
@@ -54,6 +56,8 @@ class ConversationClient:
         if not isinstance(token, str) or len(token) < 16:
             raise PrivacyError("missing_server_token")
         self.store.db.executescript("""
+            CREATE TABLE IF NOT EXISTS chat_registries(
+                scope TEXT PRIMARY KEY,registry_id TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS chat_links(
                 scope TEXT NOT NULL,server TEXT NOT NULL,session_id TEXT NOT NULL,
                 creation_id TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL,
@@ -65,6 +69,14 @@ class ConversationClient:
                 response TEXT,PRIMARY KEY(scope,server,session_id,request_id),
                 FOREIGN KEY(scope,server,session_id) REFERENCES chat_links(scope,server,session_id));
         """)
+        with self.store.transaction():
+            self.store.db.execute(
+                "INSERT OR IGNORE INTO chat_registries VALUES (?,?)",
+                (self.scope, uuid.uuid4().hex),
+            )
+            self.registry_id = self.store.db.execute(
+                "SELECT registry_id FROM chat_registries WHERE scope=?", (self.scope,)
+            ).fetchone()[0]
 
     def request(self, method, path, body=None):
         raw = canonical_json(body).encode("utf-8") if body is not None else None
@@ -133,7 +145,11 @@ class ConversationClient:
         ).fetchone()
         if prior:
             return self.metadata(prior)
-        response = self.request("POST", "/v1/conversations", {"request_id": request_id})
+        response = self.request(
+            "POST",
+            "/v1/conversations",
+            {"request_id": request_id, "registry_id": self.registry_id},
+        )
         fields(response, {"session_id", "status", "revision"})
         valid_id(response["session_id"])
         if (
@@ -155,7 +171,9 @@ class ConversationClient:
             if not entity or entity["entity_id"] != binding["entity_id"]:
                 raise PrivacyError("local_registry_changed", stage="restoration")
 
-    def send(self, session_id, request_id, *, regenerate_after_attempt=None):
+    def send(
+        self, session_id, request_id, *, regenerate_after_attempt=None, use_memory=True
+    ):
         valid_id(request_id)
         payload = self.engine.payload(request_id)
         with self.store.transaction():
@@ -171,6 +189,8 @@ class ConversationClient:
                     json.loads(outbox["bindings"]),
                 )
                 if body["message"] != payload:
+                    raise PrivacyError("request_id_conflict")
+                if body.get("use_memory", True) != use_memory:
                     raise PrivacyError("request_id_conflict")
                 cached = json.loads(outbox["response"]) if outbox["response"] else None
             else:
@@ -196,6 +216,27 @@ class ConversationClient:
                         k: entity[k] for k in ("entity_id", "canonical", "label")
                     }
                 body = {"expected_revision": link["revision"], "message": payload}
+                # 서버에는 토큰 목록만 보낸다. 이름/별칭/복원 대응표는 bindings에만 남긴다.
+                for entity in self.store.list_entities(self.scope)[:1000]:
+                    if entity["status"] == "confirmed":
+                        bindings[entity["token"]] = {
+                            k: entity[k] for k in ("entity_id", "canonical", "label")
+                        }
+                # 자동 마스킹으로 발급된 provisional 토큰도 이미 이 서버에 전송한
+                # 동일 entity_id라면 기억 복원에 사용할 수 있다. 이름은 전송하지 않는다.
+                for row in self.store.db.execute(
+                    "SELECT bindings FROM chat_links WHERE scope=? AND server=?",
+                    (self.scope, self.server),
+                ):
+                    for token, prior in json.loads(row[0]).items():
+                        entity = self.store.entity(self.scope, token=token)
+                        if entity and entity["entity_id"] == prior["entity_id"]:
+                            bindings[token] = {
+                                k: entity[k]
+                                for k in ("entity_id", "canonical", "label")
+                            }
+                body["memory_entity_refs"] = refs_for(" ".join(sorted(bindings)[:1000]))
+                body["use_memory"] = use_memory
                 self.store.db.execute(
                     "INSERT INTO chat_outbox VALUES (?,?,?,?,?,?,NULL)",
                     (*args, canonical_json(body), canonical_json(bindings)),
@@ -238,17 +279,20 @@ class ConversationClient:
         return restored
 
     def restore_response(self, session_id, request_id, body, bindings, response):
+        expected = {
+            "session_id",
+            "request_id",
+            "revision",
+            "masked_reply",
+            "action",
+            "allowed_entity_refs",
+            "response_source",
+        }
+        if "memory_entity_refs" in body:
+            expected.add("memory")
         fields(
             response,
-            {
-                "session_id",
-                "request_id",
-                "revision",
-                "masked_reply",
-                "action",
-                "allowed_entity_refs",
-                "response_source",
-            },
+            expected,
         )
         revision(response["revision"])
         if (
@@ -260,10 +304,48 @@ class ConversationClient:
             raise PrivacyError("invalid_conversation_response", stage="restoration")
         if not isinstance(response["action"], str) or response["action"] not in ACTIONS:
             raise PrivacyError("invalid_conversation_action", stage="restoration")
-        if response["allowed_entity_refs"] != refs_for(" ".join(sorted(bindings))):
+        allowed_refs = response["allowed_entity_refs"]
+        if not isinstance(allowed_refs, list) or any(
+            not isinstance(r, dict)
+            or set(r) != {"type", "token"}
+            or not isinstance(r["token"], str)
+            for r in allowed_refs
+        ):
             raise PrivacyError("invalid_conversation_refs", stage="restoration")
+        allowed = {r["token"] for r in allowed_refs}
+        if allowed_refs != refs_for(" ".join(sorted(allowed))) or not allowed <= set(
+            bindings
+        ):
+            raise PrivacyError("invalid_conversation_refs", stage="restoration")
+        if "memory_entity_refs" not in body and allowed != set(bindings):
+            raise PrivacyError("invalid_conversation_refs", stage="restoration")
+        if "memory" in response:
+            memory = fields(response["memory"], {"status", "sources"})
+            if (
+                not isinstance(memory["status"], str)
+                or memory["status"]
+                not in {
+                    "disabled",
+                    "empty",
+                    "no_registry",
+                    "paused",
+                    "provided",
+                    "unavailable",
+                }
+                or not isinstance(memory["sources"], list)
+                or len(memory["sources"]) > 3
+            ):
+                raise PrivacyError("invalid_conversation_response", stage="restoration")
+            for source in memory["sources"]:
+                fields(source, {"source_id", "session_id", "request_id", "recorded_at"})
+                for key in ("source_id", "session_id", "request_id"):
+                    valid_id(source[key])
+                if not isinstance(source["recorded_at"], str):
+                    raise PrivacyError(
+                        "invalid_conversation_response", stage="restoration"
+                    )
         self.check_bindings(bindings)
-        validate_generated(response["masked_reply"], set(bindings))
+        validate_generated(response["masked_reply"], allowed)
         text = TOKEN.sub(
             lambda match: bindings[match.group()]["canonical"], response["masked_reply"]
         )
@@ -272,6 +354,10 @@ class ConversationClient:
     def show(self, session_id):
         self.link(session_id)
         return self.request("GET", f"/v1/conversations/{session_id}")
+
+    def exclude_memory(self, session_id):
+        self.link(session_id)
+        return self.request("DELETE", f"/v1/conversations/{session_id}/memory")
 
     def close(self, session_id, request_id=None):
         with self.store.transaction():

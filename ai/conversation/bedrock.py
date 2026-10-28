@@ -18,7 +18,7 @@ OUTPUT_SCHEMA = {
 }
 
 
-def converse(settings, messages, *, allowed=(), response_guidance=""):
+def converse(settings, messages, *, allowed=(), response_guidance="", memories=None):
     if not settings.bedrock_region or not settings.model_identifier:
         raise PrivacyError("conversation_model_not_configured")
     try:
@@ -62,6 +62,16 @@ def converse(settings, messages, *, allowed=(), response_guidance=""):
                         "text": response_guidance or "기본 대화 정책을 따르세요."
                     },
                 }
+                if (
+                    memories is not None
+                    or settings.memory_enabled
+                    or settings.bedrock_prompt_memory_context
+                ):
+                    from .memory import memory_context
+
+                    body["promptVariables"]["memory_context"] = {
+                        "text": memory_context(memories or [])
+                    }
             else:
                 body["system"] = [{"text": messages[0]["content"]}]
                 body["inferenceConfig"] = {"maxTokens": settings.max_output_tokens}

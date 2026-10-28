@@ -10,10 +10,11 @@ from .protocol import close_request, identity_request, model_output, turn_reques
 
 
 class ConversationService:
-    def __init__(self, store, responder, settings):
+    def __init__(self, store, responder, settings, memory=None):
         self.store = store
         self.responder = responder
         self.settings = settings
+        self.memory = memory
         self._locks = {}
         self._guard = threading.Lock()
 
@@ -31,7 +32,9 @@ class ConversationService:
     def create(self, scope, request):
         valid_id(scope)
         identity_request(request)
-        return self.store.create(scope, request["request_id"])
+        return self.store.create(
+            scope, request["request_id"], request.get("registry_id", "")
+        )
 
     def view(self, scope, session_id):
         valid_id(scope)
@@ -47,11 +50,13 @@ class ConversationService:
         key = fingerprint(request)
         request_id = request["message"]["request_id"]
         session, turns = self.store.snapshot(scope, session_id)
+        self.store.check_memory_epoch(scope, session)
         cached = self.cached(turns, request_id, key)
         if cached is not None:
             return cached
         with self.session_lock(scope, session_id):
             session, turns = self.store.snapshot(scope, session_id)
+            self.store.check_memory_epoch(scope, session)
             cached = self.cached(turns, request_id, key)
             if cached is not None:
                 return cached
@@ -65,10 +70,30 @@ class ConversationService:
             allowed = tokens_in(text)
             for turn in turns:
                 allowed |= tokens_in(turn["payload"]["masked_text"])
+                allowed |= tokens_in(turn["reply"])
+            records, memory_status = [], "disabled"
+            if (
+                self.memory is not None
+                and "memory_entity_refs" in request
+                and request.get("use_memory", True)
+            ):
+                permitted = allowed | {
+                    r["token"] for r in request["memory_entity_refs"]
+                }
+                records, memory_status = self.memory.retrieve(
+                    scope, session["registry_id"], text, turns, permitted
+                )
+                for record in records:
+                    allowed |= tokens_in(record["masked_text"])
             self.store.begin_generation(scope, session_id, request, key, consent)
             try:
+                options = (
+                    {"memories": records}
+                    if self.settings.memory_enabled and "memory_entity_refs" in request
+                    else {}
+                )
                 generated = model_output(
-                    self.responder.respond(turns, text, allowed),
+                    self.responder.respond(turns, text, allowed, **options),
                     allowed,
                     self.settings.max_reply_chars,
                 )
@@ -86,6 +111,23 @@ class ConversationService:
                 "allowed_entity_refs": refs_for(" ".join(sorted(allowed))),
                 "response_source": "model",
             }
+            if "memory_entity_refs" in request:
+                response["memory"] = {
+                    "status": memory_status,
+                    # 제공한 후보이지 모델이 실제로 사용했다고 단정하는 근거가 아니다.
+                    "sources": [
+                        {
+                            k: r[k]
+                            for k in (
+                                "source_id",
+                                "session_id",
+                                "request_id",
+                                "recorded_at",
+                            )
+                        }
+                        for r in records
+                    ],
+                }
             return self.store.commit_turn(
                 scope,
                 session_id,
@@ -115,3 +157,12 @@ class ConversationService:
         self.store.snapshot(scope, session_id)
         with self.session_lock(scope, session_id):
             return self.store.close(scope, session_id, request, fingerprint(request))
+
+    def exclude_memory(self, scope, session_id):
+        valid_id(scope)
+        valid_id(session_id)
+        return (
+            self.memory.exclude(scope, session_id)
+            if self.memory
+            else self.store.exclude_memory(scope, session_id)
+        )

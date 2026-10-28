@@ -19,6 +19,7 @@ class ConversationSettings:
     bedrock_region: str = ""
     bedrock_prompt_arn: str = ""
     bedrock_output_mode: str = "prompt"
+    bedrock_prompt_memory_context: bool = False
     model_base_url: str = ""
     model_name: str = ""
     model_api_key: str = ""
@@ -29,6 +30,10 @@ class ConversationSettings:
     max_prompt_chars: int = 20000
     max_reply_chars: int = 2000
     max_turns: int = 20
+    memory_enabled: bool = False
+    memory_e5_directory: str = ""
+    memory_postgres_dsn: str = ""
+    memory_min_similarity: float = 0.84
     configuration_error: bool = False
 
     @classmethod
@@ -42,6 +47,10 @@ class ConversationSettings:
                 "CONVERSATION_BEDROCK_OUTPUT_MODE", "prompt"
             ),
             "bedrock_prompt_arn": os.environ.get("CONVERSATION_BEDROCK_PROMPT_ARN", ""),
+            "bedrock_prompt_memory_context": os.environ.get(
+                "CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT", "false"
+            )
+            == "true",
             "server_token": os.environ.get("CONVERSATION_SERVER_TOKEN")
             or os.environ.get("PRIVMASK_SERVER_TOKEN", ""),
             "scope": os.environ.get("CONVERSATION_SERVER_SCOPE")
@@ -52,6 +61,12 @@ class ConversationSettings:
             "model_name": os.environ.get("CONVERSATION_MODEL_NAME", ""),
             "model_api_key": os.environ.get("CONVERSATION_MODEL_API_KEY", ""),
             "output_mode": os.environ.get("CONVERSATION_OUTPUT_MODE", "json_object"),
+            "memory_enabled": os.environ.get("CONVERSATION_MEMORY_ENABLED", "false")
+            == "true",
+            "memory_e5_directory": os.environ.get("CONVERSATION_MEMORY_E5_DIR", ""),
+            "memory_postgres_dsn": os.environ.get(
+                "CONVERSATION_MEMORY_POSTGRES_DSN", ""
+            ),
         }
         limits = {
             "timeout_seconds": ("CONVERSATION_TIMEOUT_SECONDS", 60, 1, 120),
@@ -70,6 +85,19 @@ class ConversationSettings:
             except ValueError:
                 values["configuration_error"] = True
         if values["provider"] not in {"chat_completions", "bedrock"}:
+            values["configuration_error"] = True
+        try:
+            values["memory_min_similarity"] = float(
+                os.environ.get("CONVERSATION_MEMORY_MIN_SIMILARITY", "0.84")
+            )
+            if not 0 <= values["memory_min_similarity"] <= 1:
+                raise ValueError
+        except ValueError:
+            values["configuration_error"] = True
+        if os.environ.get("CONVERSATION_MEMORY_ENABLED", "false") not in {
+            "true",
+            "false",
+        }:
             values["configuration_error"] = True
         if values["bedrock_output_mode"] not in {"prompt", "json_schema"}:
             values["configuration_error"] = True

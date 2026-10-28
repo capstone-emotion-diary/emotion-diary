@@ -12,6 +12,7 @@ from starlette.requests import ClientDisconnect
 from privmask.protocol import PrivacyError, valid_id
 
 from .config import ConversationSettings
+from .memory import LazyConversationMemory
 from .protocol import strict_json
 from .responder import ConversationResponder
 from .service import ConversationService
@@ -34,10 +35,14 @@ class ConversationRuntime:
         with self._lock:
             if self._service is None:
                 valid_id(self.settings.scope)
+                store = ConversationStore(self.settings.database)
                 self._service = ConversationService(
-                    ConversationStore(self.settings.database),
+                    store,
                     ConversationResponder(self.settings),
                     self.settings,
+                    LazyConversationMemory(store, self.settings)
+                    if self.settings.memory_enabled
+                    else None,
                 )
             return self._service
 
@@ -50,6 +55,8 @@ class ConversationRuntime:
             return service.view(scope, session_id)
         if operation == "turn":
             return service.turn(scope, session_id, body)
+        if operation == "exclude_memory":
+            return service.exclude_memory(scope, session_id)
         return service.close(scope, session_id, body)
 
 
@@ -69,6 +76,8 @@ def failure(exc):
         "stale_conversation_revision",
         "conversation_busy",
         "bedrock_outcome_unknown",
+        "conversation_memory_changed_start_new_session",
+        "memory_source_must_be_closed",
         "stale_regeneration_attempt",
     }:
         status = 409
@@ -103,7 +112,7 @@ def conversation_router(runtime):
             if session_id is not None:
                 valid_id(session_id)
             body = None
-            if operation != "view":
+            if operation not in {"view", "exclude_memory"}:
                 if request.headers.get("Transfer-Encoding"):
                     return JSONResponse(
                         status_code=400,
@@ -148,5 +157,9 @@ def conversation_router(runtime):
     @router.post("/v1/conversations/{session_id}/close")
     async def close(session_id: str, request: Request):
         return await invoke(request, "close", session_id)
+
+    @router.delete("/v1/conversations/{session_id}/memory")
+    async def exclude_memory(session_id: str, request: Request):
+        return await invoke(request, "exclude_memory", session_id)
 
     return router

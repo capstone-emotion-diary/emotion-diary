@@ -87,6 +87,10 @@ python -m scripts.run_demo --semantic --ner-dir models/korean-pii-ner --ner-int8
 
 ## 현재 대화 이어가기
 
+종료된 마스킹 대화를 다음 대화에서 참고하는 첫 구현은
+[서버 기억 안내](../docs/conversation-memory.md)를 따릅니다.
+서버 SQLite 또는 PostgreSQL pgvector 색인과 실제 E5 모델을 사용하며 기본값은 비활성화입니다.
+
 `conversation/`은 현재 세션의 사용자·AI 이력을 순서대로 전달하는 별도 대화 서비스입니다.
 세션 생성·조회·턴 전송·종료, 요청 재전송과 revision 검사를 제공합니다.
 외부 Chat Completions 호환 API 또는 AWS Bedrock Converse를 환경변수로 선택합니다.
