@@ -11,7 +11,7 @@ from scripts.setup_local_model import MODELS, ROOT, download, sha256
 
 ENGINE_COMMIT = "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f"
 SOURCE_SHA = "6adfe8a9335d289b633ed50a836e5394ea6fbe5808f432e5ad82553cfa81e6a4"
-Q4_SHA = "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97"
+REFERENCE_Q4_SHA = "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97"
 
 
 def prepare(runtime_directory, existing_bin=None):
@@ -84,7 +84,18 @@ def prepare(runtime_directory, existing_bin=None):
         source_sha,
     )
     q4 = q8.with_name(filename.replace("Q8_0", "Q4_K_M"))
-    if not q4.exists() or sha256(q4) != Q4_SHA:
+    manifest_path = q4.with_name(q4.name + ".manifest.json")
+    existing_sha = sha256(q4) if q4.exists() else None
+    cached = existing_sha == REFERENCE_Q4_SHA
+    if existing_sha and not cached and manifest_path.is_file():
+        previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        cached = (
+            previous.get("sha256") == existing_sha
+            and previous.get("source_sha256") == source_sha
+            and previous.get("engine_commit") == ENGINE_COMMIT
+            and previous.get("quantization") == "Q8_0_to_Q4_K_M_requantized"
+        )
+    if not cached:
         partial = q4.with_name(q4.name + ".partial")
         subprocess.run(
             [
@@ -97,9 +108,11 @@ def prepare(runtime_directory, existing_bin=None):
             ],
             check=True,
         )
-        if sha256(partial) != Q4_SHA:
-            raise ValueError("benchmark_q4_checksum_mismatch")
+        with partial.open("rb") as stream:
+            if stream.read(4) != b"GGUF":
+                raise ValueError("benchmark_invalid_quantized_model")
         partial.replace(q4)
+    actual_sha = sha256(q4)
     runtime = {
         "engine_commit": ENGINE_COMMIT,
         "runtime_origin": origin,
@@ -116,7 +129,9 @@ def prepare(runtime_directory, existing_bin=None):
         "model": repository,
         "revision": revision,
         "file": q4.name,
-        "sha256": Q4_SHA,
+        "sha256": actual_sha,
+        "reference_q4_sha256": REFERENCE_Q4_SHA,
+        "matches_reference_q4": actual_sha == REFERENCE_Q4_SHA,
         "source_file": filename,
         "source_sha256": source_sha,
         "quantization": "Q8_0_to_Q4_K_M_requantized",
@@ -124,9 +139,7 @@ def prepare(runtime_directory, existing_bin=None):
         "runtime_origin": origin,
         "quantizer_sha256": sha256(binary),
     }
-    q4.with_name(q4.name + ".manifest.json").write_text(
-        json.dumps(manifest, indent=2), encoding="utf-8"
-    )
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return q4
 
 
@@ -142,7 +155,16 @@ def main():
     )
     args = parser.parse_args()
     result = prepare(args.runtime_dir.resolve(), args.existing_bin)
-    print(json.dumps({"status": "prepared", "model": str(result), "sha256": Q4_SHA}))
+    print(
+        json.dumps(
+            {
+                "status": "prepared",
+                "model": str(result),
+                "sha256": sha256(result),
+                "matches_reference_q4": sha256(result) == REFERENCE_Q4_SHA,
+            }
+        )
+    )
 
 
 if __name__ == "__main__":

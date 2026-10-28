@@ -14,6 +14,11 @@ def main():
         return
     report = json.loads(path.read_text(encoding="utf-8"))
     print(f"Status: **{report['status']}**\n")
+    model = report.get("qwen_manifest", {})
+    print(f"Qwen SHA-256: `{model.get('sha256', 'unavailable')}`\n")
+    print(
+        f"Matches reference Q4: **{model.get('matches_reference_q4', 'not recorded')}**\n"
+    )
     if report.get("error"):
         print(f"Error: `{report['error']}`\n")
     print("| Stage | Samples | p50 (ms) | p95 (ms) |")

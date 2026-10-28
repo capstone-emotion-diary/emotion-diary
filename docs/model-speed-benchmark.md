@@ -12,7 +12,7 @@ Android CPU를 에뮬레이션하거나 특정 휴대전화의 시간을 예측�
 | 컨테이너 | Linux CPU, CPU quota 2개, 메모리 4 GiB, swap 추가 사용 없음 |
 | E5 | multilingual-e5-small 범용 FP32 ONNX, query/passage, mean pooling + L2 |
 | Qwen | Qwen3-1.7B, 공식 Q8→Q4_K_M 재양자화 |
-| Q4 SHA-256 | `54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97` |
+| 로컬 기준 Q4 SHA-256 | `54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97` |
 | 엔진 | llama.cpp b11879, commit `c49edf0963a76d5e78b2a7278c9bd5b71d26c84f` |
 | 추론 | 2개 스레드, context 4096, batch/ubatch 256, 출력 최대 768토큰 |
 | 판정 | temperature 0, thinking 끔, 요청별 실제 GBNF, 프롬프트 캐시 끔 |
@@ -22,6 +22,12 @@ Android CPU를 에뮬레이션하거나 특정 휴대전화의 시간을 예측�
 Qwen 출력은 기존 `ContextResolver` 검증을 거친다. 형식·근거 검증 실패나 제한 초과는
 측정 성공으로 덮지 않으며 작업을 실패시킨다. 이 작은 합성 작업 부하는 일반 한국어
 정확도 평가나 대규모 대상 DB의 검색 성능 평가가 아니다.
+
+Q4 재양자화 출력은 CPU 명령어·컴파일러의 부동소수점 처리에 따라 기준 파일과 바이트가
+달라질 수 있다. 공식 Q8 원본과 엔진 소스의 해시 검증은 유지하고, 생성한 GGUF의 실제
+SHA-256과 `matches_reference_q4`를 기록한다. 기준과 다르면 동일 바이트의 모델로 표시하지
+않는다. 준비 후 파일이 바뀌면 sidecar 해시 검증에서 거부하거나 다시 양자화한다.
+서로 다른 출력의 정확도 동등성을 이 속도 측정으로 보장하지 않는다.
 
 ## 측정 구간
 
@@ -62,7 +68,8 @@ gh workflow run ci.yml --repo capstone-emotion-diary/emotion-diary \
 돌리지 않고 기존 Python·앱·Android·백엔드·컨테이너 검사를 유지한다. 수동 측정과 일반
 CI의 concurrency 그룹을 구분해 서로 취소하지 않는다.
 
-Actions는 해시를 고정한 소스에서 엔진을 빌드하고 공식 Q8·범용 E5를 확인한 후 Q4를 만든다.
+Actions는 Ubuntu 24.04에서 해시를 고정한 소스로 엔진을 빌드하고 공식 Q8·범용 E5를 확인한
+후 Q4를 만든다. 모델과 엔진 빌드는 cache로 재사용하며 재사용 모델의 실제 해시를 확인한다.
 컨테이너 실행 중에는 외부 네트워크를 차단하며 내부 loopback HTTP로만 Qwen을 호출한다.
 기기·AWS 키·추가 GitHub secret·self-hosted runner는 필요하지 않다.
 

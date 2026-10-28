@@ -28,7 +28,7 @@ jobs:
   model-benchmark:
     name: E5 and Qwen CPU speed (cloud approximation)
     if: github.event_name == 'workflow_dispatch' && inputs.model_benchmark
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults:
       run:
@@ -40,6 +40,16 @@ jobs:
           python-version: '3.12'
       - name: Install runtime build tools
         run: python -m pip install cmake ninja
+      - name: Cache verified models and fixed engine build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ai/models/multilingual-e5-small-portable
+            ai/models/Qwen3-1.7B-Q8_0.gguf
+            ai/models/Qwen3-1.7B-Q4_K_M.gguf
+            ai/models/Qwen3-1.7B-Q4_K_M.gguf.manifest.json
+            ai/vendor/llama-benchmark
+          key: model-speed-ubuntu24-x64-c49edf0-${{ hashFiles('ai/scripts/setup_model_benchmark.py') }}
       - name: Prepare fixed engine, verified Q4 and portable E5
         run: |
           python -m scripts.setup_embedding --variant portable
