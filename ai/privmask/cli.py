@@ -55,6 +55,22 @@ def main(argv=None):
     )
     prepare.add_argument("--ner-dir", help="비교용 한국어 전용 로컬 탐지 모델")
     prepare.add_argument("--ner-int8", action="store_true")
+    prepare.add_argument(
+        "--pf-dir",
+        help="비교용 OpenAI Privacy Filter 로컬 모델 폴더. 사람 이름만 탐지하며 "
+        "기관(ORGANIZATION)은 탐지하지 않음",
+    )
+    prepare.add_argument(
+        "--pf-contacts",
+        action="store_true",
+        help="정규식이 놓친 지원 형식 전화·이메일을 Privacy Filter로 보완(기본 꺼짐)",
+    )
+    prepare.add_argument(
+        "--pf-threshold",
+        type=float,
+        default=0.0,
+        help="구간 토큰의 최소 확률이 이 값보다 낮으면 버림(0~1, 기본 0)",
+    )
     prepare.add_argument("--model-url", default="http://127.0.0.1:8081/v1")
     prepare.add_argument("--model", default="Qwen3-1.7B-Q8_0")
     prepare.add_argument("--mode", choices=["strict", "unique_alias"], default="strict")
@@ -102,10 +118,20 @@ def main(argv=None):
             item = load_json(args.input)
             if not isinstance(item, dict) or set(item) != {"request_id", "text"}:
                 raise PrivacyError("invalid_input_fields")
+            if args.ner_dir and args.pf_dir:
+                raise PrivacyError("conflicting_detectors")
+            if not args.pf_dir and (args.pf_contacts or args.pf_threshold):
+                raise PrivacyError("privacy_filter_options_without_pf_dir")
             if args.ner_dir:
                 from .ner import NERDetector
 
                 detector = NERDetector(args.ner_dir, args.ner_int8)
+            elif args.pf_dir:
+                from .privacy_filter import PrivacyFilterDetector
+
+                detector = PrivacyFilterDetector.from_dir(
+                    args.pf_dir, args.pf_threshold, args.pf_contacts
+                )
             else:
                 detector = LocalModelDetector(
                     args.model_url,
@@ -124,6 +150,8 @@ def main(argv=None):
                     "model": getattr(detector, "model", None),
                 },
             }
+            if args.pf_dir:
+                result["measurement"]["privacy_filter"] = detector.metadata
         elif args.command == "finalize":
             result = engine.finalize(
                 args.request_id,

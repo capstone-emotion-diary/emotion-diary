@@ -18,3 +18,10 @@ privmask = "privmask.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["privmask*", "privacy_memory*", "conversation*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "privacy_filter_model: 실제 Privacy Filter 모델 파일이 필요한 테스트(없으면 skip)",
+]

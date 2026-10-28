@@ -1,6 +1,6 @@
 # 로컬 개인정보 마스킹과 메모리 API
 
-로컬에서 개인정보를 토큰으로 바꾸고 FastAPI에서 치환 기록을 저장·검색·응답한 뒤 로컬에서 복원합니다. 초기 범주는 사람, 기관, 전화, 이메일입니다. 이름·기관 탐지는 Qwen 또는 선택적 NER, 연락처는 지원 형식 정규식을 사용합니다.
+로컬에서 개인정보를 토큰으로 바꾸고 FastAPI에서 치환 기록을 저장·검색·응답한 뒤 로컬에서 복원합니다. 초기 범주는 사람, 기관, 전화, 이메일입니다. 이름·기관 탐지는 Qwen 또는 선택적 NER, 연락처는 지원 형식 정규식을 사용합니다. 비교용으로 사람 이름만 찾는 선택적 OpenAI Privacy Filter 경로가 있습니다.
 
 ```text
 로컬 CLI: 원문 → 탐지 → 대상 확인 → 치환
@@ -112,6 +112,36 @@ python -m privmask finalize --request-id custom_001 --confirmation runtime/confi
 
 기본 strict는 기존 이름 후보가 하나뿐이어도 확인을 요구합니다. 새 이름이 한 번만 나오면 임시 대상으로 생성할 수 있습니다. 등록된 별칭을 모델이 놓치면 별칭 검토 후보를 추가하고 다시 확인합니다. `not_entity`는 그 보완 후보에만 허용합니다.
 
+### 선택: OpenAI Privacy Filter
+
+[openai/privacy-filter](https://huggingface.co/openai/privacy-filter)(Apache-2.0)를 모델 카드의 transformers `AutoModelForTokenClassification` 방식으로 실행합니다. 기본 탐지기(Qwen, `verified`, `strict`)는 그대로이며 `--pf-dir`를 줄 때만 사용합니다. `--ner-dir`와 함께 줄 수 없습니다.
+
+```bash
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
+python -m pip install -r requirements-privacy.txt -r requirements-privacy-filter.txt
+python -m scripts.setup_privacy_filter      # 약 2.83GB, ai/models/privacy-filter
+python -m privmask prepare --input runtime/input.json --pf-dir models/privacy-filter --out runtime/prepared.local-only.json
+```
+
+- **기관(ORGANIZATION)은 탐지하지 않습니다.** 모델에 기관 라벨이 없습니다. `--pf-dir` 단독 사용 시 학교·회사 이름은 치환 문장에 남습니다.
+- 라벨 매핑은 `private_person` → PERSON만 사용합니다. `private_phone`·`private_email`은 정규식이 담당하므로 기본은 버리고, `--pf-contacts`를 주면 정규식이 놓친 것만 보완합니다. 보완 값이 지원 형식(정규식 전체 일치)이 아니면 원문이 넘어가지 않도록 `privacy_filter_unsupported_contact`로 멈춥니다.
+- `private_address`, `private_url`, `private_date`, `account_number`, `secret`은 마스킹 대상이 아니므로 버리고 `measurement.privacy_filter.discarded_labels`에 개수만 남깁니다.
+- 해석은 argmax + 엄격 BIOES입니다. 구간은 B/S에서만 시작하고 이어지지 않는 I/E는 버려 `invalid_bioes_tags`에 셉니다. 공식 `opf` 패키지의 Viterbi 해석·동작점은 사용하지 않습니다.
+- `--pf-threshold`(0~1, 기본 0)는 구간 토큰 확률(softmax 최댓값)의 최솟값이 기준보다 낮은 구간을 버립니다. 버린 개수는 `below_threshold`입니다.
+- 구간은 원문 오프셋 그대로이며 기존 `align` 검증을 통과해야 합니다. 앞뒤 공백만 제외하고 조사는 자르지 않습니다(예: `한서진이랑`).
+- 입력이 토크나이저 최대 길이(128,000 토큰)를 넘으면 1/4씩 겹치는 창으로 나눠 실행하고 같은 범주의 겹치는 구간을 합칩니다.
+- 시작할 때 `manifest.json`의 SHA-256(4개 파일)을 대조하고 `HF_HUB_OFFLINE=1`, `local_files_only=True`로 로컬 파일만 읽습니다. `trust_remote_code`는 쓰지 않습니다(transformers 내장 모델). 로딩·추론 실패는 오류로 멈추며 탐지 없이 다음 단계로 넘어가지 않습니다.
+- transformers는 5.15.1로 고정합니다. 5.16 이상은 `tokenizers>=0.23.1`을 요구해 NER의 `tokenizers==0.22.2`와 충돌합니다.
+- 실행마다 2.8GB 해시 검증과 로딩으로 CPU에서 약 30초가 걸립니다.
+
+NER과 나란히 비교(합성 문장 20개, 정답 비교 없음):
+
+```bash
+python -m scripts.compare_detectors --ner-int8
+```
+
+실제 모델 테스트는 `pytest -m privacy_filter_model`이며 모델 파일이 없으면 건너뜁니다. 모델 없는 단위 테스트는 `pytest -m "not privacy_filter_model"`입니다.
+
 수동 후보 수정은 `review --source-request-id 원래ID --request-id 새ID --candidates 후보파일 --out 출력파일`을 사용합니다. 후보 파일은 `candidates` 배열 안에 `sentence_id`, `surface`, `type`, 선택적 `occurrence`를 둡니다. 원래 모델 결과를 보존하고 `manual_review`로 구분합니다. 이미 확정된 요청을 덮어쓰지 않습니다.
 
 ## FastAPI에 실제 모델 설정
@@ -183,4 +213,17 @@ E5는 문서 `passage: `와 질의 `query: `를 구분해 384차원 벡터를 �
 
 현재 로컬 DB는 암호화하지 않고 지속 토큰으로 기록 연결이 가능합니다. 완전 익명화가 아닙니다. 탐지하지 못한 이름은 치환 문장에 남을 수 있습니다. 새 이름·짧은 별명·영문 이름, 장문, 네 범주 밖 개인정보에는 한계가 있습니다. 토큰 검사만으로 생성 응답의 사실 정확성이나 모든 새 인명 생성을 판별하지는 않습니다.
 
+연락처 정규식은 한글 바로 뒤에 붙은 휴대폰 번호(예: `번호는010-0000-1234`)도 탐지합니다. 점 구분(`010.0000.1234`)은 아직 지원하지 않습니다.
+
 실제 휴대폰 기종·RAM·추론 시간·발열 측정은 후속 작업입니다. NER는 생성형 LLM과 다른 분류 모델이며, 별도 decision 모델이나 NER·LLM 결합은 구현하지 않았습니다.
+
+Privacy Filter는 모델 카드 기준 주로 영어 모델입니다. 합성 한국어 20문장 비교에서 NER보다 사람 이름을 적게 찾았고 `팀장님`, `님 표나래 선생님`처럼 호칭을 포함하거나 호칭만 잡는 경우가 있었습니다. 한국어 정확도 평가가 아니라 관찰 결과입니다.
+
+### 구현되지 않은 것
+
+- 탐지기 결합: Qwen·NER·Privacy Filter 중 하나만 고르며 결과를 합치거나 투표하지 않습니다. Privacy Filter와 다른 탐지기를 함께 써서 기관을 보완하는 경로도 없습니다.
+- Privacy Filter의 Viterbi 해석·동작점(`opf` 패키지), ONNX 실행, GPU 실행.
+- 정답 데이터 기반 정확도 평가·집계(비교 스크립트는 결과만 나란히 보여 줍니다).
+- 한글 바로 뒤에 붙은 전화번호(예: `번호는010-…`)는 정규식 경계 조건 때문에 놓칩니다. Privacy Filter도 이 형태를 `account_number`로 분류해 버리는 경우가 있어 치환 문장에 남을 수 있습니다.
+- 동명이인 세밀 판단, 조사 자동 교정, 대응표 암호화.
+- 휴대폰 기기에서의 실행과 앱 연동.
