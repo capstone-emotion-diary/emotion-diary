@@ -372,7 +372,7 @@ class LazyConversationMemory:
             if self._memory is None:
                 from privacy_memory.semantic import E5Embedder
 
-                embedder = E5Embedder(self.settings.memory_e5_directory)
+                embedder = E5Embedder(self.settings.memory_e5_directory, windowed=True)
                 index = (
                     PostgresVectorIndex(self.settings.memory_postgres_dsn)
                     if self.settings.memory_postgres_dsn

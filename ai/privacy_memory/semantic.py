@@ -10,7 +10,8 @@ from privmask.protocol import PrivacyError, fingerprint
 class E5Embedder:
     kind = "model"
 
-    def __init__(self, directory):
+    def __init__(self, directory, *, windowed=False):
+        self.windowed = windowed
         try:
             import numpy as np
             import onnxruntime as ort
@@ -50,15 +51,22 @@ class E5Embedder:
             )
             self.input_names = {value.name for value in self.session.get_inputs()}
             self.identity = "e5-onnx:" + fingerprint(
-                {"manifest": manifest, "implementation": "window-mean-mask-l2-v2"}
+                {
+                    "manifest": manifest,
+                    "implementation": "window-mean-mask-l2-v2"
+                    if windowed
+                    else "mean-mask-l2-v1",
+                }
             )
         except (OSError, ValueError, KeyError):
             raise PrivacyError("invalid_embedding_files", stage="retrieval") from None
 
     def _embed(self, text, prefix):
         encoded = self.tokenizer.encode(prefix + text)
-        if len(encoded.ids) <= 512:
+        if len(encoded.ids) < 512 or (self.windowed and len(encoded.ids) == 512):
             return self._vector(encoded.ids, encoded.attention_mask, encoded.type_ids)
+        if not self.windowed:
+            raise PrivacyError("embedding_input_too_long", stage="retrieval")
         prefix_ids = self.tokenizer.encode(prefix, add_special_tokens=False).ids
         content = self.tokenizer.encode(text, add_special_tokens=False).ids
         start = self.tokenizer.token_to_id("<s>")
