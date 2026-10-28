@@ -19,7 +19,13 @@ class DialogueState:
     answered_questions: tuple = ()
 
     def guidance(self):
+        phase = (
+            "마무리"
+            if self.closing
+            else ("정리" if "정리" in self.mode else "경청·필요한 후속 질문")
+        )
         return (
+            f"현재 대화 단계: {phase}. "
             f"이번 답변은 최대 {self.max_sentences}문장, {self.speech}, {self.mode} 방식으로 쓴다. "
             + (
                 "추가 질문 없이 마무리한다. "
@@ -85,12 +91,23 @@ def sentence_count(text):
     )
 
 
+def question_key(text):
+    sentences = re.split(r"(?<=[.!?。！？])\s+", text)
+    return re.sub(r"\s+", "", " ".join(s for s in sentences if is_question(s))).strip(
+        ".!?。！？"
+    )
+
+
 def check_dialogue_reply(value, state):
     if sentence_count(value["reply"]) > state.max_sentences:
         raise PrivacyError("conversation_sentence_limit", stage="generation")
     question = is_question(value["reply"])
     if state.closing and question:
         raise PrivacyError("conversation_wrap_up_question", stage="generation")
+    if question and question_key(value["reply"]) in {
+        question_key(q) for q in state.answered_questions
+    }:
+        raise PrivacyError("conversation_repeated_question", stage="generation")
     action = value["action"]
     if state.closing:
         action = "offer_wrap_up"

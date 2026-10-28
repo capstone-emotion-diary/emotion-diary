@@ -74,3 +74,24 @@ class DialogueTest(unittest.TestCase):
         self.assertEqual(state.speech, "존댓말")
         self.assertEqual(state.max_sentences, 4)
         self.assertEqual(state.answered_questions, ("어떤 일이었나요?",))
+
+    def test_answered_question_is_rejected_instead_of_asked_again(self):
+        turns = [
+            turn("오늘 발표했어.", "어떤 순간에 긴장됐나요?"),
+            turn("첫 질문을 받았을 때 긴장됐어."),
+        ]
+        with patch(
+            "conversation.responder.converse",
+            side_effect=[
+                json.dumps(
+                    {
+                        "reply": "말해줘서 고마워요. 어떤 순간에 긴장됐나요?",
+                        "action": "ask_followup",
+                    }
+                ),
+                json.dumps({"reply": "첫 질문 때 긴장이 컸군요.", "action": "respond"}),
+            ],
+        ) as invoke:
+            value = self.responder().respond(turns, "그 순간을 넘겨서 뿌듯해.", set())
+        self.assertEqual(invoke.call_count, 2)
+        self.assertNotIn("?", value["reply"])
