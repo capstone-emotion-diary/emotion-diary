@@ -343,6 +343,8 @@ class LazyConversationMemory:
             return self._memory
 
     def retrieve(self, scope, registry_id, text, turns, permitted):
+        if not registry_id:
+            return [], "no_registry"
         if not self.store.memory_sources(scope, registry_id):
             return [], "empty"
         try:

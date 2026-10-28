@@ -136,7 +136,7 @@ DSN에는 실제 DB 사용자·비밀번호를 쓰되 `.env`와 로컬 실행 �
 ```powershell
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\ruff.exe format --check .
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_*.py'
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
 `TEST_MEMORY_POSTGRES_DSN`이 있으면 실제 pgvector 거리·범위·삭제 통합 검증도 실행합니다.

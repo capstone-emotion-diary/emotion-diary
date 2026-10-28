@@ -322,7 +322,8 @@ class ConversationClient:
         if "memory" in response:
             memory = fields(response["memory"], {"status", "sources"})
             if (
-                memory["status"]
+                not isinstance(memory["status"], str)
+                or memory["status"]
                 not in {
                     "disabled",
                     "empty",
