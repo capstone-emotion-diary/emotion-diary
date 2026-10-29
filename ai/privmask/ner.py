@@ -7,13 +7,16 @@ from pathlib import Path
 from .detection import Mention, model_sentences, rule_mentions, sentences
 from .protocol import PrivacyError, fingerprint
 
+MAPPED = {"NAME": "PERSON", "ORGANIZATION": "ORGANIZATION"}
+RAW_LABEL = {kind: label for label, kind in MAPPED.items()}
 
-def decode_bio(text, offsets, labels):
+
+def decode_bio_raw(text, offsets, labels):
+    """모든 모델 라벨을 (원래 카테고리, 시작, 끝) 구간으로 묶는다."""
     if len(offsets) != len(labels):
         raise PrivacyError("invalid_ner_output", stage="alignment")
     spans = []
     current = None
-    mapped = {"NAME": "PERSON", "ORGANIZATION": "ORGANIZATION"}
     for (start, end), label in zip(offsets, labels):
         if not (
             type(start) is int and type(end) is int and 0 <= start <= end <= len(text)
@@ -22,7 +25,7 @@ def decode_bio(text, offsets, labels):
         if start == end:
             continue
         tag, _, category = label.partition("-")
-        kind = mapped.get(category)
+        kind = category or None
         continuation = (
             tag == "I"
             and kind is not None
@@ -42,6 +45,15 @@ def decode_bio(text, offsets, labels):
     if current is not None:
         spans.append(current)
     return spans
+
+
+def decode_bio(text, offsets, labels):
+    """마스킹 대상 라벨(NAME·ORGANIZATION)만 남겨 프로젝트 유형으로 바꾼다."""
+    return [
+        (MAPPED[category], start, end)
+        for category, start, end in decode_bio_raw(text, offsets, labels)
+        if category in MAPPED
+    ]
 
 
 def explicit_mentions(text, spans, audit=None):
@@ -66,7 +78,15 @@ def explicit_mentions(text, spans, audit=None):
         if start < last_end:
             raise PrivacyError("overlapping_mentions", stage="alignment")
         result.append(
-            Mention(f"m{len(result) + 1}", kind, text[start:end], start, end, source)
+            Mention(
+                f"m{len(result) + 1}",
+                kind,
+                text[start:end],
+                start,
+                end,
+                source,
+                RAW_LABEL[kind] if source == "local_ner_model" else None,
+            )
         )
         last_end = end
     return result
@@ -77,7 +97,7 @@ class NERDetector:
     prompt_version = "not_applicable;bio-codepoint-v1"
     strategy = "token_classification"
 
-    def __init__(self, directory, quantized=False):
+    def __init__(self, directory, quantized=False, keep_all_labels=False):
         try:
             import numpy as np
             import onnxruntime as ort
@@ -86,6 +106,9 @@ class NERDetector:
             raise PrivacyError("ner_dependencies_missing", stage="detection") from None
         directory = Path(directory)
         self.trace = []
+        # 평가 전용: 운영에서 버리는 라벨 구간을 detect() 결과와 분리해 보관한다.
+        self.keep_all_labels = keep_all_labels
+        self.discarded_mentions = []
         try:
             manifest = json.loads(
                 (directory / "manifest.json").read_text(encoding="utf-8")
@@ -130,6 +153,8 @@ class NERDetector:
 
     def detect(self, text):
         self.trace = []
+        self.discarded_mentions = []
+        discarded = []
         originals = {s["sentence_id"]: s for s in sentences(text)}
         spans = []
         for view in model_sentences(text):
@@ -155,7 +180,14 @@ class NERDetector:
             ):
                 raise PrivacyError("invalid_ner_output", stage="detection")
             labels = [self.labels[int(i)] for i in logits.argmax(axis=-1)[0]]
-            decoded = decode_bio(original["text"], encoded.offsets, labels)
+            raw = decode_bio_raw(original["text"], encoded.offsets, labels)
+            decoded = [(MAPPED[c], a, b) for c, a, b in raw if c in MAPPED]
+            if self.keep_all_labels:
+                discarded.extend(
+                    (c, original["start"] + a, original["start"] + b)
+                    for c, a, b in raw
+                    if c not in MAPPED
+                )
             spans.extend(
                 (kind, original["start"] + start, original["start"] + end)
                 for kind, start, end in decoded
@@ -170,4 +202,10 @@ class NERDetector:
         audit = []
         result = explicit_mentions(text, spans, audit)
         self.trace.append({"alignment_events": audit})
+        self.discarded_mentions = [
+            Mention(
+                f"x{index}", "OTHER", text[start:end], start, end, self.source, label
+            )
+            for index, (label, start, end) in enumerate(discarded, 1)
+        ]
         return result

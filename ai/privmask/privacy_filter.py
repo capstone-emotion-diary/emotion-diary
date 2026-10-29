@@ -9,6 +9,7 @@ import json
 import os
 import re
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 from .detection import EMAIL, PHONE, Mention, align, rule_mentions, sentences
@@ -206,7 +207,14 @@ class PrivacyFilterDetector:
     source = "privacy_filter"
     strategy = "token_classification"
 
-    def __init__(self, backend, threshold=0.0, contacts=False, max_tokens=None):
+    def __init__(
+        self,
+        backend,
+        threshold=0.0,
+        contacts=False,
+        max_tokens=None,
+        keep_all_labels=False,
+    ):
         if not 0.0 <= threshold <= 1.0:
             raise PrivacyError("invalid_privacy_filter_threshold")
         self.backend = backend
@@ -228,10 +236,18 @@ class PrivacyFilterDetector:
         )
         self.trace = []
         self.metadata = {}
+        # 평가 전용: 운영에서 버리는 라벨 구간을 detect() 결과와 분리해 보관한다.
+        self.keep_all_labels = keep_all_labels
+        self.discarded_mentions = []
 
     @classmethod
-    def from_dir(cls, directory, threshold=0.0, contacts=False):
-        return cls(TransformersBackend(directory), threshold, contacts)
+    def from_dir(cls, directory, threshold=0.0, contacts=False, keep_all_labels=False):
+        return cls(
+            TransformersBackend(directory),
+            threshold,
+            contacts,
+            keep_all_labels=keep_all_labels,
+        )
 
     def _spans(self, text):
         try:
@@ -273,7 +289,9 @@ class PrivacyFilterDetector:
 
     def detect(self, text):
         self.trace = []
+        self.discarded_mentions = []
         discarded = Counter()
+        discarded_spans = []
         protected = rule_mentions(text)
         persons, contacts = [], []
         below = 0
@@ -288,6 +306,8 @@ class PrivacyFilterDetector:
                 contacts.append((CONTACTS[kind], start, end))
             else:
                 discarded[kind] += 1
+                if self.keep_all_labels:
+                    discarded_spans.append((kind, start, end))
         events = []
         # 이름 구간은 기존 align 검증을 그대로 통과해야 한다.
         by_sentence = sentences(text)
@@ -299,7 +319,11 @@ class PrivacyFilterDetector:
                 )
                 continue
             candidates.append(candidate_for(text, by_sentence, start, end))
-        mentions = align(text, candidates, source=self.source, audit=events)
+        mentions = [
+            replace(m, raw_label="private_person") if m.source == self.source else m
+            for m in align(text, candidates, source=self.source, audit=events)
+        ]
+        raw_contacts = {value: key for key, value in CONTACTS.items()}
         added = 0
         for kind, start, end in contacts:
             if any(a < end and start < b for _, a, b, _ in protected):
@@ -318,7 +342,17 @@ class PrivacyFilterDetector:
                 raise PrivacyError(
                     "privacy_filter_unsupported_contact", stage="detection"
                 )
-            mentions.append(Mention("", kind, text[start:end], start, end, self.source))
+            mentions.append(
+                Mention(
+                    "",
+                    kind,
+                    text[start:end],
+                    start,
+                    end,
+                    self.source,
+                    raw_contacts[kind],
+                )
+            )
             added += 1
         ordered = sorted(mentions, key=lambda m: (m.start, m.end))
         result = []
@@ -334,6 +368,7 @@ class PrivacyFilterDetector:
                     mention.start,
                     mention.end,
                     mention.source,
+                    mention.raw_label,
                 )
             )
             last_end = mention.end
@@ -345,4 +380,10 @@ class PrivacyFilterDetector:
             "windows": len([t for t in self.trace if "window" in t]),
         }
         self.trace.append({"alignment_events": events})
+        self.discarded_mentions = [
+            Mention(
+                f"x{index}", "OTHER", text[start:end], start, end, self.source, label
+            )
+            for index, (label, start, end) in enumerate(discarded_spans, 1)
+        ]
         return result

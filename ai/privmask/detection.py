@@ -3,7 +3,7 @@
 import json
 import re
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import MISSING, asdict, dataclass
 
 from .protocol import MARKER, TYPES, PrivacyError
 from .transport import chat, check_url
@@ -46,9 +46,30 @@ class Mention:
     start: int
     end: int
     source: str
+    # 모델의 원래 라벨. 평가용 정보라 prepare 출력(to_dict)에는 넣지 않는다.
+    raw_label: str | None = None
 
     def to_dict(self):
-        return asdict(self)
+        value = asdict(self)
+        del value["raw_label"]
+        return value
+
+    @classmethod
+    def from_dict(cls, value):
+        """to_dict()·prepare 결과에서 복원한다.
+
+        선택 필드(raw_label)가 없으면 기본값을 쓰고, Mention에 없는 키(prepare 계획의
+        action·entity_id·token 등)는 무시한다. 필수 필드가 없으면 원문 없이 오류를 낸다.
+        """
+        fields = cls.__dataclass_fields__
+        required = [
+            name
+            for name, item in fields.items()
+            if item.default is MISSING and item.default_factory is MISSING
+        ]
+        if not isinstance(value, dict) or any(name not in value for name in required):
+            raise PrivacyError("invalid_mention")
+        return cls(**{name: value[name] for name in fields if name in value})
 
 
 def normalize(kind, value):

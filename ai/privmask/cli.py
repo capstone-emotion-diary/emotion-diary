@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from .detection import LocalModelDetector
+from .detectors import build_detector
 from .environment import runtime_info
 from .link_options import add_link_options, context_resolver
 from .local import LocalStore, MaskingEngine
@@ -128,20 +128,22 @@ def main(argv=None):
             if not args.pf_dir and (args.pf_contacts or args.pf_threshold):
                 raise PrivacyError("privacy_filter_options_without_pf_dir")
             if args.ner_dir:
-                from .ner import NERDetector
-
-                detector = NERDetector(args.ner_dir, args.ner_int8)
+                detector = build_detector(
+                    "ner", directory=args.ner_dir, quantized=args.ner_int8
+                )
             elif args.pf_dir:
-                from .privacy_filter import PrivacyFilterDetector
-
-                detector = PrivacyFilterDetector.from_dir(
-                    args.pf_dir, args.pf_threshold, args.pf_contacts
+                detector = build_detector(
+                    "privacy_filter",
+                    directory=args.pf_dir,
+                    threshold=args.pf_threshold,
+                    contacts=args.pf_contacts,
                 )
             else:
-                detector = LocalModelDetector(
-                    args.model_url,
-                    args.model,
-                    os.environ.get("PRIVMASK_DETECTOR_KEY"),
+                detector = build_detector(
+                    "llm",
+                    base_url=args.model_url,
+                    model=args.model,
+                    api_key=os.environ.get("PRIVMASK_DETECTOR_KEY"),
                     strategy=args.strategy,
                 )
             resolver = context_resolver(args)

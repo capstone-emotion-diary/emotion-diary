@@ -147,6 +147,23 @@ python -m scripts.compare_detectors --ner-int8
 
 수동 후보 수정은 `review --source-request-id 원래ID --request-id 새ID --candidates 후보파일 --out 출력파일`을 사용합니다. 후보 파일은 `candidates` 배열 안에 `sentence_id`, `surface`, `type`, 선택적 `occurrence`를 둡니다. 원래 모델 결과를 보존하고 `manual_review`로 구분합니다. 이미 확정된 요청을 덮어쓰지 않습니다.
 
+### 평가용 옵션
+
+CLI와 평가 스크립트는 `privmask.detectors.build_detector(method, ...)`로 같은 방식의 탐지기를 만듭니다. `method`는 `llm`, `ner`, `privacy_filter`입니다. CLI 옵션·검사 순서·출력은 바뀌지 않았습니다.
+
+```python
+from privmask.detectors import build_detector
+
+detector = build_detector("ner", directory="models/korean-pii-ner", quantized=True, keep_all_labels=True)
+mentions = detector.detect(text)          # 운영과 같은 결과(4종류)
+extra = detector.discarded_mentions      # 운영에서 버리는 라벨 구간
+```
+
+- `keep_all_labels`(기본 `False`)는 평가 전용입니다. 켜면 운영에서 버리는 라벨 구간(NER의 PLACE·ADDRESS·DATE 등, Privacy Filter의 `private_address`·`private_date` 등)을 원문 오프셋과 함께 `discarded_mentions`에 담습니다. 이 구간의 `type`은 `OTHER`입니다. `detect()` 반환값과 `measurement`는 옵션과 관계없이 같고, 버린 구간은 대응표·전송 경로에 들어가지 않습니다. CLI는 이 옵션을 켜지 않습니다. LLM 경로는 모델 라벨이 없어 `keep_all_labels_unsupported`로 거부합니다. `discarded_mentions`의 `surface`에는 원문이 들어 있으므로 로그·결과 파일에는 오프셋과 라벨만 남깁니다.
+- 각 `Mention`에는 모델의 원래 라벨 `raw_label`이 있습니다(NER `NAME`·`ORGANIZATION`, Privacy Filter `private_person`·`private_phone`·`private_email`). 정규식·LLM·수동 검토·별칭 보완 결과는 `None`입니다. `to_dict()`에는 넣지 않으므로 prepare 출력과 `local_fingerprint`, 확인 JSON 형식은 그대로입니다. `Mention.from_dict()`는 `raw_label`이 없는 기존 prepare 결과도 읽습니다.
+- Privacy Filter의 확률 기준(`threshold`) 미만으로 버린 구간은 라벨 때문이 아니므로 `discarded_mentions`에 넣지 않습니다. `--pf-contacts`가 꺼져 있을 때의 `private_phone`·`private_email`은 들어갑니다.
+- NER에는 연락처를 공백으로 가린 문장을 넣으므로 NER의 PHONE·EMAIL 라벨은 사실상 나오지 않습니다.
+
 ## FastAPI에 실제 모델 설정
 
 응답 모델 서버를 먼저 별도 터미널에서 실행합니다. Windows PowerShell 예시:
