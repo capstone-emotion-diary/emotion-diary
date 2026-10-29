@@ -35,6 +35,7 @@ class ConversationSettings:
     context_note_chars: int = 6000
     memory_enabled: bool = False
     memory_e5_directory: str = ""
+    memory_e5_file: str = "model_qint8_avx512_vnni.onnx"
     memory_postgres_dsn: str = ""
     memory_min_similarity: float = 0.84
     configuration_error: bool = False
@@ -70,6 +71,9 @@ class ConversationSettings:
                 "CONVERSATION_CONTEXT_COMPACTION", "true"
             )
             == "true",
+            "memory_e5_file": os.environ.get(
+                "CONVERSATION_MEMORY_E5_FILE", "model_qint8_avx512_vnni.onnx"
+            ),
             "memory_e5_directory": os.environ.get("CONVERSATION_MEMORY_E5_DIR", ""),
             "memory_postgres_dsn": os.environ.get(
                 "CONVERSATION_MEMORY_POSTGRES_DSN", ""

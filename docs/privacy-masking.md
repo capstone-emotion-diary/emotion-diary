@@ -2,6 +2,9 @@
 
 로컬에서 개인정보를 토큰으로 바꾸고 FastAPI에서 치환 기록을 저장·검색·응답한 뒤 로컬에서 복원합니다. 초기 범주는 사람, 기관, 전화, 이메일입니다. 이름·기관 탐지는 Qwen 또는 선택적 NER, 연락처는 지원 형식 정규식을 사용합니다. 비교용으로 사람 이름만 찾는 선택적 OpenAI Privacy Filter 경로가 있습니다.
 
+대상 연결을 포함한 현재 구조는 [마스킹 파이프라인 구현 요약](masking-pipeline-overview.md)을
+참고합니다. 탐지와 동일 대상 판정, prepare/finalize, 전송과 두 종류의 복원을 구분합니다.
+
 ```text
 로컬 CLI: 원문 → 탐지 → 대상 확인 → 치환
                       ↓ 인증된 JSON HTTP
@@ -10,7 +13,7 @@ FastAPI: 치환 기록 → E5/HTTP 임베딩 → 과거 검색 → 모델 응답
 로컬 CLI: 토큰 검사 → 로컬 대응표로 복원
 ```
 
-현재 실행 코드는 Python CLI입니다. Expo 화면이나 Java의 일기 API에 연결한 상태는 아닙니다. 기존 Java→FastAPI 상태 확인 경로와 함께 같은 FastAPI 앱에서 `/v1/memory`를 제공합니다. 현재 벡터 저장은 SQLite 전수 코사인 검색이며 PostgreSQL/pgvector로 옮기지 않았습니다.
+PC 실행 코드는 Python CLI입니다. Android에는 검증 대상 span을 받는 화면 없는 백그라운드 모듈도 있으며, [호출 경계](background-pipeline.md)를 참고합니다. Expo 화면이나 Java의 일기 API에 연결한 상태는 아닙니다. 기존 Java→FastAPI 상태 확인 경로와 함께 같은 FastAPI 앱에서 `/v1/memory`를 제공합니다. 현재 이 메모리 API의 기본 벡터 저장은 SQLite 전수 코사인 검색입니다.
 
 ## 실행 환경
 
@@ -226,3 +229,10 @@ Privacy Filter는 모델 카드 기준 주로 영어 모델입니다. 합성 한
 - 정답 데이터 기반 정확도 평가·집계(비교 스크립트는 결과만 나란히 보여 줍니다).
 - 동명이인 세밀 판단, 조사 자동 교정, 대응표 암호화.
 - 휴대폰 기기에서의 실행과 앱 연동.
+
+
+## 선택: 문맥 기반 대상 연결
+
+`prepare --link-context`로 E5 후보 검색과 로컬 LLM 판정을 사용할 수 있습니다.
+기존 대상 재사용, 신규 그룹 생성, 미확정, 별칭과 문맥 한정 지칭을 구분합니다.
+실행·검증 범위와 Android 이식 조건은 [문맥 대상 연결](context-linking.md)을 참고합니다.

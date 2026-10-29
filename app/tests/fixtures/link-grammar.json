@@ -1,0 +1,31 @@
+{
+  "bundle": {
+    "text": "😀김민수는 \"A\\B\"를 보고 걔와 이야기했다\n",
+    "mentions": [
+      {
+        "mention_id": "m1",
+        "type": "PERSON",
+        "surface": "김민수",
+        "start": 1,
+        "end": 4,
+        "candidates": [
+          {
+            "entity_id": "p1",
+            "canonical": "김민수"
+          }
+        ],
+        "alias_overflow": false
+      },
+      {
+        "mention_id": "m2",
+        "type": "PERSON",
+        "surface": "걔",
+        "start": 16,
+        "end": 17,
+        "candidates": [],
+        "alias_overflow": false
+      }
+    ]
+  },
+  "grammar": "root ::= \"{\\\"decisions\\\":[\" decision0 \",\" decision1 \"]}\"\ndecision0 ::= \"{\\\"mention_id\\\":\\\"m1\\\",\\\"action\\\":\" (\"\\\"link_existing\\\"\" \",\\\"target\\\":\" (\"\\\"p1\\\"\") \",\\\"evidence\\\":\" (\"\\\"김민수\\\"\" | \"\\\"😀김민수는 \\\\\\\"A\\\\\\\\B\\\\\\\"를 보고 걔와 이야기했다\\\\n\\\"\") \"}\" | \"\\\"create_new\\\"\" \",\\\"target\\\":\" (\"\\\"\\\"\") \",\\\"evidence\\\":\" (\"\\\"김민수\\\"\" | \"\\\"😀김민수는 \\\\\\\"A\\\\\\\\B\\\\\\\"를 보고 걔와 이야기했다\\\\n\\\"\") \"}\" | \"\\\"unresolved\\\"\" \",\\\"target\\\":\" (\"\\\"\\\"\") \",\\\"evidence\\\":\" \"\\\"\\\"\" \"}\")\ndecision1 ::= \"{\\\"mention_id\\\":\\\"m2\\\",\\\"action\\\":\" (\"\\\"link_mention\\\"\" \",\\\"target\\\":\" (\"\\\"m1\\\"\") \",\\\"evidence\\\":\" (\"\\\"걔\\\"\" | \"\\\"😀김민수는 \\\\\\\"A\\\\\\\\B\\\\\\\"를 보고 걔와 이야기했다\\\\n\\\"\") \"}\" | \"\\\"unresolved\\\"\" \",\\\"target\\\":\" (\"\\\"\\\"\") \",\\\"evidence\\\":\" \"\\\"\\\"\" \"}\")\n"
+}

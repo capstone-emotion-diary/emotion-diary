@@ -38,3 +38,8 @@ Expo 관련 패키지는 `npx expo install 패키지명`으로 SDK와 호환되�
 앱은 Spring Boot API를 호출합니다. DB·AI 서버의 비밀값은 앱에 포함하지 않습니다.
 
 참고: [Expo 프로젝트 생성](https://docs.expo.dev/more/create-expo/), [ESLint·Prettier 설정](https://docs.expo.dev/guides/using-eslint/)
+
+## 로컬 대상 연결 네이티브 모듈
+
+`modules/local-identity`는 Android 개발 빌드용 Qwen3 JNI 모듈입니다. Expo Go에서는 실행되지 않습니다.
+현재 일기 화면·E5 검색·SQLite 마스킹 연결은 후속이며, [실행 계약과 제한](../docs/android-identity-runtime.md)을 참고합니다.

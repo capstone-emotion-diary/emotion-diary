@@ -53,6 +53,17 @@ class LocalStore:
             scope TEXT NOT NULL, request_id TEXT NOT NULL, input_key TEXT NOT NULL,
             original TEXT NOT NULL, prepared TEXT NOT NULL, snapshot TEXT,
             payload TEXT, confirmation_key TEXT, confirmation_json TEXT, PRIMARY KEY(scope,request_id));
+        CREATE TABLE IF NOT EXISTS link_observations(
+            scope TEXT NOT NULL, request_id TEXT NOT NULL, mention_id TEXT NOT NULL,
+            entity_id TEXT NOT NULL, session_id TEXT NOT NULL, surface TEXT NOT NULL,
+            context TEXT NOT NULL, decision TEXT NOT NULL,
+            PRIMARY KEY(scope,request_id,mention_id),
+            FOREIGN KEY(scope,entity_id) REFERENCES entities(scope,entity_id));
+        CREATE INDEX IF NOT EXISTS link_entity_history
+            ON link_observations(scope,entity_id);
+        CREATE TABLE IF NOT EXISTS link_vectors(
+            scope TEXT NOT NULL, cache_key TEXT NOT NULL, vector TEXT NOT NULL,
+            PRIMARY KEY(scope,cache_key));
         """)
         if "confirmation_json" not in {
             row["name"] for row in self.db.execute("PRAGMA table_info(requests)")
@@ -179,6 +190,40 @@ class LocalStore:
             )
         ]
 
+    def link_profiles(self, scope, kind, session_id):
+        profiles = []
+        for entity in self.list_entities(scope):
+            if entity["type"] != kind:
+                continue
+            aliases = [
+                r[0]
+                for r in self.db.execute(
+                    "SELECT surface FROM aliases WHERE scope=? AND entity_id=? ORDER BY surface",
+                    (scope, entity["entity_id"]),
+                )
+            ]
+            observations = self.db.execute(
+                """SELECT context,session_id FROM link_observations
+                WHERE scope=? AND entity_id=? ORDER BY rowid DESC LIMIT 2""",
+                (scope, entity["entity_id"]),
+            ).fetchall()
+            profiles.append(
+                {
+                    "entity_id": entity["entity_id"],
+                    "type": kind,
+                    "token": entity["token"],
+                    "canonical": entity["canonical"],
+                    "label": entity["label"],
+                    "status": entity["status"],
+                    "aliases": aliases,
+                    "contexts": [r["context"] for r in observations],
+                    "recent_in_session": any(
+                        r["session_id"] == session_id for r in observations
+                    ),
+                }
+            )
+        return profiles
+
 
 class MaskingEngine:
     def __init__(self, store, scope="demo"):
@@ -223,7 +268,16 @@ class MaskingEngine:
             )
         ]
 
-    def prepare(self, request_id, text, detector, mode="strict"):
+    def prepare(
+        self,
+        request_id,
+        text,
+        detector,
+        mode="strict",
+        *,
+        resolver=None,
+        session_id="default",
+    ):
         valid_id(request_id)
         if not isinstance(text, str) or not text or len(text) > 20000:
             raise PrivacyError("invalid_text")
@@ -231,19 +285,20 @@ class MaskingEngine:
             raise PrivacyError("token_collision")
         if mode not in ("strict", "unique_alias"):
             raise PrivacyError("invalid_resolution_mode")
-        key = fingerprint(
-            {
-                "text": text,
-                "mode": mode,
-                "detector_source": detector.source,
-                "model": getattr(detector, "model", None),
-                "policy": POLICY_VERSION,
-                "review_candidates": getattr(detector, "candidates", None),
-                "strategy": getattr(detector, "strategy", None),
-                "prompt_version": getattr(detector, "prompt_version", None),
-                "review_of_request_id": getattr(detector, "review_of_request_id", None),
-            }
-        )
+        key_data = {
+            "text": text,
+            "mode": mode,
+            "detector_source": detector.source,
+            "model": getattr(detector, "model", None),
+            "policy": POLICY_VERSION,
+            "review_candidates": getattr(detector, "candidates", None),
+            "strategy": getattr(detector, "strategy", None),
+            "prompt_version": getattr(detector, "prompt_version", None),
+            "review_of_request_id": getattr(detector, "review_of_request_id", None),
+        }
+        if resolver is not None:
+            key_data.update(resolver=resolver.identity, session_id=session_id)
+        key = fingerprint(key_data)
         row = self._request(request_id)
         if row:
             if row["input_key"] != key:
@@ -267,8 +322,22 @@ class MaskingEngine:
                 )
             raise
         mentions = self._known_alias_review(text, mentions)
+        context_plans, resolution = {}, None
+        # 추론 중 쓰기 잠금을 잡지 않는다. 확정 전 대상 메모리 버전을 재검사한다.
+        registry_revision = self.store.revision(self.scope)
+        if resolver is not None:
+            from .linking import add_references
+
+            mentions = add_references(text, mentions)
+            context_plans, resolution = resolver.resolve(
+                text, mentions, self.store, self.scope, session_id
+            )
         counts = Counter((m.type, m.surface) for m in mentions)
         with self.store.transaction():
+            if self.store.revision(self.scope) != registry_revision:
+                raise PrivacyError(
+                    "stale_registry_prepare_new_request", stage="identity"
+                )
             row = self._request(request_id)
             if row:
                 if row["input_key"] != key:
@@ -282,7 +351,18 @@ class MaskingEngine:
                 )
                 value_type = mention.type in ("PHONE", "EMAIL")
                 action, entity_id, basis = None, None, "confirmation_required"
-                if mention.source == "registry_hint":
+                if mention.mention_id in context_plans:
+                    decision = context_plans[mention.mention_id]
+                    action, entity_id, basis = (
+                        decision["action"],
+                        decision.get("entity_id"),
+                        decision["basis"],
+                    )
+                    item.update(decision)
+                    candidates = resolution["candidates"][mention.mention_id][
+                        "candidates"
+                    ]
+                elif mention.source == "registry_hint":
                     basis = "known_alias_not_detected"
                 elif value_type:
                     action = "select_existing" if candidates else "create_new"
@@ -323,6 +403,7 @@ class MaskingEngine:
                                         "label",
                                         "status",
                                     )
+                                    if k in c
                                 }
                                 for c in candidates
                             ],
@@ -337,6 +418,8 @@ class MaskingEngine:
                 "mentions": plans,
                 "pending": pending,
             }
+            if resolution is not None:
+                prepared["resolution"] = resolution
             if hasattr(detector, "review_of_request_id"):
                 prepared["review_of_request_id"] = detector.review_of_request_id
             prepared["local_fingerprint"] = fingerprint(prepared)
@@ -464,12 +547,21 @@ class MaskingEngine:
                             groups[group] = entity
                 else:
                     raise PrivacyError("invalid_resolution_action")
-                self.store.alias(
-                    self.scope,
-                    entity["entity_id"],
-                    normalize(mention["type"], mention["surface"]),
-                    "user_confirmed" if manual else "provisional",
-                )
+                from .linking import mention_context, reference_surface
+
+                if not reference_surface(mention["surface"]):
+                    self.store.alias(
+                        self.scope,
+                        entity["entity_id"],
+                        normalize(mention["type"], mention["surface"]),
+                        "user_confirmed"
+                        if manual
+                        else (
+                            "model_predicted"
+                            if "resolution" in prepared
+                            else "provisional"
+                        ),
+                    )
                 if manual:
                     self.store.bump(self.scope)
                 resolved.append(
@@ -482,6 +574,34 @@ class MaskingEngine:
                         "basis": "user_confirmed" if manual else mention["basis"],
                     }
                 )
+                if "resolution" in prepared:
+                    from .detection import Mention
+
+                    span = Mention(
+                        **{k: mention[k] for k in Mention.__dataclass_fields__}
+                    )
+                    self.store.db.execute(
+                        "INSERT INTO link_observations VALUES (?,?,?,?,?,?,?,?)",
+                        (
+                            self.scope,
+                            request_id,
+                            span.mention_id,
+                            entity["entity_id"],
+                            prepared["resolution"]["session_id"],
+                            span.surface,
+                            mention_context(row["original"], span, radius=60),
+                            canonical_json(
+                                {
+                                    "decision": decision,
+                                    "manual": manual,
+                                    "resolver": prepared["resolution"]["resolver"],
+                                }
+                            ),
+                        ),
+                    )
+            if "resolution" in prepared:
+                # 기존 대상의 관찰 문맥 변화도 다음 prepare의 후보에 영향을 준다.
+                self.store.bump(self.scope)
             text = row["original"]
             for mention in reversed(resolved):
                 if text[mention["start"] : mention["end"]] != mention["surface"]:

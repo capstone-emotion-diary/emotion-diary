@@ -26,10 +26,6 @@ class DiaryService:
                 revision INTEGER NOT NULL,status TEXT NOT NULL,source_revision INTEGER NOT NULL,
                 sources TEXT NOT NULL,masked_text TEXT NOT NULL,entry_id TEXT,
                 PRIMARY KEY(scope,session_id))""")
-            db.execute("""CREATE TABLE IF NOT EXISTS diary_entries(
-                scope TEXT NOT NULL,entry_id TEXT NOT NULL,session_id TEXT NOT NULL,
-                draft_id TEXT NOT NULL,masked_text TEXT NOT NULL,sources TEXT NOT NULL,
-                created_at TEXT NOT NULL,PRIMARY KEY(scope,entry_id))""")
             db.execute("""CREATE TABLE IF NOT EXISTS diary_operations(
                 scope TEXT NOT NULL,session_id TEXT NOT NULL,request_id TEXT NOT NULL,
                 input_hash TEXT NOT NULL,response TEXT NOT NULL,
@@ -42,7 +38,8 @@ class DiaryService:
         key = fingerprint([operation, request])
         with self.store.transaction(write=True) as db:
             session = self.store.session_row(db, scope, sid)
-            self.store.require_memory_epoch(db, scope, session)
+            if session["status"] != "closed":
+                self.store.require_memory_epoch(db, scope, session)
             previous = db.execute(
                 "SELECT input_hash,response FROM diary_operations WHERE scope=? AND session_id=? AND request_id=?",
                 (scope, sid, request["request_id"]),
@@ -50,7 +47,11 @@ class DiaryService:
             if previous:
                 if previous["input_hash"] != key:
                     raise PrivacyError("request_id_conflict")
-                return json.loads(previous["response"])
+                response = json.loads(previous["response"])
+                current = self.result(db, scope, sid)
+                if current["draft_id"] != response["draft_id"]:
+                    raise PrivacyError("stale_diary_revision")
+                return response
             if operation == "draft":
                 response = self.create(db, scope, sid, session, request)
             else:
@@ -64,7 +65,8 @@ class DiaryService:
     def view(self, scope, sid):
         with self.store.transaction() as db:
             session = self.store.session_row(db, scope, sid)
-            self.store.require_memory_epoch(db, scope, session)
+            if session["status"] != "closed":
+                self.store.require_memory_epoch(db, scope, session)
             if not db.execute(
                 "SELECT 1 FROM diary_drafts WHERE scope=? AND session_id=?",
                 (scope, sid),
@@ -84,10 +86,15 @@ class DiaryService:
             {
                 "request_id": r["request_id"],
                 "turn_index": r["turn_index"],
+                "memory_revision": r["memory_revision"],
                 "text": json.loads(r["user_payload"])["masked_text"],
             }
             for r in db.execute(
-                "SELECT request_id,turn_index,user_payload FROM conversation_turns WHERE scope=? AND session_id=? ORDER BY turn_index",
+                """SELECT t.request_id,t.turn_index,COALESCE(a.payload,t.user_payload) AS user_payload,
+                COALESCE(a.revision,0) AS memory_revision FROM conversation_turns t
+                LEFT JOIN memory_amendments a ON a.scope=t.scope AND a.session_id=t.session_id
+                AND a.source_request_id=t.request_id
+                WHERE t.scope=? AND t.session_id=? AND COALESCE(a.deleted,0)=0 ORDER BY t.turn_index""",
                 (scope, sid),
             )
         ]
@@ -141,6 +148,7 @@ class DiaryService:
             or row["source_revision"] != session["revision"]
         ):
             raise PrivacyError("stale_diary_revision")
+        self.check_sources(db, scope, sid, row)
         if row["status"] != "draft":
             raise PrivacyError("diary_already_confirmed")
         if operation == "edit_draft":
@@ -163,7 +171,7 @@ class DiaryService:
                 raise PrivacyError("diary_confirmation_required")
             entry_id = uuid.uuid4().hex
             db.execute(
-                "INSERT INTO diary_entries VALUES (?,?,?,?,?,?,?)",
+                "INSERT INTO diary_entries (scope,entry_id,session_id,draft_id,masked_text,sources,created_at,memory_versions,conversation_revision) VALUES (?,?,?,?,?,?,?,?,?)",
                 (
                     scope,
                     entry_id,
@@ -172,8 +180,24 @@ class DiaryService:
                     row["masked_text"],
                     row["sources"],
                     timestamp(),
+                    canonical_json(
+                        {
+                            r["source_request_id"]: r["revision"]
+                            for r in db.execute(
+                                "SELECT source_request_id,revision FROM memory_amendments WHERE scope=? AND session_id=?",
+                                (scope, sid),
+                            )
+                        }
+                    ),
+                    session["revision"],
                 ),
             )
+            if session["status"] == "closed":
+                db.execute(
+                    """INSERT INTO memory_epochs VALUES (?,?,1)
+                    ON CONFLICT(scope,registry_id) DO UPDATE SET epoch=epoch+1""",
+                    (scope, session["registry_id"]),
+                )
             db.execute(
                 "UPDATE diary_drafts SET status='confirmed',entry_id=?,revision=revision+1 WHERE scope=? AND session_id=?",
                 (entry_id, scope, sid),
@@ -181,10 +205,26 @@ class DiaryService:
         return self.result(db, scope, sid)
 
     @staticmethod
+    def check_sources(db, scope, sid, row):
+        current = {
+            r["source_request_id"]: r["revision"]
+            for r in db.execute(
+                "SELECT source_request_id,revision FROM memory_amendments WHERE scope=? AND session_id=?",
+                (scope, sid),
+            )
+        }
+        if any(
+            current.get(src["request_id"], 0) != src.get("memory_revision", 0)
+            for src in json.loads(row["sources"])
+        ):
+            raise PrivacyError("stale_diary_revision")
+
+    @staticmethod
     def result(db, scope, sid):
         row = db.execute(
             "SELECT * FROM diary_drafts WHERE scope=? AND session_id=?", (scope, sid)
         ).fetchone()
+        DiaryService.check_sources(db, scope, sid, row)
         return {
             "draft_id": row["draft_id"],
             "draft_revision": row["revision"],

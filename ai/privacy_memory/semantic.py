@@ -10,7 +10,9 @@ from privmask.protocol import PrivacyError, fingerprint
 class E5Embedder:
     kind = "model"
 
-    def __init__(self, directory, *, windowed=False):
+    def __init__(
+        self, directory, *, windowed=False, model_file="model_qint8_avx512_vnni.onnx"
+    ):
         self.windowed = windowed
         try:
             import numpy as np
@@ -25,6 +27,8 @@ class E5Embedder:
             manifest = json.loads(
                 (directory / "manifest.json").read_text(encoding="utf-8")
             )
+            if model_file not in manifest["files_sha256"]:
+                raise PrivacyError("unverified_embedding_model", stage="retrieval")
             for filename, digest in manifest["files_sha256"].items():
                 path = (directory / filename).resolve()
                 if not path.is_relative_to(directory.resolve()):
@@ -45,19 +49,20 @@ class E5Embedder:
             options = ort.SessionOptions()
             options.intra_op_num_threads = 2
             self.session = ort.InferenceSession(
-                str(directory / "model_qint8_avx512_vnni.onnx"),
+                str(directory / model_file),
                 sess_options=options,
                 providers=["CPUExecutionProvider"],
             )
             self.input_names = {value.name for value in self.session.get_inputs()}
-            self.identity = "e5-onnx:" + fingerprint(
-                {
-                    "manifest": manifest,
-                    "implementation": "window-mean-mask-l2-v2"
-                    if windowed
-                    else "mean-mask-l2-v1",
-                }
-            )
+            contract = {
+                "manifest": manifest,
+                "implementation": "window-mean-mask-l2-v2"
+                if windowed
+                else "mean-mask-l2-v1",
+            }
+            if model_file != "model_qint8_avx512_vnni.onnx":
+                contract["model_file"] = model_file
+            self.identity = "e5-onnx:" + fingerprint(contract)
         except (OSError, ValueError, KeyError):
             raise PrivacyError("invalid_embedding_files", stage="retrieval") from None
 

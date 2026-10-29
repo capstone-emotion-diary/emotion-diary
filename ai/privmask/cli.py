@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .detection import LocalModelDetector
 from .environment import runtime_info
+from .link_options import add_link_options, context_resolver
 from .local import LocalStore, MaskingEngine
 from .protocol import PrivacyError, canonical_json
 from .transport import check_url, post_json
@@ -80,6 +81,10 @@ def main(argv=None):
         default="verified",
     )
     prepare.add_argument("--out", required=True)
+    add_link_options(prepare)
+    prepare.add_argument(
+        "--session-id", default="default", help="대화 세션 ID; 사용자 scope와 별개"
+    )
     finalize = commands.add_parser("finalize")
     finalize.add_argument("--request-id", required=True)
     finalize.add_argument("--confirmation")
@@ -139,8 +144,14 @@ def main(argv=None):
                     os.environ.get("PRIVMASK_DETECTOR_KEY"),
                     strategy=args.strategy,
                 )
+            resolver = context_resolver(args)
             result = engine.prepare(
-                item["request_id"], item["text"], detector, args.mode
+                item["request_id"],
+                item["text"],
+                detector,
+                args.mode,
+                resolver=resolver,
+                session_id=args.session_id,
             )
             result = {
                 **result,

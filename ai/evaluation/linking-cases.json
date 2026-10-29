@@ -1,0 +1,44 @@
+[
+  {
+    "id": "known_colleague",
+    "entities": [{"key":"colleague", "type":"PERSON", "canonical":"김민수", "label":"회사 동료"}],
+    "text": "회사 동료 김민수와 오늘도 점심을 먹었다",
+    "mentions": [{"surface":"김민수", "type":"PERSON"}],
+    "expected": ["colleague"]
+  },
+  {
+    "id": "homonyms",
+    "entities": [{"key":"colleague", "type":"PERSON", "canonical":"김민수", "label":"회사 동료"}, {"key":"classmate", "type":"PERSON", "canonical":"김민수", "label":"대학 동창"}],
+    "text": "회사 동료가 아니라 대학 동창 김민수를 만났다",
+    "mentions": [{"surface":"김민수", "type":"PERSON"}],
+    "expected": ["classmate"]
+  },
+  {
+    "id": "new_alias_reference",
+    "entities": [],
+    "text": "오늘 김민수를 처음 만났고 민수랑 밥을 먹었는데 걔가 계산했다",
+    "mentions": [{"surface":"김민수", "type":"PERSON"}, {"surface":"민수", "type":"PERSON"}],
+    "expected": ["new_person", "new_person", "new_person"]
+  },
+  {
+    "id": "institution_alias",
+    "entities": [{"key":"kaist", "type":"ORGANIZATION", "canonical":"한국과학기술원", "label":"KAIST 대학교"}],
+    "text": "KAIST에서 강의를 들었다",
+    "mentions": [{"surface":"KAIST", "type":"ORGANIZATION"}],
+    "expected": ["kaist"]
+  },
+  {
+    "id": "university_and_hospital",
+    "entities": [{"key":"university", "type":"ORGANIZATION", "canonical":"서울대학교", "label":"대학교"}, {"key":"hospital", "type":"ORGANIZATION", "canonical":"서울대학교병원", "label":"대학교와 별개인 병원"}],
+    "text": "서울대병원에서 진료를 받았다",
+    "mentions": [{"surface":"서울대병원", "type":"ORGANIZATION"}],
+    "expected": ["hospital"]
+  },
+  {
+    "id": "no_antecedent",
+    "entities": [],
+    "text": "걔가 먼저 연락했다",
+    "mentions": [],
+    "expected": [null]
+  }
+]

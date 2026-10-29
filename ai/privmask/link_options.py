@@ -1,0 +1,46 @@
+"""대화와 파일 CLI가 같은 검증된 대상 연결 설정을 사용한다."""
+
+from .protocol import PrivacyError
+
+
+def add_link_options(parser):
+    parser.add_argument(
+        "--link-context",
+        action="store_true",
+        help="임베딩 상위 N개 + 로컬 LLM 대상 판정",
+    )
+    parser.add_argument("--link-top-k", type=int, default=5)
+    parser.add_argument("--link-e5-dir", help="로컬 E5 모델 폴더")
+    parser.add_argument(
+        "--link-e5-file",
+        default="model_qint8_avx512_vnni.onnx",
+        help="manifest에 해시가 있는 ONNX 파일; Android는 ARM 호환 파일 사용",
+    )
+    parser.add_argument("--link-model-url", default="http://127.0.0.1:8081/v1")
+    parser.add_argument("--link-model", default="Qwen3-1.7B-Q4_K_M")
+    parser.add_argument(
+        "--link-model-revision",
+        help="GGUF 해시 또는 고정 revision; 실행 모델과 일치시킬 것",
+    )
+
+
+def context_resolver(args):
+    if not args.link_context:
+        return None
+    if not args.link_e5_dir:
+        raise PrivacyError("link_embedding_required", stage="identity")
+    from privacy_memory.semantic import E5Embedder
+
+    from .linking import ContextResolver, LocalLinkJudge
+    from .retrieval import CandidateRetriever
+
+    return ContextResolver(
+        CandidateRetriever(
+            E5Embedder(args.link_e5_dir, model_file=args.link_e5_file), args.link_top_k
+        ),
+        LocalLinkJudge(
+            args.link_model_url,
+            args.link_model,
+            model_revision=args.link_model_revision,
+        ),
+    )

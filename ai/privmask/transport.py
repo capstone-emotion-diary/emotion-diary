@@ -86,13 +86,21 @@ def post_json(url, body, api_key=None, timeout=120, local_only=False):
 
 
 def chat(
-    base_url, model, messages, *, api_key=None, local_only=False, structured=False
+    base_url,
+    model,
+    messages,
+    *,
+    api_key=None,
+    local_only=False,
+    structured=False,
+    max_tokens=1536,
+    grammar=None,
 ):
     body = {
         "model": model,
         "messages": messages,
         "temperature": 0,
-        "max_tokens": 1536,
+        "max_tokens": max_tokens,
         "stream": False,
         "chat_template_kwargs": {"enable_thinking": False},
     }
@@ -100,6 +108,8 @@ def chat(
         body["response_format"] = {"type": "json_object"}
         if isinstance(structured, dict):
             body["response_format"]["schema"] = structured
+    if grammar is not None:
+        body["grammar"] = grammar
     result = post_json(
         check_url(base_url, local_only) + "/chat/completions",
         body,

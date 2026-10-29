@@ -1,0 +1,410 @@
+"""대상 연결의 결정·저장 경계를 검증한다. 모델 정확도 평가는 별도 실행한다."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from privmask.detection import Mention
+from privmask.linking import ContextResolver, LocalLinkJudge, add_references
+from privmask.local import LocalStore, MaskingEngine
+from privmask.ner import explicit_mentions
+from privmask.protocol import PrivacyError
+from privmask.retrieval import CandidateRetriever
+
+
+class DeterministicEncoder:
+    identity = "unit-test-encoder-v1"
+
+    def __init__(self):
+        self.calls = 0
+
+    def embed(self, text):
+        self.calls += 1
+        return [1.0, 0.1 if "동창" in text else 0.9]
+
+    embed_query = embed
+
+
+class ScriptedJudge:
+    identity = "unit-test-judge-v1"
+
+    def __init__(self, decisions):
+        self.decisions = decisions
+        self.calls = 0
+        self.bundle = None
+
+    def decide(self, bundle):
+        self.calls += 1
+        self.bundle = bundle
+        return {"decisions": self.decisions}
+
+
+def decision(mid, action, target="", evidence="김민수"):
+    return dict(mention_id=mid, action=action, target=target, evidence=evidence)
+
+
+def detector(*surfaces):
+    class VerifiedSpans:
+        source = "test_verified_spans"
+
+        def detect(self, text):
+            spans = []
+            cursor = 0
+            for surface in surfaces:
+                start = text.index(surface, cursor)
+                cursor = start + len(surface)
+                spans.append(("PERSON", start, cursor))
+            return explicit_mentions(text, spans)
+
+    return VerifiedSpans()
+
+
+class ContextLinkingTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = str(Path(self.tmp.name) / "local.sqlite3")
+        self.store = LocalStore(self.path)
+        self.engine = MaskingEngine(self.store, "alice")
+        self.encoder = DeterministicEncoder()
+
+    def tearDown(self):
+        self.store.close()
+        self.tmp.cleanup()
+
+    def resolver(self, decisions, top_k=5):
+        return ContextResolver(
+            CandidateRetriever(self.encoder, top_k), ScriptedJudge(decisions)
+        )
+
+    def test_existing_reused_without_user_confirmation_and_survives_restart(self):
+        entity = self.store.register("alice", "PERSON", "김민수", "회사 동료")
+        resolver = self.resolver([decision("m1", "link_existing", entity["entity_id"])])
+        text = "회사 동료 김민수와 밥을 먹었다"
+        prepared = self.engine.prepare(
+            "r1", text, detector("김민수"), resolver=resolver
+        )
+        self.assertEqual(prepared["pending"], [])
+        # prepare에는 대상/관찰 변경이 없어야 한다.
+        self.assertEqual(
+            self.store.db.execute("SELECT count(*) FROM link_observations").fetchone()[
+                0
+            ],
+            0,
+        )
+        wire = self.engine.finalize("r1")
+        self.assertIn(entity["token"], wire["masked_text"])
+        self.assertNotIn("resolution", wire)
+        self.assertEqual(self.engine.roundtrip("r1"), text)
+        self.assertEqual(self.engine.finalize("r1"), wire)
+        again = self.engine.prepare("r1", text, detector("김민수"), resolver=resolver)
+        self.assertEqual(again, prepared)
+        self.assertEqual(resolver.judge.calls, 1)
+        self.store.close()
+        self.store = LocalStore(self.path)
+        self.assertEqual(
+            self.store.entity("alice", entity["entity_id"])["token"], entity["token"]
+        )
+
+    def test_new_name_alias_and_pronoun_share_one_token(self):
+        text = "김민수와 민수는 밥을 먹었고 걔가 계산했다"
+        resolver = self.resolver(
+            [
+                decision("m1", "create_new"),
+                decision("m2", "link_mention", "m1"),
+                decision("m3", "link_mention", "m2"),
+            ]
+        )
+        prepared = self.engine.prepare(
+            "r2", text, detector("김민수", "민수"), resolver=resolver
+        )
+        self.assertEqual(prepared["pending"], [])
+        wire = self.engine.finalize("r2")
+        entities = self.store.list_entities("alice")
+        self.assertEqual(len(entities), 1)
+        self.assertEqual(entities[0]["status"], "provisional")
+        self.assertEqual(wire["masked_text"].count(entities[0]["token"]), 3)
+        self.assertEqual(self.engine.roundtrip("r2"), text)
+        self.assertEqual(self.store.candidates("alice", "PERSON", "걔"), [])
+        self.assertEqual(
+            self.store.candidates("alice", "PERSON", "민수")[0]["alias_source"],
+            "model_predicted",
+        )
+        self.assertEqual(
+            self.store.db.execute("SELECT count(*) FROM link_observations").fetchone()[
+                0
+            ],
+            3,
+        )
+
+    def test_homonyms_remain_separate(self):
+        first = self.store.register("alice", "PERSON", "김민수", "회사 동료")
+        second = self.store.register("alice", "PERSON", "김민수", "대학 동창")
+        text = "대학 동창 김민수와 만났다"
+        resolver = self.resolver([decision("m1", "link_existing", second["entity_id"])])
+        self.engine.prepare("r3", text, detector("김민수"), resolver=resolver)
+        wire = self.engine.finalize("r3")
+        self.assertIn(second["token"], wire["masked_text"])
+        self.assertNotIn(first["token"], wire["masked_text"])
+
+    def test_ambiguity_stays_pending_and_blocks_finalize(self):
+        self.store.register("alice", "PERSON", "김민수")
+        resolver = self.resolver([decision("m1", "unresolved", evidence="")])
+        self.engine.prepare(
+            "r4", "김민수와 만났다", detector("김민수"), resolver=resolver
+        )
+        with self.assertRaisesRegex(PrivacyError, "confirmation_required"):
+            self.engine.finalize("r4")
+        self.assertEqual(len(self.store.list_entities("alice")), 1)
+
+    def test_pronoun_alone_cannot_create_new_person(self):
+        resolver = self.resolver([decision("m1", "create_new", evidence="걔")])
+        prepared = self.engine.prepare("r5", "걔가 왔다", detector(), resolver=resolver)
+        self.assertEqual(len(prepared["pending"]), 1)
+        self.assertEqual(self.store.list_entities("alice"), [])
+
+    def test_invalid_llm_output_rejected_without_entity_writes(self):
+        bad = [
+            [decision("m1", "link_existing", "invented")],
+            [decision("m1", "link_mention", "m1")],
+            [decision("m1", "create_new", evidence="없는 원문")],
+            [],
+        ]
+        for i, ds in enumerate(bad):
+            with self.subTest(ds=ds), self.assertRaises(PrivacyError):
+                self.engine.prepare(
+                    f"bad{i}",
+                    "김민수와 만났다",
+                    detector("김민수"),
+                    resolver=self.resolver(ds),
+                )
+        self.assertEqual(self.store.list_entities("alice"), [])
+
+    def test_alias_overflow_requires_confirmation(self):
+        entities = [self.store.register("alice", "PERSON", "김민수") for _ in range(3)]
+        resolver = self.resolver(
+            [decision("m1", "link_existing", entities[0]["entity_id"])], top_k=2
+        )
+
+        # ID 정렬에 따라 잘린 후보를 선택하지 않도록 실제 반환 후보의 첫 대상을 선택한다.
+        def decide(bundle):
+            c = bundle["mentions"][0]["candidates"][0]
+            return {"decisions": [decision("m1", "link_existing", c["entity_id"])]}
+
+        resolver.judge.decide = decide
+        p = self.engine.prepare(
+            "overflow", "김민수와 만났다", detector("김민수"), resolver=resolver
+        )
+        self.assertEqual(len(p["pending"]), 1)
+        self.assertEqual(len(p["resolution"]["candidates"]["m1"]["candidates"]), 2)
+
+    def test_scope_isolation_cache_and_top_n(self):
+        other = self.store.register("bob", "PERSON", "김민수")
+        for i in range(4):
+            self.store.register("alice", "PERSON", f"김민수{i}")
+        retriever = CandidateRetriever(self.encoder, 2)
+        m = Mention("m1", "PERSON", "민수", 0, 2, "test")
+        one = retriever.search(self.store, "alice", m, "민수와 만났다", "session1")
+        calls = self.encoder.calls
+        two = retriever.search(self.store, "alice", m, "민수와 만났다", "session1")
+        self.assertEqual(one, two)
+        self.assertEqual(self.encoder.calls, calls)
+        self.assertEqual(len(one["candidates"]), 2)
+        self.assertNotIn(
+            other["entity_id"], {c["entity_id"] for c in one["candidates"]}
+        )
+
+    def test_memory_revision_changes_during_inference_are_rejected(self):
+        resolver = self.resolver([])
+
+        def decide(bundle):
+            self.store.register("alice", "PERSON", "별도 대상")
+            return {"decisions": [decision("m1", "create_new")]}
+
+        resolver.judge.decide = decide
+        with self.assertRaisesRegex(PrivacyError, "stale_registry"):
+            self.engine.prepare(
+                "stale", "김민수와 만났다", detector("김민수"), resolver=resolver
+            )
+
+    def test_budget_does_not_silently_truncate(self):
+        resolver = self.resolver([])
+        with self.assertRaisesRegex(PrivacyError, "budget_exceeded"):
+            self.engine.prepare(
+                "long", "김민수 " + "가" * 2300, detector("김민수"), resolver=resolver
+            )
+        self.assertEqual(resolver.judge.calls, 0)
+
+    def test_loopback_only_and_short_non_thinking_json(self):
+        with self.assertRaises(PrivacyError):
+            LocalLinkJudge("https://example.com/v1")
+        judge = LocalLinkJudge()
+        with patch("privmask.linking.chat", return_value='{"decisions": []}') as mock:
+            self.assertEqual(
+                judge.decide({"text": "", "mentions": []}), {"decisions": []}
+            )
+            self.assertTrue(mock.call_args.kwargs["local_only"])
+            self.assertEqual(mock.call_args.kwargs["max_tokens"], 768)
+
+    def test_reference_candidates_do_not_overlap_names_or_match_inside_words(self):
+        self.assertEqual(add_references("그사람들이 걔네를 만났다", []), [])
+        text = "김민수와 걔가 왔다"
+        named = Mention("m1", "PERSON", "김민수", 0, 3, "test")
+        self.assertEqual(
+            [m.surface for m in add_references(text, [named])], ["김민수", "걔"]
+        )
+
+    def test_failed_finalize_rolls_back_new_entities_and_observations(self):
+        resolver = self.resolver([decision("m1", "create_new")])
+        self.engine.prepare(
+            "rollback", "김민수 010-0000-1234", detector("김민수"), resolver=resolver
+        )
+        # 마지막 검증 실패는 토큰 발급·관찰 저장까지 되돌려야 한다.
+        with patch(
+            "privmask.local.validate_payload", side_effect=PrivacyError("test_failure")
+        ):
+            with self.assertRaisesRegex(PrivacyError, "test_failure"):
+                self.engine.finalize("rollback")
+        self.assertEqual(self.store.list_entities("alice"), [])
+        self.assertEqual(
+            self.store.db.execute("SELECT count(*) FROM link_observations").fetchone()[
+                0
+            ],
+            0,
+        )
+
+    def test_manual_confirmation_overrides_pending_with_user_provenance(self):
+        entity = self.store.register("alice", "PERSON", "김민수")
+        p = self.engine.prepare(
+            "manual",
+            "민수와 만났다",
+            detector("민수"),
+            resolver=self.resolver([decision("m1", "unresolved", evidence="")]),
+        )
+        self.engine.finalize(
+            "manual",
+            {
+                "request_id": "manual",
+                "local_fingerprint": p["local_fingerprint"],
+                "decisions": [
+                    {
+                        "mention_id": "m1",
+                        "action": "select_existing",
+                        "entity_id": entity["entity_id"],
+                    }
+                ],
+            },
+        )
+        source = self.store.candidates("alice", "PERSON", "민수")[0]["alias_source"]
+        self.assertEqual(source, "user_confirmed")
+
+    def test_same_scope_followup_uses_observed_profile_and_session(self):
+        resolver = self.resolver([decision("m1", "create_new")])
+        self.engine.prepare(
+            "first",
+            "김민수와 회의했다",
+            detector("김민수"),
+            resolver=resolver,
+            session_id="chat1",
+        )
+        first = self.engine.finalize("first")
+        entity = self.store.list_entities("alice")[0]
+        profiles = self.store.link_profiles("alice", "PERSON", "chat1")
+        self.assertTrue(profiles[0]["recent_in_session"])
+        self.assertIn("회의", profiles[0]["contexts"][0])
+        self.assertFalse(
+            self.store.link_profiles("alice", "PERSON", "chat2")[0]["recent_in_session"]
+        )
+        resolver = self.resolver(
+            [decision("m1", "link_existing", entity["entity_id"], evidence="걔")]
+        )
+        self.engine.prepare(
+            "second", "걔가 연락했다", detector(), resolver=resolver, session_id="chat1"
+        )
+        second = self.engine.finalize("second")
+        self.assertEqual(first["entity_refs"], second["entity_refs"])
+
+    def test_institution_aliases_share_one_token_and_remain_model_predictions(self):
+        from privmask.detection import ReviewedDetector
+
+        entity = self.store.register("alice", "ORGANIZATION", "가람대학교")
+        d = ReviewedDetector(
+            [
+                {"sentence_id": "s1", "surface": "가람대학교", "type": "ORGANIZATION"},
+                {"sentence_id": "s2", "surface": "가람대", "type": "ORGANIZATION"},
+            ],
+            "source",
+        )
+        resolver = self.resolver(
+            [
+                decision(
+                    "m1", "link_existing", entity["entity_id"], evidence="가람대학교"
+                ),
+                decision("m2", "link_mention", "m1", evidence="가람대 학식"),
+            ]
+        )
+        text = "가람대학교에 갔다. 가람대 학식이 맛있었다."
+        self.engine.prepare("org", text, d, resolver=resolver)
+        p = self.engine.finalize("org")
+        self.assertEqual(p["masked_text"].count(entity["token"]), 2)
+        self.assertEqual(
+            self.store.candidates("alice", "ORGANIZATION", "가람대")[0]["alias_source"],
+            "model_predicted",
+        )
+
+    def test_existing_strict_and_unique_alias_paths_still_work(self):
+        self.store.register("alice", "PERSON", "김민수")
+        strict = self.engine.prepare("strict", "김민수와 만났다", detector("김민수"))
+        self.assertEqual(len(strict["pending"]), 1)
+        unique = self.engine.prepare(
+            "unique", "김민수와 만났다", detector("김민수"), mode="unique_alias"
+        )
+        self.assertEqual(unique["pending"], [])
+        self.assertIn("[PERSON_", self.engine.finalize("unique")["masked_text"])
+
+    def test_runtime_does_not_silently_fallback_on_bad_model_json(self):
+        with patch("privmask.linking.chat", return_value="not JSON"):
+            with self.assertRaisesRegex(PrivacyError, "invalid_link_json"):
+                LocalLinkJudge().decide({"text": "", "mentions": []})
+
+    def test_explicit_other_person_link_is_held_for_confirmation(self):
+        entity = self.store.register("alice", "PERSON", "김민수", "회사 동료")
+        text = "오늘 처음 만난 다른 김민수와 인사했다"
+        resolver = self.resolver([decision("m1", "link_existing", entity["entity_id"])])
+        prepared = self.engine.prepare(
+            "new_conflict", text, detector("김민수"), resolver=resolver
+        )
+        self.assertIsNone(prepared["mentions"][0]["action"])
+        self.assertTrue(prepared["pending"])
+
+    def test_possible_same_input_short_alias_is_not_silently_split(self):
+        resolver = self.resolver(
+            [
+                decision("m1", "create_new"),
+                decision("m2", "create_new", evidence="민수"),
+            ]
+        )
+        prepared = self.engine.prepare(
+            "split_alias",
+            "김민수와 민수가 왔다",
+            detector("김민수", "민수"),
+            resolver=resolver,
+        )
+        self.assertIsNone(prepared["mentions"][1]["action"])
+        with self.assertRaisesRegex(PrivacyError, "confirmation_required"):
+            self.engine.finalize("split_alias")
+
+    def test_unanchored_reference_cannot_select_arbitrary_existing_person(self):
+        entity = self.store.register("alice", "PERSON", "김민수", "회사 동료")
+        resolver = self.resolver(
+            [decision("m1", "link_existing", entity["entity_id"], "걔")]
+        )
+        prepared = self.engine.prepare(
+            "unanchored", "걔가 왔다", detector(), resolver=resolver
+        )
+        self.assertIsNone(prepared["mentions"][0]["action"])
+        self.assertTrue(prepared["pending"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -69,6 +69,28 @@ class ConversationStore:
                 scope TEXT NOT NULL,session_id TEXT NOT NULL,request_id TEXT NOT NULL,
                 input_hash TEXT NOT NULL,response TEXT NOT NULL,
                 PRIMARY KEY(scope,session_id,request_id))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS diary_entries(
+                scope TEXT NOT NULL,entry_id TEXT NOT NULL,session_id TEXT NOT NULL,
+                draft_id TEXT NOT NULL,masked_text TEXT NOT NULL,sources TEXT NOT NULL,
+                created_at TEXT NOT NULL,PRIMARY KEY(scope,entry_id))""")
+            diary_columns = {
+                r[1] for r in db.execute("PRAGMA table_info(diary_entries)")
+            }
+            if "memory_versions" not in diary_columns:
+                db.execute(
+                    "ALTER TABLE diary_entries ADD COLUMN memory_versions TEXT NOT NULL DEFAULT '{}'"
+                )
+            if "conversation_revision" not in diary_columns:
+                db.execute(
+                    "ALTER TABLE diary_entries ADD COLUMN conversation_revision INTEGER NOT NULL DEFAULT -1"
+                )
+                if db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='diary_drafts'"
+                ).fetchone():
+                    db.execute("""UPDATE diary_entries SET conversation_revision=COALESCE((
+                        SELECT source_revision FROM diary_drafts d WHERE d.scope=diary_entries.scope
+                        AND d.session_id=diary_entries.session_id AND d.draft_id=diary_entries.draft_id
+                    ),-1)""")
             db.execute("""CREATE TABLE IF NOT EXISTS memory_cleanup(
                 scope TEXT NOT NULL,session_id TEXT NOT NULL,request_id TEXT NOT NULL,
                 chunk_id TEXT NOT NULL,PRIMARY KEY(scope,session_id,request_id,chunk_id))""")
@@ -159,10 +181,60 @@ class ConversationStore:
                 AND (?=1 OR c.memory_excluded=0) ORDER BY t.created_at,t.request_id""",
                 (scope, registry_id, int(include_excluded)),
             ).fetchall()
+            diaries = db.execute(
+                """SELECT d.*,c.revision AS current_conversation_revision FROM diary_entries d JOIN conversations c
+                ON d.scope=c.scope AND d.session_id=c.session_id
+                WHERE c.scope=? AND c.registry_id=? AND c.status='closed'
+                AND (?=1 OR c.memory_excluded=0)
+                ORDER BY d.created_at DESC,d.entry_id DESC""",
+                (scope, registry_id, int(include_excluded)),
+            ).fetchall()
+            amendments = {
+                (r["session_id"], r["source_request_id"]): r["revision"]
+                for r in db.execute(
+                    "SELECT * FROM memory_amendments WHERE scope=?", (scope,)
+                )
+            }
         from .context import people
 
-        result, contexts = [], {}
+        result, contexts, diary_sessions = [], {}, set()
+        for entry in diaries:
+            sid = entry["session_id"]
+            if sid in diary_sessions:
+                continue
+            # The latest reviewed diary replaces its session's raw memory, including
+            # omitted utterances. An amendment invalidates it without reviving an
+            # older diary or recalling a deleted fact.
+            diary_sessions.add(sid)
+            if entry["conversation_revision"] != entry["current_conversation_revision"]:
+                continue
+            versions = json.loads(entry["memory_versions"])
+            sources = json.loads(entry["sources"])
+            if any(
+                amendments.get((sid, src["request_id"]), 0)
+                != versions.get(src["request_id"], 0)
+                for src in sources
+            ):
+                continue
+            text = entry["masked_text"]
+            result.append(
+                {
+                    "source_id": fingerprint(
+                        [scope, registry_id, sid, "diary", entry["entry_id"]]
+                    ),
+                    "source_kind": "confirmed_diary",
+                    "session_id": sid,
+                    "request_id": entry["entry_id"],
+                    "recorded_at": entry["created_at"],
+                    "masked_text": text,
+                    "turn_index": -1,
+                    "memory_revision": 1,
+                    "context_people": sorted(people(text)),
+                }
+            )
         for r in rows:
+            if r["session_id"] in diary_sessions:
+                continue
             text = json.loads(r["user_payload"])["masked_text"]
             explicit = people(text)
             if len(explicit) == 1:
@@ -173,6 +245,7 @@ class ConversationStore:
                         [scope, registry_id, r["session_id"], r["request_id"]]
                         + ([r["memory_revision"]] if r["memory_revision"] else [])
                     ),
+                    "source_kind": "conversation_turn",
                     "session_id": r["session_id"],
                     "request_id": r["request_id"],
                     "recorded_at": r["created_at"],
@@ -230,6 +303,35 @@ class ConversationStore:
                 db.execute(
                     "INSERT OR IGNORE INTO memory_cleanup VALUES (?,?,?,?)",
                     (scope, session_id, request["request_id"], chunk_id),
+                )
+            # A diary may contain this utterance after editing. Purge its cached
+            # vectors too; source-version checks revoke retrieval atomically below.
+            for entry in db.execute(
+                "SELECT * FROM diary_entries WHERE scope=? AND session_id=?",
+                (scope, session_id),
+            ):
+                if not any(
+                    src["request_id"] == request["source_request_id"]
+                    for src in json.loads(entry["sources"])
+                ):
+                    continue
+                diary_source = fingerprint(
+                    [
+                        scope,
+                        session["registry_id"],
+                        session_id,
+                        "diary",
+                        entry["entry_id"],
+                    ]
+                )
+                db.execute(
+                    "INSERT OR IGNORE INTO memory_cleanup VALUES (?,?,?,?)",
+                    (
+                        scope,
+                        session_id,
+                        request["request_id"],
+                        fingerprint([diary_source, entry["masked_text"]]),
+                    ),
                 )
             deleted = request.get("delete", False)
             db.execute(

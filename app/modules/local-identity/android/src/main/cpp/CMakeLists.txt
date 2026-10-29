@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.22)
+project(local_identity LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+include(FetchContent)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_COMMON OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+set(LLAMA_CURL OFF CACHE BOOL "" FORCE)
+set(LLAMA_OPENSSL OFF CACHE BOOL "" FORCE)
+set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+set(GGML_CPU_KLEIDIAI OFF CACHE BOOL "" FORCE)
+set(GGML_BACKEND_DL OFF CACHE BOOL "" FORCE)
+set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
+# 기존 PC 엔진 b11879와 같은 커밋. 빌드 시에만 공개 소스를 받는다.
+FetchContent_Declare(llamacpp
+    URL https://github.com/ggml-org/llama.cpp/archive/c49edf0963a76d5e78b2a7278c9bd5b71d26c84f.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(llamacpp)
+set(SPM_ENABLE_SHARED OFF CACHE BOOL "" FORCE)
+set(SPM_BUILD_TEST OFF CACHE BOOL "" FORCE)
+set(SPM_ENABLE_TCMALLOC OFF CACHE BOOL "" FORCE)
+set(SPM_ENABLE_NFKC_COMPILE OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(sentencepiece
+    URL https://github.com/google/sentencepiece/archive/refs/tags/v0.2.1.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(sentencepiece)
+add_library(local_identity SHARED local_identity.cpp e5_tokenizer.cpp)
+target_include_directories(local_identity PRIVATE ${sentencepiece_SOURCE_DIR}/src)
+target_link_libraries(local_identity PRIVATE llama sentencepiece-static android log)
