@@ -10,11 +10,13 @@ from pathlib import Path
 from conversation.client import ConversationClient
 from privmask.cli import output
 from privmask.detection import LocalModelDetector
+from privmask.link_options import add_link_options, context_resolver
 from privmask.local import LocalStore, MaskingEngine
 from privmask.protocol import PrivacyError, canonical_json
 
 
 def talk(args, engine, client):
+    resolver = context_resolver(args)
     session_id = args.session_id
     if session_id is None:
         session_id = client.create("create_" + uuid.uuid4().hex)["session_id"]
@@ -54,7 +56,9 @@ def talk(args, engine, client):
                     detector = LocalModelDetector(
                         args.detector_url, args.detector_model, strategy=args.strategy
                     )
-            prepared = engine.prepare(request_id, text, detector)
+            prepared = engine.prepare(
+                request_id, text, detector, resolver=resolver, session_id=session_id
+            )
             if prepared["pending"]:
                 path = Path("runtime/chat-local") / f"{request_id}.prepared.json"
                 output(prepared, path)
@@ -131,6 +135,7 @@ def main(argv=None):
         choices=["joint", "per_type", "verified", "verified_all"],
         default="verified",
     )
+    add_link_options(interactive)
     args = parser.parse_args(argv)
     store = None
     try:

@@ -1,0 +1,53 @@
+{
+  "method": "actual E5 + Qwen linking + conversation model + FastAPI/SQLite; synthetic assumed spans; PC only",
+  "model": "Qwen3-1.7B-Q4_K_M",
+  "steps": [
+    {
+      "stage": "source-turn_mask",
+      "seconds": 26.694663695998315,
+      "masked_text": "회사 동료 [PERSON_001]와 발표 연습을 했어. 질문은 두 개였어. 추가 질문 없이 짧게 들어줘."
+    },
+    {
+      "stage": "source_conversation",
+      "seconds": 32.59509234000143,
+      "reply": "회사 동료 [PERSON_001]와 발표 연습을 했어. 질문은 두 개였어."
+    },
+    {
+      "stage": "edit_mask",
+      "seconds": 21.30447366199951,
+      "masked_text": "회사 동료 [PERSON_001]와 발표 연습을 했다. 질문은 세 개였다."
+    },
+    {
+      "stage": "recall_mask",
+      "seconds": 20.26813637900341,
+      "masked_text": "지난번 회사 동료 [PERSON_001]와 발표 연습할 때 질문이 몇 개였는지 알려줘. 질문은 하지 마."
+    },
+    {
+      "stage": "diary_recall_conversation",
+      "seconds": 41.52842301599958,
+      "reply": "회사 동료 [PERSON_001]과 발표 연습을 했을 때 질문은 세 개였다.",
+      "memory": {
+        "status": "provided",
+        "sources": [
+          {
+            "source_id": "7205c154037c8f26e0afd7098cfa7979ec659b143964a43ed06fcf611406ce60",
+            "session_id": "2f8bce34c35a424fa02ece56a6d1247a",
+            "request_id": "3de1ea49780c4df1b8075c3a1afaada6",
+            "recorded_at": "2026-10-29T00:17:13.989390+00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "passed": true,
+  "gguf_sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+  "encoder_identity": "e5-onnx:16a9511a294a488f8c44431227875e1cc730f11f6601e1880b06b152ce027830",
+  "checks": {
+    "registry_survived_restart": true,
+    "confirmed_diary_is_only_source": true,
+    "confirmed_entry_retrieved": true,
+    "edited_fact_recalled": true,
+    "local_name_restored": true
+  },
+  "elapsed_seconds": 144.16069493399846
+}

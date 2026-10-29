@@ -3,7 +3,10 @@ import { requireOptionalNativeModule } from 'expo';
 import contract from './link-contract.json';
 import type { LinkBundle, LinkPlan } from './types';
 import { validateBundle, validateDecisions } from './validation';
-import { createPipeline } from './background';
+import { BackgroundConversation, conversationTransport } from './conversation';
+import { nativeStorage, createPipeline } from './background';
+import type { BackgroundPipeline } from './pipeline';
+
 import { decisionGrammar } from './grammar';
 import type { NativeBackground } from './background';
 
@@ -110,3 +113,23 @@ export async function openBackgroundPipeline(options: {
 
 export type { LinkBundle, LinkPlan } from './types';
 export type { Confirmation, Payload, Prepared, Span } from './pipeline-types';
+
+/** Uses the same native SQLite scope as masking; no UI or account token is persisted. */
+export function openBackgroundConversation(
+  pipeline: BackgroundPipeline,
+  options: { scope: string; server: string; token: string },
+) {
+  const native = runtime();
+  const server = new URL(options.server).origin;
+  const transport = conversationTransport(options.server, options.token);
+  return new BackgroundConversation(
+    nativeStorage(native),
+    pipeline,
+    options.scope,
+    server,
+    () => native.uuid(),
+    transport,
+  );
+}
+export { BackgroundConversation } from './conversation';
+export type { ConversationTransport } from './conversation';

@@ -1,3 +1,4 @@
+import type { ChatState } from './conversation-types.ts';
 import type { EntityType, LinkBundle, LinkPlan } from './types.ts';
 
 export type PrivacyType = EntityType | 'PHONE' | 'EMAIL';
@@ -72,6 +73,7 @@ export type RequestRecord = { prepared: Prepared; finalized?: Finalized };
 export type MemoryState = {
   version: 1;
   entityRevision: number;
+  conversation?: ChatState;
   entities: Entity[];
   counters: Partial<Record<PrivacyType, number>>;
   requests: RequestRecord[];

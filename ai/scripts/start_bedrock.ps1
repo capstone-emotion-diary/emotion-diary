@@ -8,6 +8,7 @@ param(
     [switch] $DirectModel,
     [switch] $EnableMemory,
     [string] $MemoryE5Directory,
+    [string] $MemoryE5File = 'model_qint8_avx512_vnni.onnx',
     [ValidateSet('prompt', 'json_schema')]
     [string] $OutputMode = 'json_schema',
     [ValidateRange(1024, 65535)]
@@ -40,6 +41,7 @@ if ($EnableMemory) {
     }
     $env:CONVERSATION_MEMORY_ENABLED = 'true'
     $env:CONVERSATION_MEMORY_E5_DIR = $MemoryE5Directory
+    $env:CONVERSATION_MEMORY_E5_FILE = $MemoryE5File
     $env:CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT = 'true'
 }
 if ($DirectModel) {

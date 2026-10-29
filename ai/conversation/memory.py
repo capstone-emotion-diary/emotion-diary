@@ -1,4 +1,4 @@
-"""서버의 종료된 마스킹 대화만 검색한다. 벡터는 재생성 가능한 색인이다."""
+"""서버의 종료된 마스킹 대화와 확정 일기를 검색한다. 벡터는 재생성 가능한 색인이다."""
 
 import json
 import re
@@ -345,6 +345,7 @@ def memory_context(records):
         [
             {
                 "source_id": r["source_id"],
+                **({"source_kind": r["source_kind"]} if "source_kind" in r else {}),
                 "recorded_at": r["recorded_at"],
                 "masked_text": r["masked_text"],
                 **(
@@ -372,7 +373,11 @@ class LazyConversationMemory:
             if self._memory is None:
                 from privacy_memory.semantic import E5Embedder
 
-                embedder = E5Embedder(self.settings.memory_e5_directory, windowed=True)
+                embedder = E5Embedder(
+                    self.settings.memory_e5_directory,
+                    windowed=True,
+                    model_file=self.settings.memory_e5_file,
+                )
                 index = (
                     PostgresVectorIndex(self.settings.memory_postgres_dsn)
                     if self.settings.memory_postgres_dsn

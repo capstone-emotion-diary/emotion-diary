@@ -147,6 +147,170 @@ class DiaryTest(unittest.TestCase):
                 },
             )
 
+    def confirm(self, draft=None):
+        draft = draft or self.draft()
+        return self.diary.execute(
+            "user-a",
+            self.sid,
+            "confirm_diary",
+            {
+                "request_id": uuid.uuid4().hex,
+                "draft_id": draft["draft_id"],
+                "expected_draft_revision": draft["draft_revision"],
+                "confirmed": True,
+                "reviewed_source_ids": draft["source_request_ids"],
+            },
+        )
+
+    def close_source(self):
+        self.chat.close(
+            "user-a",
+            self.sid,
+            {
+                "request_id": uuid.uuid4().hex,
+                "expected_revision": 1,
+            },
+        )
+
+    def test_confirmed_diary_replaces_raw_sources_after_close_and_survives_restart(
+        self,
+    ):
+        draft = self.draft()
+        edited = payload("[PERSON_001]과 발표 연습을 했다. 질문은 세 개였다.")
+        draft = self.diary.execute(
+            "user-a",
+            self.sid,
+            "edit_draft",
+            {
+                "request_id": edited["request_id"],
+                "draft_id": draft["draft_id"],
+                "expected_draft_revision": draft["draft_revision"],
+                "message": edited,
+            },
+        )
+        self.confirm(draft)
+        self.assertEqual(self.store.memory_sources("user-a", "registry-a"), [])
+        self.close_source()
+        restarted = ConversationStore(self.store.path)
+        sources = restarted.memory_sources("user-a", "registry-a")
+        self.assertEqual(len(sources), 1)
+        self.assertEqual(sources[0]["source_kind"], "confirmed_diary")
+        self.assertEqual(sources[0]["masked_text"], edited["masked_text"])
+        self.assertEqual(restarted.memory_sources("other-user", "registry-a"), [])
+        self.assertEqual(restarted.memory_sources("user-a", "other-registry"), [])
+        from test_conversation_memory import TestEmbedder
+
+        from conversation.memory import ConversationMemory, SQLiteVectorIndex
+
+        memory = ConversationMemory(
+            restarted,
+            TestEmbedder(),
+            SQLiteVectorIndex(Path(self.temp.name) / "vectors.sqlite3"),
+        )
+        found, status = memory.retrieve(
+            "user-a",
+            "registry-a",
+            "[PERSON_001]과 발표 연습 기억나?",
+            [],
+            {"[PERSON_001]"},
+        )
+        self.assertEqual(status, "provided")
+        self.assertEqual(found[0]["source_kind"], "confirmed_diary")
+        self.assertEqual(
+            memory.retrieve("user-a", "registry-a", "발표 기억나?", [], set())[0], []
+        )
+        memory.exclude("user-a", self.sid)
+        self.assertEqual(restarted.memory_sources("user-a", "registry-a"), [])
+
+    def test_unconfirmed_draft_is_not_a_memory_source(self):
+        self.draft()
+        self.close_source()
+        sources = self.store.memory_sources("user-a", "registry-a")
+        self.assertEqual([r["source_kind"] for r in sources], ["conversation_turn"])
+
+    def test_amendment_invalidates_diary_and_reconfirmation_uses_corrected_source(self):
+        self.close_source()
+        draft = self.draft()
+        self.confirm(draft)
+        active = self.chat.create(
+            "user-a", {"request_id": "new-session", "registry_id": "registry-a"}
+        )["session_id"]
+        corrected = payload("[PERSON_001]과 발표 연습을 했고 질문은 네 개였다.")
+        self.chat.amend_memory(
+            "user-a",
+            self.sid,
+            {
+                "request_id": corrected["request_id"],
+                "source_request_id": self.message["request_id"],
+                "expected_memory_revision": 0,
+                "message": corrected,
+            },
+        )
+        self.assertEqual(self.store.memory_sources("user-a", "registry-a"), [])
+        with self.assertRaisesRegex(PrivacyError, "conversation_memory_changed"):
+            self.chat.view("user-a", active)
+        with self.assertRaisesRegex(PrivacyError, "stale_diary_revision"):
+            self.diary.view("user-a", self.sid)
+        draft = self.draft()
+        self.assertEqual(draft["masked_text"], corrected["masked_text"])
+        self.confirm(draft)
+        self.assertEqual(
+            self.store.memory_sources("user-a", "registry-a")[0]["masked_text"],
+            corrected["masked_text"],
+        )
+
+    def test_confirming_closed_diary_revokes_active_session_cache(self):
+        self.close_source()
+        active = self.chat.create(
+            "user-a", {"request_id": "active-before-diary", "registry_id": "registry-a"}
+        )["session_id"]
+        self.confirm()
+        with self.assertRaisesRegex(PrivacyError, "conversation_memory_changed"):
+            self.chat.view("user-a", active)
+        self.assertEqual(self.diary.view("user-a", self.sid)["status"], "confirmed")
+
+    def test_existing_diary_database_migrates_without_losing_reviewed_entry(self):
+        self.confirm()
+        self.close_source()
+        before = self.store.memory_sources("user-a", "registry-a")
+        with self.store.transaction(write=True) as db:
+            db.execute("ALTER TABLE diary_entries DROP COLUMN memory_versions")
+            db.execute("ALTER TABLE diary_entries DROP COLUMN conversation_revision")
+        migrated = ConversationStore(self.store.path)
+        self.assertEqual(migrated.memory_sources("user-a", "registry-a"), before)
+
+    def test_conversation_continued_after_confirmation_requires_new_diary_review(self):
+        self.confirm()
+        self.chat.turn(
+            "user-a",
+            self.sid,
+            {
+                "expected_revision": 1,
+                "message": payload("발표 질문 수를 정정할게. 네 개였어."),
+            },
+        )
+        self.chat.close(
+            "user-a", self.sid, {"request_id": "close", "expected_revision": 2}
+        )
+        self.assertEqual(self.store.memory_sources("user-a", "registry-a"), [])
+
+    def test_deleted_source_invalidates_diary_without_reviving_old_entry(self):
+        self.close_source()
+        self.confirm()
+        self.chat.amend_memory(
+            "user-a",
+            self.sid,
+            {
+                "request_id": "delete-source",
+                "source_request_id": self.message["request_id"],
+                "expected_memory_revision": 0,
+                "delete": True,
+            },
+        )
+        self.assertEqual(self.store.memory_sources("user-a", "registry-a"), [])
+        with self.assertRaisesRegex(PrivacyError, "diary_source_limit"):
+            self.draft()
+
     def test_http_client_create_edit_confirm_and_restore(self):
         settings = ConversationSettings(
             server_token="synthetic-service-token", scope="user-a"
