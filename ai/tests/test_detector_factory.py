@@ -187,3 +187,64 @@ def test_cli_validation_order_kept(run, capsys, options, item, error):
     assert code == 2
     assert json.loads(capsys.readouterr().err)["error"] == error
     assert calls == []
+
+
+def test_cli_combined_uses_config_default_strategy(run):
+    code, result, calls = run("--combined", "--ner-dir", "ner", "--ner-int8")
+    assert code == 0
+    assert calls == [
+        (
+            "combined",
+            {
+                "ner_directory": "ner",
+                "pf_directory": None,
+                "quantized": True,
+                "combination": None,
+            },
+        )
+    ]
+    assert result["measurement"]["combined"] == {"windows": 1}
+    assert "privacy_filter" not in result["measurement"]
+
+
+def test_cli_combined_allows_both_model_dirs_and_strategy(run):
+    code, _, calls = run(
+        "--combined", "--ner-dir", "n", "--pf-dir", "p", "--strategy", "union"
+    )
+    assert code == 0
+    assert calls[0][1]["pf_directory"] == "p"
+    assert calls[0][1]["combination"] == "union"
+
+
+@pytest.mark.parametrize(
+    ("options", "error"),
+    [
+        (("--combined", "--strategy", "joint"), "invalid_combined_strategy"),
+        (("--strategy", "union"), "combined_strategy_requires_combined"),
+        (("--combined", "--pf-contacts"), "privacy_filter_options_with_combined"),
+        (
+            ("--combined", "--pf-threshold", "0.5"),
+            "privacy_filter_options_with_combined",
+        ),
+    ],
+)
+def test_cli_combined_validation(run, capsys, options, error):
+    code, _, calls = run(*options)
+    assert code == 2
+    assert json.loads(capsys.readouterr().err)["error"] == error
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("strategy", "ner", "error"),
+    [
+        (None, None, "combined_requires_ner_dir"),
+        ("union", "n", "combined_requires_pf_dir"),
+    ],
+)
+def test_combined_requires_model_dirs(strategy, ner, error):
+    from privmask.combined import CombinedDetector
+
+    with pytest.raises(PrivacyError) as caught:
+        CombinedDetector.from_dirs(ner, None, strategy=strategy)
+    assert caught.value.code == error

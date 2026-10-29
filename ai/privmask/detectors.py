@@ -3,7 +3,7 @@
 from .detection import LocalModelDetector
 from .protocol import PrivacyError
 
-METHODS = ("llm", "ner", "privacy_filter")
+METHODS = ("llm", "ner", "privacy_filter", "combined")
 
 
 def build_detector(
@@ -18,6 +18,14 @@ def build_detector(
     api_key=None,
     strategy="verified",
     keep_all_labels=False,
+    ner_directory=None,
+    pf_directory=None,
+    combination=None,
+    pf_threshold=None,
+    strip_josa=None,
+    strip_honorific=None,
+    ner_window=None,
+    config=None,
 ):
     """keep_all_labels는 평가 전용이다. 버린 라벨은 detector.discarded_mentions에 담긴다."""
     if method not in METHODS:
@@ -32,6 +40,22 @@ def build_detector(
 
         return PrivacyFilterDetector.from_dir(
             directory, threshold, contacts, keep_all_labels=keep_all_labels
+        )
+    if method == "combined":
+        from .combined import CombinedDetector
+
+        # 결합 설정의 기본값은 privmask/combined.toml(내부 평가로 정함)을 따른다.
+        return CombinedDetector.from_dirs(
+            ner_directory,
+            pf_directory,
+            quantized,
+            strategy=combination,
+            pf_threshold=pf_threshold,
+            strip_josa=strip_josa,
+            strip_honorific=strip_honorific,
+            ner_window=ner_window,
+            keep_all_labels=keep_all_labels,
+            config=config,
         )
     if keep_all_labels:
         # LLM 탐지 결과에는 모델 라벨이 없어 버린 라벨을 돌려줄 수 없다.

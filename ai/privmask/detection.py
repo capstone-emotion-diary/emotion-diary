@@ -15,6 +15,16 @@ EMAIL = re.compile(
 PHONE = re.compile(
     r"(?<![0-9A-Za-z_+])(?:\+82[ -]?10[ -]?[0-9]{4}[ -]?[0-9]{4}|01[016789][ -]?[0-9]{3,4}[ -]?[0-9]{4})(?![0-9])"
 )
+# 결합 탐지기(union_ext_regex)만 쓰는 확장 형식: 지역번호(02·0xx·070)와 점·공백 구분.
+# rule_mentions에는 쓰지 않으므로 기존 탐지 결과는 바뀌지 않는다.
+_SEP = r"(?: ?[-.] ?| )?"
+EXT_PHONE = re.compile(
+    r"(?<![0-9A-Za-z_+])0(?:2|[3-6][1-5]|70|1[016789])"
+    + _SEP
+    + r"[0-9]{3,4}"
+    + _SEP
+    + r"[0-9]{4}(?![0-9])"
+)
 DETECTION_SCHEMA = {
     "type": "object",
     "required": ["candidates"],
@@ -86,9 +96,9 @@ def normalize(kind, value):
         local, domain = value.rsplit("@", 1)
         return local + "@" + domain.lower()
     if kind == "PHONE":
-        if not PHONE.fullmatch(value):
+        if not (PHONE.fullmatch(value) or EXT_PHONE.fullmatch(value)):
             raise PrivacyError("unsupported_phone_format")
-        return re.sub(r"[ -]", "", value)
+        return re.sub(r"[ .-]", "", value)
     if kind not in TYPES:
         raise PrivacyError("invalid_entity_type")
     return value

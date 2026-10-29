@@ -149,7 +149,7 @@ python -m scripts.compare_detectors --ner-int8
 
 ### 평가용 옵션
 
-CLI와 평가 스크립트는 `privmask.detectors.build_detector(method, ...)`로 같은 방식의 탐지기를 만듭니다. `method`는 `llm`, `ner`, `privacy_filter`입니다. CLI 옵션·검사 순서·출력은 바뀌지 않았습니다.
+CLI와 평가 스크립트는 `privmask.detectors.build_detector(method, ...)`로 같은 방식의 탐지기를 만듭니다. `method`는 `llm`, `ner`, `privacy_filter`, `combined`입니다. CLI 옵션·검사 순서·출력은 바뀌지 않았습니다.
 
 ```python
 from privmask.detectors import build_detector
@@ -163,6 +163,25 @@ extra = detector.discarded_mentions      # 운영에서 버리는 라벨 구간
 - 각 `Mention`에는 모델의 원래 라벨 `raw_label`이 있습니다(NER `NAME`·`ORGANIZATION`, Privacy Filter `private_person`·`private_phone`·`private_email`). 정규식·LLM·수동 검토·별칭 보완 결과는 `None`입니다. `to_dict()`에는 넣지 않으므로 prepare 출력과 `local_fingerprint`, 확인 JSON 형식은 그대로입니다. `Mention.from_dict()`는 `raw_label`이 없는 기존 prepare 결과도 읽습니다.
 - Privacy Filter의 확률 기준(`threshold`) 미만으로 버린 구간은 라벨 때문이 아니므로 `discarded_mentions`에 넣지 않습니다. `--pf-contacts`가 꺼져 있을 때의 `private_phone`·`private_email`은 들어갑니다.
 - NER에는 연락처를 공백으로 가린 문장을 넣으므로 NER의 PHONE·EMAIL 라벨은 사실상 나오지 않습니다.
+
+### 결합 탐지기 (CombinedDetector)
+
+CLI는 `--combined`로 켭니다. 기본 전략은 `ai/privmask/combined.toml`(현재 `category_routing_ext_regex`, NER만 필요)을 따르고 `--strategy`로 바꿉니다. 전략에 필요한 모델 폴더를 `--ner-dir`·`--pf-dir`로 주며 둘을 함께 줄 수 있습니다. `--pf-contacts`·`--pf-threshold`는 결합에서 쓰지 않고(설정 파일 사용) 결합 전략 이름은 `--combined` 없이 쓸 수 없습니다. `--combined` 없이 실행하는 기존 경로(Qwen·`--ner-dir`·`--pf-dir` 단독)는 그대로입니다. 코드에서는 `build_detector("combined", ner_directory=..., pf_directory=..., combination=...)`를 씁니다.
+
+```bash
+python -m privmask prepare --input runtime/input.json --combined --ner-dir models/korean-pii-ner --out runtime/prepared.local-only.json
+python -m privmask prepare --input runtime/input.json --combined --strategy union_ext_regex --ner-dir models/korean-pii-ner --pf-dir models/privacy-filter --out runtime/prepared.local-only.json
+```
+
+- 전략: `union`(PERSON = NER ∪ PF, ORG = NER, 연락처 = 정규식 + PF 보충), `intersection`(PERSON은 두 모델이 모두 잡은 것만, 비교 기준선), `category_routing`(종류별로 내부 평가에서 나은 출처, 현재 PERSON·ORG = NER, 연락처 = 정규식이라 PF를 불러오지 않음), `union_ext_regex`(union + 지역번호·점·` - ` 구분 전화 정규식), `category_routing_ext_regex`(category_routing + 확장 전화 정규식, PF 없음, 기본값).
+- 확장 정규식 전략의 계좌·주민번호 정규식은 마스킹 정책(4종류) 밖이라 가리지 않고 평가용 참고 구간으로만 남깁니다. 확장 전화 형식은 결합 탐지기에서만 쓰며 `rule_mentions`(단독 탐지기와 전송 전 검사)는 바뀌지 않았습니다. 확장 형식 PHONE이 확정될 수 있게 `normalize`가 이 형식을 받아 숫자만 남깁니다.
+- 후처리(각각 켜고 끔): `strip_josa`(이름·기관 끝 조사 한 번 떼기, 이름 끝 글자와 겹치기 쉬운 `은·이·아·야`는 남는 글자 수·뒤 글자 조건을 둠), `strip_honorific`(이름 끝 직함·호칭 떼기, 호칭만 남으면 버림, 예: `김대리 → 김`). 조사·호칭 목록은 일반 문법 기준입니다.
+- 겹치는 범위는 탐지기 안에서 병합해 `overlapping_mentions`로 일기 전체가 멈추지 않습니다. 같은 종류는 범위를 합치되 다른 후보가 조사 앞에서 끝났으면 조사를 빼고, 다른 종류는 `priority.order`를 따릅니다. 정규식 연락처는 범위를 바꾸지 않고 겹치는 이름·기관 후보를 버립니다. 두 모델의 원시 구간을 직접 쓰므로 PF 단독의 `unreviewed_repeated_surface`도 나지 않습니다. PF가 지원하지 않는 형식의 연락처를 보충하려 하면 단독 PF와 같이 멈춥니다.
+- NER `window` 옵션: 512토큰을 넘는 문장을 1/4씩 겹치는 창으로 나눠 실행합니다(PF 방식). 단독 NER은 기본값이 꺼짐이라 기존처럼 `ner_input_too_long`으로 멈추고, 결합 탐지기는 켭니다.
+- PF threshold 기본값은 0.5입니다(PF를 쓰는 전략에서만 사용).
+- 단독 NER·PF 결과는 바뀌지 않았습니다(같은 입력의 CLI prepare 출력·오류 코드가 변경 전후 동일).
+
+내부 평가에서 PF의 한국어 이름·기관 탐지 효과가 작아 기본 전략에서 제외했습니다.
 
 ## FastAPI에 실제 모델 설정
 
@@ -241,7 +260,7 @@ Privacy Filter는 모델 카드 기준 주로 영어 모델입니다. 합성 한
 
 ### 구현되지 않은 것
 
-- 탐지기 결합: Qwen·NER·Privacy Filter 중 하나만 고르며 결과를 합치거나 투표하지 않습니다. Privacy Filter와 다른 탐지기를 함께 써서 기관을 보완하는 경로도 없습니다.
+- Qwen을 포함한 결합, 투표 방식.
 - Privacy Filter의 Viterbi 해석·동작점(`opf` 패키지), ONNX 실행, GPU 실행.
 - 정답 데이터 기반 정확도 평가·집계(비교 스크립트는 결과만 나란히 보여 줍니다).
 - 동명이인 세밀 판단, 조사 자동 교정, 대응표 암호화.
