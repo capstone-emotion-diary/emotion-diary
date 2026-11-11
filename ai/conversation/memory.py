@@ -37,7 +37,7 @@ STOP_WORDS = {
 
 
 def terms(text):
-    words = re.findall(r"[가-힣]{2,}|[a-zA-Z0-9]{3,}", TOKEN.sub(" ", text.lower()))
+    words = re.findall(r"[가-힣]{2,}|[a-zA-Z0-9]{3,}", TOKEN.sub(" ", text).lower())
     return {
         re.sub(r"(?:에게|에서|으로|은|는|이|가|을|를)$", "", w)
         for w in words

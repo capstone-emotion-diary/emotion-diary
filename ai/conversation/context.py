@@ -98,7 +98,7 @@ def active_people(text, turns):
 
 
 def topic_words(text):
-    words = re.findall(r"[가-힣]{2,}|[a-zA-Z]{3,}", TOKEN.sub(" ", text.lower()))
+    words = re.findall(r"[가-힣]{2,}|[a-zA-Z]{3,}", TOKEN.sub(" ", text).lower())
     result = {
         re.sub(
             r"(?:했어|했는데|했지만|이었다|였어|했고|할게|하는|했던|하기|에서|에게|으로|까지|처럼|은|는|이|가|을|를|도)$",
