@@ -16,7 +16,7 @@ from privmask.protocol import (
     tokens_in,
 )
 
-from .context import active_people, retrieval_query, topic_overlap
+from .context import active_people, retrieval_query
 from .controls import memory_allowed, memory_rules, wrapping_up
 
 STOP_WORDS = {
@@ -234,7 +234,6 @@ class ConversationMemory:
                     or not c.get("context_people")
                     or set(c["context_people"]) <= current_refs
                 )
-                and topic_overlap(query_text, c["masked_text"])
             }
             if not chunks:
                 return [], "empty"
@@ -321,6 +320,13 @@ class ConversationMemory:
                     break
             return selected, "provided" if selected else "empty"
 
+    def index_session(self, scope, registry_id, session_id):
+        """Precompute only this saved session; active sources remain unsearchable."""
+        from .indexing import sync_vectors
+
+        with self._lock:
+            return sync_vectors(self, scope, registry_id, session_id)
+
     def exclude(self, scope, session_id):
         session, _ = self.store.snapshot(scope, session_id)
         chunks = self.chunks(
@@ -359,6 +365,16 @@ def memory_context(records):
     )
 
 
+def configured_vector_index(settings):
+    if settings.memory_postgres_dsn:
+        return PostgresVectorIndex(settings.memory_postgres_dsn)
+    if settings.memory_sqlite_binary:
+        from .binary_cache import BinarySQLiteVectorIndex
+
+        return BinarySQLiteVectorIndex(settings.database + ".vectors.binary.sqlite3")
+    return SQLiteVectorIndex(settings.database + ".vectors.sqlite3")
+
+
 class LazyConversationMemory:
     """검색 장애는 현재 대화로 전환하되 source 권한 검사는 우회하지 않는다."""
 
@@ -378,11 +394,7 @@ class LazyConversationMemory:
                     windowed=True,
                     model_file=self.settings.memory_e5_file,
                 )
-                index = (
-                    PostgresVectorIndex(self.settings.memory_postgres_dsn)
-                    if self.settings.memory_postgres_dsn
-                    else SQLiteVectorIndex(self.settings.database + ".vectors.sqlite3")
-                )
+                index = configured_vector_index(self.settings)
                 self._memory = ConversationMemory(
                     self.store,
                     embedder,
@@ -405,12 +417,11 @@ class LazyConversationMemory:
                 return [], "unavailable"
             raise
 
+    def index_session(self, scope, registry_id, session_id):
+        return self.service().index_session(scope, registry_id, session_id)
+
     def delete_ids(self, ids):
-        index = (
-            PostgresVectorIndex(self.settings.memory_postgres_dsn)
-            if self.settings.memory_postgres_dsn
-            else SQLiteVectorIndex(self.settings.database + ".vectors.sqlite3")
-        )
+        index = configured_vector_index(self.settings)
         index.delete(ids)
 
     def exclude(self, scope, session_id):
@@ -428,11 +439,7 @@ class LazyConversationMemory:
         )
         result = self.store.exclude_memory(scope, session_id)
         try:
-            index = (
-                PostgresVectorIndex(self.settings.memory_postgres_dsn)
-                if self.settings.memory_postgres_dsn
-                else SQLiteVectorIndex(self.settings.database + ".vectors.sqlite3")
-            )
+            index = configured_vector_index(self.settings)
             index.delete(ids)
         except Exception as exc:
             if not isinstance(exc, (ImportError, OSError, sqlite3.Error)) and not type(

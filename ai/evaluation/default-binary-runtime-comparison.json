@@ -1,0 +1,27 @@
+{
+  "binary_selected_without_environment_override": true,
+  "json_search_turn_median_ms": 238.8895499998398,
+  "default_binary_search_turn_median_ms": 150.86489999976038,
+  "json_save_median_ms": 115.91154999950959,
+  "binary_save_median_ms": 116.99759999919479,
+  "matching_queries": 12,
+  "json_checks": {
+    "confirmed_diaries_indexed": true,
+    "confirmed_diary_invalidated_after_source_edit": true,
+    "amend_replaced_vectors": true,
+    "delete_removed_source_and_vectors": true,
+    "exclude_removed_source_and_vectors": true,
+    "responder_received_memories": true
+  },
+  "binary_checks": {
+    "confirmed_diaries_indexed": true,
+    "confirmed_diary_invalidated_after_source_edit": true,
+    "amend_replaced_vectors": true,
+    "delete_removed_source_and_vectors": true,
+    "exclude_removed_source_and_vectors": true,
+    "responder_received_memories": true
+  },
+  "restart_document_embeddings": 0,
+  "external_llm": "fixed fixture responder",
+  "http_and_ui": "not exercised"
+}

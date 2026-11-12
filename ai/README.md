@@ -89,7 +89,10 @@ python -m scripts.run_demo --semantic --ner-dir models/korean-pii-ner --ner-int8
 
 종료된 마스킹 대화를 다음 대화에서 참고하는 첫 구현은
 [서버 기억 안내](../docs/conversation-memory.md)를 따릅니다.
-서버 SQLite 또는 PostgreSQL pgvector 색인과 실제 E5 모델을 사용하며 기본값은 비활성화입니다.
+서버 SQLite 또는 PostgreSQL pgvector 색인과 실제 E5 모델을 사용하며 기억 기능의 기본값은 비활성화입니다.
+기억 기능을 켜면 SQLite 캐시는 기본적으로 이진 형식을 사용합니다. 기존 JSON 캐시의
+오프라인 변환과 JSON 복귀 설정은 [이진 캐시 안내](../docs/binary-cache.md)를 따릅니다.
+일기 확정·세션 종료·기억 수정 시 벡터를 미리 생성하며, 실패한 누락 벡터는 검색 시 보충합니다.
 
 `conversation/`은 현재 세션의 사용자·AI 이력을 순서대로 전달하는 별도 대화 서비스입니다.
 세션 생성·조회·턴 전송·종료, 요청 재전송과 revision 검사를 제공합니다.

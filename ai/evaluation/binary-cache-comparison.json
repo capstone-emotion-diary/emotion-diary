@@ -1,0 +1,65 @@
+[
+  {
+    "records": 1000,
+    "compared_vectors": 990,
+    "json_ms": 194.97090000049866,
+    "safe_binary_ms": 93.18344999974215,
+    "speedup": 2.0923339927963407,
+    "reduction_percent": 52.206483121581826,
+    "result_equivalence_per_query": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "json_rss_mib": 455.2421875,
+    "binary_rss_mib": 461.5078125,
+    "migration_seconds": 0.7525184999994963,
+    "json_cache_read_ms": 136.4563500001168,
+    "binary_cache_read_and_validate_ms": 39.09734999979264,
+    "new_documents_json": 0,
+    "new_documents_binary": 0
+  },
+  {
+    "records": 10000,
+    "compared_vectors": 9900,
+    "json_ms": 1999.2127000000437,
+    "safe_binary_ms": 1026.8909999999778,
+    "speedup": 1.946859695917178,
+    "reduction_percent": 48.63523025839345,
+    "result_equivalence_per_query": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "json_rss_mib": 603.91796875,
+    "binary_rss_mib": 606.3515625,
+    "migration_seconds": 8.342511699999704,
+    "json_cache_read_ms": 1460.2865500000917,
+    "binary_cache_read_and_validate_ms": 466.10839999993914,
+    "new_documents_json": 0,
+    "new_documents_binary": 0
+  },
+  {
+    "records": 100000,
+    "compared_vectors": 99000,
+    "json_ms": 20684.66929999977,
+    "safe_binary_ms": 10409.430900000189,
+    "speedup": 1.9871085651761609,
+    "reduction_percent": 49.67562328878855,
+    "result_equivalence_per_query": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "json_rss_mib": 2080.3203125,
+    "binary_rss_mib": 2073.73046875,
+    "migration_seconds": 82.70800810000037,
+    "json_cache_read_ms": 15125.584999999774,
+    "binary_cache_read_and_validate_ms": 4872.580050000124,
+    "new_documents_json": 0,
+    "new_documents_binary": 0
+  }
+]

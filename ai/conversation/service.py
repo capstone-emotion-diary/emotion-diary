@@ -6,6 +6,7 @@ from contextlib import contextmanager
 
 from privmask.protocol import PrivacyError, fingerprint, refs_for, tokens_in, valid_id
 
+from .indexing import preindex_saved_session
 from .prompts import PROMPT_VERSION
 from .protocol import (
     close_request,
@@ -166,7 +167,12 @@ class ConversationService:
         close_request(request)
         self.store.snapshot(scope, session_id)
         with self.session_lock(scope, session_id):
-            return self.store.close(scope, session_id, request, fingerprint(request))
+            response = self.store.close(
+                scope, session_id, request, fingerprint(request)
+            )
+            if self.settings.memory_enabled:
+                preindex_saved_session(self.store, self.memory, scope, session_id)
+            return response
 
     def exclude_memory(self, scope, session_id):
         valid_id(scope)
@@ -211,4 +217,6 @@ class ConversationService:
                     raise
         if pending:
             response = {**response, "index_cleanup_pending": True}
+        if self.settings.memory_enabled:
+            preindex_saved_session(self.store, self.memory, scope, session_id)
         return response

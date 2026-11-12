@@ -61,9 +61,11 @@ class ConversationRuntime:
         if operation == "amend_memory":
             return service.amend_memory(scope, session_id, body)
         if operation == "view_diary":
-            return DiaryService(service.store, self.settings).view(scope, session_id)
+            return DiaryService(service.store, self.settings, service.memory).view(
+                scope, session_id
+            )
         if operation in {"draft", "edit_draft", "confirm_diary"}:
-            return DiaryService(service.store, self.settings).execute(
+            return DiaryService(service.store, self.settings, service.memory).execute(
                 scope, session_id, operation, body
             )
         return service.close(scope, session_id, body)

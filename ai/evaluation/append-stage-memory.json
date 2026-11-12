@@ -1,0 +1,497 @@
+{
+  "model_initialization_ms": 1516.1421000011615,
+  "backend": "BinarySQLiteVectorIndex",
+  "model_identity": "e5-onnx:b093de8cf91fa94dd59a59d415936e10adb9495d3bcdaab0bf642c6f5ec6099e",
+  "python": "3.12.14 (main, Aug 25 2026, 14:01:42) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "new_records": 100,
+  "loaded_ram": {
+    "rss": 478609408,
+    "private": 962859008
+  },
+  "ram_before_addition": {
+    "rss": 499814400,
+    "private": 982769664
+  },
+  "save_batch_wall_ms": 12555.245899999136,
+  "new_document_embeddings_during_save": 100,
+  "ram_after_addition": {
+    "rss": 500363264,
+    "private": 982769664
+  },
+  "ram_after_search": {
+    "rss": 503001088,
+    "private": 985423872
+  },
+  "counts": {
+    "global_sessions": 1110,
+    "scope_sessions": 1100,
+    "eligible_sources_after": 1090,
+    "current_vectors_after": 1090,
+    "added_diaries_indexed": 100
+  },
+  "pending_added": 0,
+  "source_integrity": "ok",
+  "cache_integrity": "ok",
+  "timings": {
+    "save_total": {
+      "count": 100,
+      "median_ms": 121.13995000072464,
+      "p95_ms": 146.16420000129438,
+      "max_ms": 285.15599999991537,
+      "sum_ms": 12544.180000000779
+    },
+    "save_operations": {
+      "create": {
+        "count": 100,
+        "median_ms": 6.587299999409879,
+        "p95_ms": 8.625800001027528,
+        "max_ms": 22.98969999901601,
+        "sum_ms": 699.9648999917554
+      },
+      "turn": {
+        "count": 100,
+        "median_ms": 18.750000001091394,
+        "p95_ms": 22.81580000089889,
+        "max_ms": 174.78459999983897,
+        "sum_ms": 2064.7697000022163
+      },
+      "draft": {
+        "count": 100,
+        "median_ms": 8.200299999771232,
+        "p95_ms": 10.23699999859673,
+        "max_ms": 13.464799998473609,
+        "sum_ms": 838.9330999907543
+      },
+      "confirm": {
+        "count": 100,
+        "median_ms": 49.38155000036204,
+        "p95_ms": 57.85060000016529,
+        "max_ms": 143.43709999957355,
+        "sum_ms": 5110.769400005665
+      },
+      "close": {
+        "count": 100,
+        "median_ms": 37.591499999507505,
+        "p95_ms": 44.95329999917885,
+        "max_ms": 53.11190000065835,
+        "sum_ms": 3825.2576000049885
+      }
+    },
+    "save_nested_phases": {
+      "cache_read_validate": {
+        "count": 100,
+        "median_ms": 3.577900000891532,
+        "p95_ms": 5.370000000766595,
+        "max_ms": 6.951699999262928,
+        "sum_ms": 378.7725000183855
+      },
+      "cache_write": {
+        "count": 100,
+        "median_ms": 6.458300000304007,
+        "p95_ms": 7.515999999668566,
+        "max_ms": 99.14349999962724,
+        "sum_ms": 745.4298000120616
+      },
+      "chunk_ids": {
+        "count": 100,
+        "median_ms": 0.02519999907235615,
+        "p95_ms": 0.03280000055383425,
+        "max_ms": 0.04259999877831433,
+        "sum_ms": 2.608300004794728
+      },
+      "close_source_commit": {
+        "count": 100,
+        "median_ms": 5.3715500007456285,
+        "p95_ms": 6.47219999882509,
+        "max_ms": 10.958300001220778,
+        "sum_ms": 553.4194000083517
+      },
+      "confirm_source_commit": {
+        "count": 100,
+        "median_ms": 6.332099999781349,
+        "p95_ms": 7.564900000943453,
+        "max_ms": 17.694299998765928,
+        "sum_ms": 650.185300000885
+      },
+      "document_embedding": {
+        "count": 100,
+        "median_ms": 5.101049999211682,
+        "p95_ms": 5.836199999976088,
+        "max_ms": 6.459299998823553,
+        "sum_ms": 513.7636000072234
+      },
+      "draft_source": {
+        "count": 100,
+        "median_ms": 6.182500000250002,
+        "p95_ms": 7.347200000367593,
+        "max_ms": 9.2568999989453,
+        "sum_ms": 633.4364999929676
+      },
+      "preindex_total": {
+        "count": 100,
+        "median_ms": 71.08945000072708,
+        "p95_ms": 82.06179999979213,
+        "max_ms": 166.44210000049497,
+        "sum_ms": 7275.91090000351
+      },
+      "source_read": {
+        "count": 100,
+        "median_ms": 4.509399999733432,
+        "p95_ms": 5.356699997719261,
+        "max_ms": 5.828399998790701,
+        "sum_ms": 457.5181999953202
+      }
+    },
+    "search_before": {
+      "total": {
+        "count": 8,
+        "median_ms": 108.45359999984794,
+        "p95_ms": 144.5125000009284,
+        "max_ms": 144.5125000009284,
+        "sum_ms": 915.2682000003551
+      },
+      "phases": {
+        "request_policy": {
+          "count": 8,
+          "median_ms": 16.696749999027816,
+          "p95_ms": 21.919600001638173,
+          "max_ms": 21.919600001638173,
+          "sum_ms": 139.48799999707262
+        },
+        "source_read": {
+          "count": 8,
+          "median_ms": 14.59305000025779,
+          "p95_ms": 20.758200000273064,
+          "max_ms": 20.758200000273064,
+          "sum_ms": 125.98409999918658
+        },
+        "filter_and_chunk": {
+          "count": 8,
+          "median_ms": 7.409300000290386,
+          "p95_ms": 12.574899999890476,
+          "max_ms": 12.574899999890476,
+          "sum_ms": 66.64230000205862
+        },
+        "cache_read_validate": {
+          "count": 8,
+          "median_ms": 39.72829999929672,
+          "p95_ms": 49.92530000163242,
+          "max_ms": 49.92530000163242,
+          "sum_ms": 330.26499999868975
+        },
+        "missing_document_embeddings": {
+          "count": 8,
+          "median_ms": 0.07069999992381781,
+          "p95_ms": 0.10169999950448982,
+          "max_ms": 0.10169999950448982,
+          "sum_ms": 0.6043000030331314
+        },
+        "cache_write": {
+          "count": 8,
+          "median_ms": 0.016850000974955037,
+          "p95_ms": 0.0197000008483883,
+          "max_ms": 0.0197000008483883,
+          "sum_ms": 0.1353999996354105
+        },
+        "query_embedding": {
+          "count": 8,
+          "median_ms": 3.8843999991513556,
+          "p95_ms": 7.395599999654223,
+          "max_ms": 7.395599999654223,
+          "sum_ms": 34.597799998664414
+        },
+        "dense_compare_sort": {
+          "count": 8,
+          "median_ms": 18.95925000007992,
+          "p95_ms": 25.945999999748892,
+          "max_ms": 25.945999999748892,
+          "sum_ms": 158.3398999991914
+        },
+        "lexical_fusion": {
+          "count": 8,
+          "median_ms": 5.046049999691604,
+          "p95_ms": 6.5936999999394175,
+          "max_ms": 6.5936999999394175,
+          "sum_ms": 42.27509999873291
+        },
+        "final_selection": {
+          "count": 8,
+          "median_ms": 2.0955000009053038,
+          "p95_ms": 2.817700000377954,
+          "max_ms": 2.817700000377954,
+          "sum_ms": 17.244300004676916
+        }
+      }
+    },
+    "search_after": {
+      "total": {
+        "count": 8,
+        "median_ms": 124.54704999981914,
+        "p95_ms": 138.8719000005949,
+        "max_ms": 138.8719000005949,
+        "sum_ms": 1013.1868000025861
+      },
+      "phases": {
+        "request_policy": {
+          "count": 8,
+          "median_ms": 19.03235000099812,
+          "p95_ms": 21.619299999656505,
+          "max_ms": 21.619299999656505,
+          "sum_ms": 153.56559999963793
+        },
+        "source_read": {
+          "count": 8,
+          "median_ms": 16.920399999435176,
+          "p95_ms": 21.950400001514936,
+          "max_ms": 21.950400001514936,
+          "sum_ms": 140.03869999760354
+        },
+        "filter_and_chunk": {
+          "count": 8,
+          "median_ms": 8.01829999909387,
+          "p95_ms": 10.656399999788846,
+          "max_ms": 10.656399999788846,
+          "sum_ms": 68.76939999710885
+        },
+        "cache_read_validate": {
+          "count": 8,
+          "median_ms": 45.306150000214984,
+          "p95_ms": 48.06819999976142,
+          "max_ms": 48.06819999976142,
+          "sum_ms": 359.30310000003374
+        },
+        "missing_document_embeddings": {
+          "count": 8,
+          "median_ms": 0.09254999895347282,
+          "p95_ms": 0.15460000031453092,
+          "max_ms": 0.15460000031453092,
+          "sum_ms": 0.7566999975097133
+        },
+        "cache_write": {
+          "count": 8,
+          "median_ms": 0.017350000234728213,
+          "p95_ms": 0.14459999874816276,
+          "max_ms": 0.14459999874816276,
+          "sum_ms": 0.27429999681771733
+        },
+        "query_embedding": {
+          "count": 8,
+          "median_ms": 3.9012500001263106,
+          "p95_ms": 4.210999999486376,
+          "max_ms": 4.210999999486376,
+          "sum_ms": 31.36550000272109
+        },
+        "dense_compare_sort": {
+          "count": 8,
+          "median_ms": 21.07579999938025,
+          "p95_ms": 22.918399999980466,
+          "max_ms": 22.918399999980466,
+          "sum_ms": 170.2854999984993
+        },
+        "lexical_fusion": {
+          "count": 8,
+          "median_ms": 8.794749999651685,
+          "p95_ms": 10.893800001213094,
+          "max_ms": 10.893800001213094,
+          "sum_ms": 72.57229999959236
+        },
+        "final_selection": {
+          "count": 8,
+          "median_ms": 2.020099998844671,
+          "p95_ms": 2.161300000807387,
+          "max_ms": 2.161300000807387,
+          "sum_ms": 16.320599997925456
+        }
+      }
+    }
+  },
+  "sampled_peak_bytes": {
+    "search_before/total": {
+      "rss": 499814400,
+      "private": 982769664
+    },
+    "search_before/idle": {
+      "rss": 478609408,
+      "private": 962859008
+    },
+    "search_before/source_read": {
+      "rss": 499810304,
+      "private": 982769664
+    },
+    "search_before/filter_and_chunk": {
+      "rss": 499810304,
+      "private": 982769664
+    },
+    "search_before/chunk_ids": {
+      "rss": 499810304,
+      "private": 982769664
+    },
+    "search_before/cache_read_validate": {
+      "rss": 499814400,
+      "private": 982769664
+    },
+    "search_before/missing_document_embeddings": {
+      "rss": 499810304,
+      "private": 982769664
+    },
+    "search_before/cache_write": {
+      "rss": 499810304,
+      "private": 982769664
+    },
+    "search_before/query_embedding": {
+      "rss": 499810304,
+      "private": 982769664
+    },
+    "search_before/dense_compare_sort": {
+      "rss": 499810304,
+      "private": 982769664
+    },
+    "search_before/lexical_fusion": {
+      "rss": 499810304,
+      "private": 982769664
+    },
+    "search_before/final_selection": {
+      "rss": 499810304,
+      "private": 982769664
+    },
+    "search_before/finished": {
+      "rss": 499810304,
+      "private": 982769664
+    },
+    "save/total": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "save/service_other": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "save/draft_source": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "save/confirm_source_commit": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "save/preindex_total": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "save/source_read": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "save/chunk_ids": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "save/cache_read_validate": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "save/document_embedding": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "save/cache_write": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "save/close_source_commit": {
+      "rss": 500363264,
+      "private": 982769664
+    },
+    "search_after/total": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "search_after/source_read": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "search_after/filter_and_chunk": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "search_after/chunk_ids": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "search_after/cache_read_validate": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "search_after/missing_document_embeddings": {
+      "rss": 503001088,
+      "private": 985423872
+    },
+    "search_after/cache_write": {
+      "rss": 503001088,
+      "private": 985423872
+    },
+    "search_after/query_embedding": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "search_after/dense_compare_sort": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "search_after/lexical_fusion": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "search_after/final_selection": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "search_after/finished": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "verification/total": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "verification/source_read": {
+      "rss": 503001088,
+      "private": 985423872
+    },
+    "verification/chunk_ids": {
+      "rss": 503001088,
+      "private": 985423872
+    },
+    "verification/cache_read_validate": {
+      "rss": 503005184,
+      "private": 985423872
+    },
+    "verification/finished": {
+      "rss": 503005184,
+      "private": 985423872
+    }
+  },
+  "database_bytes": {
+    "sessions.sqlite3": 917504,
+    "sessions.sqlite3.vectors.binary.sqlite3": 4767744,
+    "sessions.sqlite3.vectors.sqlite3": 9502720
+  },
+  "limitations": [
+    "Short synthetic texts; existing 32 templates, new 100 unique numbered texts.",
+    "Fixed responder; no external LLM, HTTP, UI or mobile.",
+    "Save phase wrapper timings are nested and must not be summed.",
+    "Windows process RSS/private sampled every 10ms; not a production memory guarantee.",
+    "Model loading and offline migration excluded from save/search.",
+    "8 identical query repeats; p95 is exploratory."
+  ],
+  "migration": {
+    "rows": 990,
+    "source_preserved": true,
+    "format": "float64-le-sha256-v1"
+  },
+  "new_document_embeddings_during_search": {
+    "search_before": 0,
+    "search_after": 0
+  }
+}

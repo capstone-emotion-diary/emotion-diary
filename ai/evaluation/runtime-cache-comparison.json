@@ -1,0 +1,23 @@
+{
+  "search_results_equal": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "json_search_median_ms": 244.2454000001817,
+  "binary_search_median_ms": 145.3688500005228,
+  "reduction_percent": 40.48246149142843,
+  "json_save_median_ms": 116.04245000035007,
+  "binary_save_median_ms": 109.41164999985631,
+  "all_lifecycle_checks_passed": true,
+  "restart_cache_reused": true
+}

@@ -165,7 +165,9 @@ class ConversationStore:
         ):
             raise PrivacyError("conversation_memory_changed_start_new_session")
 
-    def memory_sources(self, scope, registry_id, *, include_excluded=False):
+    def memory_sources(
+        self, scope, registry_id, *, include_excluded=False, indexing_session_id=None
+    ):
         if not registry_id:
             return []
         with self.transaction() as db:
@@ -176,18 +178,34 @@ class ConversationStore:
                 ON t.scope=c.scope AND t.session_id=c.session_id
                 LEFT JOIN memory_amendments a ON a.scope=t.scope AND a.session_id=t.session_id
                 AND a.source_request_id=t.request_id
-                WHERE c.scope=? AND c.registry_id=? AND c.status='closed'
+                WHERE c.scope=? AND c.registry_id=? AND (c.status='closed' OR c.session_id=?)
+                AND (? IS NULL OR c.session_id=?)
                 AND COALESCE(a.deleted,0)=0
                 AND (?=1 OR c.memory_excluded=0) ORDER BY t.created_at,t.request_id""",
-                (scope, registry_id, int(include_excluded)),
+                (
+                    scope,
+                    registry_id,
+                    indexing_session_id,
+                    indexing_session_id,
+                    indexing_session_id,
+                    int(include_excluded),
+                ),
             ).fetchall()
             diaries = db.execute(
                 """SELECT d.*,c.revision AS current_conversation_revision FROM diary_entries d JOIN conversations c
                 ON d.scope=c.scope AND d.session_id=c.session_id
-                WHERE c.scope=? AND c.registry_id=? AND c.status='closed'
+                WHERE c.scope=? AND c.registry_id=? AND (c.status='closed' OR c.session_id=?)
+                AND (? IS NULL OR c.session_id=?)
                 AND (?=1 OR c.memory_excluded=0)
                 ORDER BY d.created_at DESC,d.entry_id DESC""",
-                (scope, registry_id, int(include_excluded)),
+                (
+                    scope,
+                    registry_id,
+                    indexing_session_id,
+                    indexing_session_id,
+                    indexing_session_id,
+                    int(include_excluded),
+                ),
             ).fetchall()
             amendments = {
                 (r["session_id"], r["source_request_id"]): r["revision"]
