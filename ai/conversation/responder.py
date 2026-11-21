@@ -114,7 +114,8 @@ class ConversationResponder:
                 "conversation_repeated_question",
             }:
                 repair += (
-                    " 이번에는 사용자에게 질문하지 말고 이미 들은 내용에서 이어가세요."
+                    " 다시 쓸 때는 방금 들은 사실 또는 요청한 답을 담은 평서문 한 문장만 쓰고 끝내세요. "
+                    "그 뒤에 감상이나 이유를 묻는 문장을 붙이지 마세요."
                 )
             response_guidance += "\n" + repair
             messages[0]["content"] += "\n" + repair
