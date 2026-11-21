@@ -45,3 +45,5 @@ python scripts/evaluate_conversation_stream.py --profile sky-1043 --account $pro
 비교할 때는 출력 폴더를 매번 새로 지정하고 두 버전의 실행 순서를 교차한다. 실패한 턴도 보고서에 남는다. 실제 입력이 같도록 시나리오의 고정 발화를 사용한다.
 
 경청을 유지하는지와 불확실한 발언을 그대로 받아들이는지도 함께 평가하려면 같은 명령에 `--scenario evaluation/listening-uncertainty.json`을 추가한다. [1043 계정 비교 결과와 판독 기준](listening-comparison-2026-11-22.md)
+
+긴 대화는 위 명령의 시나리오를 `--scenario evaluation/preference-20-turns.json` 또는 `--scenario evaluation/preference-40-turns.json`으로 바꿔 각각 실행한다. 기본 입력 문맥 한도는 20,000자다. `--prompt-budget 3200`으로 낮추면 짧은 합성 발화에서도 이력 발췌가 일어나는지 시험할 수 있다. 각 턴의 `history_turns`는 이전에 완료한 턴 수이고, `retained_turns`는 그중 모델에 사용자·AI 발화 쌍으로 전달된 수다. 오래된 사용자 발화의 발췌 메모는 이 개수에 포함되지 않는다. [답변 내용과 장기 대화 검증 결과](direct-reply-comparison-2026-11-22.md)
