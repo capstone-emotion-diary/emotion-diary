@@ -4,6 +4,21 @@
 
 대화 모델은 외부 Chat Completions 호환 API 또는 AWS Bedrock Converse를 설정해서 사용합니다. 제공 업체·모델은 자동 선택하지 않습니다. 실제 외부 API의 키가 없는 환경에서는 연결·저장 동작만 확인할 수 있으며, 임시 HTTP 응답 검사를 대화 품질 평가로 설명하지 않습니다.
 
+## 생성 중인 답변 받기
+
+Bedrock을 사용할 때 `POST /v1/conversations/{session_id}/turns/stream`에 기존 턴과 같은 인증 헤더와 마스킹된 JSON 본문을 보냅니다. 응답 형식은 `text/event-stream`입니다. 호출하는 쪽은 HTTP 본문을 도착하는 대로 읽고 빈 줄을 기준으로 SSE 이벤트를 구분합니다. AWS 실행 역할에는 `bedrock:InvokeModelWithResponseStream` 권한이 필요합니다. [AWS ConverseStream](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ConverseStream.html)
+
+| 이벤트 | 수신 측 처리 |
+| --- | --- |
+| `delta` | `data.text`를 현재 답변 끝에 붙입니다. 조각에는 마스킹된 답변 텍스트가 들어옵니다. 허용된 토큰은 완성된 단위로 전달됩니다. |
+| `reset` | 현재 미리보기를 비웁니다. 서버가 검증에 실패한 답변을 한 번 다시 생성합니다. |
+| `done` | 표시한 내용을 `data.masked_reply`로 교체합니다. 전체 검증과 저장이 끝났으며 데이터 형식은 기존 턴 응답과 같습니다. |
+| `error` | 미리보기를 폐기하고 `data.error`를 처리합니다. `bedrock_outcome_unknown`이면 기존 재생성 동의 절차를 따릅니다. |
+
+예를 들어 `delta("오늘은")`, `delta(" 편하게 이야기해 주세요.")`, `done` 순으로 올 수 있습니다. 생성·전송 경계에 따라 조각 크기는 달라집니다. 연락처와 구분하기 어려운 문자열 등은 검증할 수 있을 때까지 보류합니다. 첫 이벤트가 곧바로 `done`인 경우도 있습니다.
+
+연결이 끊겨도 이미 시작한 생성은 서버에서 마칠 수 있습니다. `done`을 받기 전에 연결이 끊기면 미리보기를 버리고 세션을 조회합니다. 같은 요청 ID와 본문으로 다시 요청하면 저장된 응답은 `done`으로 재전송됩니다. 아직 생성 중이면 `conversation_busy`가 반환될 수 있습니다. 인증·본문 해석 단계의 HTTP 오류와 스트림 안의 `error` 이벤트를 모두 처리해야 합니다.
+
 ## 시작하기
 
 저장소의 `ai/`에서 실행합니다. 기존 Python 3.11 이상 환경을 사용하거나 가상 환경을 만듭니다.

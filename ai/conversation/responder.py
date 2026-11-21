@@ -9,6 +9,7 @@ from privmask.transport import post_json
 from .bedrock import converse
 from .dialogue import check_dialogue_reply, dialogue_state
 from .history import prepare_history
+from .preview import ReplyPreview
 from .prompts import GROUNDING_POLICY, MEMORY_POLICY
 from .protocol import model_output, strict_json
 
@@ -17,7 +18,7 @@ class ConversationResponder:
     def __init__(self, settings):
         self.settings = settings
 
-    def respond(self, turns, text, allowed, *, memories=None):
+    def respond(self, turns, text, allowed, *, memories=None, emit=None):
         settings = self.settings
         settings.validate_service()
         endpoint = (
@@ -52,6 +53,9 @@ class ConversationResponder:
                     "conversation_generation_timeout", stage="generation"
                 )
             if settings.provider == "bedrock":
+                preview = (
+                    ReplyPreview(emit, allowed, state.reply_chars) if emit else None
+                )
                 raw = converse(
                     replace(settings, timeout_seconds=remaining),
                     messages,
@@ -60,6 +64,7 @@ class ConversationResponder:
                     if settings.bedrock_prompt_arn
                     else template_policy + response_guidance,
                     memories=memories,
+                    **({"on_text": preview.feed} if preview else {}),
                 )
             else:
                 body = {
@@ -93,6 +98,8 @@ class ConversationResponder:
                 error = PrivacyError(exc.code, stage="generation")
             if attempt:
                 raise error
+            if emit and settings.provider == "bedrock":
+                preview.reset()
             # 거부된 원문 출력이나 서버 오류 본문을 다음 프롬프트에 복사하지 않는다.
             repair = f"출력 검증 실패({error.code}). 마지막 실제 사용자 메시지에 대해 허용 토큰과 reply/action JSON 형식, 최대 {state.max_sentences}문장과 마무리 요구를 지켜 짧게 다시 답하세요."
             if error.code == "conversation_uncertainty_lost":
