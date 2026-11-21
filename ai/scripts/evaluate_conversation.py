@@ -2,11 +2,13 @@
 
 import argparse
 import json
+import math
 import os
 import re
 import time
 import uuid
 from pathlib import Path
+from statistics import median
 from unittest.mock import patch
 
 from botocore.client import BaseClient
@@ -64,27 +66,82 @@ class APIClient(ConversationClient):
         return value
 
 
+def summarize(report):
+    completed = [row for row in report["rows"] if row["status"] == "ok"]
+    times = sorted(row["seconds"] for row in completed)
+    calls = report["aws_calls"]
+    checks = [ok for row in completed for ok in row["checks"].values()]
+    return {
+        "completed_turns": len(completed),
+        "attempted_turns": len(report["rows"]),
+        "aws_calls": len(calls),
+        "extra_calls": sum(
+            max(0, row.get("aws_calls", 0) - 1) for row in report["rows"]
+        ),
+        "turn_seconds_p50": median(times) if times else None,
+        "turn_seconds_p95": times[math.ceil(len(times) * 0.95) - 1] if times else None,
+        "input_tokens": sum(
+            (c.get("usage") or {}).get("inputTokens", 0) for c in calls
+        ),
+        "output_tokens": sum(
+            (c.get("usage") or {}).get("outputTokens", 0) for c in calls
+        ),
+        "passed_observable_checks": sum(checks),
+        "total_observable_checks": len(checks),
+    }
+
+
+def check_turn(response, checks):
+    reply = response["masked_reply"]
+    result = {}
+    if "action" in checks:
+        result["action"] = response["action"] == checks["action"]
+    if "max_chars" in checks:
+        result["max_chars"] = len(reply) <= checks["max_chars"]
+    if "forbidden" in checks:
+        result["forbidden_absent"] = all(t not in reply for t in checks["forbidden"])
+    if "expected_terms" in checks:
+        result["expected_term_present"] = any(
+            t in reply for t in checks["expected_terms"]
+        )
+    return result
+
+
 def run(args, directory):
     directory.mkdir(parents=True, exist_ok=False)
-    release = json.loads(args.release.read_text(encoding="utf-8-sig"))
+    release = (
+        {} if args.model else json.loads(args.release.read_text(encoding="utf-8-sig"))
+    )
     settings = ConversationSettings(
         server_token=uuid.uuid4().hex + uuid.uuid4().hex,
         scope="eval_" + uuid.uuid4().hex,
         database=str(directory / "server.sqlite3"),
         provider="bedrock",
         bedrock_region=args.region,
-        bedrock_prompt_arn=release["promptVersionArn"],
+        bedrock_prompt_arn=release.get("promptVersionArn", ""),
+        model_name=args.model or "",
         bedrock_prompt_memory_context=True,
         bedrock_output_mode="json_schema",
         memory_enabled=True,
         memory_e5_directory=str(args.e5_dir),
+        memory_e5_file=args.e5_file,
         timeout_seconds=120,
         context_compaction_enabled=not args.full_history,
     )
     plans = json.loads(args.scenario_file.read_text(encoding="utf-8"))
     report = {
         "method": "actual Bedrock/E5; assumed name spans; actual masking/confirmation; TestClient",
-        "prompt_version": release["promptVersion"],
+        "prompt_version": release.get("promptVersion"),
+        "model_identifier": settings.model_identifier,
+        "limits": {
+            key: getattr(settings, key)
+            for key in (
+                "max_message_chars",
+                "max_reply_chars",
+                "max_prompt_chars",
+                "max_output_tokens",
+            )
+        },
         "full_history": args.full_history,
         "rows": [],
         "aws_calls": [],
@@ -160,6 +217,7 @@ def run(args, directory):
             )
             for scenario, specs in plans.items():
                 sid = caller.create("create_" + uuid.uuid4().hex)["session_id"]
+                last_action = None
                 if args.stretch_turns and scenario == "current_b":
                     additions = [
                         {
@@ -185,8 +243,13 @@ def run(args, directory):
                 for index, spec in enumerate(specs, 1):
                     current["case"] = spec["label"]
                     rid = "turn_" + uuid.uuid4().hex
+                    text = (
+                        spec.get("after_question", spec["text"])
+                        if last_action == "ask_followup"
+                        else spec["text"]
+                    )
                     prepared = caller.engine.prepare(
-                        rid, spec["text"], AssumedSpans(), mode="unique_alias"
+                        rid, text, AssumedSpans(), mode="unique_alias"
                     )
                     same_name = [
                         m
@@ -228,12 +291,18 @@ def run(args, directory):
                     report["rows"].append(row)
                     save()
                     started = time.monotonic()
+                    first_call = len(report["aws_calls"])
                     try:
                         response = caller.send(
                             sid, rid, use_memory=spec["label"] != "b13_no_memory"
                         )
                     except PrivacyError as exc:
-                        row.update(status="error", error=exc.code)
+                        row.update(
+                            status="error",
+                            error=exc.code,
+                            seconds=round(time.monotonic() - started, 3),
+                            aws_calls=len(report["aws_calls"]) - first_call,
+                        )
                         report["status"] = "stopped_without_regeneration"
                         save()
                         raise
@@ -241,7 +310,12 @@ def run(args, directory):
                         status="ok",
                         response=response,
                         seconds=round(time.monotonic() - started, 3),
+                        aws_calls=len(report["aws_calls"]) - first_call,
+                        input_chars=len(payload["masked_text"]),
+                        reply_chars=len(response["masked_reply"]),
+                        checks=check_turn(response, spec.get("checks", {})),
                     )
+                    last_action = response["action"]
                     save()
                     print(
                         json.dumps(
@@ -260,6 +334,8 @@ def run(args, directory):
             save()
     finally:
         store.close()
+        report["summary"] = summarize(report)
+        save()
     return output
 
 
@@ -271,13 +347,16 @@ def main():
         type=Path,
         default=AI / "evaluation/conversation-scenarios.json",
     )
-    parser.add_argument(
+    model = parser.add_mutually_exclusive_group()
+    model.add_argument("--model", help="Direct Bedrock model or inference profile ID")
+    model.add_argument(
         "--release", type=Path, default=AI / "runtime/bedrock/prompt-release-dev.json"
     )
     parser.add_argument(
         "--e5-dir", type=Path, default=AI / "models/multilingual-e5-small"
     )
     parser.add_argument("--profile", default="capstone")
+    parser.add_argument("--e5-file", default="model_qint8_avx512_vnni.onnx")
     parser.add_argument("--region", default="ap-southeast-2")
     parser.add_argument("--repeat", type=int, choices=range(1, 6), default=1)
     parser.add_argument("--full-history", action="store_true")

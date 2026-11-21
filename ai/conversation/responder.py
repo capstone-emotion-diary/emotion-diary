@@ -1,5 +1,8 @@
 """외부 대화 모델 연결과 공통 출력 검증. 모델을 자동 변경하지 않는다."""
 
+import time
+from dataclasses import replace
+
 from privmask.protocol import PrivacyError
 from privmask.transport import post_json
 
@@ -22,28 +25,40 @@ class ConversationResponder:
             if settings.provider == "chat_completions"
             else None
         )
-        state = dialogue_state(turns, text)
-        # 기존 번호 버전의 관리형 프롬프트에도 강화된 지침을 매 호출 전달한다.
-        response_guidance = GROUNDING_POLICY + "\n" + state.guidance()
+        state = dialogue_state(turns, text, settings.max_reply_chars)
+        response_guidance = state.guidance()
+        # Direct calls already carry these policies in messages_for(). Versioned
+        # Bedrock templates need the current policies in their dynamic variable.
+        template_policy = GROUNDING_POLICY + "\n"
         if memories is not None:
-            response_guidance += "\n" + MEMORY_POLICY
+            template_policy += MEMORY_POLICY + "\n"
+        if settings.bedrock_prompt_arn:
+            response_guidance = template_policy + response_guidance
         messages, response_guidance = prepare_history(
             turns, text, allowed, memories, response_guidance, settings
         )
         #  직접 호출도 관리형 호출과 같은 동적 상태·메모를 받는다.
         messages[0]["content"] += "\n" + response_guidance
+        deadline = time.monotonic() + settings.timeout_seconds
         for attempt in range(2):
             if (
                 sum(len(item["content"]) for item in messages)
                 > settings.max_prompt_chars
             ):
                 raise PrivacyError("context_limit_reached", stage="generation")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise PrivacyError(
+                    "conversation_generation_timeout", stage="generation"
+                )
             if settings.provider == "bedrock":
                 raw = converse(
-                    settings,
+                    replace(settings, timeout_seconds=remaining),
                     messages,
                     allowed=allowed,
-                    response_guidance=response_guidance,
+                    response_guidance=response_guidance
+                    if settings.bedrock_prompt_arn
+                    else template_policy + response_guidance,
                     memories=memories,
                 )
             else:
@@ -59,7 +74,7 @@ class ConversationResponder:
                     endpoint,
                     body,
                     settings.model_api_key or None,
-                    timeout=settings.timeout_seconds,
+                    timeout=remaining,
                 )
                 try:
                     choice = result["choices"][0]
@@ -84,6 +99,15 @@ class ConversationResponder:
                 repair += (
                     " 사용자의 추정 내용을 바꿨습니다. 다음 사용자 원문 문장을 문자 그대로 따옴표 안에 인용하고, 행동·감정·의도를 덧붙이지 마세요: "
                     + str(list(state.uncertain_clauses))
+                )
+            elif error.code == "conversation_premature_wrap_up":
+                repair += " 마무리를 제안하지 말고 지금 이야기만 받아주세요."
+            elif error.code in {
+                "conversation_question_budget",
+                "conversation_repeated_question",
+            }:
+                repair += (
+                    " 이번에는 사용자에게 질문하지 말고 이미 들은 내용에서 이어가세요."
                 )
             response_guidance += "\n" + repair
             messages[0]["content"] += "\n" + repair

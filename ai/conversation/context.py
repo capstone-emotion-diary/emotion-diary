@@ -76,7 +76,29 @@ def people(text):
     return {t for t in tokens_in(text) if t.startswith("[PERSON_")}
 
 
+def control_text(text):
+    # Quoted speech is evidence, not a request to change the conversation.
+    return re.sub(r"""["'“‘][^"'”’\n]*["'”’]""", "", text)
+
+
+TOPIC_SWITCH = re.compile(
+    r"(?:그|이)\s*(?:얘기|얘긴|이야기|주제)(?:는|은|를)?\s*(?:됐고|말고|그만하고|여기까지(?:\s*하고)?)"
+    r"|(?:다른\s*(?:얘기|이야기|주제)(?:로|를)?\s*(?:할게|할래|하자|해볼래|넘어가자|바꿔줘))"
+)
+
+
+def current_topic(text):
+    """Only the explicitly introduced topic can seed cross-session retrieval."""
+    matches = list(TOPIC_SWITCH.finditer(control_text(text)))
+    if matches:
+        return control_text(text)[matches[-1].end() :].strip(" ,.!?")
+    return text
+
+
 def active_people(text, turns):
+    current = current_topic(text)
+    if current != text:
+        return people(current)
     corrected = re.search(r"\[PERSON_\d+\].{0,12}아니라\s*(\[PERSON_\d+\])", text)
     if corrected:
         return {corrected.group(1)}
@@ -86,6 +108,9 @@ def active_people(text, turns):
     # 복원 이름을 추측하지 않는다. 최근 사용자가 직접 말한 토큰만 이어받는다.
     for turn in reversed(turns[-8:]):
         previous = turn["payload"]["masked_text"]
+        current = current_topic(previous)
+        if current != previous:
+            return people(current)
         corrected = re.search(
             r"\[PERSON_\d+\].{0,12}아니라\s*(\[PERSON_\d+\])", previous
         )
@@ -112,14 +137,19 @@ def topic_words(text):
 
 
 def topic_overlap(first, second):
-    return any(
-        a == b or (len(a) >= 2 and len(b) >= 2 and a[:2] == b[:2])
-        for a in topic_words(first)
-        for b in topic_words(second)
-    )
+    prefixes = {word[:2] for word in topic_words(first)}
+    return bool(prefixes) and any(word[:2] in prefixes for word in topic_words(second))
 
 
 def retrieval_query(text, turns):
+    current = current_topic(text)
+    if current != text:
+        return current if len(topic_words(current)) >= 2 else None
+    if re.fullmatch(
+        r"(?:응|응응|그래|네|맞아|그렇구나|그냥\s*들어\s*줘|질문\s*없이\s*들어\s*줘)[.!…\s]*",
+        text.strip(),
+    ):
+        return None
     if re.search(r"^(?:이제부터|앞으로|짧은\s*존댓말|두\s*문장|지금은\s*조언)", text):
         return None
     if re.search(
@@ -130,6 +160,9 @@ def retrieval_query(text, turns):
     if len(topic_words(text)) < 2 and turns:
         for turn in reversed(turns[-4:]):
             previous = turn["payload"]["masked_text"]
+            if current_topic(previous) != previous:
+                previous = current_topic(previous)
+                return previous + "\n" + text if topic_words(previous) else text
             if len(topic_words(previous)) >= 2:
                 return previous + "\n" + text
     return text

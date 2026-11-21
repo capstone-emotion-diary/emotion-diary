@@ -2,7 +2,7 @@
 
 from privmask.protocol import canonical_json
 
-PROMPT_VERSION = "conversation-ko-v4-selective-memory"
+PROMPT_VERSION = "conversation-ko-v5-dialogue-flow"
 
 GROUNDING_POLICY = """사용자가 명시하지 않은 구체적인 행동·원인·상대 의도를 공감을 위해 추가하지 않는다.
 이전 AI 질문·공감·추측은 사용자 사실의 근거가 아니다. 사용자가 명시적으로 확인하지 않았다면 다음 턴에서 그 추측을 확정하지 않는다.

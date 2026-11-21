@@ -16,7 +16,7 @@ from privmask.protocol import (
     tokens_in,
 )
 
-from .context import active_people, retrieval_query
+from .context import active_people, current_topic, retrieval_query
 from .controls import memory_allowed, memory_rules, wrapping_up
 
 STOP_WORDS = {
@@ -214,7 +214,7 @@ class ConversationMemory:
                     for w in ("정정", "아니라", "잘못 말", "실수로 말")
                 )
             }
-            current_refs = active_people(text, turns) or tokens_in(text)
+            current_refs = active_people(text, turns) or tokens_in(current_topic(text))
             # 복원할 수 없는 인물이 포함된 기억은 모델에 보내지 않는다.
             chunks = {
                 i: c
@@ -406,7 +406,11 @@ class LazyConversationMemory:
     def retrieve(self, scope, registry_id, text, turns, permitted):
         if not registry_id:
             return [], "no_registry"
-        if not self.store.memory_sources(scope, registry_id):
+        if retrieval_query(text, turns) is None:
+            return [], "empty"
+        if wrapping_up(text):
+            return [], "paused"
+        if self._memory is None and not self.store.memory_sources(scope, registry_id):
             return [], "empty"
         try:
             return self.service().retrieve(scope, registry_id, text, turns, permitted)

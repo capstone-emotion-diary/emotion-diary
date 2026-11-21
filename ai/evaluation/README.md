@@ -21,3 +21,13 @@
 - `completed_needs_semantic_review`는 실행 완료일 뿐 의미 평가 합격이 아니다. 기대 조건과 실제 답변을 사람이 판독한다.
 
 고정 스크립트는 모델의 실제 질문에 따라 다음 사용자 입력을 바꾸지 않는다. 실제 사용자 인터뷰·통계적 품질 평가를 대신하지 않는다. `tests/conversation_grounding_cases.json`에는 별도로 사실 추가·미상·취소·과거/현재 구분 사례를 보존한다.
+
+## 대화 흐름과 속도 비교
+
+`dialogue-flow-scenarios.json`은 경청에서 조언으로 전환하는 대화, 새 화제, 이전 세션 회상과 정정, 종료를 포함한다. 도자기 대화는 직전 응답이 질문이면 다른 후속 발화를 보낸다. 같은 모델과 E5 설정으로 수정 전후 각각 새 경로에 실행한다. 아래 예시는 Windows에서 프로젝트의 시드니 개발용 추론 프로필과 휴대형 E5 모델을 사용한다.
+
+```powershell
+python -m scripts.evaluate_conversation --scenario-file evaluation/dialogue-flow-scenarios.json --output runtime/evaluation/flow-01 --model au.anthropic.claude-sonnet-4-6 --profile capstone --region ap-southeast-2 --e5-dir models/multilingual-e5-small-portable --e5-file model.onnx
+```
+
+보고서의 각 턴에서 마스킹된 입력·응답 글자 수(유니코드 코드 포인트), 검색 후보, 실제 응답, Converse 호출 수와 소요 시간을 함께 읽는다. 요약은 완료 턴의 왕복 시간 중앙값·95백분위, 전체 호출과 토큰 사용량을 집계한다. 시간에는 테스트 수송 및 로컬 기록 비용도 포함된다. 자동 검사는 행동·글자 수·금지 문구만 판정한다. 사실과 추측의 구분, 기억의 적절성, 말투와 대화 흐름은 모델에 보내지 않은 각 턴의 `expect`와 실제 대화록을 비교해 판독한다. 장기 문맥은 기존 시나리오와 `--stretch-turns`로 별도 확인한다.

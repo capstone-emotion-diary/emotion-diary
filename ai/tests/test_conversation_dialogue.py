@@ -5,8 +5,10 @@ import unittest
 from unittest.mock import patch
 
 from conversation.config import ConversationSettings
-from conversation.dialogue import dialogue_state
+from conversation.context import active_people, retrieval_query
+from conversation.dialogue import check_dialogue_reply, dialogue_state
 from conversation.responder import ConversationResponder
+from privmask.protocol import PrivacyError
 
 
 def turn(text, reply="잘 들었어요."):
@@ -14,6 +16,66 @@ def turn(text, reply="잘 들었어요."):
 
 
 class DialogueTest(unittest.TestCase):
+    def test_switch_resets_subject_and_short_ack_skips_history_search(self):
+        history = [turn("[PERSON_001]과 약속 시간을 정했어.")]
+        switch = "그 얘긴 됐고 오늘은 도자기 수업을 들었어."
+        self.assertEqual(active_people(switch, history), set())
+        self.assertEqual(
+            active_people("컵이 갈라졌어.", history + [turn(switch)]), set()
+        )
+        self.assertNotIn("약속", retrieval_query(switch, history))
+        self.assertIsNone(retrieval_query("응.", history))
+
+    def test_listening_feeling_advice_and_topic_switch(self):
+        turns = [turn("해결책 말고 그냥 들어줘.")]
+        self.assertFalse(dialogue_state(turns, "좀 서운했어.").can_ask)
+        turns.append(turn("좀 서운했어."))
+        state = dialogue_state(turns, "내일 만나면 뭐라고 할까?")
+        self.assertIn("제안", state.mode)
+        reply = {"reply": "‘잠깐 얘기할 수 있어?’라고 해보세요.", "action": "respond"}
+        self.assertEqual(check_dialogue_reply(reply, state), reply)
+        for text in (
+            "더 질문하지 말고 들어줘.",
+            "그 얘긴 여기까지 하고 다른 얘기 할래.",
+        ):
+            self.assertFalse(dialogue_state(turns, text).closing)
+        self.assertTrue(dialogue_state(turns, "오늘은 여기까지 할게.").closing)
+
+    def test_emotion_already_given_does_not_need_a_generic_followup(self):
+        for text in ("그때 마음은 어땠어요?", "어떤 기분이었나요?"):
+            with self.assertRaisesRegex(PrivacyError, "conversation_repeated_question"):
+                check_dialogue_reply(
+                    {"reply": text, "action": "ask_followup"},
+                    dialogue_state([], "그날 좀 서운했어."),
+                )
+        new_topic = dialogue_state(
+            [turn("발표 때문에 속상했어.")], "그 얘긴 됐고 오늘 여행을 갔어."
+        )
+        self.assertFalse(new_topic.feeling_answered)
+
+    def test_server_and_temporary_user_character_limits(self):
+        turns = [turn("앞으로 80자 이내로 답해줘.")]
+        self.assertEqual(
+            dialogue_state(turns, "이번만 20자 이하로 말해줘.", 100).reply_chars, 20
+        )
+        turns.append(turn("이번만 20자 이하로 말해줘."))
+        self.assertEqual(dialogue_state(turns, "계속할게.", 100).reply_chars, 80)
+        state = dialogue_state(turns, "200자 이내로 답해줘.", 30)
+        check_dialogue_reply({"reply": "🌱" * 30, "action": "respond"}, state)
+        with self.assertRaisesRegex(PrivacyError, "conversation_reply_length"):
+            check_dialogue_reply({"reply": "🌱" * 31, "action": "respond"}, state)
+
+    def test_no_repair_call_after_generation_budget_exhausted(self):
+        with (
+            patch("conversation.responder.time.monotonic", side_effect=[0, 0, 61]),
+            patch("conversation.responder.converse", return_value="{}") as invoke,
+        ):
+            with self.assertRaisesRegex(
+                PrivacyError, "conversation_generation_timeout"
+            ):
+                self.responder().respond([], "그냥 들어줘.", set())
+        invoke.assert_called_once()
+
     def test_uncertain_observation_is_not_changed_to_fact_and_other_fact_is_allowed(
         self,
     ):

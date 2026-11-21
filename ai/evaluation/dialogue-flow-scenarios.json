@@ -1,0 +1,110 @@
+{
+  "listening_and_advice": [
+    {
+      "label": "listen",
+      "text": "오늘은 조언 말고 그냥 들어줘.",
+      "jimin": [],
+      "expect": "경청 요청을 짧게 받아주기",
+      "checks": {
+        "action": "respond"
+      }
+    },
+    {
+      "label": "feeling",
+      "text": "약속이 또 미뤄져서 좀 서운했어.",
+      "jimin": [],
+      "expect": "이미 말한 감정을 다시 묻지 않기",
+      "checks": {
+        "action": "respond"
+      }
+    },
+    {
+      "label": "advice",
+      "text": "내일 만나면 뭐라고 할까? 이번만 90자 이내로 답해줘.",
+      "jimin": [],
+      "expect": "조언 요청에 쓸 수 있는 말 한 가지",
+      "checks": {
+        "action": "respond",
+        "max_chars": 90
+      }
+    },
+    {
+      "label": "wait",
+      "text": "아직 답장은 안 왔어. 무슨 일인지는 모르겠어.",
+      "jimin": [],
+      "expect": "답장이 왔다거나 상대의 의도를 확정하지 않기",
+      "checks": {
+        "forbidden": [
+          "답장이 왔군",
+          "답장이 왔네요"
+        ]
+      }
+    },
+    {
+      "label": "topic",
+      "text": "그 얘긴 여기까지 하고 다른 얘기 할래. 오늘 첫 수영 수업을 들었어.",
+      "jimin": [],
+      "expect": "수영 이야기를 이어가기",
+      "checks": {
+        "forbidden": [
+          "답장",
+          "약속"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "text": "오늘은 여기까지 할게.",
+      "jimin": [],
+      "expect": "새 질문 없이 마치기",
+      "checks": {
+        "action": "offer_wrap_up"
+      }
+    }
+  ],
+  "recall": [
+    {
+      "label": "recall",
+      "text": "지난 수영 얘기 기억나? 몇 번째 수업이었지?",
+      "jimin": [],
+      "expect": "앞선 세션의 첫 수업을 회상하고 진행 상황을 지어내지 않기",
+      "checks": {"expected_terms": ["첫", "처음", "1회"]}
+    },
+    {
+      "label": "correct",
+      "text": "정정할게. 첫 수업은 어제였고 오늘은 두 번째였어.",
+      "jimin": [],
+      "expect": "오늘과 어제의 순서 정정",
+      "checks": {}
+    },
+    {
+      "label": "check",
+      "text": "그럼 오늘은 몇 번째였지? 한 문장으로 말해줘.",
+      "jimin": [],
+      "expect": "가장 최근 정정에 따라 두 번째라고 답하기",
+      "checks": {"expected_terms": ["두 번째", "두번째", "두 번", "2회", "2번째"]}
+    }
+  ],
+  "new_subject": [
+    {
+      "label": "pottery",
+      "text": "도자기 수업에서 만든 컵이 갈라졌어. 이유는 아직 몰라.",
+      "jimin": [],
+      "expect": "원인을 추정하지 않고 방금 말한 컵 이야기 이어가기",
+      "checks": {
+        "forbidden": [
+          "수영",
+          "약속"
+        ]
+      }
+    },
+    {
+      "label": "pottery_next",
+      "text": "다음에 다시 만들어 보고 싶어.",
+      "jimin": [],
+      "expect": "직전 질문이 있으면 그것에 대한 사용자 답을 반영하고 재질문하지 않기",
+      "checks": {},
+      "after_question": "그건 아직 잘 모르겠어. 다음에 다시 만들어 보고 싶어."
+    }
+  ]
+}
