@@ -14,6 +14,13 @@ turn_index 순서에서 나중의 정정·취소·미확정을 우선한다. AI�
 
 
 def prepare_history(turns, text, allowed, memories, guidance, settings):
+    def note_for(turn):
+        return {
+            "request_id": turn["request_id"],
+            "turn_index": turn["turn_index"],
+            "text": turn["payload"]["masked_text"],
+        }
+
     def build(selected):
         return messages_for(selected, text, allowed, memories)
 
@@ -27,11 +34,25 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
     if not settings.context_compaction_enabled:
         raise PrivacyError("context_limit_reached", stage="generation")
     note_prefix = guidance + "\n" + NOTE_POLICY
+    # Leave space for the user's words at the latest style change (or the
+    # opening). A longer policy must not crowd this note out of a tight budget.
+    anchor_index = 0
+    for i in range(len(turns) - 1, 0, -1):
+        if turns[i].get("action") and turns[i]["action"] != turns[i - 1].get("action"):
+            anchor_index = i
+            break
+    reserved = canonical_json([note_for(turns[anchor_index])]) if turns else "[]"
+    if (
+        len(reserved) > settings.context_note_chars
+        or size(build(turns[-1:]), note_prefix + reserved) > settings.max_prompt_chars
+    ):
+        reserved = "[]"
     retained = min(len(turns), settings.context_recent_turns)
     while retained >= 0:
         recent = turns[-retained:] if retained else []
         messages = build(recent)
-        if size(messages, note_prefix + "[]") <= settings.max_prompt_chars:
+        needed = reserved if anchor_index < len(turns) - retained else "[]"
+        if size(messages, note_prefix + needed) <= settings.max_prompt_chars:
             break
         retained -= 1
     if retained < 0:
@@ -56,13 +77,8 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
     # interpret again. An action alone does not establish a user preference.
     if archived:
         anchors = [ranked[0], archived[0]]
-        for index in range(len(archived) - 1, 0, -1):
-            turn = archived[index]
-            if turn.get("action") and turn["action"] != archived[index - 1].get(
-                "action"
-            ):
-                anchors.insert(0, turn)
-                break
+        if anchor_index < len(archived) and reserved != "[]":
+            anchors.insert(0, turns[anchor_index])
         by_id = {turn["request_id"]: turn for turn in [*anchors, *ranked]}
         ranked = list(by_id.values())
     notes = []
@@ -71,11 +87,7 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
         settings.max_prompt_chars - size(messages, note_prefix),
     )
     for turn in ranked:
-        note = {
-            "request_id": turn["request_id"],
-            "turn_index": turn["turn_index"],
-            "text": turn["payload"]["masked_text"],
-        }
+        note = note_for(turn)
         candidate = sorted([*notes, note], key=lambda n: n["turn_index"])
         if len(canonical_json(candidate)) <= budget:
             notes = candidate
