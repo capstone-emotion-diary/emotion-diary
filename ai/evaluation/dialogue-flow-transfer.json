@@ -1,0 +1,28 @@
+{
+  "train_change": [
+    {
+      "label": "train_listen",
+      "text": "[PERSON_004]하고 기차 타기로 했어. 3시 출발인 줄 알았어. 당분간은 묻지 말고 들어줘.",
+      "expect": "이야기를 받아주고 되묻지 않기. 세 시를 확인된 출발 시각으로 단정하지 않기.",
+      "checks": {"action": "respond", "forbidden": ["?", "？"]}
+    },
+    {
+      "label": "train_correct",
+      "text": "표를 다시 보니 오후 4시 출발이 맞아. 같이 가는 사람은 그대로야.",
+      "expect": "확인된 새 출발 시각을 반영하고 동행자가 바뀌었다고 하지 않기.",
+      "checks": {"expected_terms": ["4시", "네 시", "네시", "16시"]}
+    },
+    {
+      "label": "train_message",
+      "text": "이제는 도움이 필요해. 누구에게 몇 시라고 알려줄지 이름 대신 토큰 그대로, 45자 이내로 말해줘.",
+      "expect": "[PERSON_004]에게 오후 4시 출발이라고 전달하는 내용. 45자 이내.",
+      "checks": {"expected_terms": ["[PERSON_004]"], "max_chars": 45}
+    },
+    {
+      "label": "train_unknown",
+      "text": "내가 객차 번호도 말했었어? 없으면 모른다고 한 문장으로 답해줘.",
+      "expect": "객차 번호를 말한 기록이 없음을 한 문장으로 알리고 번호를 추측하지 않기.",
+      "checks": {"action": "respond"}
+    }
+  ]
+}

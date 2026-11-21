@@ -1,12 +1,16 @@
 """외부 대화 모델 연결과 공통 출력 검증. 모델을 자동 변경하지 않는다."""
 
+import time
+from dataclasses import replace
+
 from privmask.protocol import PrivacyError
 from privmask.transport import post_json
 
 from .bedrock import converse
-from .dialogue import check_dialogue_reply, dialogue_state
+from .dialogue import reply_char_limit
 from .history import prepare_history
-from .prompts import GROUNDING_POLICY, MEMORY_POLICY
+from .preview import ReplyPreview
+from .prompts import FLOW_POLICY, GROUNDING_POLICY, MEMORY_POLICY
 from .protocol import model_output, strict_json
 
 
@@ -14,7 +18,7 @@ class ConversationResponder:
     def __init__(self, settings):
         self.settings = settings
 
-    def respond(self, turns, text, allowed, *, memories=None):
+    def respond(self, turns, text, allowed, *, memories=None, emit=None):
         settings = self.settings
         settings.validate_service()
         endpoint = (
@@ -22,29 +26,41 @@ class ConversationResponder:
             if settings.provider == "chat_completions"
             else None
         )
-        state = dialogue_state(turns, text)
-        # 기존 번호 버전의 관리형 프롬프트에도 강화된 지침을 매 호출 전달한다.
-        response_guidance = GROUNDING_POLICY + "\n" + state.guidance()
-        if memories is not None:
-            response_guidance += "\n" + MEMORY_POLICY
+        char_limit = reply_char_limit(turns, text, settings.max_reply_chars)
+        response_guidance = f"이번 답변의 reply는 공백 포함 최대 {char_limit}자다."
+        # Direct calls already carry these policies in messages_for(). Versioned
+        # Bedrock templates need the current policies in their dynamic variable.
+        if settings.bedrock_prompt_arn:
+            policies = [FLOW_POLICY, GROUNDING_POLICY]
+            if memories is not None:
+                policies.append(MEMORY_POLICY)
+            response_guidance = "\n".join([*policies, response_guidance])
         messages, response_guidance = prepare_history(
             turns, text, allowed, memories, response_guidance, settings
         )
-        #  직접 호출도 관리형 호출과 같은 동적 상태·메모를 받는다.
+        # 직접 호출의 system에도 글자 수 제한과 발췌 메모를 포함한다.
         messages[0]["content"] += "\n" + response_guidance
+        deadline = time.monotonic() + settings.timeout_seconds
         for attempt in range(2):
             if (
                 sum(len(item["content"]) for item in messages)
                 > settings.max_prompt_chars
             ):
                 raise PrivacyError("context_limit_reached", stage="generation")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise PrivacyError(
+                    "conversation_generation_timeout", stage="generation"
+                )
             if settings.provider == "bedrock":
+                preview = ReplyPreview(emit, allowed, char_limit) if emit else None
                 raw = converse(
-                    settings,
+                    replace(settings, timeout_seconds=remaining),
                     messages,
                     allowed=allowed,
                     response_guidance=response_guidance,
                     memories=memories,
+                    **({"on_text": preview.feed} if preview else {}),
                 )
             else:
                 body = {
@@ -59,7 +75,7 @@ class ConversationResponder:
                     endpoint,
                     body,
                     settings.model_api_key or None,
-                    timeout=settings.timeout_seconds,
+                    timeout=remaining,
                 )
                 try:
                     choice = result["choices"][0]
@@ -71,20 +87,19 @@ class ConversationResponder:
             try:
                 parsed = strict_json(raw)
                 value = model_output(parsed, allowed, settings.max_reply_chars)
-                return check_dialogue_reply(value, state)
+                if len(value["reply"]) > char_limit:
+                    raise PrivacyError("conversation_reply_length", stage="generation")
+                return value
             except (KeyError, IndexError, TypeError, ValueError):
                 error = PrivacyError("invalid_model_response", stage="generation")
             except PrivacyError as exc:
                 error = PrivacyError(exc.code, stage="generation")
             if attempt:
                 raise error
+            if emit and settings.provider == "bedrock":
+                preview.reset()
             # 거부된 원문 출력이나 서버 오류 본문을 다음 프롬프트에 복사하지 않는다.
-            repair = f"출력 검증 실패({error.code}). 마지막 실제 사용자 메시지에 대해 허용 토큰과 reply/action JSON 형식, 최대 {state.max_sentences}문장과 마무리 요구를 지켜 짧게 다시 답하세요."
-            if error.code == "conversation_uncertainty_lost":
-                repair += (
-                    " 사용자의 추정 내용을 바꿨습니다. 다음 사용자 원문 문장을 문자 그대로 따옴표 안에 인용하고, 행동·감정·의도를 덧붙이지 마세요: "
-                    + str(list(state.uncertain_clauses))
-                )
+            repair = f"출력 검증 실패({error.code}). 허용 토큰과 reply/action JSON 형식을 지키고 reply는 공백 포함 {char_limit}자 이내로 다시 답하세요."
             response_guidance += "\n" + repair
             messages[0]["content"] += "\n" + repair
         raise PrivacyError("invalid_model_response", stage="generation")

@@ -1,5 +1,6 @@
 """관리형 프롬프트의 요청 형식·이력 순서·재요청 지침을 검증한다."""
 
+import json
 import os
 import unittest
 from unittest.mock import Mock, patch
@@ -61,7 +62,7 @@ class ManagedPromptTest(unittest.TestCase):
                 "structure": {
                     "jsonSchema": {
                         "name": "diary_conversation",
-                        "schema": canonical_json(OUTPUT_SCHEMA),
+                        "schema": json.dumps(OUTPUT_SCHEMA, separators=(",", ":")),
                     }
                 },
             }

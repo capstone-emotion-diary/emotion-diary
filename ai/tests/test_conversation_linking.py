@@ -4,6 +4,7 @@ import io
 import json
 import tempfile
 import unittest
+from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -63,7 +64,7 @@ class ScriptedJudge:
 
 class LinkedConversationTest(unittest.TestCase):
     def test_cli_talk_then_restart_then_cross_session_recall(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as connections:
             settings = ConversationSettings(
                 server_token="synthetic-integration-token",
                 scope="user-a",
@@ -85,6 +86,7 @@ class LinkedConversationTest(unittest.TestCase):
             app.state.conversation_runtime._service = service
             local_path = Path(directory) / "local.sqlite3"
             local = LocalStore(local_path)
+            connections.callback(local.close)
             local.register("user-a", "PERSON", "합성민수")
             engine = MaskingEngine(local, "user-a")
             resolver = ContextResolver(
@@ -136,7 +138,7 @@ class LinkedConversationTest(unittest.TestCase):
                 registry = client.registry_id
                 local.close()
                 local = LocalStore(local_path)
-                self.addCleanup(local.close)
+                connections.callback(local.close)
                 engine = MaskingEngine(local, "user-a")
                 client = ConversationClient(
                     engine, "http://localhost:8000", settings.server_token

@@ -1,5 +1,8 @@
 """AWS Converse 연결. 인증은 SDK에 맡기고 오류의 원문은 반환하지 않는다."""
 
+import json
+import time
+
 from privmask.protocol import PrivacyError, canonical_json
 
 from .bedrock_retry import BedrockRetryPolicy, outcome_unknown
@@ -7,7 +10,10 @@ from .bedrock_retry import BedrockRetryPolicy, outcome_unknown
 OUTPUT_SCHEMA = {
     "type": "object",
     "properties": {
-        "reply": {"type": "string"},
+        "reply": {
+            "type": "string",
+            "description": "사용자에게 전달할 완결된 답변 본문. 작성 요청이면 그대로 사용할 최종 문구를 담는다.",
+        },
         "action": {
             "type": "string",
             "enum": ["respond", "ask_followup", "offer_wrap_up"],
@@ -18,7 +24,56 @@ OUTPUT_SCHEMA = {
 }
 
 
-def converse(settings, messages, *, allowed=(), response_guidance="", memories=None):
+def _stream_text(stream, on_text, deadline):
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    parts = []
+    started = False
+    stop = None
+    try:
+        for event in stream:
+            if time.monotonic() >= deadline or any(
+                k.endswith("Exception") for k in event
+            ):
+                raise PrivacyError("bedrock_outcome_unknown", stage="generation")
+            if "messageStart" in event and not started:
+                started = event["messageStart"]["role"] == "assistant"
+                if started:
+                    continue
+            elif started and stop is None and "contentBlockDelta" in event:
+                delta = event["contentBlockDelta"]["delta"]
+                if set(delta) == {"text"} and isinstance(delta["text"], str):
+                    parts.append(delta["text"])
+                    on_text(delta["text"])
+                    continue
+            elif started and stop is None and "contentBlockStop" in event:
+                continue
+            elif started and stop is None and "contentBlockStart" in event:
+                if event["contentBlockStart"]["start"] == {}:
+                    continue
+            elif started and stop is None and "messageStop" in event:
+                stop = event["messageStop"]["stopReason"]
+                continue
+            elif "metadata" in event:
+                continue
+            raise PrivacyError("invalid_model_response", stage="generation")
+    except (BotoCoreError, ClientError, OSError):
+        # Once streaming has begun, never silently run a second paid generation.
+        raise PrivacyError("bedrock_outcome_unknown", stage="generation") from None
+    except (KeyError, TypeError):
+        raise PrivacyError("invalid_model_response", stage="generation") from None
+    finally:
+        stream.close()
+    if stop is None:
+        raise PrivacyError("bedrock_outcome_unknown", stage="generation")
+    if stop != "end_turn":
+        raise PrivacyError("model_output_truncated", stage="generation")
+    return "".join(parts)
+
+
+def converse(
+    settings, messages, *, allowed=(), response_guidance="", memories=None, on_text=None
+):
     if not settings.bedrock_region or not settings.model_identifier:
         raise PrivacyError("conversation_model_not_configured")
     try:
@@ -29,6 +84,7 @@ def converse(settings, messages, *, allowed=(), response_guidance="", memories=N
         raise PrivacyError("conversation_model_not_configured") from None
 
     def invoke(remaining):
+        deadline = time.monotonic() + remaining
         # SDK 기본 인증을 사용하고 자체 정책과 SDK 재시도의 중첩을 막는다.
         client = boto3.session.Session().client(
             "bedrock-runtime",
@@ -82,11 +138,17 @@ def converse(settings, messages, *, allowed=(), response_guidance="", memories=N
                         "structure": {
                             "jsonSchema": {
                                 "name": "diary_conversation",
-                                "schema": canonical_json(OUTPUT_SCHEMA),
+                                # Preserve reply before action in the schema sent to the model.
+                                "schema": json.dumps(
+                                    OUTPUT_SCHEMA, separators=(",", ":")
+                                ),
                             }
                         },
                     }
                 }
+            if on_text is not None:
+                stream = client.converse_stream(**body)["stream"]
+                return _stream_text(stream, on_text, deadline)
             return client.converse(**body)
         except (BotoCoreError, ClientError) as exc:
             if outcome_unknown(exc):
@@ -113,6 +175,8 @@ def converse(settings, messages, *, allowed=(), response_guidance="", memories=N
     except BotoCoreError:
         raise PrivacyError("bedrock_request_failed", stage="generation") from None
 
+    if on_text is not None:
+        return result
     try:
         if result["stopReason"] != "end_turn":
             raise PrivacyError("model_output_truncated", stage="generation")

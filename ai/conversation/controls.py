@@ -3,19 +3,17 @@
 import re
 from dataclasses import dataclass
 
-from .context import people, topic_words
-
-
-def control_text(text):
-    # 인용문은 사용자 제어 요청으로 실행하지 않는다.
-    return re.sub(r"""["'“‘][^"'”’\n]*["'”’]""", "", text)
+from .context import control_text, current_topic, people, topic_words
 
 
 def wrapping_up(text):
+    value = current_topic(control_text(text))
     return bool(
         re.search(
-            r"(?:여기까지|마무리해|마칠게|끝낼게|마치고\s*싶|끝내고\s*싶|그만\s*(?:얘기|이야기|할게)|더\s*질문하지\s*말고)",
-            control_text(text),
+            r"(?:여기까지(?:\s*(?:할게|하자|할래|마무리하자|마무리해\s*줘))?(?=[.!?…\s]*$)|"
+            r"(?:대화|얘기|이야기)(?:를|는)?\s*(?:마무리해|마칠게|끝낼게|마치고\s*싶|끝내고\s*싶)|"
+            r"^(?:(?:오늘은?|이제)\s*)?(?:마무리해|마칠게|끝낼게|그만\s*(?:얘기할|이야기할|할게)))",
+            value.strip(),
         )
     )
 

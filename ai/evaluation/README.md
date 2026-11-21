@@ -21,3 +21,29 @@
 - `completed_needs_semantic_review`는 실행 완료일 뿐 의미 평가 합격이 아니다. 기대 조건과 실제 답변을 사람이 판독한다.
 
 고정 스크립트는 모델의 실제 질문에 따라 다음 사용자 입력을 바꾸지 않는다. 실제 사용자 인터뷰·통계적 품질 평가를 대신하지 않는다. `tests/conversation_grounding_cases.json`에는 별도로 사실 추가·미상·취소·과거/현재 구분 사례를 보존한다.
+
+## 대화 흐름과 속도 비교
+
+`dialogue-flow-scenarios.json`은 경청에서 조언으로 전환하는 대화, 새 화제, 이전 세션 회상과 정정, 종료를 포함한다. 도자기 대화는 직전 응답이 질문이면 다른 후속 발화를 보낸다. 같은 모델과 E5 설정으로 수정 전후 각각 새 경로에 실행한다. 아래 예시는 Windows에서 프로젝트의 시드니 개발용 추론 프로필과 휴대형 E5 모델을 사용한다.
+
+```powershell
+python -m scripts.evaluate_conversation --scenario-file evaluation/dialogue-flow-scenarios.json --output runtime/evaluation/flow-01 --model au.anthropic.claude-sonnet-4-6 --profile capstone --region ap-southeast-2 --e5-dir models/multilingual-e5-small-portable --e5-file model.onnx
+```
+
+보고서의 각 턴에서 마스킹된 입력·응답 글자 수(유니코드 코드 포인트), 검색 후보, 실제 응답, Converse 호출 수와 소요 시간을 함께 읽는다. 요약은 완료 턴의 왕복 시간 중앙값·95백분위, 전체 호출과 토큰 사용량을 집계한다. 시간에는 테스트 수송 및 로컬 기록 비용도 포함된다. 자동 검사는 행동·글자 수·금지 문구만 판정한다. 사실과 추측의 구분, 기억의 적절성, 말투와 대화 흐름은 모델에 보내지 않은 각 턴의 `expect`와 실제 대화록을 비교해 판독한다. 장기 문맥은 기존 시나리오와 `--stretch-turns`로 별도 확인한다.
+
+## 스트리밍 버전 비교
+
+같은 평가 스크립트에서 `PYTHONPATH`를 측정할 버전의 `ai` 폴더로 지정한다. 매 실행은 독립 DB, 같은 순서의 마스킹된 입력, 실제 E5와 Bedrock을 사용한다. 첫 글자는 로컬 HTTP 클라이언트가 첫 표시 가능한 답변을 받은 시점, 전체 시간은 저장 후 `done`을 받은 시점이다. 미리보기가 철회되면 `final_first_ms`에는 최종 답변의 첫 표시 시점을 기록한다. 앱 렌더링 시간은 측정 범위 밖이다.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .).Path
+$projectAccountId = Read-Host "테스트할 AWS 계정 번호 12자리"
+python scripts/evaluate_conversation_stream.py --profile sky-1043 --account $projectAccountId --region ap-southeast-2 --model au.anthropic.claude-sonnet-4-6 --scenario evaluation/dialogue-flow-scenarios.json --scenario evaluation/dialogue-flow-transfer.json --e5-dir models/multilingual-e5-small-portable --output runtime/evaluation/stream-01
+```
+
+비교할 때는 출력 폴더를 매번 새로 지정하고 두 버전의 실행 순서를 교차한다. 실패한 턴도 보고서에 남는다. 실제 입력이 같도록 시나리오의 고정 발화를 사용한다.
+
+경청을 유지하는지와 불확실한 발언을 그대로 받아들이는지도 함께 평가하려면 같은 명령에 `--scenario evaluation/listening-uncertainty.json`을 추가한다. [1043 계정 비교 결과와 판독 기준](listening-comparison-2026-11-22.md)
+
+긴 대화는 위 명령의 시나리오를 `--scenario evaluation/preference-20-turns.json` 또는 `--scenario evaluation/preference-40-turns.json`으로 바꿔 각각 실행한다. 기본 입력 문맥 한도는 20,000자다. `--prompt-budget 3200`으로 낮추면 짧은 합성 발화에서도 이력 발췌가 일어나는지 시험할 수 있다. 각 턴의 `history_turns`는 이전에 완료한 턴 수이고, `retained_turns`는 그중 모델에 사용자·AI 발화 쌍으로 전달된 수다. 오래된 사용자 발화의 발췌 메모는 이 개수에 포함되지 않는다. [답변 내용과 장기 대화 검증 결과](direct-reply-comparison-2026-11-22.md)

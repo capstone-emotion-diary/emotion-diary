@@ -111,6 +111,4 @@ def model_output(value, allowed, max_reply_chars):
         echoed = None
     if isinstance(echoed, (dict, list)):
         raise PrivacyError("conversation_json_echo", stage="generation")
-    if reply.count("?") + reply.count("？") > 1:
-        raise PrivacyError("conversation_multiple_questions", stage="generation")
     return {"reply": reply.strip(), "action": value["action"]}

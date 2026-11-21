@@ -26,11 +26,12 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
         return messages, guidance
     if not settings.context_compaction_enabled:
         raise PrivacyError("context_limit_reached", stage="generation")
+    note_prefix = guidance + "\n" + NOTE_POLICY
     retained = min(len(turns), settings.context_recent_turns)
     while retained >= 0:
         recent = turns[-retained:] if retained else []
         messages = build(recent)
-        if size(messages, guidance + NOTE_POLICY + "[]") <= settings.max_prompt_chars:
+        if size(messages, note_prefix + "[]") <= settings.max_prompt_chars:
             break
         retained -= 1
     if retained < 0:
@@ -50,10 +51,24 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
         ),
         reverse=True,
     )
+    # The model already chose an action on each turn. When its response style
+    # changed, preserve the user's words at that boundary for the model to
+    # interpret again. An action alone does not establish a user preference.
+    if archived:
+        anchors = [ranked[0], archived[0]]
+        for index in range(len(archived) - 1, 0, -1):
+            turn = archived[index]
+            if turn.get("action") and turn["action"] != archived[index - 1].get(
+                "action"
+            ):
+                anchors.insert(0, turn)
+                break
+        by_id = {turn["request_id"]: turn for turn in [*anchors, *ranked]}
+        ranked = list(by_id.values())
     notes = []
     budget = min(
         settings.context_note_chars,
-        settings.max_prompt_chars - size(messages, guidance + NOTE_POLICY),
+        settings.max_prompt_chars - size(messages, note_prefix),
     )
     for turn in ranked:
         note = {
@@ -64,7 +79,7 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
         candidate = sorted([*notes, note], key=lambda n: n["turn_index"])
         if len(canonical_json(candidate)) <= budget:
             notes = candidate
-    extra = guidance + "\n" + NOTE_POLICY + canonical_json(notes)
+    extra = note_prefix + canonical_json(notes)
     if size(messages, extra) > settings.max_prompt_chars:
         raise PrivacyError("context_limit_reached", stage="generation")
     return messages, extra

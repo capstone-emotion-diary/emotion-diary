@@ -52,7 +52,7 @@ class ConversationService:
         self.store.check_memory_epoch(scope, session)
         return self.store.view(scope, session_id)
 
-    def turn(self, scope, session_id, request):
+    def turn(self, scope, session_id, request, *, emit=None):
         valid_id(scope)
         valid_id(session_id)
         turn_request(request, self.settings.max_message_chars)
@@ -103,6 +103,13 @@ class ConversationService:
                     if self.settings.memory_enabled and "memory_entity_refs" in request
                     else {}
                 )
+                if emit is not None:
+
+                    def publish(event, data):
+                        self.store.check_memory_epoch(scope, session)
+                        emit(event, data)
+
+                    options["emit"] = publish
                 generated = model_output(
                     self.responder.respond(turns, text, allowed, **options),
                     allowed,

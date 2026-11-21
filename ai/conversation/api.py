@@ -1,11 +1,13 @@
 """인증된 마스킹 메시지로만 현재 대화를 진행하는 FastAPI 경로."""
 
+import asyncio
 import hmac
+import json
 import sqlite3
 import threading
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
@@ -25,6 +27,7 @@ class ConversationRuntime:
         self.settings = settings
         self._service = None
         self._lock = threading.Lock()
+        self.streaming_turns = set()
 
     def authenticate(self, header):
         self.settings.validate_service()
@@ -120,6 +123,42 @@ def failure(exc):
 def conversation_router(runtime):
     router = APIRouter()
 
+    async def stream_turn(session_id, body):
+        loop = asyncio.get_running_loop()
+        queue = asyncio.Queue()
+        disconnected = threading.Event()
+
+        def emit(event, data):
+            # At most two length-limited previews. A slow reader must not hold
+            # the session lock or the Bedrock connection while the turn commits.
+            if not disconnected.is_set():
+                loop.call_soon_threadsafe(queue.put_nowait, (event, data))
+
+        def generate():
+            try:
+                result = runtime.service().turn(
+                    runtime.settings.scope, session_id, body, emit=emit
+                )
+                emit("done", result)
+            except PrivacyError as exc:
+                emit("error", json.loads(failure(exc).body))
+            except (OSError, sqlite3.Error):
+                emit("error", {"error": "service_unavailable"})
+            except Exception:
+                emit("error", {"error": "internal_error"})
+
+        task = asyncio.create_task(run_in_threadpool(generate))
+        runtime.streaming_turns.add(task)
+        task.add_done_callback(runtime.streaming_turns.discard)
+        try:
+            while True:
+                event, data = await queue.get()
+                yield f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+                if event in {"done", "error"}:
+                    return
+        finally:
+            disconnected.set()
+
     async def invoke(request, operation, session_id=None):
         try:
             runtime.authenticate(request.headers.get("Authorization", ""))
@@ -141,6 +180,19 @@ def conversation_router(runtime):
                         raise PrivacyError("invalid_body_size")
                     data.extend(chunk)
                 body = strict_json(data)
+            if operation == "stream_turn":
+                if runtime.settings.provider != "bedrock":
+                    return JSONResponse(
+                        status_code=501, content={"error": "streaming_not_supported"}
+                    )
+                return StreamingResponse(
+                    stream_turn(session_id, body),
+                    media_type="text/event-stream",
+                    headers={
+                        "Cache-Control": "no-store, no-transform",
+                        "X-Accel-Buffering": "no",
+                    },
+                )
             result = await run_in_threadpool(
                 runtime.dispatch, operation, session_id, body
             )
@@ -167,6 +219,10 @@ def conversation_router(runtime):
     @router.post("/v1/conversations/{session_id}/turns")
     async def turn(session_id: str, request: Request):
         return await invoke(request, "turn", session_id)
+
+    @router.post("/v1/conversations/{session_id}/turns/stream")
+    async def streamed_turn(session_id: str, request: Request):
+        return await invoke(request, "stream_turn", session_id)
 
     @router.post("/v1/conversations/{session_id}/close")
     async def close(session_id: str, request: Request):
