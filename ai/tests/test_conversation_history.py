@@ -9,6 +9,33 @@ from privmask.protocol import PrivacyError
 
 
 class HistoryTest(unittest.TestCase):
+    def test_archived_change_survives_a_topic_switch(self):
+        change = "앞으로는 얘기할 때마다 한 가지씩 물어봐 줘."
+        turns = [
+            {
+                "request_id": f"r-{i}",
+                "turn_index": i,
+                "payload": {"masked_text": "아직 생각 중이야."},
+                "reply": "이전 답변. " * 40,
+                "action": "respond" if i < 8 else "ask_followup",
+            }
+            for i in range(1, 25)
+        ]
+        turns[7]["payload"]["masked_text"] = change
+        messages, notes = prepare_history(
+            turns,
+            "파란 조각을 집었어.",
+            set(),
+            None,
+            "",
+            ConversationSettings(
+                max_prompt_chars=3800, context_recent_turns=2, context_note_chars=240
+            ),
+        )
+        self.assertNotIn(change, [message["content"] for message in messages])
+        self.assertIn(change, notes)
+        self.assertNotIn("이전 답변", notes)
+
     def test_compaction_retains_opening_and_later_change_in_their_own_words(self):
         opening = "오늘은 내가 말을 꺼낼 때까지 내 이야기를 가만히 받아줘."
         override = "지금부터는 궁금한 걸 물어봐도 돼."

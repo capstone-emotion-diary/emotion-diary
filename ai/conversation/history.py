@@ -50,15 +50,24 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
         ),
         reverse=True,
     )
-    # Keep room for the best evidence first. Consider the opening next even
-    # after a topic switch, without classifying its text as an instruction.
-    if archived and ranked[0] is not archived[0]:
-        ranked.remove(archived[0])
-        ranked.insert(1, archived[0])
+    # The model already chose an action on each turn. When its response style
+    # changed, preserve the user's words at that boundary for the model to
+    # interpret again. An action alone does not establish a user preference.
+    if archived:
+        anchors = [ranked[0], archived[0]]
+        for index in range(len(archived) - 1, 0, -1):
+            turn = archived[index]
+            if turn.get("action") and turn["action"] != archived[index - 1].get(
+                "action"
+            ):
+                anchors.insert(1, turn)
+                break
+        by_id = {turn["request_id"]: turn for turn in [*anchors, *ranked]}
+        ranked = list(by_id.values())
     notes = []
     budget = min(
         settings.context_note_chars,
-        settings.max_prompt_chars - size(messages, guidance + NOTE_POLICY),
+        settings.max_prompt_chars - size(messages, guidance + "\n" + NOTE_POLICY),
     )
     for turn in ranked:
         note = {
