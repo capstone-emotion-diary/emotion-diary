@@ -29,7 +29,7 @@ class HistoryTest(unittest.TestCase):
             None,
             "",
             ConversationSettings(
-                max_prompt_chars=3800, context_recent_turns=2, context_note_chars=240
+                max_prompt_chars=3800, context_recent_turns=2, context_note_chars=100
             ),
         )
         self.assertNotIn(change, [message["content"] for message in messages])

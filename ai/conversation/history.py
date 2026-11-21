@@ -61,7 +61,7 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
             if turn.get("action") and turn["action"] != archived[index - 1].get(
                 "action"
             ):
-                anchors.insert(1, turn)
+                anchors.insert(0, turn)
                 break
         by_id = {turn["request_id"]: turn for turn in [*anchors, *ranked]}
         ranked = list(by_id.values())

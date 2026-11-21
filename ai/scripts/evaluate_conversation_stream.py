@@ -16,7 +16,7 @@ import uvicorn
 from evaluate_conversation import check_turn
 
 from conversation.config import ConversationSettings
-from conversation.history import prepare_history
+from conversation.history import NOTE_POLICY, prepare_history
 from conversation.prompts import PROMPT_VERSION
 from main import create_app
 from privmask.protocol import POLICY_VERSION, SCHEMA_VERSION, TYPES, refs_for
@@ -148,18 +148,28 @@ def run(args):
                         # Read the number of retained turns at the actual model boundary.
                         # Serial sessions in this local benchmark have only one active turn.
                         retained = None
+                        excerpt_indices = []
 
                         def observe_history(turns, *args, **kwargs):
                             nonlocal retained
                             messages, guidance = prepare_history(turns, *args, **kwargs)
                             retained = (len(messages) - 2) // 2
+                            _, marker, notes = guidance.partition(NOTE_POLICY)
+                            if marker:
+                                excerpt_indices.extend(
+                                    n["turn_index"] for n in json.loads(notes)
+                                )
                             return messages, guidance
 
                         with patch(
                             "conversation.responder.prepare_history", observe_history
                         ):
                             row = measure(client, path + "/turns/stream", body)
-                        row.update(history_turns=revision, retained_turns=retained)
+                        row.update(
+                            history_turns=revision,
+                            retained_turns=retained,
+                            excerpt_indices=excerpt_indices,
+                        )
                         data = row.pop("data")
                         row.update(case=turn["label"], user=text, expect=turn["expect"])
                         if row["status"] == "done":
