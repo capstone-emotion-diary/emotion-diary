@@ -26,11 +26,12 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
         return messages, guidance
     if not settings.context_compaction_enabled:
         raise PrivacyError("context_limit_reached", stage="generation")
+    note_prefix = guidance + "\n" + NOTE_POLICY
     retained = min(len(turns), settings.context_recent_turns)
     while retained >= 0:
         recent = turns[-retained:] if retained else []
         messages = build(recent)
-        if size(messages, guidance + NOTE_POLICY + "[]") <= settings.max_prompt_chars:
+        if size(messages, note_prefix + "[]") <= settings.max_prompt_chars:
             break
         retained -= 1
     if retained < 0:
@@ -67,7 +68,7 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
     notes = []
     budget = min(
         settings.context_note_chars,
-        settings.max_prompt_chars - size(messages, guidance + "\n" + NOTE_POLICY),
+        settings.max_prompt_chars - size(messages, note_prefix),
     )
     for turn in ranked:
         note = {
@@ -78,7 +79,7 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
         candidate = sorted([*notes, note], key=lambda n: n["turn_index"])
         if len(canonical_json(candidate)) <= budget:
             notes = candidate
-    extra = guidance + "\n" + NOTE_POLICY + canonical_json(notes)
+    extra = note_prefix + canonical_json(notes)
     if size(messages, extra) > settings.max_prompt_chars:
         raise PrivacyError("context_limit_reached", stage="generation")
     return messages, extra
