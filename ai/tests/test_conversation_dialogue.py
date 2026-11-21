@@ -25,6 +25,10 @@ class DialogueTest(unittest.TestCase):
         )
         self.assertNotIn("약속", retrieval_query(switch, history))
         self.assertIsNone(retrieval_query("응.", history))
+        previous = turn("지난 발표 준비가 생각이 안 나.", "예전 기록을 찾아볼까요?")
+        self.assertEqual(
+            retrieval_query("응.", [previous]), previous["payload"]["masked_text"]
+        )
 
     def test_listening_feeling_advice_and_topic_switch(self):
         turns = [turn("해결책 말고 그냥 들어줘.")]

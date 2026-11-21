@@ -145,6 +145,14 @@ def retrieval_query(text, turns):
     current = current_topic(text)
     if current != text:
         return current if len(topic_words(current)) >= 2 else None
+    if re.fullmatch(r"(?:응|응응|그래|네)[.!…\s]*", text.strip()) and turns:
+        last = turns[-1]
+        if re.search(
+            r"(?:지난|예전|기억|기록).{0,50}(?:볼까|볼까요|찾아줄까|떠올려\s*볼래)",
+            last["reply"],
+        ):
+            # Use the user's own subject for retrieval, not a model-invented fact.
+            return current_topic(last["payload"]["masked_text"]) or None
     if re.fullmatch(
         r"(?:응|응응|그래|네|맞아|그렇구나|그냥\s*들어\s*줘|질문\s*없이\s*들어\s*줘)[.!…\s]*",
         text.strip(),

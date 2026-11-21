@@ -191,6 +191,39 @@ class PreindexTest(unittest.TestCase):
     def test_index_failure_keeps_saved_diary_and_retry_repairs(self):
         self.check_failed_index_retry(OSError("synthetic failure"))
 
+    def test_masked_message_limit_checked_before_generation_or_retrieval(self):
+        from privmask.protocol import PrivacyError
+
+        sid = self.chat.create(
+            "user", {"request_id": uuid.uuid4().hex, "registry_id": "registry"}
+        )["session_id"]
+        limit = self.settings.max_message_chars
+        with patch.object(
+            self.memory, "retrieve", return_value=([], "empty")
+        ) as retrieve:
+            with self.assertRaisesRegex(PrivacyError, "conversation_message_too_long"):
+                self.chat.turn(
+                    "user",
+                    sid,
+                    {
+                        "expected_revision": 0,
+                        "message": payload("🌱" * (limit + 1)),
+                        "memory_entity_refs": [],
+                    },
+                )
+            retrieve.assert_not_called()
+            self.chat.responder.respond.assert_not_called()
+            self.chat.turn(
+                "user",
+                sid,
+                {
+                    "expected_revision": 0,
+                    "message": payload("🌱" * limit),
+                    "memory_entity_refs": [],
+                },
+            )
+            self.chat.responder.respond.assert_called_once()
+
     def test_onnx_failure_keeps_saved_diary_and_retry_repairs(self):
         try:
             from onnxruntime.capi.onnxruntime_pybind11_state import Fail
