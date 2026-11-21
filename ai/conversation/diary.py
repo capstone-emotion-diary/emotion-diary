@@ -12,14 +12,16 @@ from privmask.protocol import (
 )
 
 from .controls import rule_for, wrapping_up
+from .indexing import preindex_saved_session
 from .protocol import fields, revision, turn_request
 from .store import timestamp
 
 
 class DiaryService:
-    def __init__(self, store, settings):
+    def __init__(self, store, settings, memory=None):
         self.store = store
         self.settings = settings
+        self.memory = memory
         with store.transaction(write=True) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS diary_drafts(
                 scope TEXT NOT NULL,session_id TEXT NOT NULL,draft_id TEXT NOT NULL,
@@ -32,6 +34,13 @@ class DiaryService:
                 PRIMARY KEY(scope,session_id,request_id))""")
 
     def execute(self, scope, sid, operation, request):
+        response = self._execute(scope, sid, operation, request)
+        # Run after the diary transaction commits, including idempotent retries.
+        if operation == "confirm_diary" and self.settings.memory_enabled:
+            preindex_saved_session(self.store, self.memory, scope, sid)
+        return response
+
+    def _execute(self, scope, sid, operation, request):
         valid_id(scope)
         valid_id(sid)
         valid_id(request.get("request_id") if isinstance(request, dict) else None)

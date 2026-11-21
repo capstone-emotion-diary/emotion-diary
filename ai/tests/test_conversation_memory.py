@@ -198,7 +198,10 @@ class MemoryTest(unittest.TestCase):
         memory.retrieve("user-a", "registry-a", "발표가 걱정돼.", [], {"[PERSON_001]"})
         ids = set(memory.chunks(self.store.memory_sources("user-a", "registry-a")))
         lazy = LazyConversationMemory(
-            self.store, replace(self.settings, database=self.store.path)
+            self.store,
+            replace(
+                self.settings, database=self.store.path, memory_sqlite_binary=False
+            ),
         )
         with patch.object(
             SQLiteVectorIndex, "delete", side_effect=OSError("synthetic-index-outage")

@@ -1,0 +1,30 @@
+{
+  "fixture": "1000 existing synthetic confirmed diaries + 1000 new closed masked conversation records; actual E5; versioned/checksummed binary cache",
+  "preparation": {
+    "seconds": 89.13984739999978,
+    "document_calls": 1000
+  },
+  "errors": [],
+  "batch_wall_seconds": 74.94878779999999,
+  "new_document_embeddings": 1000,
+  "final_source_texts_correct": true,
+  "all_original_vectors_absent": true,
+  "source_integrity": "ok",
+  "vector_integrity": "ok",
+  "vector_counts": {
+    "before": 1990,
+    "after": 1990
+  },
+  "timing": {
+    "median_ms": 64.08040000042092,
+    "p95_ms": 76.6315000000759,
+    "max_ms": 253.6820000004809,
+    "api_total_seconds": 66.59224490001725
+  },
+  "limitations": [
+    "Sequential amendments, not 1000 simultaneous requests.",
+    "Closed masked conversation memory amendments; not direct confirmed-diary editor or HTTP/mobile/external LLM.",
+    "Short synthetic single-chunk texts. Preparation turn skips memory retrieval; actual close/preindex/amend paths are used."
+  ],
+  "unrelated_original_cached_vectors_unchanged": true
+}

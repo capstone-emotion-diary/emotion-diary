@@ -1,0 +1,571 @@
+{
+  "model_identity": "e5-onnx:1f36e8163c557321c557f1cd2b6251175e6ee097f487b0811be6d1b43e95e2f2",
+  "model_load_seconds": 2.7183468998409808,
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.14 (main, Aug 25 2026, 14:01:42) [MSC v.1944 64 bit (AMD64)]",
+  "threshold": 0.84,
+  "threads": 2,
+  "summary": {
+    "before": {
+      "positive_hits": 5,
+      "positive_total": 12,
+      "false_positives": 1,
+      "negative_total": 8
+    },
+    "after": {
+      "positive_hits": 10,
+      "positive_total": 12,
+      "false_positives": 3,
+      "negative_total": 8
+    }
+  },
+  "quality": [
+    {
+      "kind": "synonym",
+      "past": "점심을 먹었어.",
+      "query": "식사한 일을 기억해?",
+      "expected": true,
+      "surface_overlap": false,
+      "e5_similarity": 0.8581746832588951,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 1.261299941688776
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 12.911200057715178
+      }
+    },
+    {
+      "kind": "synonym",
+      "past": "자동차를 고쳤어.",
+      "query": "차량 수리한 일을 기억해?",
+      "expected": true,
+      "surface_overlap": false,
+      "e5_similarity": 0.8422559801681209,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.2139001153409481
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 15.94859967008233
+      }
+    },
+    {
+      "kind": "synonym",
+      "past": "병원에서 진료를 받았어.",
+      "query": "의사에게 검진받았던 일을 기억해?",
+      "expected": true,
+      "surface_overlap": false,
+      "e5_similarity": 0.8696887963518068,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.21169986575841904
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 14.533699955791235
+      }
+    },
+    {
+      "kind": "synonym",
+      "past": "친구에게 선물을 줬어.",
+      "query": "벗에게 준 기념품을 기억해?",
+      "expected": true,
+      "surface_overlap": false,
+      "e5_similarity": 0.8107179746934258,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.18079997971653938
+      },
+      "after": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 1,
+        "milliseconds": 15.972900204360485
+      }
+    },
+    {
+      "kind": "synonym",
+      "past": "회사에서 퇴근했어.",
+      "query": "직장에서 일을 마치고 돌아온 일을 기억해?",
+      "expected": true,
+      "surface_overlap": false,
+      "e5_similarity": 0.8663996825978328,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.29250001534819603
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 15.901499893516302
+      }
+    },
+    {
+      "kind": "inflection",
+      "past": "공원에서 산책했어.",
+      "query": "공원을 산책했던 일을 기억해?",
+      "expected": true,
+      "surface_overlap": true,
+      "e5_similarity": 0.8515363052976435,
+      "before": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 16.621500253677368
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 16.51300024241209
+      }
+    },
+    {
+      "kind": "inflection",
+      "past": "도서관에서 공부했어.",
+      "query": "도서관에서 공부하던 일을 기억해?",
+      "expected": true,
+      "surface_overlap": true,
+      "e5_similarity": 0.9057643632246524,
+      "before": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 14.932299964129925
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 15.917400363832712
+      }
+    },
+    {
+      "kind": "inflection",
+      "past": "발표를 연습했어.",
+      "query": "발표 연습했던 일을 기억해?",
+      "expected": true,
+      "surface_overlap": true,
+      "e5_similarity": 0.90217257935663,
+      "before": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 15.563699882477522
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 15.59019973501563
+      }
+    },
+    {
+      "kind": "same_words",
+      "past": "친구와 점심을 먹었어.",
+      "query": "친구와 점심 먹은 일을 기억해?",
+      "expected": true,
+      "surface_overlap": true,
+      "e5_similarity": 0.9099566879941837,
+      "before": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 17.82219996675849
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 14.676100108772516
+      }
+    },
+    {
+      "kind": "omitted_person",
+      "past": "[PERSON_001]과 점심을 먹었어.",
+      "query": "식사한 일을 기억해?",
+      "expected": true,
+      "surface_overlap": false,
+      "e5_similarity": 0.8620818493313728,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.273099634796381
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 16.245799604803324
+      }
+    },
+    {
+      "kind": "omitted_person",
+      "past": "[PERSON_001]과 영화를 봤어.",
+      "query": "영화 봤던 일을 기억해?",
+      "expected": true,
+      "surface_overlap": true,
+      "e5_similarity": 0.8297369641702017,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 1,
+        "milliseconds": 14.836899936199188
+      },
+      "after": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 1,
+        "milliseconds": 13.929300010204315
+      }
+    },
+    {
+      "kind": "omitted_person",
+      "past": "[PERSON_001]과 발표를 연습했어.",
+      "query": "발표 연습했던 일을 기억해?",
+      "expected": true,
+      "surface_overlap": true,
+      "e5_similarity": 0.885064057293762,
+      "before": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 13.393899891525507
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 13.750600162893534
+      }
+    },
+    {
+      "kind": "unrelated",
+      "past": "수학 시험을 봤어.",
+      "query": "식사한 일을 기억해?",
+      "expected": false,
+      "surface_overlap": false,
+      "e5_similarity": 0.8091798089347034,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.16909977421164513
+      },
+      "after": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 1,
+        "milliseconds": 12.968599796295166
+      }
+    },
+    {
+      "kind": "unrelated",
+      "past": "자동차를 고쳤어.",
+      "query": "점심에 먹은 메뉴를 기억해?",
+      "expected": false,
+      "surface_overlap": false,
+      "e5_similarity": 0.8062334815822227,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.2033999189734459
+      },
+      "after": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 1,
+        "milliseconds": 13.714599888771772
+      }
+    },
+    {
+      "kind": "unrelated",
+      "past": "병원에서 진료를 받았어.",
+      "query": "영화 본 일을 기억해?",
+      "expected": false,
+      "surface_overlap": false,
+      "e5_similarity": 0.7774042599815875,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.17950031906366348
+      },
+      "after": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 1,
+        "milliseconds": 13.194500003010035
+      }
+    },
+    {
+      "kind": "unrelated",
+      "past": "친구와 점심을 먹었어.",
+      "query": "주식 투자한 일을 기억해?",
+      "expected": false,
+      "surface_overlap": false,
+      "e5_similarity": 0.799266846564703,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.18460024148225784
+      },
+      "after": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 1,
+        "milliseconds": 11.01600006222725
+      }
+    },
+    {
+      "kind": "unrelated",
+      "past": "[PERSON_001]과 발표를 연습했어.",
+      "query": "[PERSON_001]과 자동차 수리한 일을 기억해?",
+      "expected": false,
+      "surface_overlap": false,
+      "e5_similarity": 0.872655311682784,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.19010016694664955
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 13.439399655908346
+      }
+    },
+    {
+      "kind": "unrelated",
+      "past": "[PERSON_001]과 점심을 먹었어.",
+      "query": "[PERSON_001]과 수학 시험을 본 일을 기억해?",
+      "expected": false,
+      "surface_overlap": false,
+      "e5_similarity": 0.8816824152812459,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 0,
+        "milliseconds": 0.17830030992627144
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 13.155699707567692
+      }
+    },
+    {
+      "kind": "shared_word_negative",
+      "past": "점심시간에 수학 시험을 봤어.",
+      "query": "점심에 먹은 음식은 뭐였지?",
+      "expected": false,
+      "surface_overlap": true,
+      "e5_similarity": 0.8308266751410378,
+      "before": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 1,
+        "milliseconds": 12.933899648487568
+      },
+      "after": {
+        "found": false,
+        "status": "empty",
+        "documents_embedded": 1,
+        "milliseconds": 13.889499939978123
+      }
+    },
+    {
+      "kind": "shared_word_negative",
+      "past": "병원 옆 카페에서 공부했어.",
+      "query": "병원에서 진료받은 일을 기억해?",
+      "expected": false,
+      "surface_overlap": true,
+      "e5_similarity": 0.8704991652492797,
+      "before": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 13.164600357413292
+      },
+      "after": {
+        "found": true,
+        "status": "provided",
+        "documents_embedded": 1,
+        "milliseconds": 14.366900082677603
+      }
+    }
+  ],
+  "performance": [
+    {
+      "records": 10,
+      "mode": "before",
+      "cold_ms": 16.602300107479095,
+      "cold_samples": 1,
+      "cold_documents_embedded": 1,
+      "warm_median_ms": 6.6951001062989235,
+      "warm_p95_ms": 8.036100305616856,
+      "warm_samples_ms": [
+        7.025399710983038,
+        5.531699862331152,
+        6.125499960035086,
+        6.54940027743578,
+        5.699299741536379,
+        6.703800056129694,
+        7.197699975222349,
+        7.955800276249647,
+        8.036100305616856,
+        6.686400156468153
+      ],
+      "warm_documents_embedded": 0,
+      "result_count": 1
+    },
+    {
+      "records": 10,
+      "mode": "after",
+      "cold_ms": 52.83150030300021,
+      "cold_samples": 1,
+      "cold_documents_embedded": 10,
+      "warm_median_ms": 6.085650296881795,
+      "warm_p95_ms": 7.2730001993477345,
+      "warm_samples_ms": [
+        6.422599777579308,
+        6.101500242948532,
+        5.391700193285942,
+        5.304999649524689,
+        7.2730001993477345,
+        5.9055001474916935,
+        6.1147999949753284,
+        6.069800350815058,
+        5.425100214779377,
+        6.547700148075819
+      ],
+      "warm_documents_embedded": 0,
+      "result_count": 1
+    },
+    {
+      "records": 100,
+      "mode": "before",
+      "cold_ms": 65.6261001713574,
+      "cold_samples": 1,
+      "cold_documents_embedded": 10,
+      "warm_median_ms": 18.645450240001082,
+      "warm_p95_ms": 19.93650011718273,
+      "warm_samples_ms": [
+        19.92859970778227,
+        19.032899755984545,
+        17.65060005709529,
+        18.260099925100803,
+        19.93650011718273,
+        18.463000189512968,
+        18.190300092101097,
+        18.25609989464283,
+        19.004900008440018,
+        18.827900290489197
+      ],
+      "warm_documents_embedded": 0,
+      "result_count": 3
+    },
+    {
+      "records": 100,
+      "mode": "after",
+      "cold_ms": 390.3944999910891,
+      "cold_samples": 1,
+      "cold_documents_embedded": 100,
+      "warm_median_ms": 16.79345010779798,
+      "warm_p95_ms": 17.72030023857951,
+      "warm_samples_ms": [
+        16.873800195753574,
+        15.87700005620718,
+        17.356200143694878,
+        16.381199937313795,
+        16.536599956452847,
+        16.845100093632936,
+        17.72030023857951,
+        17.160099931061268,
+        16.26639999449253,
+        16.741800121963024
+      ],
+      "warm_documents_embedded": 0,
+      "result_count": 3
+    },
+    {
+      "records": 1000,
+      "mode": "before",
+      "cold_ms": 571.0396999493241,
+      "cold_samples": 1,
+      "cold_documents_embedded": 100,
+      "warm_median_ms": 129.98545006848872,
+      "warm_p95_ms": 134.94540005922318,
+      "warm_samples_ms": [
+        129.8818001523614,
+        128.41320037841797,
+        131.62799971178174,
+        130.08909998461604,
+        129.5249001123011,
+        134.94540005922318,
+        130.78009989112616,
+        133.39879969134927,
+        128.51629965007305,
+        128.94769990816712
+      ],
+      "warm_documents_embedded": 0,
+      "result_count": 3
+    },
+    {
+      "records": 1000,
+      "mode": "after",
+      "cold_ms": 3981.1140997335315,
+      "cold_samples": 1,
+      "cold_documents_embedded": 1000,
+      "warm_median_ms": 122.33910011127591,
+      "warm_p95_ms": 125.20350003615022,
+      "warm_samples_ms": [
+        121.77050020545721,
+        122.44800012558699,
+        120.09159987792373,
+        124.32119995355606,
+        121.55929999426007,
+        125.20350003615022,
+        121.38230027630925,
+        125.18949992954731,
+        122.23020009696484,
+        124.76339982822537
+      ],
+      "warm_documents_embedded": 0,
+      "result_count": 3
+    }
+  ],
+  "limits": [
+    "Small handcrafted synthetic cases; not population accuracy.",
+    "Fixture source provider excludes DB source-loading costs; real SQLite vector index used.",
+    "Model load excluded from retrieval timings; query E5 execution included on every request.",
+    "Cold timings have one sample per size/mode; warm timings repeat.",
+    "No mobile hardware, Bedrock or answer-generation benchmark."
+  ]
+}

@@ -6,7 +6,7 @@ from privmask.transport import post_json
 from .bedrock import converse
 from .dialogue import check_dialogue_reply, dialogue_state
 from .history import prepare_history
-from .prompts import GROUNDING_POLICY
+from .prompts import GROUNDING_POLICY, MEMORY_POLICY
 from .protocol import model_output, strict_json
 
 
@@ -25,6 +25,8 @@ class ConversationResponder:
         state = dialogue_state(turns, text)
         # 기존 번호 버전의 관리형 프롬프트에도 강화된 지침을 매 호출 전달한다.
         response_guidance = GROUNDING_POLICY + "\n" + state.guidance()
+        if memories is not None:
+            response_guidance += "\n" + MEMORY_POLICY
         messages, response_guidance = prepare_history(
             turns, text, allowed, memories, response_guidance, settings
         )

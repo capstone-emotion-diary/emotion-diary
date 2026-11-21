@@ -37,6 +37,7 @@ class ConversationSettings:
     memory_e5_directory: str = ""
     memory_e5_file: str = "model_qint8_avx512_vnni.onnx"
     memory_postgres_dsn: str = ""
+    memory_sqlite_binary: bool = True
     memory_min_similarity: float = 0.84
     configuration_error: bool = False
 
@@ -75,6 +76,10 @@ class ConversationSettings:
                 "CONVERSATION_MEMORY_E5_FILE", "model_qint8_avx512_vnni.onnx"
             ),
             "memory_e5_directory": os.environ.get("CONVERSATION_MEMORY_E5_DIR", ""),
+            "memory_sqlite_binary": os.environ.get(
+                "CONVERSATION_MEMORY_SQLITE_BINARY", "true"
+            )
+            == "true",
             "memory_postgres_dsn": os.environ.get(
                 "CONVERSATION_MEMORY_POSTGRES_DSN", ""
             ),
@@ -108,6 +113,11 @@ class ConversationSettings:
         except ValueError:
             values["configuration_error"] = True
         if os.environ.get("CONVERSATION_MEMORY_ENABLED", "false") not in {
+            "true",
+            "false",
+        }:
+            values["configuration_error"] = True
+        if os.environ.get("CONVERSATION_MEMORY_SQLITE_BINARY", "true") not in {
             "true",
             "false",
         }:
