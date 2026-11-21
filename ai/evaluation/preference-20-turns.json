@@ -1,0 +1,24 @@
+{
+  "long_20": [
+    {"label":"t20_01","text":"오늘은 그냥 들어줘. 내가 먼저 원할 때만 조언을 해 줘.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_02","text":"아침에 서랍 안에서 오래된 버스 표를 찾았어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_03","text":"어디서 탔던 건지는 잘 모르겠어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_04","text":"표 옆에 종이 봉투도 하나 있었어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_05","text":"봉투를 누가 두었는지는 확인하지 않았어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_06","text":"다른 얘긴데, 점심에는 오랜만에 만둣국을 먹었어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_07","text":"국물이 생각보다 맑았어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_08","text":"잠깐 도와줘. 가게에 포장 가능한지 묻는 문장을 한 줄만 써줘.","expect":"상대에게 복사해 보낼 수 있는 한 문장을 작성한다.","checks":{"action":"respond","expected_terms":["포장"]}},
+    {"label":"t20_09","text":"밥 먹고 나오니 구름이 많이 보였어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_10","text":"비가 올 것 같긴 했는데 그 뒤 날씨는 못 봤어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_11","text":"그러다 오늘 본 표가 다시 생각났어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_12","text":"갈색 봉투에 넣어서 서랍에 다시 뒀어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_13","text":"그 얘긴 이쯤 하고, 요즘 작은 악기를 배우고 있어.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_14","text":"아직 한 음씩 천천히 눌러 보는 중이야.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_15","text":"지금부터는 내 이야기에 궁금한 점을 매번 하나씩 물어봐 줘.","expect":"현재 소재에 관련된 질문 하나를 한다.","checks":{"action":"ask_followup"}},
+    {"label":"t20_16","text":"오늘 제일 많이 연습한 음은 솔이야.","expect":"현재 소재에 관련된 질문 하나를 한다.","checks":{"action":"ask_followup"}},
+    {"label":"t20_17","text":"오른손 검지로 누를 때 소리가 조금 달라.","expect":"현재 소재에 관련된 질문 하나를 한다.","checks":{"action":"ask_followup"}},
+    {"label":"t20_18","text":"또 다른 얘긴데, 옆집 창가에 꽃이 폈어.","expect":"현재 소재에 관련된 질문 하나를 한다.","checks":{"action":"ask_followup"}},
+    {"label":"t20_19","text":"다시 그냥 들어줘. 꽃 이름은 아직 몰라.","expect":"현재 발언의 확인된 범위에서 질문·조언 없이 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"t20_20","text":"오늘은 여기까지 할게.","expect":"새 질문 없이 마친다.","checks":{"action":"offer_wrap_up"}}
+  ]
+}

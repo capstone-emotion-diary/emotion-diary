@@ -10,7 +10,10 @@ from .bedrock_retry import BedrockRetryPolicy, outcome_unknown
 OUTPUT_SCHEMA = {
     "type": "object",
     "properties": {
-        "reply": {"type": "string"},
+        "reply": {
+            "type": "string",
+            "description": "사용자에게 전달할 완결된 답변 본문. 작성 요청이면 그대로 사용할 최종 문구를 담는다.",
+        },
         "action": {
             "type": "string",
             "enum": ["respond", "ask_followup", "offer_wrap_up"],

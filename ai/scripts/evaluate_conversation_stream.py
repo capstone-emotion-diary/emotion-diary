@@ -8,6 +8,7 @@ import socket
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import boto3
 import httpx
@@ -15,6 +16,7 @@ import uvicorn
 from evaluate_conversation import check_turn
 
 from conversation.config import ConversationSettings
+from conversation.history import prepare_history
 from conversation.prompts import PROMPT_VERSION
 from main import create_app
 from privmask.protocol import POLICY_VERSION, SCHEMA_VERSION, TYPES, refs_for
@@ -90,6 +92,7 @@ def run(args):
         memory_e5_file="model.onnx",
         bedrock_output_mode="json_schema",
         timeout_seconds=120,
+        max_prompt_chars=args.prompt_budget,
     )
     app = create_app(conversation_settings=settings)
     server = uvicorn.Server(uvicorn.Config(app, log_level="error", access_log=False))
@@ -98,6 +101,7 @@ def run(args):
         "account_suffix": account[-4:],
         "model": args.model,
         "region": args.region,
+        "prompt_budget": settings.max_prompt_chars,
         "rows": [],
     }
     with socket.socket() as sock:
@@ -141,7 +145,21 @@ def run(args):
                                 "active_types": list(TYPES),
                             },
                         }
-                        row = measure(client, path + "/turns/stream", body)
+                        # Read the number of retained turns at the actual model boundary.
+                        # Serial sessions in this local benchmark have only one active turn.
+                        retained = None
+
+                        def observe_history(turns, *args, **kwargs):
+                            nonlocal retained
+                            messages, guidance = prepare_history(turns, *args, **kwargs)
+                            retained = (len(messages) - 2) // 2
+                            return messages, guidance
+
+                        with patch(
+                            "conversation.responder.prepare_history", observe_history
+                        ):
+                            row = measure(client, path + "/turns/stream", body)
+                        row.update(history_turns=revision, retained_turns=retained)
                         data = row.pop("data")
                         row.update(case=turn["label"], user=text, expect=turn["expect"])
                         if row["status"] == "done":
@@ -181,6 +199,9 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", action="append", type=Path, required=True)
+    parser.add_argument(
+        "--prompt-budget", type=int, default=ConversationSettings.max_prompt_chars
+    )
     for name in ("e5-dir", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("profile", "account", "region", "model"):
