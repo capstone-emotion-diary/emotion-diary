@@ -335,16 +335,14 @@ class PreindexTest(unittest.TestCase):
         )
 
     def test_selective_policy_reaches_direct_and_managed_guidance(self):
-        self.assertIn(
-            "전부 무관하면 모두 무시", messages_for([], "안녕", set(), [])[0]["content"]
-        )
+        self.assertIn(MEMORY_POLICY, messages_for([], "안녕", set(), [])[0]["content"])
         from dataclasses import replace
 
         settings = replace(
             self.settings,
             provider="bedrock",
-            bedrock_region="test-region",
-            model_name="test-model",
+            bedrock_region="ap-southeast-2",
+            bedrock_prompt_arn="arn:aws:bedrock:ap-southeast-2:123456789012:prompt/TESTPROMPT:1",
         )
         with patch(
             "conversation.responder.converse",

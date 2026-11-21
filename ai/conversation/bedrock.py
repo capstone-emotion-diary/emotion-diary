@@ -1,5 +1,6 @@
 """AWS Converse 연결. 인증은 SDK에 맡기고 오류의 원문은 반환하지 않는다."""
 
+import json
 import time
 
 from privmask.protocol import PrivacyError, canonical_json
@@ -134,7 +135,10 @@ def converse(
                         "structure": {
                             "jsonSchema": {
                                 "name": "diary_conversation",
-                                "schema": canonical_json(OUTPUT_SCHEMA),
+                                # Preserve reply before action in the schema sent to the model.
+                                "schema": json.dumps(
+                                    OUTPUT_SCHEMA, separators=(",", ":")
+                                ),
                             }
                         },
                     }
