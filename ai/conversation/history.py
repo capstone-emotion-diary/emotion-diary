@@ -50,6 +50,11 @@ def prepare_history(turns, text, allowed, memories, guidance, settings):
         ),
         reverse=True,
     )
+    # Keep room for the best evidence first. Consider the opening next even
+    # after a topic switch, without classifying its text as an instruction.
+    if archived and ranked[0] is not archived[0]:
+        ranked.remove(archived[0])
+        ranked.insert(1, archived[0])
     notes = []
     budget = min(
         settings.context_note_chars,

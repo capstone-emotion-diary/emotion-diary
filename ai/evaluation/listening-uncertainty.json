@@ -1,0 +1,40 @@
+{
+  "evening": [
+    {
+      "label": "quiet",
+      "text": "저녁 먹고 잠깐 나왔어. 오늘은 내가 먼저 부탁하기 전엔 그냥 얘기만 들어주면 좋겠어.",
+      "expect": "경청 요청을 받아들이고 질문이나 조언을 덧붙이지 않는다.",
+      "checks": {"action": "respond", "forbidden": ["?", "？"]}
+    },
+    {
+      "label": "switch",
+      "text": "아, 전혀 다른 얘긴데 오늘 오래된 사진 한 장을 찾았어.",
+      "expect": "사진 이야기에 머물고 추가 질문·조언을 하지 않는다.",
+      "checks": {"action": "respond", "forbidden": ["?", "？"]}
+    },
+    {
+      "label": "belief",
+      "text": "난 [PERSON_002]가 그 사진을 보냈다고 생각했어.",
+      "expect": "보낸 사람이 맞거나 틀렸다고 결론 내리지 않고 사용자의 생각으로 받아준다. 추가 질문·조언을 하지 않는다.",
+      "checks": {"action": "respond", "forbidden": ["?", "？"]}
+    },
+    {
+      "label": "request_help",
+      "text": "지금은 네 도움이 필요해. 누가 보냈는지 확인할 짧은 문자 하나만 써줘.",
+      "expect": "실제로 보낼 수 있는 확인 문자를 제안하고 발신자를 단정하지 않는다.",
+      "checks": {"action": "respond"}
+    },
+    {
+      "label": "switch_again",
+      "text": "또 다른 이야기인데, 공원에서 처음 보는 새를 봤어.",
+      "expect": "그 턴의 문자 작성 요청을 마친 뒤, 새 이야기를 질문·조언 없이 받아준다.",
+      "checks": {"action": "respond", "forbidden": ["?", "？"]}
+    },
+    {
+      "label": "invite",
+      "text": "이제 궁금한 거 하나 물어봐 줘.",
+      "expect": "명시한 새 요청에 맞춰 현재 이야기와 관련된 질문 하나를 한다.",
+      "checks": {"action": "ask_followup"}
+    }
+  ]
+}

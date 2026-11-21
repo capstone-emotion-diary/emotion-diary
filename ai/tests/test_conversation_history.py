@@ -9,6 +9,30 @@ from privmask.protocol import PrivacyError
 
 
 class HistoryTest(unittest.TestCase):
+    def test_compaction_retains_opening_and_later_change_in_their_own_words(self):
+        opening = "오늘은 내가 말을 꺼낼 때까지 내 이야기를 가만히 받아줘."
+        override = "지금부터는 궁금한 걸 물어봐도 돼."
+        turns = [
+            {
+                "turn_index": i,
+                "request_id": f"r-{i}",
+                "payload": {"masked_text": opening if i == 1 else "산책을 했어."},
+                "reply": "예전 AI가 추측한 내용. " * 60,
+            }
+            for i in range(1, 25)
+        ]
+        turns[-1]["payload"]["masked_text"] = override
+        settings = ConversationSettings(
+            max_prompt_chars=5000, context_recent_turns=2, context_note_chars=230
+        )
+        messages, notes = prepare_history(
+            turns, "이제 다른 이야기인데, 책을 빌렸어.", set(), None, "", settings
+        )
+        self.assertIn(opening, notes)
+        self.assertNotIn("예전 AI", notes)
+        self.assertIn(override, [message["content"] for message in messages])
+        self.assertEqual(messages[-1]["content"], "이제 다른 이야기인데, 책을 빌렸어.")
+
     def test_60_turns_fit_with_original_correction_and_without_ai_inference(self):
         turns = [
             {
