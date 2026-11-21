@@ -59,6 +59,8 @@ class BinarySQLiteVectorIndex(SQLiteVectorIndex):
         self.path = str(path)
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
+            # Serialize the first schema check and all DDL across connections.
+            db.execute("BEGIN IMMEDIATE")
             tables = {
                 r[0]
                 for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
@@ -160,10 +162,14 @@ def migrate_json_cache(source, destination, *, offline=False, replace_incomplete
                 r[0]
                 for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
             }
-            ready = "memory_cache_format" in tables and db.execute(
+            building = tables == {
+                "memory_cache_format",
+                "memory_vector_dimensions",
+                "memory_vectors",
+            } and db.execute(
                 "SELECT format,status FROM memory_cache_format"
-            ).fetchall() == [(FORMAT, "ready")]
-        if ready or not replace_incomplete:
+            ).fetchall() == [(FORMAT, "building")]
+        if not (replace_incomplete and building):
             raise FileExistsError(
                 "Existing cache preserved; use a new path (or replace_incomplete for an unfinished migration)"
             )

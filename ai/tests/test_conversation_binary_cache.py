@@ -3,6 +3,7 @@
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from threading import Barrier
 from unittest.mock import patch
 
 import pytest
@@ -43,8 +44,8 @@ def test_offline_confirmation_and_source_path_required(tmp_path):
 
 def test_partial_target_rebuilt_only_when_explicit(tmp_path):
     source, target = fixture(tmp_path)
-    with closing(sqlite3.connect(target)) as db:
-        db.execute("CREATE TABLE unfinished(x)")
+    with BinarySQLiteVectorIndex(target).connect() as db:
+        db.execute("UPDATE memory_cache_format SET status='building'")
     before = target.read_bytes()
     with pytest.raises(FileExistsError):
         migrate_json_cache(source, target, offline=True)
@@ -56,6 +57,22 @@ def test_partial_target_rebuilt_only_when_explicit(tmp_path):
         == 2
     )
     assert len(BinarySQLiteVectorIndex(target).get("v1", {"a", "b"})) == 2
+
+
+@pytest.mark.parametrize("has_cache_tables", [False, True])
+def test_replace_incomplete_preserves_unrelated_database(tmp_path, has_cache_tables):
+    source, target = fixture(tmp_path)
+    if has_cache_tables:
+        with BinarySQLiteVectorIndex(target).connect() as db:
+            db.execute("UPDATE memory_cache_format SET status='building'")
+    with closing(sqlite3.connect(target)) as db:
+        db.execute("CREATE TABLE diary_entries(body TEXT)")
+        db.execute("INSERT INTO diary_entries VALUES ('saved diary')")
+        db.commit()
+    before = target.read_bytes()
+    with pytest.raises(FileExistsError):
+        migrate_json_cache(source, target, offline=True, replace_incomplete=True)
+    assert target.read_bytes() == before
 
 
 def test_ready_target_not_overwritten_even_with_flag(tmp_path):
@@ -70,8 +87,8 @@ def test_ready_target_not_overwritten_even_with_flag(tmp_path):
 
 def test_failed_validation_preserves_previous_target(tmp_path):
     source, target = fixture(tmp_path)
-    with closing(sqlite3.connect(target)) as db:
-        db.execute("CREATE TABLE unfinished(x)")
+    with BinarySQLiteVectorIndex(target).connect() as db:
+        db.execute("UPDATE memory_cache_format SET status='building'")
     before = target.read_bytes()
     with patch(
         "conversation.binary_cache.os.replace", side_effect=OSError("interrupted")
@@ -151,6 +168,20 @@ def test_wrong_format_rejected_default_binary_and_json_fallback(tmp_path):
     )
     assert type(configured_vector_index(legacy)) is SQLiteVectorIndex
     assert configured_vector_index(legacy).path.endswith(".vectors.sqlite3")
+
+
+def test_concurrent_first_open(tmp_path):
+    path = tmp_path / "new-cache"
+    start = Barrier(16)
+
+    def open_and_write(i):
+        start.wait(timeout=10)
+        BinarySQLiteVectorIndex(path).put("v1", {str(i): [1.0]})
+
+    with ThreadPoolExecutor(max_workers=start.parties) as pool:
+        list(pool.map(open_and_write, range(start.parties)))
+    expected = {str(i): [1.0] for i in range(start.parties)}
+    assert BinarySQLiteVectorIndex(path).get("v1", expected) == expected
 
 
 def test_concurrent_repair_and_writes(tmp_path):

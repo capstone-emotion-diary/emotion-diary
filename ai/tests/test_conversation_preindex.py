@@ -189,23 +189,47 @@ class PreindexTest(unittest.TestCase):
         self.assertEqual(self.index.get(self.encoder.identity, current), {})
 
     def test_index_failure_keeps_saved_diary_and_retry_repairs(self):
+        self.check_failed_index_retry(OSError("synthetic failure"))
+
+    def test_onnx_failure_keeps_saved_diary_and_retry_repairs(self):
+        try:
+            from onnxruntime.capi.onnxruntime_pybind11_state import Fail
+        except ImportError:
+            # Exercise the same native exception contract in the model-free CI job.
+            class Fail(Exception):
+                __module__ = "onnxruntime.capi.onnxruntime_pybind11_state"
+
+        self.check_failed_index_retry(Fail("inference failed"))
+
+    def check_failed_index_retry(self, failure):
         sid, _ = self.session()
-        with patch.object(
-            self.encoder, "embed", side_effect=OSError("synthetic failure")
-        ):
+        with patch.object(self.encoder, "embed", side_effect=failure):
             saved, request = self.confirm(sid)
         self.assertEqual(saved["status"], "confirmed")
         with self.store.transaction() as db:
             self.assertEqual(
-                db.execute("SELECT status FROM memory_preindex_state").fetchone()[0],
-                "pending",
+                tuple(
+                    db.execute(
+                        "SELECT status,error_code FROM memory_preindex_state"
+                    ).fetchone()
+                ),
+                ("pending", "index_unavailable"),
             )
-        self.diary.execute("user", sid, "confirm_diary", request)
+        self.assertEqual(
+            self.diary.execute("user", sid, "confirm_diary", request), saved
+        )
         self.assertEqual(len(self.encoder.documents), 1)
         with self.store.transaction() as db:
             self.assertEqual(
-                db.execute("SELECT status FROM memory_preindex_state").fetchone()[0],
-                "ready",
+                tuple(
+                    db.execute(
+                        "SELECT status,error_code FROM memory_preindex_state"
+                    ).fetchone()
+                ),
+                ("ready", ""),
+            )
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM diary_entries").fetchone()[0], 1
             )
 
     def test_cross_user_indexing_cannot_read_session(self):

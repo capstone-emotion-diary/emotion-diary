@@ -38,7 +38,7 @@ def preindex_saved_session(store, memory, scope, session_id):
     except Exception as exc:
         if not isinstance(
             exc, (ImportError, OSError, PrivacyError, sqlite3.Error)
-        ) and not type(exc).__module__.startswith("psycopg"):
+        ) and not type(exc).__module__.startswith(("psycopg", "onnxruntime.")):
             raise
         # Store a bounded category, never raw exception messages or source text.
         with store.transaction(write=True) as db:
