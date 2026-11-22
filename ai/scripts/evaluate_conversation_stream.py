@@ -193,6 +193,29 @@ def run(args):
                             raise RuntimeError(
                                 "Outcome unknown; stop without regeneration"
                             )
+                    if args.generate_diary:
+                        if revision != len(turns):
+                            raise RuntimeError(
+                                "Incomplete conversation for diary evaluation"
+                            )
+                        start = time.perf_counter()
+                        diary = client.post(
+                            path + "/diary-generate",
+                            json={
+                                "request_id": "diary_" + scenario,
+                                "expected_revision": revision,
+                            },
+                        )
+                        elapsed = round(1000 * (time.perf_counter() - start))
+                        diary.raise_for_status()
+                        report.setdefault("diaries", {})[scenario] = {
+                            "text": diary.json()["masked_text"],
+                            "total_ms": elapsed,
+                        }
+                        (args.output / "report.json").write_text(
+                            json.dumps(report, ensure_ascii=False, indent=2),
+                            encoding="utf-8",
+                        )
                     close = client.post(
                         path + "/close",
                         json={
@@ -209,6 +232,7 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", action="append", type=Path, required=True)
+    parser.add_argument("--generate-diary", action="store_true")
     parser.add_argument(
         "--prompt-budget", type=int, default=ConversationSettings.max_prompt_chars
     )

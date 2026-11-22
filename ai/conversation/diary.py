@@ -1,4 +1,4 @@
-"""현재 세션의 사용자 발언으로 발췌 초안을 만들고 명시적 확정 뒤 저장한다."""
+"""현재 세션의 마스킹된 발언에서 일기를 만들고 검토·확정한다."""
 
 import json
 import uuid
@@ -14,6 +14,7 @@ from privmask.protocol import (
 from .controls import rule_for, wrapping_up
 from .indexing import preindex_saved_session
 from .protocol import fields, revision, turn_request
+from .responder import ConversationResponder
 from .store import timestamp
 
 
@@ -32,6 +33,12 @@ class DiaryService:
                 scope TEXT NOT NULL,session_id TEXT NOT NULL,request_id TEXT NOT NULL,
                 input_hash TEXT NOT NULL,response TEXT NOT NULL,
                 PRIMARY KEY(scope,session_id,request_id))""")
+            if "generation_mode" not in {
+                r["name"] for r in db.execute("PRAGMA table_info(diary_drafts)")
+            }:
+                db.execute(
+                    "ALTER TABLE diary_drafts ADD COLUMN generation_mode TEXT NOT NULL DEFAULT 'user_excerpt'"
+                )
 
     def execute(self, scope, sid, operation, request):
         response = self._execute(scope, sid, operation, request)
@@ -45,24 +52,41 @@ class DiaryService:
         valid_id(sid)
         valid_id(request.get("request_id") if isinstance(request, dict) else None)
         key = fingerprint([operation, request])
+        if operation == "generate_diary":
+            with self.store.transaction() as db:
+                session, previous = self.operation_state(db, scope, sid, request, key)
+                if previous:
+                    return previous
+                sources = self.sources(db, scope, sid, session, request, compose=True)
+                prior_draft = self.draft_version(db, scope, sid)
+            # The remote call holds no database write lock. Revalidate the
+            # source and draft snapshots before publishing its result.
+            generated = ConversationResponder(self.settings).compose_diary(sources)
         with self.store.transaction(write=True) as db:
-            session = self.store.session_row(db, scope, sid)
-            if session["status"] != "closed":
-                self.store.require_memory_epoch(db, scope, session)
-            previous = db.execute(
-                "SELECT input_hash,response FROM diary_operations WHERE scope=? AND session_id=? AND request_id=?",
-                (scope, sid, request["request_id"]),
-            ).fetchone()
+            session, previous = self.operation_state(db, scope, sid, request, key)
             if previous:
-                if previous["input_hash"] != key:
-                    raise PrivacyError("request_id_conflict")
-                response = json.loads(previous["response"])
-                current = self.result(db, scope, sid)
-                if current["draft_id"] != response["draft_id"]:
+                return previous
+            if operation == "generate_diary":
+                if (
+                    self.sources(db, scope, sid, session, request, compose=True)
+                    != sources
+                    or self.draft_version(db, scope, sid) != prior_draft
+                ):
                     raise PrivacyError("stale_diary_revision")
-                return response
-            if operation == "draft":
-                response = self.create(db, scope, sid, session, request)
+                response = self.save_draft(
+                    db, scope, sid, session, sources, generated, "ai_diary"
+                )
+            elif operation == "draft":
+                sources = self.sources(db, scope, sid, session, request)
+                response = self.save_draft(
+                    db,
+                    scope,
+                    sid,
+                    session,
+                    sources,
+                    "\n\n".join(s["text"] for s in sources),
+                    "user_excerpt",
+                )
             else:
                 response = self.change(db, scope, sid, session, operation, request)
             db.execute(
@@ -70,6 +94,31 @@ class DiaryService:
                 (scope, sid, request["request_id"], key, canonical_json(response)),
             )
             return response
+
+    def operation_state(self, db, scope, sid, request, key):
+        session = self.store.session_row(db, scope, sid)
+        if session["status"] != "closed":
+            self.store.require_memory_epoch(db, scope, session)
+        previous = db.execute(
+            "SELECT input_hash,response FROM diary_operations WHERE scope=? AND session_id=? AND request_id=?",
+            (scope, sid, request["request_id"]),
+        ).fetchone()
+        if not previous:
+            return session, None
+        if previous["input_hash"] != key:
+            raise PrivacyError("request_id_conflict")
+        response = json.loads(previous["response"])
+        if self.result(db, scope, sid)["draft_id"] != response["draft_id"]:
+            raise PrivacyError("stale_diary_revision")
+        return session, response
+
+    @staticmethod
+    def draft_version(db, scope, sid):
+        row = db.execute(
+            "SELECT draft_id,revision FROM diary_drafts WHERE scope=? AND session_id=?",
+            (scope, sid),
+        ).fetchone()
+        return tuple(row) if row else None
 
     def view(self, scope, sid):
         with self.store.transaction() as db:
@@ -83,7 +132,7 @@ class DiaryService:
                 raise PrivacyError("diary_draft_not_found")
             return self.result(db, scope, sid)
 
-    def create(self, db, scope, sid, session, request):
+    def sources(self, db, scope, sid, session, request, *, compose=False):
         expected = {"request_id", "expected_revision"}
         if "source_request_ids" in request:
             expected.add("source_request_ids")
@@ -122,15 +171,30 @@ class DiaryService:
             sources = [
                 r
                 for r in sources
-                if not wrapping_up(r["text"]) and rule_for(r["text"]) is None
+                if rule_for(r["text"]) is None
+                and (compose or not wrapping_up(r["text"]))
             ]
-        text = "\n\n".join(r["text"] for r in sources)
-        if not text or len(text) > 20000:
+        if not sources or (
+            not compose and len("\n\n".join(r["text"] for r in sources)) > 20000
+        ):
             raise PrivacyError("diary_source_limit")
+        return sources
+
+    def save_draft(self, db, scope, sid, session, sources, text, mode):
         draft_id = uuid.uuid4().hex
         db.execute(
-            "INSERT OR REPLACE INTO diary_drafts VALUES (?,?,?,1,'draft',?,?,?,NULL)",
-            (scope, sid, draft_id, session["revision"], canonical_json(sources), text),
+            """INSERT OR REPLACE INTO diary_drafts
+            (scope,session_id,draft_id,revision,status,source_revision,sources,masked_text,entry_id,generation_mode)
+            VALUES (?,?,?,1,'draft',?,?,?,NULL,?)""",
+            (
+                scope,
+                sid,
+                draft_id,
+                session["revision"],
+                canonical_json(sources),
+                text,
+                mode,
+            ),
         )
         return self.result(db, scope, sid)
 
@@ -243,5 +307,5 @@ class DiaryService:
             "masked_text": row["masked_text"],
             "allowed_entity_refs": refs_for(row["masked_text"]),
             "source_request_ids": [r["request_id"] for r in json.loads(row["sources"])],
-            "generation_mode": "user_excerpt",
+            "generation_mode": row["generation_mode"],
         }

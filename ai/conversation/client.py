@@ -21,6 +21,7 @@ from .protocol import ACTIONS, fields, revision, strict_json
 SAFE_ERRORS = REMOTE_ERRORS | {
     "invalid_diary_sources",
     "diary_source_limit",
+    "no_diary_material",
     "diary_draft_not_found",
     "stale_diary_revision",
     "diary_already_confirmed",
@@ -379,6 +380,16 @@ class ConversationClient:
         return self.request("GET", f"/v1/conversations/{session_id}")
 
     def diary_draft(self, session_id, request_id, source_request_ids=None):
+        return self._request_draft(
+            session_id, request_id, source_request_ids, "diary-draft"
+        )
+
+    def diary_generate(self, session_id, request_id, source_request_ids=None):
+        return self._request_draft(
+            session_id, request_id, source_request_ids, "diary-generate"
+        )
+
+    def _request_draft(self, session_id, request_id, source_request_ids, route):
         body = {
             "request_id": request_id,
             "expected_revision": self.link(session_id)["revision"],
@@ -387,7 +398,7 @@ class ConversationClient:
             body["source_request_ids"] = source_request_ids
         return self.restore_diary(
             session_id,
-            self.request("POST", f"/v1/conversations/{session_id}/diary-draft", body),
+            self.request("POST", f"/v1/conversations/{session_id}/{route}", body),
         )
 
     def diary_view(self, session_id):
@@ -460,7 +471,7 @@ class ConversationClient:
         if (
             not isinstance(response["status"], str)
             or response["status"] not in {"draft", "confirmed"}
-            or response["generation_mode"] != "user_excerpt"
+            or response["generation_mode"] not in ("user_excerpt", "ai_diary")
         ):
             raise PrivacyError("invalid_conversation_response", stage="restoration")
         if (response["status"] == "confirmed") != (response["entry_id"] is not None):

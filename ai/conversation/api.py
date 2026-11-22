@@ -67,6 +67,11 @@ class ConversationRuntime:
             return DiaryService(service.store, self.settings, service.memory).view(
                 scope, session_id
             )
+        if operation == "generate_diary":
+            with service.session_lock(scope, session_id):
+                return DiaryService(
+                    service.store, self.settings, service.memory
+                ).execute(scope, session_id, operation, body)
         if operation in {"draft", "edit_draft", "confirm_diary"}:
             return DiaryService(service.store, self.settings, service.memory).execute(
                 scope, session_id, operation, body
@@ -239,6 +244,10 @@ def conversation_router(runtime):
     @router.post("/v1/conversations/{session_id}/diary-draft")
     async def draft(session_id: str, request: Request):
         return await invoke(request, "draft", session_id)
+
+    @router.post("/v1/conversations/{session_id}/diary-generate")
+    async def generate_diary(session_id: str, request: Request):
+        return await invoke(request, "generate_diary", session_id)
 
     @router.get("/v1/conversations/{session_id}/diary-draft")
     async def view_diary(session_id: str, request: Request):

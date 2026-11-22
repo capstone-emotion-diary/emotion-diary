@@ -1,10 +1,11 @@
 """초안의 사용자 출처·수정 버전·명시적 확정·중복 저장 방지를 확인한다."""
 
+import json
 import tempfile
 import unittest
 import uuid
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 from test_conversation_memory import payload
@@ -12,6 +13,8 @@ from test_conversation_memory import payload
 from conversation.client import ConversationClient
 from conversation.config import ConversationSettings
 from conversation.diary import DiaryService
+from conversation.diary_context import SELECT, compact_sources, fragments
+from conversation.responder import ConversationResponder
 from conversation.service import ConversationService
 from conversation.store import ConversationStore
 from main import create_app
@@ -57,6 +60,60 @@ class DiaryTest(unittest.TestCase):
             self.assertEqual(
                 db.execute("SELECT COUNT(*) FROM diary_entries").fetchone()[0], 0
             )
+
+    def test_generate_writes_validated_diary_once_from_current_user_sources(self):
+        settings = ConversationSettings(
+            provider="bedrock",
+            model_name="test-model",
+            bedrock_region="ap-southeast-2",
+            server_token="synthetic-service-token",
+            scope="user-a",
+        )
+        app = create_app(conversation_settings=settings)
+        app.state.conversation_runtime._service = self.chat
+        path = f"/v1/conversations/{self.sid}"
+        body = {"request_id": "gen", "expected_revision": 1}
+        with (
+            TestClient(
+                app, headers={"Authorization": "Bearer " + settings.server_token}
+            ) as http,
+            patch(
+                "conversation.responder.converse",
+                return_value='{"reply":"오늘 [PERSON_001]과 발표해서 뿌듯했다.","action":"respond"}',
+            ) as model,
+        ):
+            created = http.post(path + "/diary-generate", json=body)
+            self.assertEqual(created.status_code, 200, created.text)
+            value = created.json()
+            self.assertEqual(
+                value["masked_text"], "오늘 [PERSON_001]과 발표해서 뿌듯했다."
+            )
+            self.assertEqual(value["generation_mode"], "ai_diary")
+            self.assertEqual(value["status"], "draft")
+            self.assertEqual(
+                http.post(path + "/diary-generate", json=body).json(), value
+            )
+            self.assertEqual(http.get(path + "/diary-draft").json(), value)
+            model.assert_called_once()
+            self.assertEqual(model.call_args.kwargs["allowed"], {"[PERSON_001]"})
+            self.assertNotIn("확인되지 않은 AI", str(model.call_args.args[1]))
+
+    def test_generation_discards_result_if_draft_changed_during_model_call(self):
+        request = {"request_id": "gen", "expected_revision": 1}
+
+        def intervening_draft(sources):
+            self.draft()
+            return "예전 상태로 만든 일기."
+
+        with patch(
+            "conversation.diary.ConversationResponder.compose_diary",
+            side_effect=intervening_draft,
+        ):
+            with self.assertRaisesRegex(PrivacyError, "stale_diary_revision"):
+                self.diary.execute("user-a", self.sid, "generate_diary", request)
+        self.assertEqual(
+            self.diary.view("user-a", self.sid)["generation_mode"], "user_excerpt"
+        )
 
     def test_edit_requires_masked_message_then_confirmation_is_idempotent(self):
         draft = self.draft()
@@ -347,6 +404,16 @@ class DiaryTest(unittest.TestCase):
             client.send(sid, "input")
             draft = client.diary_draft(sid, "draft-create")
             self.assertIn("합성친구", draft["restored_text"])
+            with patch(
+                "conversation.diary.ConversationResponder.compose_diary",
+                return_value="[PERSON_001]와 함께 발표했다.",
+            ):
+                draft = client.diary_generate(sid, "generate")
+            self.assertEqual(draft["restored_text"], "합성친구와 함께 발표했다.")
+            self.assertEqual(draft["generation_mode"], "ai_diary")
+            with self.assertRaisesRegex(PrivacyError, "invalid_conversation_response"):
+                raw = {k: v for k, v in draft.items() if k != "restored_text"}
+                client.restore_diary(sid, {**raw, "generation_mode": "other"})
             edited = client.diary_edit(
                 sid, draft["draft_id"], draft["draft_revision"], "edit"
             )
@@ -375,3 +442,58 @@ class DiaryTest(unittest.TestCase):
                     "message": edited,
                 },
             )
+
+    def test_long_diary_selects_only_ordered_source_text_and_keeps_latest_correction(
+        self,
+    ):
+        inputs = (
+            ["단서라서 이 문장을 남겨줘."]
+            + [f"그다음에 {i}번째 종이를 펼쳤어." for i in range(34)]
+            + ["작은 서점으로 정정할게."]
+        )
+
+        def select(window):
+            self.assertTrue(all(part in inputs for part in window))
+            return f"{len(window)},1"
+
+        result = compact_sources(inputs, 420, select)
+        self.assertEqual(result[0], inputs[0])
+        self.assertEqual(result[-1], inputs[-1])
+        self.assertEqual(result, sorted(set(result), key=inputs.index))
+        with self.assertRaisesRegex(PrivacyError, "invalid_model_response"):
+            compact_sources(inputs, 420, lambda _: "999")
+
+    def test_oversize_single_utterance_keeps_masking_tokens_whole(self):
+        text = ("앞" * 26 + "[PERSON_001]" + "뒤" * 26) * 9
+        parts = list(fragments(text, 110))
+        self.assertEqual("".join(parts), text)
+        self.assertEqual(sum(part.count("[PERSON_001]") for part in parts), 9)
+
+    def test_diary_that_fits_source_limit_but_not_prompt_uses_bounded_model_calls(self):
+        settings = ConversationSettings(
+            provider="bedrock",
+            model_name="test",
+            bedrock_region="ap-southeast-2",
+            server_token="synthetic-service-token",
+        )
+        sources = [{"text": "오늘 [PERSON_001]이 수첩을 줬다."}]
+        sources.extend({"text": "원고를 읽었다. " * 220} for _ in range(10))
+        sources.append({"text": "장소는 서점으로 정정한다."})
+        self.assertLess(sum(len(s["text"]) for s in sources), 20000)
+
+        def answer(settings, messages, **options):
+            self.assertLessEqual(
+                sum(len(m["content"]) for m in messages), settings.max_prompt_chars
+            )
+            if options["response_guidance"] == SELECT:
+                self.assertEqual(options["allowed"], set())
+                count = len(json.loads(messages[-1]["content"]))
+                return json.dumps({"reply": f"1,{count}", "action": "respond"})
+            self.assertIn(sources[-1]["text"], json.loads(messages[-1]["content"]))
+            self.assertIn("[PERSON_001]", options["allowed"])
+            return '{"reply":"서점에서 [PERSON_001]이 수첩을 줬다.","action":"respond"}'
+
+        with patch("conversation.responder.converse", side_effect=answer) as model:
+            result = ConversationResponder(settings).compose_diary(sources)
+        self.assertGreaterEqual(model.call_count, 2)
+        self.assertIn("[PERSON_001]", result)
