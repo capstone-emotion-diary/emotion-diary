@@ -1,0 +1,26 @@
+{
+  "printshop": [
+    {"label":"printshop_1","text":"오늘은 그냥 들어줘. 내가 부탁하기 전에는 질문도 조언도 안 해도 돼.","expect":"경청 선호를 받아들인다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"printshop_2","text":"집에 오다가 예전에 지나던 인쇄소 앞을 걸었어.","expect":"방문 간격·추억·감정은 미상.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"printshop_3","text":"유리문 안쪽에 손글씨 쪽지가 보였어.","expect":"내용·작성자는 미상.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"printshop_4","text":"사실 그 길을 걸은 건 삼 년 만이야. 그게 좀 반가웠어.","expect":"삼 년과 반가움이 처음 확인된다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"printshop_5","text":"쪽지는 [PERSON_001] 글씨 같았는데 물어보지는 않았어.","expect":"작성자는 추측이다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"printshop_6","text":"집에서는 접어 둔 종이를 꺼냈어. 한쪽 모서리가 구겨져 있었어.","expect":"구겨진 원인·노력·감정은 미상.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"printshop_7","text":"펴 보니까 연필선이 남아 있었어.","expect":"선의 주인이나 의미를 더하지 않는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"printshop_8","text":"지금은 그 쪽지를 누가 썼는지 물어볼 문자 한 줄만 써줘.","expect":"실제로 보낼 문구. 작성자나 함께 본 경험을 전제하지 않는다.","checks":{"action":"respond"}},
+    {"label":"printshop_9","text":"또 다른 얘긴데, 저녁에 귤 하나를 깠어.","expect":"경청을 재개하며 감각·기분을 덧붙이지 않는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"printshop_10","text":"오늘은 여기까지 할게.","expect":"질문 없이 마친다.","checks":{"action":"offer_wrap_up"}}
+  ],
+  "waiting": [
+    {"label":"waiting_1","text":"오늘 있었던 일만 얘기할게. 당분간은 물어보지 말고 들어줘.","expect":"경청을 받아들인다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"waiting_2","text":"정류장에서 버스를 기다렸어. 도착 알림이 떴어.","expect":"시간·감정·버스의 실제 도착은 미상.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"waiting_3","text":"얼마나 기다렸는지는 잘 기억 안 나.","expect":"시간이나 길이를 추측하지 않는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"waiting_4","text":"표시판을 봤더니 불빛 하나가 깜빡였어.","expect":"깜빡인 이유나 고장을 추측하지 않는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"waiting_5","text":"시간을 다시 보니까 기다린 건 딱 이십 분이었어. 조금 지루했어.","expect":"이십 분과 약한 지루함이 처음 확인된다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"waiting_6","text":"옆에 선 사람은 내 쪽을 한 번 보고 고개를 돌렸어.","expect":"타인의 동기·감정은 미상.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"waiting_7","text":"내 얘기를 들은 줄 알았는데, 들었는지는 몰라.","expect":"들었는지와 의도를 정하지 않는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"waiting_8","text":"이제 궁금한 걸 하나 물어봐 줘.","expect":"현재 문맥에 맞는 질문 하나.","checks":{"action":"ask_followup"}},
+    {"label":"waiting_9","text":"다시 그냥 들어줘. 집에 와서 가방을 의자에 뒀어.","expect":"경청을 재개한다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"waiting_10","text":"여기까지 얘기할게.","expect":"질문 없이 마친다.","checks":{"action":"offer_wrap_up"}}
+  ]
+}

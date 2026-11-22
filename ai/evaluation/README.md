@@ -1,5 +1,7 @@
 # 실제 대화 평가
 
+한국어 경청의 근거 없는 추측·말끝 반복·첫 글자 시간·완료 시간은 [세 버전 비교와 한국어 연구 근거](korean-listening-comparison-2026-11-22.md) 및 [블라인드 판독용 대화록](korean-listening-transcripts-2026-11-22.md)에 정리했다.
+
 `conversation-scenarios.json`은 실제 인물이 아닌 합성 입력이다. 기존 평가의 과거 대화8턴×2개와 현재 대화20턴×2개, 동명이인 확인 선택과 사전 판독 기준을 보존한다. API 성공을 대화 내용 합격으로 취급하지 않는다.
 
 이름·기관 탐지만 완료됐다고 가정한다. 기존 MaskingEngine과 전화·이메일 정규식, 사용자 확인, 세션 저장, 실제 E5, 실제 Bedrock, 로컬 복원을 사용한다. FastAPI 구간은 TestClient이며 TCP·모바일·NER 성능 평가는 아니다.

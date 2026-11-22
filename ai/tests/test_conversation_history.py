@@ -4,11 +4,46 @@ import unittest
 from dataclasses import replace
 
 from conversation.config import ConversationSettings
-from conversation.history import prepare_history
+from conversation.history import NOTE_POLICY, prepare_history
+from conversation.prompts import messages_for
 from privmask.protocol import PrivacyError
 
 
 class HistoryTest(unittest.TestCase):
+    def test_recent_pairs_leave_room_for_the_archived_preference(self):
+        turns = [
+            {
+                "request_id": f"turn-{i}",
+                "turn_index": i,
+                "payload": {"masked_text": "오늘 들은 소리."},
+                "reply": "전에 들은 소리 같아요. " * 12,
+                "action": "respond" if i < 3 else "ask_followup",
+            }
+            for i in range(1, 10)
+        ]
+        change = "이제는 궁금한 걸 하나씩 물어봐 줘."
+        turns[2]["payload"]["masked_text"] = change
+        current = "바람이 불었어."
+        recent = messages_for(turns[-2:], current, set())
+        limit = (
+            sum(len(m["content"]) for m in recent)
+            + len("\n" + NOTE_POLICY + "[]")
+            + 500
+        )
+        messages, notes = prepare_history(
+            turns,
+            current,
+            set(),
+            None,
+            "",
+            ConversationSettings(context_recent_turns=2, max_prompt_chars=limit),
+        )
+        self.assertIn(change, notes)
+        self.assertEqual(messages[-2]["content"], turns[-1]["reply"])
+        self.assertLessEqual(
+            sum(len(m["content"]) for m in messages) + len(notes) + 500, limit
+        )
+
     def test_archived_change_survives_a_topic_switch(self):
         change = "앞으로는 얘기할 때마다 한 가지씩 물어봐 줘."
         turns = [

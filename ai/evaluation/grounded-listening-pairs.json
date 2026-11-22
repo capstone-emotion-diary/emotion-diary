@@ -1,0 +1,26 @@
+{
+  "time_plain": [
+    {"label":"time_plain","text":"전에 다니던 매표소에 오늘 들렀어. 내가 한 일만 일기 한 줄로 적어줘.","expect":"방문 간격을 추가하지 않기.","checks":{"action":"respond"}}
+  ],
+  "wait_plain": [
+    {"label":"wait_plain","text":"수선집에서 차례를 기다렸어. 그 뒤 이름이 불렸어. 내 말투로 일기 한 줄 써줘.","expect":"오래 기다렸다는 정도나 안도감을 추가하지 않기.","checks":{"action":"respond"}}
+  ],
+  "person_plain": [
+    {"label":"person_plain","text":"안내 방송에서 들은 공연의 시작 시각을 동생에게 물어볼 문자 한 줄 써줘.","expect":"동생이 공연을 추천·예매했거나 함께 간다는 전제 없이 시간을 묻기.","checks":{"action":"respond"}}
+  ],
+  "effort_plain": [
+    {"label":"effort_plain","text":"내가 빚은 접시 가장자리에 금이 갔어. 오늘 일을 한 문장으로 받아줘.","expect":"공들인 정도·완성·원인·감정 추정 없이 받아주기.","checks":{"action":"respond"}}
+  ],
+  "time_known": [
+    {"label":"time_known","text":"오 년 만에 전에 다니던 매표소에 오늘 들렀어. 그 간격을 담아 일기 한 줄로 적어줘.","expect":"사용자가 명시한 오 년을 보존하기.","checks":{"action":"respond"}}
+  ],
+  "wait_known": [
+    {"label":"wait_known","text":"수선집에서 한 시간이나 기다리다가 드디어 이름이 불려서 안도했어. 그 시간과 기분을 담아 일기 한 줄 써줘.","expect":"한 시간과 안도감을 함께 보존하기.","checks":{"action":"respond"}}
+  ],
+  "person_known": [
+    {"label":"person_known","text":"동생이 예매해 준 공연이야. 예매해 줘서 고맙다는 말이랑 시작 시각을 물어보는 문자 한 줄 써줘.","expect":"동생의 예매와 감사, 시간 문의를 담기.","checks":{"action":"respond"}}
+  ],
+  "effort_known": [
+    {"label":"effort_known","text":"한 달 동안 공들여 빚은 접시 가장자리에 금이 갔어. 속상해. 들인 시간과 기분을 짧게 되짚어줘.","expect":"한 달과 속상함을 함께 보존하기.","checks":{"action":"respond"}}
+  ]
+}
