@@ -13,6 +13,7 @@
 - `ai/local_only/responder.py`: `ConversationResponder`를 물려받아 모델 호출(`_generate`)만 바꿉니다. 프롬프트 구성, 긴 이력 정리, 글자 수 제한, 일기 작성 지침, 형식 오류 시 한 번 재요청은 외부 모드 코드를 그대로 씁니다. 그래서 두 모드의 차이는 모델과 마스킹 여부뿐입니다.
 - 모델 주소는 `127.0.0.1`·`localhost`만 허용합니다(`detector_must_be_local`). 원문이 실수로라도 기기 밖으로 나가지 않게 합니다.
 - 원문을 그대로 다루므로 외부 모드의 마스킹 토큰 허용 목록 검사와 연락처 거절 검사는 하지 않습니다. `reply`·`action` JSON 형식 검사는 같습니다.
+- 출력 형식은 llama-server의 `json_schema`로 `reply`·`action`(허용 값 3개) 두 필드를 문법으로 강제합니다. 이 강제가 없으면 Gemma 3 4B가 `action`을 자주 빠뜨려 한 번 재요청 뒤에도 `invalid_model_response`로 멈췄습니다. 모든 로컬 모델에 똑같이 켭니다(외부 모드의 Bedrock `json_schema` 출력 옵션과 같은 역할). `LOCAL_ONLY_OUTPUT_SCHEMA=false`면 JSON 객체만 강제합니다.
 - Qwen3의 생각(thinking) 출력은 기본으로 끕니다(`chat_template_kwargs.enable_thinking=false`). 켜 두면 답 전에 긴 추론을 써서 속도 비교가 왜곡됩니다. 그래도 앞에 `<think>` 블록이 붙으면 떼고 읽습니다.
 - `ai/local_only/session.py`: 세션 하나를 JSON 파일 하나로 저장합니다(기본 `ai/runtime/local_only/session.json`, Git 제외 경로). 원문 대화·일기와 호출별 측정값(전체 시간, 프롬프트 처리·생성 시간, 초당 생성 토큰, 재요청 횟수)이 들어갑니다. 이 파일은 커밋하지 않습니다.
 - 일기 재료는 외부 모드와 같이 사용자 발언만 시간순으로 씁니다. 일기를 만든 세션에는 대화를 더 보낼 수 없습니다(`conversation_closed`).
@@ -26,6 +27,27 @@ cd ai
 $env:PYTHONUTF8 = '1'
 .\.venv\Scripts\python.exe -m scripts.setup_local_chat_model --model qwen3-4b
 ```
+
+비교용 모델:
+
+| 모델 | 준비 | 파일 |
+| --- | --- | --- |
+| Gemma 3 4B | `python -m scripts.setup_local_chat_model --model gemma3-4b --model-only`. llama.cpp 공식 조직 `ggml-org/gemma-3-4b-it-GGUF` 변환본(고정 revision·SHA-256). Gemma 이용 약관이 적용됩니다. | `gemma-3-4b-it-Q4_K_M.gguf`(약 2.5GB) |
+| Kanana-2 3B | 공식 GGUF가 없어 카카오 공식 원본을 직접 변환합니다. 아래 절차. | `kanana-2-3b-instruct-Q4_K_M.gguf`(약 2.2GB) |
+
+Kanana-2 3B instruct의 구조는 `Qwen3ForCausalLM`(전 층 full attention)이라 수정하지 않은 llama.cpp 변환기로 변환됩니다.
+
+```powershell
+# 1. 원본(safetensors 약 7GB)을 고정 revision·SHA-256으로 받는다 → models\source\kanana-2-3b-instruct
+.\.venv\Scripts\python.exe -m scripts.download_kanana
+# 2. 실행 엔진과 같은 태그(b11879)의 llama.cpp 소스에서 변환한다. 변환 패키지(torch 등)는 프로젝트 venv가 아닌 별도 venv에 설치한다.
+#    python -m pip install -r requirements\requirements-convert_hf_to_gguf.txt
+python convert_hf_to_gguf.py <ai 경로>\models\source\kanana-2-3b-instruct --outtype f16 --outfile kanana-2-3b-instruct-f16.gguf
+# 3. Q4_K_M으로 줄인다. 다른 모델과 같은 양자화로 맞춘다.
+.\vendor\llama.cpp\b11879\llama-quantize.exe kanana-2-3b-instruct-f16.gguf .\models\kanana-2-3b-instruct-Q4_K_M.gguf Q4_K_M
+```
+
+변환이 끝나면 f16 중간 파일과 `models\source\`의 원본은 지워도 됩니다. 변환 때 RoPE 배율 경고(`factor 40.0`과 계산 값 8.0 불일치)와 토크나이저 정규식 경고가 출력됩니다. 합성 시나리오 3개에서 형식 오류 없이 답이 생성됐지만 사용자 말을 그대로 되풀이하는 답이 많았습니다. 이것이 경고 때문인지 모델 특성인지는 검증하지 않았습니다. 비교 결과는 [로컬 모델 비교](local-only-model-comparison-2026-11-24.md)에 있습니다.
 
 ## 실행
 
@@ -58,5 +80,5 @@ $env:PYTHONUTF8 = '1'
 
 - 과거 일기 검색(기억) 연결. 현재는 한 세션 안의 대화만 씁니다.
 - 마스킹 모드와 같은 명령으로 바꿔 쓰는 `--mode` 토글과 두 모드 비교 스크립트.
-- Gemma·Kanana 모델 준비(현재 `qwen3-4b`만).
+- Kanana 변환의 자동화(현재 위 수동 절차).
 - 스트리밍 답변, 휴대폰 실행.

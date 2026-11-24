@@ -19,6 +19,13 @@ MODELS = {
         "Qwen3-4B-Q4_K_M.gguf",
         "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
     ),
+    # llama.cpp 공식 조직의 변환본. Gemma 이용 약관이 적용된다.
+    "gemma3-4b": (
+        "ggml-org/gemma-3-4b-it-GGUF",
+        "d0976223747697cb51e056d85c532013931fe52e",
+        "gemma-3-4b-it-Q4_K_M.gguf",
+        "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863",
+    ),
 }
 
 

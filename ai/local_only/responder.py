@@ -10,6 +10,21 @@ from privmask.transport import post_json
 
 # 생각 모드를 끄지 못한 모델이 앞에 붙이는 추론 블록. 답변 JSON만 남긴다.
 THINK_BLOCK = re.compile(r"\A\s*<think>.*?</think>\s*", re.DOTALL)
+# llama-server가 문법으로 강제하는 출력 형식
+OUTPUT_SCHEMA = {
+    "type": "json_schema",
+    "json_schema": {
+        "schema": {
+            "type": "object",
+            "properties": {
+                "reply": {"type": "string"},
+                "action": {"type": "string", "enum": sorted(ACTIONS)},
+            },
+            "required": ["reply", "action"],
+            "additionalProperties": False,
+        }
+    },
+}
 
 
 def local_output(value, max_reply_chars):
@@ -100,7 +115,9 @@ class LocalOnlyResponder(ConversationResponder):
                 "messages": messages,
                 "max_tokens": settings.max_output_tokens,
                 "stream": False,
-                "response_format": {"type": "json_object"},
+                "response_format": OUTPUT_SCHEMA
+                if self.local.output_schema
+                else {"type": "json_object"},
             }
             if self.local.disable_thinking:
                 body["chat_template_kwargs"] = {"enable_thinking": False}

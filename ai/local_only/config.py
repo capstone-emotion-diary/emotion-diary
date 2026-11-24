@@ -22,6 +22,9 @@ class LocalOnlySettings:
     max_output_tokens: int = 1024
     # Qwen3의 생각(thinking) 출력을 끈다. 켜 두면 답 전에 긴 추론을 써서 속도 비교가 왜곡된다.
     disable_thinking: bool = True
+    # reply·action 두 필드를 문법으로 강제한다(llama-server json_schema). 끄면 JSON 객체만 강제한다.
+    # 작은 모델은 필드를 자주 빠뜨려서 모든 로컬 모델에 똑같이 켠다(외부 모드의 json_schema 옵션과 같은 역할).
+    output_schema: bool = True
     # 아래 상한은 외부 모드 기본값과 같게 둔다(같은 조건 비교).
     max_message_chars: int = 2000
     max_prompt_chars: int = 20000
@@ -46,6 +49,11 @@ class LocalOnlySettings:
             if flag not in {"true", "false"}:
                 raise PrivacyError("local_only_invalid_setting")
             values["disable_thinking"] = flag == "true"
+        if "LOCAL_ONLY_OUTPUT_SCHEMA" in os.environ:
+            flag = os.environ["LOCAL_ONLY_OUTPUT_SCHEMA"]
+            if flag not in {"true", "false"}:
+                raise PrivacyError("local_only_invalid_setting")
+            values["output_schema"] = flag == "true"
         return cls(**values)
 
     def endpoint(self):

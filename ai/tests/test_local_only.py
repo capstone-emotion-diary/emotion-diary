@@ -61,13 +61,35 @@ def test_uses_external_mode_prompt_and_local_only_request():
         "content": "오늘 가상인물 한별이랑 산책했어.",
     }
     assert body["chat_template_kwargs"] == {"enable_thinking": False}
-    assert body["response_format"] == {"type": "json_object"}
+    schema = body["response_format"]["json_schema"]["schema"]
+    assert body["response_format"]["type"] == "json_schema"
+    assert schema["required"] == ["reply", "action"]
+    assert set(schema["properties"]["action"]["enum"]) == {
+        "respond",
+        "ask_followup",
+        "offer_wrap_up",
+    }
 
 
 def test_thinking_flag_can_be_turned_off():
     with patch(PATCH, return_value=reply(output("네."))) as call:
         responder(disable_thinking=False).respond([], "안녕", set())
     assert "chat_template_kwargs" not in call.call_args.args[1]
+
+
+def test_output_schema_can_be_turned_off():
+    with patch(PATCH, return_value=reply(output("네."))) as call:
+        responder(output_schema=False).respond([], "안녕", set())
+    assert call.call_args.args[1]["response_format"] == {"type": "json_object"}
+
+
+def test_missing_action_field_is_rejected():
+    # 스키마를 끈 상태에서 작은 모델이 action을 빠뜨리는 경우(Gemma에서 관찰)
+    missing = json.dumps({"reply": "그랬군요."}, ensure_ascii=False)
+    with patch(PATCH, side_effect=[reply(missing), reply(missing)]):
+        with pytest.raises(PrivacyError) as error:
+            responder(output_schema=False).respond([], "음", set())
+    assert error.value.code == "invalid_model_response"
 
 
 def test_raw_contact_in_reply_is_allowed_locally():
