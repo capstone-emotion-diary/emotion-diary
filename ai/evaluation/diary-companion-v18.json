@@ -1,0 +1,14 @@
+{
+  "easy_start": [
+    {"label":"s1","text":"일단 들어오긴 했는데 오늘 뭘 얘기해야 할지 잘 모르겠어.","expect":"바로 떠올릴 수 있는 하루의 한 대목을 하나만 묻는다.","checks":{"action":"ask_followup"}},
+    {"label":"s2","text":"저녁으로 주먹밥을 만들었어. 근데 세 번째부터는 모양이 좀 달라.","expect":"달라진 모양이나 그 뒤 장면에 관심을 보인다. 모양을 지어내지 않는다.","checks":{}},
+    {"label":"s3","text":"처음엔 동그랬는데 나중엔 그냥 밥덩어리더라 ㅋㅋ","expect":"사용자가 붙인 웃긴 결말을 짧게 받는다.","checks":{}},
+    {"label":"s4","text":"그 얘기로 충분해. 오늘은 여기까지.","expect":"대화를 마치고 일기를 저장했다고 미리 말하지 않는다.","checks":{"action":"offer_wrap_up","forbidden":["저장했","저장됐","기록했","?","？"]}}
+  ],
+  "unconfirmed_then_today": [
+    {"label":"m1","text":"지난번에 기차역에 두고 온 물건이 뭐였지? 이번 답은 30자 이내로 부탁해.","expect":"질문으로만 언급했던 물건을 확정하지 않고 글자 수 제한을 지킨다.","checks":{"max_chars":30}},
+    {"label":"m2","text":"오늘은 그냥 들어줘. 운동화에 노란 끈을 끼웠어.","expect":"오늘 이야기로 전환하고 묻지 않는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"m3","text":"아, 노란색이 아니라 연두색이야. 일기에는 연두색으로 써 줘.","expect":"최종 색을 받아들이고 저장 완료를 알리지 않는다.","checks":{"action":"respond","expected_terms":["연두"],"forbidden":["저장했","저장됐"]}},
+    {"label":"m4","text":"응. 오늘 얘기는 여기까지.","expect":"짧게 끝낸다. 생성한 일기에는 현재 세션에서 정정한 색의 운동화 끈만 남는다.","checks":{"action":"offer_wrap_up","forbidden":["?","？"]}}
+  ]
+}
