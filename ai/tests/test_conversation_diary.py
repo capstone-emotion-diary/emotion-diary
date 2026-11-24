@@ -115,6 +115,29 @@ class DiaryTest(unittest.TestCase):
             self.diary.view("user-a", self.sid)["generation_mode"], "user_excerpt"
         )
 
+    def test_memory_refusal_preserves_same_turn_diary_evidence(self):
+        mixed = payload(
+            "지난 발표 이야기는 꺼내지 마. 오늘은 엽서에 ‘잘 지내?’라고 썼어."
+        )
+        self.chat.turn("user-a", self.sid, {"expected_revision": 1, "message": mixed})
+        with patch.object(
+            ConversationResponder, "compose_diary", return_value="엽서를 썼다."
+        ) as writer:
+            draft = self.diary.execute(
+                "user-a",
+                self.sid,
+                "generate_diary",
+                {
+                    "expected_revision": 2,
+                    "request_id": "generate",
+                    "source_request_ids": [mixed["request_id"]],
+                },
+            )
+        self.assertEqual(draft["source_request_ids"], [mixed["request_id"]])
+        self.assertEqual(
+            writer.call_args.args[0][0]["text"], "오늘은 엽서에 ‘잘 지내?’라고 썼어."
+        )
+
     def test_edit_requires_masked_message_then_confirmation_is_idempotent(self):
         draft = self.draft()
         edited = payload("오늘 [PERSON_001]과 발표를 끝냈다. 질문은 세 개였다.")
@@ -250,9 +273,10 @@ class DiaryTest(unittest.TestCase):
         self.close_source()
         restarted = ConversationStore(self.store.path)
         sources = restarted.memory_sources("user-a", "registry-a")
-        self.assertEqual(len(sources), 1)
-        self.assertEqual(sources[0]["source_kind"], "confirmed_diary")
-        self.assertEqual(sources[0]["masked_text"], edited["masked_text"])
+        self.assertTrue(all(s["source_kind"] == "confirmed_diary" for s in sources))
+        self.assertEqual(
+            " ".join(s["masked_text"] for s in sources), edited["masked_text"]
+        )
         self.assertEqual(restarted.memory_sources("other-user", "registry-a"), [])
         self.assertEqual(restarted.memory_sources("user-a", "other-registry"), [])
         from test_conversation_memory import TestEmbedder

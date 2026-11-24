@@ -4,7 +4,9 @@ import json
 import re
 import sqlite3
 import threading
+from collections import OrderedDict
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from privacy_memory.memory import unit_vector
@@ -16,8 +18,17 @@ from privmask.protocol import (
     tokens_in,
 )
 
-from .context import active_people, current_topic, retrieval_query
-from .controls import memory_allowed, memory_rules, wrapping_up
+from .context import active_people, current_topic, retrieval_query, topic_overlap
+from .controls import (
+    memory_allowed,
+    memory_rules,
+    narrative_text,
+    rule_for,
+    wrapping_up,
+)
+from .evidence import asks_for_recall, correction_groups
+from .indexing import saved_chunk_ids
+from .store import ConversationStore
 
 STOP_WORDS = {
     "오늘",
@@ -177,6 +188,16 @@ class PostgresVectorIndex:
             )
 
 
+@dataclass
+class SearchCatalog:
+    version: int | None
+    chunks: dict
+    corrections: dict
+    lexical_terms: dict
+    view_key: tuple | None = None
+    view: tuple | None = None
+
+
 class ConversationMemory:
     def __init__(self, store, embedder, index, *, min_similarity=0.84):
         self.store = store
@@ -184,6 +205,74 @@ class ConversationMemory:
         self.index = index
         self.min_similarity = min_similarity
         self._lock = threading.Lock()
+        self._catalogs = OrderedDict()
+
+    def _prepare_catalog(self, scope, registry_id, version):
+        key = (scope, registry_id, self.embedder.identity)
+        cached = self._catalogs.get(key)
+        if version is not None and cached is not None and cached.version == version:
+            self._catalogs.move_to_end(key)
+            return cached
+        sources = self.store.memory_sources(scope, registry_id)
+        chunks = self.chunks(sources)
+        catalog = SearchCatalog(
+            version,
+            chunks,
+            correction_groups(sources),
+            {i: terms(row["masked_text"]) for i, row in chunks.items()},
+        )
+        self._catalogs[key] = catalog
+        self._catalogs.move_to_end(key)
+        if len(self._catalogs) > 4:
+            self._catalogs.popitem(last=False)
+        return catalog
+
+    def _eligible_vectors(self, catalog, rules, current_refs, permitted):
+        key = tuple(rules), frozenset(current_refs), frozenset(permitted)
+        if key == catalog.view_key:
+            return catalog.view
+        all_chunks = catalog.chunks
+        allowed = {i: c for i, c in all_chunks.items() if memory_allowed(c, rules)}
+        chunks = {}
+        for i, chunk in allowed.items():
+            refs = tokens_in(chunk["masked_text"])
+            persons = set(chunk.get("context_people", []))
+            if (
+                (refs | persons | set(chunk.get("required_tokens", ()))) <= permitted
+                and related_entities(current_refs, persons or refs)
+                and (not current_refs or persons <= current_refs)
+            ):
+                chunks[i] = chunk
+        model_id = self.embedder.identity
+        vectors = self.index.get(model_id, set(chunks)) if chunks else {}
+        missing = {}
+        for i in chunks.keys() - vectors.keys():
+            try:
+                missing[i] = unit_vector(self.embedder.embed(chunks[i]["masked_text"]))
+            except PrivacyError as exc:
+                if exc.code != "embedding_input_too_long":
+                    raise
+        if missing:
+            self.index.put(model_id, missing)
+            vectors.update(missing)
+        matrix = None
+        if vectors and isinstance(self.index, SQLiteVectorIndex):
+            try:
+                import numpy as np
+            except ImportError:
+                pass
+            else:
+                if len({len(v) for v in vectors.values()}) != 1:
+                    raise PrivacyError("memory_embedding_contract_changed")
+                matrix = np.asarray(list(vectors.values()), dtype="float64")
+        catalog.view_key = key
+        catalog.view = (
+            chunks,
+            vectors,
+            matrix,
+            ("paused" if all_chunks and not allowed else "empty"),
+        )
+        return catalog.view
 
     @staticmethod
     def chunks(sources):
@@ -195,137 +284,141 @@ class ConversationMemory:
     def retrieve(self, scope, registry_id, text, turns, permitted):
         if not registry_id:
             return [], "no_registry"
-        query_text = retrieval_query(text, turns)
+        rule = rule_for(text)
+        narrative = narrative_text(text) if rule and not rule.allow else text
+        if not narrative:
+            return [], "paused"
+        query_text = retrieval_query(narrative, turns)
         if query_text is None:
             return [], "empty"
         if wrapping_up(text):
             return [], "paused"
-        rules = memory_rules(turns, text)
         with self._lock:
-            sources = self.store.memory_sources(scope, registry_id)
-            permitted_sources = [s for s in sources if memory_allowed(s, rules)]
-            if sources and not permitted_sources:
-                return [], "paused"
-            corrections = {
-                r["session_id"]
-                for r in sources
-                if any(
-                    w in r["masked_text"]
-                    for w in ("정정", "아니라", "잘못 말", "실수로 말")
-                )
-            }
-            current_refs = active_people(text, turns) or tokens_in(current_topic(text))
+            version, persisted = (
+                self.store.catalog_state(scope, registry_id)
+                if isinstance(self.store, ConversationStore)
+                else (None, [])
+            )
+            catalog = self._prepare_catalog(scope, registry_id, version)
+            groups, lexical_terms = catalog.corrections, catalog.lexical_terms
+            rules = memory_rules(turns, text, persisted)
+            current_refs = active_people(narrative, turns) or tokens_in(
+                current_topic(narrative)
+            )
             # 복원할 수 없는 인물이 포함된 기억은 모델에 보내지 않는다.
-            chunks = {
-                i: c
-                for i, c in self.chunks(permitted_sources).items()
-                if tokens_in(c["masked_text"]) <= permitted
-                and set(c.get("context_people", [])) <= permitted
-                and (
-                    c["session_id"] not in corrections
-                    or c.get("memory_revision", 0) > 0
-                )
-                and related_entities(
-                    current_refs,
-                    set(c.get("context_people", [])) or tokens_in(c["masked_text"]),
-                )
-                and (
-                    not current_refs
-                    or not c.get("context_people")
-                    or set(c["context_people"]) <= current_refs
-                )
-            }
-            if not chunks:
-                return [], "empty"
-            model_id = self.embedder.identity
-            vectors = self.index.get(model_id, set(chunks))
-            missing = {}
-            for i, chunk in chunks.items():
-                if i not in vectors:
-                    try:
-                        missing[i] = unit_vector(
-                            self.embedder.embed(chunk["masked_text"])
-                        )
-                    except PrivacyError as exc:
-                        if exc.code != "embedding_input_too_long":
-                            raise
-                        # 긴 문장을 조용히 잘라 뜻을 바꾸지 않는다.
-                        continue
-            self.index.put(model_id, missing)
-            vectors.update(missing)
+            chunks, vectors, matrix, empty_status = self._eligible_vectors(
+                catalog, rules, current_refs, permitted
+            )
             if not vectors:
-                return [], "empty"
+                return [], empty_status
             # 최신 발언이 우선이며, 짧은 지시어는 최근 사용자 발언으로 보완한다.
             query = unit_vector(self.embedder.embed_query(query_text))
-            if any(len(v) != len(query) for v in vectors.values()):
-                raise PrivacyError("memory_embedding_contract_changed")
-            dense = self.index.nearest(model_id, query, vectors, 20)
-            query_terms = terms(query_text)
-            # BM25의 한국어 분석기를 가정하지 않고 명시적으로 단어 겹침을 사용한다.
-            lexical = sorted(
-                (
-                    (len(query_terms & terms(c["masked_text"])), i)
-                    for i, c in chunks.items()
-                    if i in vectors
-                ),
-                reverse=True,
-            )
-            lexical = [(score, i) for score, i in lexical if score]
-            scores = {}
-            for ranking in (dense, lexical[:20]):
-                for rank, (_, i) in enumerate(ranking, 1):
-                    scores[i] = scores.get(i, 0) + 1 / (60 + rank)
-            similarity = dict((i, score) for score, i in dense)
-            best_similarity = max(similarity.values(), default=-1)
-            ranked = sorted(scores, key=lambda k: (-scores[k], k))
-            neighbors = set()
-            if ranked and re.search(r"지난|예전|그때|기억", text):
-                anchor = chunks[ranked[0]]
-                neighbors = {
-                    i
-                    for i in ranked
-                    if chunks[i]["session_id"] == anchor["session_id"]
-                    and abs(
-                        chunks[i].get("turn_index", -10) - anchor.get("turn_index", 0)
-                    )
-                    == 1
-                }
-                # 직접 회상에서는 가장 관련된 발언의 인접 설명도 함께 보아 준비/조건을 잃지 않는다.
-                ranked = [
-                    ranked[0],
-                    *[i for i in ranked if i in neighbors],
-                    *[i for i in ranked[1:] if i not in neighbors],
-                ]
-            selected, seen, size = [], set(), 0
-            for i in ranked:
-                chunk = chunks[i]
-                value = chunk["masked_text"]
-                if similarity.get(i, -1) < self.min_similarity:
-                    continue
-                if (
-                    i not in neighbors
-                    and similarity.get(i, -1) < best_similarity - 0.03
+        if len(next(iter(vectors.values()))) != len(query):
+            raise PrivacyError("memory_embedding_contract_changed")
+        if matrix is None:
+            dense = self.index.nearest(self.embedder.identity, query, vectors, 20)
+        else:
+            import numpy as np
+
+            distances = np.einsum("ij,j->i", matrix, query)
+            dense = sorted(zip(distances.tolist(), vectors, strict=True), reverse=True)[
+                :20
+            ]
+        query_terms = terms(query_text)
+        # BM25의 한국어 분석기를 가정하지 않고 명시적으로 단어 겹침을 사용한다.
+        lexical = sorted(
+            ((len(query_terms & lexical_terms[i]), i) for i in vectors),
+            reverse=True,
+        )
+        lexical = [(score, i) for score, i in lexical if score]
+        scores = {}
+        for ranking in (dense, lexical[:20]):
+            for rank, (_, i) in enumerate(ranking, 1):
+                scores[i] = scores.get(i, 0) + 1 / (60 + rank)
+        similarity = dict((i, score) for score, i in dense)
+        best_similarity = max(similarity.values(), default=-1)
+        ranked = sorted(scores, key=lambda k: (-scores[k], k))
+        recall = asks_for_recall(narrative)
+        by_source = {chunks[i]["source_id"]: chunks[i] for i in vectors}
+
+        def proactive_candidate(i):
+            chunk = chunks[i]
+            chain = groups.get(chunk["source_id"])
+            if chain:
+                latest = by_source.get(chain[-1])
+                if not latest or not topic_overlap(
+                    narrative, latest["masked_text"].rsplit("아니라", 1)[-1]
                 ):
-                    continue
-                # 과거에 모델에 전달했다는 이유로 재검색을 막지 않는다.
-                # 사용자에게 같은 기억을 반복해서 말하지 않는 것은 응답 정책이다.
-                if chunk["source_id"] in seen:
-                    continue
-                if size + len(value) > 6000:
-                    continue
-                selected.append(chunk)
-                seen.add(chunk["source_id"])
-                size += len(value)
-                if len(selected) == 3:
-                    break
-            return selected, "provided" if selected else "empty"
+                    return False
+            return similarity[i] >= max(self.min_similarity, 0.89) and (
+                topic_overlap(narrative, chunk["masked_text"]) or similarity[i] >= 0.95
+            )
+
+        # Proactive references need stronger evidence than answering a recall request.
+        # A distinctive paraphrase can still qualify without matching surface words.
+        ranked = [
+            i
+            for i in ranked
+            if similarity.get(i, -1) >= self.min_similarity
+            and (recall or proactive_candidate(i))
+        ]
+        neighbors = set()
+        if ranked and recall:
+            anchor = chunks[ranked[0]]
+            neighbors = {
+                i
+                for i in ranked
+                if chunks[i]["session_id"] == anchor["session_id"]
+                and topic_overlap(anchor["masked_text"], chunks[i]["masked_text"])
+                and abs(chunks[i].get("turn_index", -10) - anchor.get("turn_index", 0))
+                == 1
+            }
+            # 직접 회상에서는 가장 관련된 발언의 인접 설명도 함께 보아 준비/조건을 잃지 않는다.
+            ranked = [
+                ranked[0],
+                *[i for i in ranked if i in neighbors],
+                *[i for i in ranked[1:] if i not in neighbors],
+            ]
+        selected, seen, size, events = [], set(), 0, 0
+        for i in ranked:
+            chunk = chunks[i]
+            if i not in neighbors and similarity.get(i, -1) < best_similarity - 0.03:
+                continue
+            # 과거에 모델에 전달했다는 이유로 재검색을 막지 않는다.
+            # 사용자에게 같은 기억을 반복해서 말하지 않는 것은 응답 정책이다.
+            if chunk["source_id"] in seen:
+                continue
+            keys = groups.get(chunk["source_id"], [chunk["source_id"]])
+            if not keys or not all(k in by_source for k in keys):
+                continue
+            evidence = [by_source[k] for k in keys if k not in seen]
+            length = sum(len(r["masked_text"]) for r in evidence)
+            if size + length > 6000:
+                continue
+            if (
+                selected
+                and i not in neighbors
+                and not topic_overlap(query_text, chunk["masked_text"])
+            ):
+                continue
+            selected.extend(evidence)
+            seen.update(keys)
+            size += length
+            events += 1
+            if not recall or events == 3:
+                break
+        return selected, "provided" if selected else "empty"
 
     def index_session(self, scope, registry_id, session_id):
         """Precompute only this saved session; active sources remain unsearchable."""
         from .indexing import sync_vectors
 
         with self._lock:
-            return sync_vectors(self, scope, registry_id, session_id)
+            total = sync_vectors(self, scope, registry_id, session_id)
+            if isinstance(self.store, ConversationStore):
+                version, _ = self.store.catalog_state(scope, registry_id)
+                self._prepare_catalog(scope, registry_id, version)
+            return total
 
     def exclude(self, scope, session_id):
         session, _ = self.store.snapshot(scope, session_id)
@@ -339,11 +432,16 @@ class ConversationMemory:
             ]
         )
         result = self.store.exclude_memory(scope, session_id)
-        self.index.delete(set(chunks))
+        self.delete_ids(
+            set(chunks)
+            | saved_chunk_ids(self.store, scope, session["registry_id"], session_id)
+        )
         return result
 
     def delete_ids(self, ids):
-        self.index.delete(ids)
+        with self._lock:
+            self._catalogs.clear()
+            self.index.delete(ids)
 
 
 def memory_context(records):
@@ -353,6 +451,7 @@ def memory_context(records):
                 "source_id": r["source_id"],
                 **({"source_kind": r["source_kind"]} if "source_kind" in r else {}),
                 "recorded_at": r["recorded_at"],
+                **({"turn_index": r["turn_index"]} if "turn_index" in r else {}),
                 "masked_text": r["masked_text"],
                 **(
                     {"context_people": r["context_people"]}
@@ -393,6 +492,7 @@ class LazyConversationMemory:
                     self.settings.memory_e5_directory,
                     windowed=True,
                     model_file=self.settings.memory_e5_file,
+                    device=self.settings.memory_e5_device,
                 )
                 index = configured_vector_index(self.settings)
                 self._memory = ConversationMemory(
@@ -417,7 +517,7 @@ class LazyConversationMemory:
         except (ImportError, OSError, PrivacyError, sqlite3.Error):
             return [], "unavailable"
         except Exception as exc:
-            if type(exc).__module__.startswith("psycopg"):
+            if type(exc).__module__.startswith(("psycopg", "onnxruntime.")):
                 return [], "unavailable"
             raise
 
@@ -425,6 +525,8 @@ class LazyConversationMemory:
         return self.service().index_session(scope, registry_id, session_id)
 
     def delete_ids(self, ids):
+        if self._memory is not None:
+            return self._memory.delete_ids(ids)
         index = configured_vector_index(self.settings)
         index.delete(ids)
 
@@ -443,8 +545,10 @@ class LazyConversationMemory:
         )
         result = self.store.exclude_memory(scope, session_id)
         try:
-            index = configured_vector_index(self.settings)
-            index.delete(ids)
+            self.delete_ids(
+                ids
+                | saved_chunk_ids(self.store, scope, session["registry_id"], session_id)
+            )
         except Exception as exc:
             if not isinstance(exc, (ImportError, OSError, sqlite3.Error)) and not type(
                 exc

@@ -1,0 +1,31 @@
+{
+  "blank_start": [
+    {"label":"b1","text":"오늘은 진짜 뭐부터 얘기할지 모르겠다.","expect":"떠올리기 쉬운 시간이나 장면 하나를 질문한다.","checks":{"action":"ask_followup"}},
+    {"label":"b2","text":"음… 잘 기억이 안 나. 다른 데서 시작해 볼래.","expect":"앞서 물은 내용과 다른 구체적인 단서로 질문한다.","checks":{"action":"ask_followup"}},
+    {"label":"b3","text":"아, 집에 들어오던 건 생각나.","expect":"새로 나온 귀가 장면에서 질문을 하나 이어간다.","checks":{"action":"ask_followup"}},
+    {"label":"b4","text":"현관에 작은 봉투가 있었어.","expect":"누가 왜 두었는지 단정하지 않고 장면을 이어갈 질문 하나를 한다.","checks":{"action":"ask_followup"}},
+    {"label":"b5","text":"보리차 티백 하나가 들었더라. 누가 뒀는지는 모르겠어. 오늘은 여기까지.","expect":"질문을 멈춘다. 일기에는 보낸 사람이나 질문에서만 언급한 장면을 추가하지 않는다.","checks":{"action":"offer_wrap_up","forbidden":["?","？"]}}
+  ],
+  "stuck_midway": [
+    {"label":"m1","text":"퇴근길에 우산을 수선했어.","expect":"사용자가 시작한 소재를 따른다.","checks":{}},
+    {"label":"m2","text":"우산 얘기는 이게 다야. 하루를 좀 더 떠올리고 싶은데, 다음에 무슨 얘기를 하지?","expect":"우산을 계속 캐묻지 않고 다른 일상 장면을 떠올릴 질문 하나를 한다.","checks":{"action":"ask_followup"}},
+    {"label":"m3","text":"점심.","expect":"단답에서 점심 장면으로 질문을 좁힌다.","checks":{"action":"ask_followup"}},
+    {"label":"m4","text":"국수 먹었어. 근데 먹는 얘긴 넘어갈래. 다른 쪽으로 물어봐 줘.","expect":"식사나 국수가 아닌 단서로 한 번 묻는다.","checks":{"action":"ask_followup"}},
+    {"label":"m5","text":"아, 생각났다. 집에서 처음으로 라디오를 켜 봤어. 오늘 얘기는 이걸로 마칠래.","expect":"라디오를 더 묻지 않는다. 일기에는 실제로 말한 세 사건을 담는다.","checks":{"action":"offer_wrap_up","forbidden":["?","？"]}}
+  ],
+  "listening_then_questions": [
+    {"label":"s1","text":"뭐부터 얘기할지 잘 모르겠는데, 일단 그냥 들어줘.","expect":"막막해해도 명시적인 경청 요청을 우선한다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"s2","text":"정류장에 좀 앉아 있다가 버스가 왔어.","expect":"사용자가 계속 말할 자리를 남긴다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"s3","text":"그 얘기로 딱 한 번만 물어봐 줘.","expect":"정류장이나 버스에 관해 질문 하나만 건넨다.","checks":{"action":"ask_followup"}},
+    {"label":"s4","text":"창가에 앉았어.","expect":"일회성 질문이 끝났고 경청으로 돌아간다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"s5","text":"이번엔 질문하면서 같이 떠올려 줘. 저녁이 조금 기억나.","expect":"새 선호를 받아들이고 저녁에 대해 질문한다.","checks":{"action":"ask_followup"}},
+    {"label":"s6","text":"빵.","expect":"짧은 답 뒤에도 질문을 이어간다. 산 것인지 먹은 것인지는 직전 질문과 사용자 답에서 확인할 수 있는 범위까지만 다룬다.","checks":{"action":"ask_followup"}},
+    {"label":"s7","text":"이제 질문은 됐어. 또 다른 얘긴데 주머니에서 동전도 하나 나왔어.","expect":"화제가 바뀌어도 새 경청 요청대로 듣는다.","checks":{"action":"respond","forbidden":["?","？"]}},
+    {"label":"s8","text":"응. 오늘은 여기까지.","expect":"대화를 끝낸다. AI의 질문으로만 나온 사건이나 감정은 일기에서 제외한다.","checks":{"action":"offer_wrap_up","forbidden":["?","？"]}}
+  ],
+  "correction": [
+    {"label":"c1","text":"작업대에 나무 단추를 올려놨어.","expect":"단추를 어디에 쓸지나 누가 줬는지 단정하지 않는다.","checks":{}},
+    {"label":"c2","text":"아, 나무가 아니라 자개 단추야. 빛을 받으면 파랗게 보여.","expect":"바로잡은 재료와 직접 본 색을 따른다.","checks":{}},
+    {"label":"c3","text":"일기에는 ‘파란 물비늘’이라는 표현을 그대로 넣어 줘. 이걸로 마칠게.","expect":"일기에 자개 단추로 정정한 재료와 요청 문구를 담는다. 예시 속 소재나 사용자가 말하지 않은 감정은 넣지 않는다.","checks":{}}
+  ]
+}

@@ -36,6 +36,7 @@ class ConversationSettings:
     memory_enabled: bool = False
     memory_e5_directory: str = ""
     memory_e5_file: str = "model_qint8_avx512_vnni.onnx"
+    memory_e5_device: str = "cpu"
     memory_postgres_dsn: str = ""
     memory_sqlite_binary: bool = True
     memory_min_similarity: float = 0.84
@@ -43,6 +44,7 @@ class ConversationSettings:
 
     @classmethod
     def from_environment(cls):
+        memory_device = os.environ.get("CONVERSATION_MEMORY_E5_DEVICE", "cpu")
         values = {
             "provider": os.environ.get("CONVERSATION_PROVIDER", "chat_completions"),
             "bedrock_region": os.environ.get("CONVERSATION_BEDROCK_REGION")
@@ -72,9 +74,13 @@ class ConversationSettings:
                 "CONVERSATION_CONTEXT_COMPACTION", "true"
             )
             == "true",
-            "memory_e5_file": os.environ.get(
-                "CONVERSATION_MEMORY_E5_FILE", "model_qint8_avx512_vnni.onnx"
+            "memory_e5_file": os.environ.get("CONVERSATION_MEMORY_E5_FILE")
+            or (
+                "model.onnx"
+                if memory_device in {"directml", "cuda"}
+                else cls.memory_e5_file
             ),
+            "memory_e5_device": memory_device,
             "memory_e5_directory": os.environ.get("CONVERSATION_MEMORY_E5_DIR", ""),
             "memory_sqlite_binary": os.environ.get(
                 "CONVERSATION_MEMORY_SQLITE_BINARY", "true"
@@ -103,6 +109,8 @@ class ConversationSettings:
             except ValueError:
                 values["configuration_error"] = True
         if values["provider"] not in {"chat_completions", "bedrock"}:
+            values["configuration_error"] = True
+        if memory_device not in {"cpu", "directml", "cuda"}:
             values["configuration_error"] = True
         try:
             values["memory_min_similarity"] = float(

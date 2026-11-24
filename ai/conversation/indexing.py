@@ -99,3 +99,16 @@ def sync_vectors(memory, scope, registry_id, session_id):
             [(scope, registry_id, session_id, i) for i in chunks],
         )
     return len(missing)
+
+
+def saved_chunk_ids(store, scope, registry_id, session_id):
+    """Include prior segmentation formats when physically clearing stored vectors."""
+    ensure_tables(store)
+    with store.transaction() as db:
+        return {
+            r[0]
+            for r in db.execute(
+                "SELECT chunk_id FROM memory_preindex_sources WHERE scope=? AND registry_id=? AND session_id=?",
+                (scope, registry_id, session_id),
+            )
+        }

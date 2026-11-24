@@ -7,7 +7,10 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from privmask.protocol import PrivacyError, canonical_json, fingerprint
+from privmask.protocol import PrivacyError, canonical_json, fingerprint, tokens_in
+
+from . import registry
+from .evidence import diary_units, recallable_text
 
 
 def timestamp():
@@ -94,6 +97,15 @@ class ConversationStore:
             db.execute("""CREATE TABLE IF NOT EXISTS memory_cleanup(
                 scope TEXT NOT NULL,session_id TEXT NOT NULL,request_id TEXT NOT NULL,
                 chunk_id TEXT NOT NULL,PRIMARY KEY(scope,session_id,request_id,chunk_id))""")
+            registry.initialize(db)
+
+    def catalog_state(self, scope, registry_id):
+        with self.transaction() as db:
+            row = db.execute(
+                "SELECT version FROM memory_catalog_versions WHERE scope=? AND registry_id=?",
+                (scope, registry_id),
+            ).fetchone()
+            return row[0] if row else 0, registry.rules(db, scope, registry_id)
 
     @contextmanager
     def transaction(self, write=False):
@@ -235,25 +247,29 @@ class ConversationStore:
             ):
                 continue
             text = entry["masked_text"]
-            result.append(
-                {
-                    "source_id": fingerprint(
-                        [scope, registry_id, sid, "diary", entry["entry_id"]]
-                    ),
-                    "source_kind": "confirmed_diary",
-                    "session_id": sid,
-                    "request_id": entry["entry_id"],
-                    "recorded_at": entry["created_at"],
-                    "masked_text": text,
-                    "turn_index": -1,
-                    "memory_revision": 1,
-                    "context_people": sorted(people(text)),
-                }
-            )
+            parent = fingerprint([scope, registry_id, sid, "diary", entry["entry_id"]])
+            for unit_id, excerpt in diary_units(parent, text):
+                result.append(
+                    {
+                        "source_id": unit_id,
+                        "source_kind": "confirmed_diary",
+                        "session_id": sid,
+                        "request_id": entry["entry_id"],
+                        "recorded_at": entry["created_at"],
+                        "masked_text": excerpt,
+                        "turn_index": -1,
+                        "memory_revision": 1,
+                        "context_people": sorted(people(excerpt)),
+                        "required_tokens": sorted(tokens_in(text)),
+                    }
+                )
         for r in rows:
             if r["session_id"] in diary_sessions:
                 continue
-            text = json.loads(r["user_payload"])["masked_text"]
+            text = recallable_text(json.loads(r["user_payload"])["masked_text"])
+            if not text:
+                # A recall question alone cannot establish the event it asks about.
+                continue
             explicit = people(text)
             if len(explicit) == 1:
                 contexts[r["session_id"]] = explicit
@@ -292,7 +308,7 @@ class ConversationStore:
                     raise PrivacyError("request_id_conflict")
                 return json.loads(prior["response"])
             source = db.execute(
-                "SELECT user_payload FROM conversation_turns WHERE scope=? AND session_id=? AND request_id=?",
+                "SELECT user_payload,created_at FROM conversation_turns WHERE scope=? AND session_id=? AND request_id=?",
                 (scope, session_id, request["source_request_id"]),
             ).fetchone()
             if source is None:
@@ -322,6 +338,17 @@ class ConversationStore:
                     "INSERT OR IGNORE INTO memory_cleanup VALUES (?,?,?,?)",
                     (scope, session_id, request["request_id"], chunk_id),
                 )
+                db.execute(
+                    "INSERT OR IGNORE INTO memory_cleanup VALUES (?,?,?,?)",
+                    (
+                        scope,
+                        session_id,
+                        request["request_id"],
+                        fingerprint(
+                            [old_source, recallable_text(old_payload["masked_text"])]
+                        ),
+                    ),
+                )
             # A diary may contain this utterance after editing. Purge its cached
             # vectors too; source-version checks revoke retrieval atomically below.
             for entry in db.execute(
@@ -342,6 +369,20 @@ class ConversationStore:
                         entry["entry_id"],
                     ]
                 )
+                db.executemany(
+                    "INSERT OR IGNORE INTO memory_cleanup VALUES (?,?,?,?)",
+                    [
+                        (
+                            scope,
+                            session_id,
+                            request["request_id"],
+                            fingerprint([key, excerpt]),
+                        )
+                        for key, excerpt in diary_units(
+                            diary_source, entry["masked_text"]
+                        )
+                    ],
+                )
                 db.execute(
                     "INSERT OR IGNORE INTO memory_cleanup VALUES (?,?,?,?)",
                     (
@@ -352,6 +393,26 @@ class ConversationStore:
                     ),
                 )
             deleted = request.get("delete", False)
+            db.execute(
+                "DELETE FROM conversation_memory_preferences WHERE scope=? AND registry_id=? AND session_id=? AND request_id=?",
+                (
+                    scope,
+                    session["registry_id"],
+                    session_id,
+                    request["source_request_id"],
+                ),
+            )
+            if not deleted and not session["memory_excluded"]:
+                registry.put_preferences(
+                    db,
+                    scope,
+                    session["registry_id"],
+                    session_id,
+                    request["source_request_id"],
+                    source["created_at"],
+                    request["message"]["masked_text"],
+                )
+            registry.advance(db, scope, session["registry_id"])
             db.execute(
                 "INSERT OR REPLACE INTO memory_amendments VALUES (?,?,?,?,?,?)",
                 (
@@ -409,6 +470,11 @@ class ConversationStore:
             if session["status"] != "closed":
                 raise PrivacyError("memory_source_must_be_closed")
             if not session["memory_excluded"]:
+                db.execute(
+                    "DELETE FROM conversation_memory_preferences WHERE scope=? AND registry_id=? AND session_id=?",
+                    (scope, session["registry_id"], session_id),
+                )
+                registry.advance(db, scope, session["registry_id"])
                 db.execute(
                     "UPDATE conversations SET memory_excluded=1 WHERE scope=? AND session_id=?",
                     (scope, session_id),
@@ -580,6 +646,24 @@ class ConversationStore:
                 ),
             )
             self.delete_generation(db, scope, session_id, request_id)
+            if registry.put_preferences(
+                db,
+                scope,
+                session["registry_id"],
+                session_id,
+                request_id,
+                now,
+                request["message"]["masked_text"],
+            ):
+                db.execute(
+                    """INSERT INTO memory_epochs VALUES (?,?,1)
+                    ON CONFLICT(scope,registry_id) DO UPDATE SET epoch=epoch+1""",
+                    (scope, session["registry_id"]),
+                )
+                db.execute(
+                    "UPDATE conversations SET memory_epoch=? WHERE scope=? AND session_id=?",
+                    (self.epoch(db, scope, session["registry_id"]), scope, session_id),
+                )
             return response
 
     def close(self, scope, session_id, request, key):
@@ -612,4 +696,5 @@ class ConversationStore:
                     session_id,
                 ),
             )
+            registry.advance(db, scope, session["registry_id"])
             return response
