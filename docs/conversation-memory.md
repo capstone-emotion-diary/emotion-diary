@@ -1,7 +1,7 @@
 # 서버의 마스킹 기록을 활용하는 대화
 
 현재 버전은 **종료된 대화의 사용자 발언과 확정 일기**를 AI 서버 DB에서 검색합니다.
-확정 일기가 있는 세션은 최신 확정본을 사용하고, 편집 전 발언은 중복 검색하지 않습니다.
+확정 일기가 있는 세션은 유효한 최신 확정본에서 관련된 원문 구절을 검색합니다. 편집 전 발언은 검색 대상에서 빠집니다. [V16 설계 근거와 Bedrock 비교 결과](v16-memory-design-and-evaluation.md)에 정정 처리와 성능 측정 방법이 있습니다.
 [마스킹·대화 통합](conversation-linking-integration.md)에서 Android 연결과 전체 검증 경로를 설명합니다.
 실제 이름과 복원 대응표는 클라이언트에 남고, AI 답변을 사용자 사실로 색인하지 않습니다.
 새 대화에서도 같은 사용자·로컬 대응표 범위의 같은 토큰은 같은 인물로 연결됩니다.
@@ -9,7 +9,7 @@
 같은 기관 토큰을 공유하는 것만으로 서로 다른 인물을 연결하지 않습니다.
 현재 문장에 이름이 없으면 최근 사용자 발언의 인물 토큰으로 검색 범위를 보완합니다.
 과거의 이름 생략 발언도 같은 세션의 인물 문맥으로 제한하며, 같은 인물이어도
-주제 단어가 겹치지 않는 기록은 제공하지 않습니다. 이는 보수적인 규칙이며 완전한 대명사 해석기가 아닙니다.
+현재 사건과 연결할 근거가 충분할 때만 제공합니다.
 
 ## 저장과 검색
 
@@ -18,29 +18,47 @@
 - 벡터 색인은 기본적으로 원본 옆의 `.vectors.sqlite3` 파일에 저장합니다.
 - `CONVERSATION_MEMORY_POSTGRES_DSN`을 지정하면 색인에 PostgreSQL pgvector를 사용합니다.
   PostgreSQL로 대화 원본 전체를 이관한 것은 아닙니다.
-- 두 색인은 같은 검색 계약을 사용합니다. SQLite는 전수 코사인, PostgreSQL은 정확한
-  `<=>` 코사인 거리 검색입니다. ANN 인덱스는 아직 사용하지 않습니다.
+- 두 색인은 허용된 후보 안에서 정확한 코사인 순위를 구합니다. SQLite에서는 권한이 같은 후보들의 정규화 벡터를 메모리에 재사용하고, PostgreSQL은 `<=>` 코사인 거리로 검색합니다. 사용자가 대화를 제외하거나 기록을 편집하면 다음 검색에서 변경을 확인합니다.
 - 의미 검색 순위와 한국어 조사 일부를 제거한 단어 일치 순위를 RRF로 결합합니다.
   형태소 분석기나 BM25를 구현한 것으로 설명하지 않습니다.
-- 유사도 기본값 `0.84`, 최고 유사도와의 차이 `0.03`, 최대 3개·6,000자 한도는
+- 유사도 기본값 `0.84`, 최고 유사도와의 차이 `0.03`, 직접 회상 시 최대 3개 사건·합계 6,000자 한도는
   초기 실험값입니다. 한국어 마스킹 기록 평가 후 조정해야 합니다.
-- 부정·조건이 떨어져 나가지 않게 사용자 발언 전체를 한 조각으로 보존합니다.
+- 사용자 발언에서 기억 제어 요청과 독립된 질문을 걸러내고 남은 서술을 사용합니다. 확정 일기는 원문에서 문장 경계를 찾고, 인용·부정·불확실성에 앞 문장이 필요한 경우 함께 묶습니다.
   E5 입력 한도를 넘는 발언·질의는 최대512토큰의 모든 창을 임베딩해 가중 평균합니다.
-  모델에 전달하는 근거는 원문 전체이며 앞부분만 잘라 저장하지 않습니다.
+  모델에는 선택한 근거의 원문을 제공합니다.
   최대64개 창과 기억 예산을 넘는 경우는 제한됩니다. 임베딩 구현 ID를 변경해 기존 벡터와 혼용하지 않습니다.
   토큰 창 모드는 대화 검색에서만 명시적으로 켭니다. 기존 /v1/memory 경로의
   기본 E5 동작과 임베딩 계약 ID는 보존하므로 그 경로의 기존 DB를 강제로 초기화하지 않습니다.
 - `recorded_at`은 발언 저장 시각입니다. 사건 발생 날짜 추출·기간별 검색은 후속 작업입니다.
+- V16은 주제 단어와 요일·단위·인물 단서를 이용해 정정한 사건을 연결합니다. 후보가 동률로 남은 사건은 보류하고, 연결이 성립한 사건은 정정 발언까지 시간순으로 제공합니다. 권한·제외·길이 조건은 묶음 전체에 적용합니다.
+- “앞으로 지난 도예 수업 얘기는 꺼내지 마”처럼 기간을 명시한 요청은 사용자와 로컬 대응표별로 보존합니다. 같은 범위를 다시 허용하면 이후 회상에 반영합니다. “이번 턴만”과 인용한 말은 장기 설정에 들어가지 않습니다.
+- 일상 대화에서 먼저 꺼낼 사건은 한 건으로 제한합니다. 현재 설정에서는 유사도 0.89 이상과 주제 중첩을 요구하고, 표현이 다른 경우에는 0.95 이상의 의미 유사도를 허용합니다. 일기 생성 입력은 현재 세션의 사용자 발언으로 제한합니다.
+
+**TODO · PC GPU 최적화** — 서버 GPU가 정해진 뒤 짧은 질의의 최초·반복 실행과 동시 요청을 같은 모델의 CPU 결과와 비교합니다. 입력 길이별 묶음 처리와 모델 상주 여부는 이 측정에서 결정합니다.
 
 ## 실행하기
 
-기존 API 의존성과 모델 의존성, E5 파일을 준비합니다.
+Windows PC 서버의 전용 가상환경에서 아래 명령을 실행합니다. `start_bedrock.ps1 -EnableMemory`는 기본적으로 DirectML과 portable E5 모델을 선택합니다. 모바일은 마스킹한 발언을 보내고 이름을 기기에서 복원합니다. PC GPU는 질의와 저장 기록의 E5 추론을 담당하며, 벡터 비교·단어 검색은 기존 서버 색인에서 처리합니다.
 
 ```powershell
 cd C:\emotion-diary\ai
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-privacy.txt
-.\.venv\Scripts\python.exe -m scripts.setup_embedding
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-memory-directml.txt
+.\.venv\Scripts\python.exe -m scripts.setup_embedding --variant portable
 ```
+
+DirectML용 Windows 가상환경에는 ONNX Runtime 배포판 하나만 설치합니다. 기존 CPU 환경을 계속 쓰려면 기존 `requirements-privacy.txt`와 CPU 모델을 사용하고 실행기에 `-MemoryE5Device cpu`를 지정합니다. DirectML 모델은 별도 색인 ID를 사용하므로 전환 직후에는 누락된 벡터를 다시 생성하는 시간이 걸릴 수 있습니다.
+
+### Ubuntu NVIDIA 서버
+
+Linux의 NVIDIA 드라이버와 NVIDIA Container Toolkit을 준비하고, 서버의 `ai` 폴더에서 `python -m scripts.setup_embedding --variant portable`로 모델을 준비합니다. 저장소 루트에서 아래 명령으로 AI 서버만 시작할 수 있습니다. Compose 2.30 이상이 필요합니다.
+
+```sh
+docker compose -f compose.yaml -f compose.cuda.yaml up -d --build ai
+```
+
+CUDA 설정은 AI 서버 컨테이너에만 적용됩니다. GPU 검색과 CPU 검색은 같은 portable 모델로 비교할 수 있습니다. 서버의 Python 환경에서 `requirements.txt`와 `requirements-memory-cuda.txt`를 설치한 뒤 `ai` 폴더에서 `python -m scripts.benchmark_memory_lookup --device cpu`와 `python -m scripts.benchmark_memory_lookup --device cuda`를 각각 실행합니다. 계정·리전의 가용 용량과 실측 결과에 따라 서버 사양을 결정합니다.
+
+### Bedrock 프롬프트
 
 관리형 프롬프트에는 `memory_context` 입력 변수가 있는 **새 번호 버전**이 필요합니다.
 기존 개발 버전 2에는 이 변수가 없으며, 기존 실행을 임의로 바꾸지 않습니다.
@@ -79,6 +97,8 @@ GitHub 자동 동기화는 기존처럼 기본 비활성화입니다.
 | --- | --- |
 | `CONVERSATION_MEMORY_ENABLED` | `false`; 기억 기능을 켤 때 `true` |
 | `CONVERSATION_MEMORY_E5_DIR` | 서버에서 읽을 E5 디렉터리 |
+| `CONVERSATION_MEMORY_E5_DEVICE` | Windows 실행기 기본값 `directml`, 실행기를 거치지 않는 서버 기본값 `cpu` |
+| `CONVERSATION_MEMORY_E5_FILE` | 미지정 시 DirectML은 `model.onnx`, CPU는 `model_qint8_avx512_vnni.onnx` |
 | `CONVERSATION_MEMORY_POSTGRES_DSN` | 비우면 서버 SQLite 색인, 지정하면 pgvector |
 | `CONVERSATION_MEMORY_MIN_SIMILARITY` | `0.84`; 0~1의 초기 임계값 |
 | `CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT` | 새 관리형 ARN을 쓰면서 기억 검색만 끄는 경우 `true`로 지정해 빈 변수를 전달 |
@@ -174,6 +194,6 @@ GitHub의 프롬프트 검증 작업은 pgvector 서비스 컨테이너를 준�
 
 현재 구현은 기존 단일 토큰 → 단일 서버 scope 인증을 그대로 사용합니다.
 다중 사용자 공개 전에는 Java 로그인과 서버 scope 위임을 연결해야 합니다.
-앱 화면 통합, 외부 일기 문서의 수집 API, 사건 발생 시점 추출, 기간 검색, 장기 선호·요약,
+앱 화면 통합, 외부 일기 문서의 수집 API, 사건 발생 시점 추출, 기간 검색, 사용자가 직접 설정한 기억 사용 범위 이외의 일반적인 선호 추론·자동 요약,
 원본 물리 삭제, 다중 기기 대응표 동기화는 아직 포함하지 않습니다.
 서버에는 마스킹된 생활 정보가 남으므로 익명화가 완전히 보장된 것으로 취급하지 않습니다.

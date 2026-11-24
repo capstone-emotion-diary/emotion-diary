@@ -90,6 +90,7 @@ def run(args):
         memory_enabled=True,
         memory_e5_directory=str(args.e5_dir.resolve()),
         memory_e5_file="model.onnx",
+        memory_e5_device=args.e5_device,
         bedrock_output_mode="json_schema",
         timeout_seconds=120,
         max_prompt_chars=args.prompt_budget,
@@ -100,6 +101,7 @@ def run(args):
         "policy": PROMPT_VERSION,
         "account_suffix": account[-4:],
         "model": args.model,
+        "e5_device": settings.memory_e5_device,
         "region": args.region,
         "prompt_budget": settings.max_prompt_chars,
         "rows": [],
@@ -233,6 +235,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", action="append", type=Path, required=True)
     parser.add_argument("--generate-diary", action="store_true")
+    parser.add_argument("--e5-device", choices=("cpu", "directml"), default="cpu")
     parser.add_argument(
         "--prompt-budget", type=int, default=ConversationSettings.max_prompt_chars
     )

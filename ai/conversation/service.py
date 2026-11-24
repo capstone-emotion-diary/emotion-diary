@@ -6,6 +6,7 @@ from contextlib import contextmanager
 
 from privmask.protocol import PrivacyError, fingerprint, refs_for, tokens_in, valid_id
 
+from .controls import memory_rules
 from .indexing import preindex_saved_session
 from .prompts import PROMPT_VERSION
 from .protocol import (
@@ -78,6 +79,24 @@ class ConversationService:
             if len(turns) >= self.settings.max_turns:
                 raise PrivacyError("context_limit_reached")
             text = request["message"]["masked_text"]
+            first_recall = next(
+                (
+                    i
+                    for i, t in enumerate(turns)
+                    if t["response"].get("memory", {}).get("sources")
+                ),
+                None,
+            )
+            if first_recall is not None:
+                _, preferences = self.store.catalog_state(scope, session["registry_id"])
+                if not request.get("use_memory", True) or any(
+                    not r.allow for r in memory_rules(turns, text, preferences)
+                ):
+                    # Later replies can paraphrase recalled details even without a
+                    # second retrieval. Preserve the user's account in all turns.
+                    turns = turns[:first_recall] + [
+                        {**t, "reply": "네."} for t in turns[first_recall:]
+                    ]
             allowed = tokens_in(text)
             for turn in turns:
                 allowed |= tokens_in(turn["payload"]["masked_text"])

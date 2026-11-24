@@ -50,6 +50,8 @@ class ConversationResponder:
             "누가 한 말이고 누구의 감정인지 구별한다. 그대로 제시된 대사·글씨만 인용하고, "
             "전해 들은 말은 ‘…다고 했다’처럼 간접화법으로 남긴다. "
             "정정도 추측이면 그 불확실성을 남긴다. 빼 달라는 내용은 제외한다. 상상·계획, 과거와 오늘을 구별한다. "
+            "예전 일을 확인하는 질문과 짧은 맞장구는 오늘 겪은 사건의 근거가 아니다. "
+            "회상 질문 뒤에 오늘 한 일을 말했다면 오늘 한 일로 일기를 쓴다. "
             f"{EVIDENCE_GUIDANCE}\n"
             "사용자가 의미를 붙였다면 그 말로, 아니면 말한 장면에서 끝낸다. 짧은 대화면 한두 문장으로 충분하다. "
             "reply는 일기 본문만 담고 action은 respond다. 독자에게 질문을 건네지 않는다. "
@@ -148,7 +150,9 @@ class ConversationResponder:
                 > settings.max_prompt_chars
             ):
                 raise PrivacyError("context_limit_reached", stage="generation")
-            remaining = deadline - time.monotonic()
+            # Adding the timeout to a monotonic float and subtracting a second
+            # reading can round just above the configured 120-second maximum.
+            remaining = min(settings.timeout_seconds, deadline - time.monotonic())
             if remaining <= 0:
                 raise PrivacyError(
                     "conversation_generation_timeout", stage="generation"

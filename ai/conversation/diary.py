@@ -11,7 +11,8 @@ from privmask.protocol import (
     valid_id,
 )
 
-from .controls import rule_for, wrapping_up
+from . import registry
+from .controls import narrative_text, rule_for, wrapping_up
 from .indexing import preindex_saved_session
 from .protocol import fields, revision, turn_request
 from .responder import ConversationResponder
@@ -167,12 +168,17 @@ class DiaryService:
             ):
                 raise PrivacyError("invalid_diary_sources")
             sources = [r for r in sources if r["request_id"] in selected]
-        else:
+        elif not compose:
             sources = [
                 r
                 for r in sources
-                if rule_for(r["text"]) is None
-                and (compose or not wrapping_up(r["text"]))
+                if rule_for(r["text"]) is None and not wrapping_up(r["text"])
+            ]
+        if compose:
+            sources = [
+                {**r, "text": text}
+                for r in sources
+                if (text := narrative_text(r["text"]))
             ]
         if not sources or (
             not compose and len("\n\n".join(r["text"] for r in sources)) > 20000
@@ -266,6 +272,7 @@ class DiaryService:
                 ),
             )
             if session["status"] == "closed":
+                registry.advance(db, scope, session["registry_id"])
                 db.execute(
                     """INSERT INTO memory_epochs VALUES (?,?,1)
                     ON CONFLICT(scope,registry_id) DO UPDATE SET epoch=epoch+1""",

@@ -346,7 +346,7 @@ class MemoryTest(unittest.TestCase):
             )
         )
 
-    def test_session_containing_a_correction_is_not_quoted_as_memory(self):
+    def test_proactive_reference_does_not_revive_retracted_claim(self):
         session = self.session()
         self.send(session, "발표 연습이 도움이 됐다.")
         self.send(
@@ -357,6 +357,33 @@ class MemoryTest(unittest.TestCase):
         )
         response, _ = self.send(self.session(), "발표가 걱정돼.")
         self.assertEqual(response["memory"]["sources"], [])
+
+    def test_recall_keeps_correction_even_when_original_has_better_score(self):
+        old = self.session()
+        original = "월요일에 발표 연습을 했어."
+        correction = "정정할게. 월요일이 아니라 화요일이었어."
+        for i, text in enumerate((original, "돌아오는 길에 사과를 샀어.", correction)):
+            self.send(old, text, revision=i)
+        self.service.close(
+            "user-a", old, {"request_id": "close", "expected_revision": 3}
+        )
+        self.send(self.session(), "지난 발표 연습이 언제였지?")
+        records = self.responder.respond.call_args.kwargs["memories"]
+        self.assertEqual([r["masked_text"] for r in records], [original, correction])
+
+    def test_inaccessible_correction_cannot_expose_obsolete_original(self):
+        self.past("지난 발표 대회에서 내가 상을 받았어.")
+        self.past("정정할게. 지난 발표 대회에서 상을 받은 사람은 [PERSON_002]였어.")
+        response, _ = self.send(
+            self.session(), "지난 발표 대회 수상자를 기억해?", refs=""
+        )
+        self.assertFalse(response["memory"]["sources"])
+        self.send(
+            self.session(), "지난 발표 대회 수상자를 기억해?", refs="[PERSON_002]"
+        )
+        records = self.responder.respond.call_args.kwargs["memories"]
+        self.assertEqual(len(records), 2)
+        self.assertIn("[PERSON_002]", records[-1]["masked_text"])
 
     def test_exclusion_invalidates_active_history_cached_reply_and_index(self):
         past = self.past()

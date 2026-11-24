@@ -5,9 +5,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 ARG INSTALL_PRIVACY_MODELS=false
-COPY requirements.txt requirements-privacy.txt ./
+ARG INSTALL_MEMORY_CUDA=false
+COPY requirements.txt requirements-privacy.txt requirements-memory-cuda.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt \
-    && if [ "$INSTALL_PRIVACY_MODELS" = "true" ]; then \
+    && if [ "$INSTALL_MEMORY_CUDA" = "true" ]; then \
+         apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+         && rm -rf /var/lib/apt/lists/* \
+         && python -m pip install --no-cache-dir -r requirements-memory-cuda.txt; \
+       elif [ "$INSTALL_PRIVACY_MODELS" = "true" ]; then \
          python -m pip install --no-cache-dir -r requirements-privacy.txt; \
        fi \
     && python -m pip check

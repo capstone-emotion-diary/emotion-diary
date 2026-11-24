@@ -66,6 +66,11 @@ class SemanticCandidatesTest(unittest.TestCase):
         self.assertEqual((records, status), ([], "empty"))
         self.assertEqual(len(self.embedder.documents), 1)
 
+    def test_past_tense_anecdote_is_not_a_request_for_recall(self):
+        self.embedder.document = [0.87, (1 - 0.87**2) ** 0.5]
+        records, status = self.retrieve("지난 주말에 수족관에 다녀왔어.")
+        self.assertEqual((records, status), ([], "empty"))
+
     def test_cached_documents_are_not_embedded_on_every_query(self):
         self.retrieve()
         self.retrieve("식사했던 경험이 있어?")
@@ -99,11 +104,13 @@ class SemanticCandidatesTest(unittest.TestCase):
         self.assertEqual((records, status), ([], "paused"))
         self.assertEqual(self.embedder.documents, [])
 
-    def test_correction_protection_is_preserved(self):
+    def test_standalone_corrected_negative_is_recallable_verbatim(self):
         self.source["masked_text"] = "정정할게. 점심은 안 먹었어."
         records, status = self.retrieve()
-        self.assertEqual((records, status), ([], "empty"))
-        self.assertEqual(self.embedder.documents, [])
+        self.assertEqual(status, "provided")
+        self.assertEqual(
+            [r["masked_text"] for r in records], ["정정할게. 점심은 안 먹었어."]
+        )
 
     def test_no_registry_does_not_access_sources(self):
         result = self.memory.retrieve("user-a", "", "식사했어?", [], set())

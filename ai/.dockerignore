@@ -1,6 +1,7 @@
 *
 !requirements.txt
 !requirements-privacy.txt
+!requirements-memory-cuda.txt
 !main.py
 !privmask/
 !privmask/*.py
