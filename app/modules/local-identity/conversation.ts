@@ -102,8 +102,15 @@ export function conversationTransport(
         ]);
         let code = `http_status_${response.status}`;
         try {
-          const error = object(JSON.parse(raw)).error;
-          if (typeof error === 'string' && known.has(error)) code = error;
+          const failure = object(JSON.parse(raw));
+          const error = failure.error;
+          if (
+            response.status === 413 &&
+            error === 'conversation_message_too_long' &&
+            failure.stage === 'request_validation'
+          )
+            code = error;
+          else if (typeof error === 'string' && known.has(error)) code = error;
         } catch {
           /* sanitized status */
         }
@@ -124,6 +131,7 @@ export class BackgroundConversation {
   private uuid: () => string;
   private request: ConversationTransport;
   private generalizer: LocalGeneralizer;
+  private maxMessageChars: number;
   constructor(
     storage: MemoryStorage,
     pipeline: BackgroundPipeline,
@@ -132,7 +140,15 @@ export class BackgroundConversation {
     uuid: () => string,
     request: ConversationTransport,
     generalizer: LocalGeneralizer = unavailableGeneralizer,
+    maxMessageChars = 2000,
   ) {
+    if (
+      !Number.isInteger(maxMessageChars) ||
+      maxMessageChars < 1 ||
+      maxMessageChars > 20000
+    )
+      throw new Error('invalid_conversation_message_limit');
+    this.maxMessageChars = maxMessageChars;
     this.storage = storage;
     this.pipeline = pipeline;
     this.scope = scope;
@@ -271,10 +287,10 @@ export class BackgroundConversation {
     const prior = server.generalizationCache[requestId];
     if (prior && prior.source !== source)
       throw new Error('request_id_conflict');
-    if (prior?.version === this.generalizer.identity) return prior.message;
-    const message = await this.generalizer.protect(
-      JSON.parse(source) as Payload,
-    );
+    const message =
+      prior?.version === this.generalizer.identity
+        ? prior.message
+        : await this.generalizer.protect(JSON.parse(source) as Payload);
     validateGeneralization(
       row.finalized.payload.masked_text,
       message.masked_text,
@@ -286,6 +302,12 @@ export class BackgroundConversation {
       }) !== source
     )
       throw new Error('invalid_generalization_payload');
+    await this.pipeline.assertGeneralizedEntities(
+      row.finalized.payload.masked_text,
+      message.masked_text,
+      state.entities,
+      row.prepared.spans,
+    );
     server.generalizationCache[requestId] = {
       source,
       version: this.generalizer.identity,
@@ -324,6 +346,8 @@ export class BackgroundConversation {
         this.checkBindings(state, prior.bindings);
         return prior;
       }
+      if (Array.from(payload.masked_text).length > this.maxMessageChars)
+        throw new Error('conversation_message_too_long');
       if (session.status !== 'active') throw new Error('conversation_closed');
       if (session.close) throw new Error('local_close_pending');
       if (Object.values(session.outbox).some((o) => !o.response))
@@ -363,14 +387,7 @@ export class BackgroundConversation {
     if (outbox.response) await this.show(sid); // memory epoch also guards cached replies
     const response =
       outbox.response ??
-      object(
-        await this.request('POST', `/v1/conversations/${sid}/turns`, {
-          ...outbox.body,
-          ...(regenerateAfterAttempt === undefined
-            ? {}
-            : { regenerate_after_attempt: regenerateAfterAttempt }),
-        }),
-      );
+      (await this.postTurn(sid, requestId, outbox, regenerateAfterAttempt));
     const restored = await this.restoreTurn(sid, requestId, outbox, response);
     await this.change((state) => {
       const session = this.session(state, sid);
@@ -391,6 +408,41 @@ export class BackgroundConversation {
       }
     });
     return { ...response, restored_text: restored };
+  }
+  private async postTurn(
+    sid: string,
+    requestId: string,
+    outbox: Outbox,
+    regenerateAfterAttempt?: number,
+  ) {
+    try {
+      return object(
+        await this.request('POST', `/v1/conversations/${sid}/turns`, {
+          ...outbox.body,
+          ...(regenerateAfterAttempt === undefined
+            ? {}
+            : { regenerate_after_attempt: regenerateAfterAttempt }),
+        }),
+      );
+    } catch (error) {
+      // Only this specific server validation failure guarantees that
+      // generation never started. Keep ambiguous network outcomes retryable.
+      if (
+        error instanceof Error &&
+        error.message === 'conversation_message_too_long'
+      )
+        await this.change((state) => {
+          const session = this.session(state, sid);
+          const saved = session.outbox[requestId];
+          if (
+            saved &&
+            !saved.response &&
+            stableJson(saved.body) === stableJson(outbox.body)
+          )
+            delete session.outbox[requestId];
+        });
+      throw error;
+    }
   }
   private async restoreText(
     text: unknown,
@@ -569,6 +621,11 @@ export class BackgroundConversation {
       if (remove) return undefined;
       return this.checkedMessage(state, requestId);
     });
+    if (
+      message &&
+      Array.from(message.masked_text).length > this.maxMessageChars
+    )
+      throw new Error('conversation_message_too_long');
     return this.request('POST', `/v1/conversations/${sid}/memory/amendments`, {
       request_id: requestId,
       source_request_id: sourceRequestId,

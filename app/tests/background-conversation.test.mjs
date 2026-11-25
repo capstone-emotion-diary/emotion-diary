@@ -158,7 +158,7 @@ test('generalize only the masked payload; persist output across retry and SQLite
       return text.replace('민감한 세부 내용', '개인적인 일');
     },
   });
-  const f = setup(t, undefined, generalizer);
+  const f = setup(t, async () => [], generalizer);
   const sid = await f.chat.create('create');
   await f.chat.prepare(
     sid,
@@ -210,7 +210,7 @@ test('generalization failure produces no turn, memory amendment or diary edit HT
 
 test('generalized edits and memory amendments share the protected cache', async (t) => {
   let calls = 0;
-  const f = setup(t, undefined, {
+  const f = setup(t, async () => [], {
     identity: 'edit-model-test',
     async protect(message) {
       calls++;
@@ -501,4 +501,148 @@ test('generation-cost consent is explicit per call and never persisted in the ou
   );
   await f.chat.send(sid, 'turn');
   assert.equal(f.remote.replies, 1);
+});
+
+test('generalized text cannot expose a masked surface, registered alias or new NER entity at any send boundary', async (t) => {
+  for (const [extra, kind] of [
+    ['합성민수', 'source'],
+    ['푸른연구회', 'alias'],
+    ['가상공방', 'detected'],
+    ['새 인물', 'missing-detector'],
+  ]) {
+    await t.test(kind, async (sub) => {
+      const classifier =
+        kind === 'missing-detector'
+          ? undefined
+          : async (view) => {
+              assert.ok(!view.includes('[PERSON_'));
+              return kind === 'detected'
+                ? [
+                    {
+                      type: 'ORGANIZATION',
+                      surface: extra,
+                      start: view.indexOf(extra),
+                      end: view.indexOf(extra) + extra.length,
+                    },
+                  ]
+                : [];
+            };
+      const f = setup(sub, classifier, {
+        identity: 'unsafe-test',
+        async protect(message) {
+          return { ...message, masked_text: message.masked_text + ' ' + extra };
+        },
+      });
+      await f.mask.register('user-a', 'ORGANIZATION', '푸른연구기관', '', [
+        '푸른연구회',
+      ]);
+      const sid = await f.chat.create('create');
+      await f.chat.prepare(sid, 'turn', '합성민수와 산책했다.', spans);
+      await f.mask.finalize('user-a', 'turn');
+      const count = f.remote.wires.length;
+      const error =
+        kind === 'missing-detector'
+          ? /entity_detector_unavailable/
+          : /generalization_unmasked_entity/;
+      for (const action of [
+        () => f.chat.send(sid, 'turn'),
+        () => f.chat.amendMemory(sid, 'previous', 'turn'),
+        () => f.chat.diaryEdit(sid, 'draft', 0, 'turn'),
+      ])
+        await assert.rejects(action, error);
+      assert.equal(f.remote.wires.length, count);
+    });
+  }
+});
+
+test('pre-fix cached Cleaner output is rechecked before a retry', async (t) => {
+  const f = setup(t, async () => [], testGeneralizer);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '합성민수와 걸었다.', spans);
+  await f.mask.finalize('user-a', 'turn');
+  await f.chat.amendMemory(sid, 'previous', 'turn');
+  const saved = await f.read();
+  const prior =
+    saved.state.conversation.servers['https://conversation.example']
+      .generalizationCache.turn;
+  prior.message.masked_text += ' 합성민수';
+  await f.storage.compareAndSwap('user-a', saved.revision, saved.state);
+  const count = f.remote.wires.length;
+  await assert.rejects(
+    f.reopen().chat.send(sid, 'turn'),
+    /generalization_unmasked_entity/,
+  );
+  assert.equal(f.remote.wires.length, count);
+});
+
+test('Cleaner expansion uses server code-point limit before enqueue and lets the next turn proceed', async (t) => {
+  const f = setup(t, async () => [], {
+    identity: 'expanding-test',
+    async protect(message) {
+      const token = '[PERSON_001]';
+      return {
+        ...message,
+        masked_text:
+          token +
+          '🏝'.repeat(
+            (message.request_id === 'large' ? 2001 : 2000) - token.length,
+          ),
+      };
+    },
+  });
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'large', '합성민수와 이야기했다.', spans);
+  const before = f.remote.wires.length;
+  await assert.rejects(
+    f.chat.finalizeAndSend(sid, 'large'),
+    /conversation_message_too_long/,
+  );
+  await assert.rejects(
+    f.chat.amendMemory(sid, 'old', 'large'),
+    /conversation_message_too_long/,
+  );
+  assert.equal(f.remote.wires.length, before);
+  assert.deepEqual((await f.chat.sessions())[0].pending_request_ids, []);
+  await f.chat.prepare(sid, 'boundary', '합성민수와 이야기했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'boundary');
+  assert.equal(
+    Array.from(f.remote.wires.at(-1).message.masked_text).length,
+    2000,
+  );
+  await f.chat.close(sid, 'close');
+});
+
+test('an explicit server length rejection releases a pending request; generic 413 stays pending', async (t) => {
+  const f = setup(t);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '합성민수와 산책했다.', spans);
+  const normal = f.remote.request;
+  let failure = { error: 'context_limit_reached' };
+  const server = createServer((_req, res) => {
+    res.writeHead(413, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(failure));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const transport = conversationTransport(
+    `http://127.0.0.1:${server.address().port}`,
+    'synthetic-test-token',
+  );
+  f.remote.request = (method, path, body) =>
+    path.endsWith('/turns')
+      ? transport(method, path, body)
+      : normal(method, path, body);
+  await assert.rejects(f.chat.finalizeAndSend(sid, 'turn'), /http_status_413/);
+  assert.deepEqual((await f.chat.sessions())[0].pending_request_ids, ['turn']);
+  failure = {
+    error: 'conversation_message_too_long',
+    stage: 'request_validation',
+  };
+  const { chat } = f.reopen();
+  await assert.rejects(chat.send(sid, 'turn'), /conversation_message_too_long/);
+  assert.deepEqual((await chat.sessions())[0].pending_request_ids, []);
+  f.remote.request = normal;
+  await chat.prepare(sid, 'edited', '합성민수와 만났다.', spans);
+  await chat.finalizeAndSend(sid, 'edited');
+  await chat.close(sid, 'close');
 });

@@ -318,6 +318,44 @@ export class BackgroundPipeline {
     return verifiedSpans(text, combined);
   }
 
+  /** Recheck generated prose locally. The model only received placeholders. */
+  async assertGeneralizedEntities(
+    input: string,
+    output: string,
+    entities: Entity[],
+    spans: Span[],
+  ) {
+    if (input === output) return;
+    // Match aliases outside placeholders only. A separator prevents joining
+    // fragments on opposite sides of a token into a spurious name.
+    const plain = aliasKey(output.replace(tokenPattern, '\0'));
+    const known = (surface: string) => {
+      const normalized = aliasKey(surface);
+      return normalized.length > 0 && plain.includes(normalized);
+    };
+    if (
+      spans.some(
+        (s) =>
+          (s.type === 'PERSON' || s.type === 'ORGANIZATION') &&
+          known(s.surface),
+      ) ||
+      entities.some(
+        (e) =>
+          (e.type === 'PERSON' || e.type === 'ORGANIZATION') &&
+          (known(e.canonical) || e.aliases.some((a) => known(a.surface))),
+      )
+    )
+      throw new Error('generalization_unmasked_entity');
+    if (!this.runtime.detectEntities)
+      throw new Error('entity_detector_unavailable');
+    const view = output.replace(tokenPattern, (token) =>
+      ' '.repeat(token.length),
+    );
+    const detected = await this.runtime.detectEntities(view);
+    if (!Array.isArray(detected)) throw new Error('invalid_detector_result');
+    if (detected.length) throw new Error('generalization_unmasked_entity');
+  }
+
   async checkLegacyPreparation(prepared: Prepared, entities: Entity[]) {
     if (prepared.spanSource) return;
     const current = await this.automaticSpans(
