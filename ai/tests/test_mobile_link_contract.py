@@ -64,17 +64,26 @@ class MobileLinkContractTest(unittest.TestCase):
         self.assertEqual(contract["maxOutputTokens"], 768)
         self.assertEqual(contract["maxTextCodePoints"], 2200)
 
-    @unittest.skipUnless(shutil.which("cmake"), "CMake required to generate the native allowlist")
+    @unittest.skipUnless(
+        shutil.which("cmake"), "CMake required to generate the native allowlist"
+    )
     def test_native_prefix_allowlist_contains_only_the_packaged_system_strings(self):
         module = Path(__file__).parents[2] / "app/modules/local-identity"
-        contract = json.loads((module / "link-contract.json").read_text(encoding="utf-8"))
+        contract = json.loads(
+            (module / "link-contract.json").read_text(encoding="utf-8")
+        )
         generator = module / "native/public-prefix-contract.cmake"
         with tempfile.TemporaryDirectory() as output:
             subprocess.run(["cmake", "-P", str(generator)], cwd=output, check=True)
-            header = (Path(output) / "public-prefix-contract.hpp").read_text(encoding="utf-8")
+            header = (Path(output) / "public-prefix-contract.hpp").read_text(
+                encoding="utf-8"
+            )
         policies = re.findall(r'R"IDPOLICY\((.*?)\)IDPOLICY"', header, re.DOTALL)
-        self.assertEqual(policies, [
-            contract["system"],
-            contract["system"] + "\n" + contract["inputGuide"],
-            contract["compactSystem"],
-        ])
+        self.assertEqual(
+            policies,
+            [
+                contract["system"],
+                contract["system"] + "\n" + contract["inputGuide"],
+                contract["compactSystem"],
+            ],
+        )
