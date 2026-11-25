@@ -1,19 +1,21 @@
 # AWS CLI 로그인 프로필을 사용해 로컬 대화 서버를 실행합니다.
 [CmdletBinding()]
 param(
-    [string] $ProfileName = 'capstone',
+    [string] $ProfileName = 'capstone-management-9101',
     [string] $Region = 'ap-southeast-2',
     [string] $ModelId = 'au.anthropic.claude-sonnet-4-6',
     [string] $PromptVersionArn = $env:CONVERSATION_BEDROCK_PROMPT_ARN,
     [switch] $DirectModel,
     [switch] $EnableMemory,
-    [string] $MemoryE5Directory,
-    [string] $MemoryE5File = 'model_qint8_avx512_vnni.onnx',
+    [string] $MemoryE5Directory = $env:CONVERSATION_MEMORY_E5_DIR,
+    [string] $MemoryE5File = $env:CONVERSATION_MEMORY_E5_FILE,
     [ValidateSet('prompt', 'json_schema')]
     [string] $OutputMode = 'json_schema',
     [ValidateRange(1024, 65535)]
     [int] $Port = 8000,
-    [switch] $CheckAccess
+    [switch] $CheckAccess,
+    [ValidateSet('directml', 'cpu')]
+    [string] $MemoryE5Device = $(if ($env:CONVERSATION_MEMORY_E5_DEVICE) { $env:CONVERSATION_MEMORY_E5_DEVICE } else { 'directml' })
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,12 +35,25 @@ $env:CONVERSATION_PROVIDER = 'bedrock'
 $env:CONVERSATION_BEDROCK_REGION = $Region
 $env:CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT = 'false'
 if ($EnableMemory) {
+    $gpuMemory = $MemoryE5Device -eq 'directml'
+    $folder = if ($gpuMemory) { 'multilingual-e5-small-portable' } else { 'multilingual-e5-small' }
+    if (-not $MemoryE5File) {
+        $MemoryE5File = if ($gpuMemory) { 'model.onnx' } else { 'model_qint8_avx512_vnni.onnx' }
+    }
     if (-not $MemoryE5Directory) {
-        $MemoryE5Directory = Join-Path $aiDirectory 'models\multilingual-e5-small'
+        $MemoryE5Directory = Join-Path (Join-Path $aiDirectory 'models') $folder
     }
     if (-not (Test-Path -LiteralPath (Join-Path $MemoryE5Directory 'manifest.json'))) {
-        throw 'E5 모델을 먼저 설치하세요: python -m scripts.setup_embedding'
+        throw "E5 모델과 manifest.json을 준비하세요: $MemoryE5Directory"
     }
+    if (-not (Test-Path -LiteralPath (Join-Path $MemoryE5Directory $MemoryE5File))) {
+        throw "설정한 E5 모델 파일을 찾을 수 없습니다: $MemoryE5File"
+    }
+    if ($gpuMemory) {
+        & $pythonPath -c "import onnxruntime as ort, sys; sys.exit('DmlExecutionProvider missing: install requirements-memory-directml.txt') if 'DmlExecutionProvider' not in ort.get_available_providers() else None"
+        if ($LASTEXITCODE -ne 0) { throw 'PC 서버의 DirectML 실행 환경을 확인하세요.' }
+    }
+    $env:CONVERSATION_MEMORY_E5_DEVICE = $MemoryE5Device.ToLowerInvariant()
     $env:CONVERSATION_MEMORY_ENABLED = 'true'
     $env:CONVERSATION_MEMORY_E5_DIR = $MemoryE5Directory
     $env:CONVERSATION_MEMORY_E5_FILE = $MemoryE5File
@@ -49,7 +64,12 @@ if ($DirectModel) {
     $env:CONVERSATION_MODEL_NAME = $ModelId
 } else {
     if (-not $PromptVersionArn) {
-        $releasePath = Join-Path $aiDirectory 'runtime\bedrock\prompt-release-dev.json'
+        $releaseFile = if ($ProfileName -eq 'capstone-management-9101') {
+            'prompt-release-9101-dev.json'
+        } else {
+            'prompt-release-dev.json'
+        }
+        $releasePath = Join-Path $aiDirectory "runtime\bedrock\$releaseFile"
         if (-not (Test-Path -LiteralPath $releasePath)) {
             throw 'PromptVersionArn을 지정하거나 프롬프트 동기화로 로컬 release 파일을 만드세요.'
         }

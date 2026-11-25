@@ -1,0 +1,11 @@
+services:
+  ai:
+    build:
+      args:
+        INSTALL_MEMORY_CUDA: "true"
+    gpus: all
+    environment:
+      CONVERSATION_MEMORY_ENABLED: "true"
+      CONVERSATION_MEMORY_E5_DEVICE: cuda
+      CONVERSATION_MEMORY_E5_FILE: model.onnx
+      CONVERSATION_MEMORY_E5_DIR: /app/models/multilingual-e5-small-portable

@@ -11,7 +11,12 @@ class E5Embedder:
     kind = "model"
 
     def __init__(
-        self, directory, *, windowed=False, model_file="model_qint8_avx512_vnni.onnx"
+        self,
+        directory,
+        *,
+        windowed=False,
+        model_file="model_qint8_avx512_vnni.onnx",
+        device="cpu",
     ):
         self.windowed = windowed
         try:
@@ -22,6 +27,17 @@ class E5Embedder:
             raise PrivacyError(
                 "semantic_dependencies_missing", stage="retrieval"
             ) from None
+        providers = {
+            "cpu": "CPUExecutionProvider",
+            "directml": "DmlExecutionProvider",
+            "cuda": "CUDAExecutionProvider",
+        }
+        if device not in providers:
+            raise PrivacyError("invalid_embedding_device", stage="retrieval")
+        gpu = device != "cpu"
+        provider = providers[device]
+        if gpu and provider not in ort.get_available_providers():
+            raise PrivacyError("embedding_gpu_unavailable", stage="retrieval")
         directory = Path(directory)
         try:
             manifest = json.loads(
@@ -48,11 +64,27 @@ class E5Embedder:
             self.tokenizer.enable_padding(pad_id=1, pad_token="<pad>")
             options = ort.SessionOptions()
             options.intra_op_num_threads = 2
-            self.session = ort.InferenceSession(
-                str(directory / model_file),
-                sess_options=options,
-                providers=["CPUExecutionProvider"],
-            )
+            if device == "directml":
+                options.enable_mem_pattern = False
+                options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+            try:
+                if device == "cuda":
+                    ort.preload_dlls(directory="")
+                self.session = ort.InferenceSession(
+                    str(directory / model_file),
+                    sess_options=options,
+                    providers=[provider],
+                )
+            except Exception as exc:
+                if gpu:
+                    raise PrivacyError(
+                        "embedding_gpu_unavailable", stage="retrieval"
+                    ) from exc
+                raise
+            if gpu:
+                if self.session.get_providers()[0] != provider:
+                    raise PrivacyError("embedding_gpu_unavailable", stage="retrieval")
+                self.session.disable_fallback()
             self.input_names = {value.name for value in self.session.get_inputs()}
             contract = {
                 "manifest": manifest,
@@ -62,6 +94,8 @@ class E5Embedder:
             }
             if model_file != "model_qint8_avx512_vnni.onnx":
                 contract["model_file"] = model_file
+            if gpu:
+                contract["execution_provider"] = provider
             self.identity = "e5-onnx:" + fingerprint(contract)
         except (OSError, ValueError, KeyError):
             raise PrivacyError("invalid_embedding_files", stage="retrieval") from None

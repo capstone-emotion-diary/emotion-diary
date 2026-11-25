@@ -1,5 +1,9 @@
 # 실제 대화 평가
 
+MindfulDiary와 후속 연구에서 공개한 사례로 일기 대화를 평가할 때는 [한국어 사용자 입력 20턴](research-diary-v19.json), [출처와 자유 시연 카드](research-diary-v19.md), [V18·V19 대화 및 일기 원문](research-diary-v19-results.md)을 함께 본다.
+
+V20의 질문 예시와 감정 기록 예시는 MindfulDiary 대화 2와 5에서 가져왔다. V19 자료의 케이크 대화 두 편은 같은 사건에서 나왔으므로 V20의 독립 평가에서 제외한다. [별도 소재의 평가 입력](guided-recall-v20.json) · [예시 교체 전후 결과와 대화록](guided-recall-v20-paper-results.md)
+
 한국어 경청의 근거 없는 추측·말끝 반복·첫 글자 시간·완료 시간은 [세 버전 비교와 한국어 연구 근거](korean-listening-comparison-2026-11-22.md) 및 [블라인드 판독용 대화록](korean-listening-transcripts-2026-11-22.md)에 정리했다.
 
 `conversation-scenarios.json`은 실제 인물이 아닌 합성 입력이다. 기존 평가의 과거 대화8턴×2개와 현재 대화20턴×2개, 동명이인 확인 선택과 사전 판독 기준을 보존한다. API 성공을 대화 내용 합격으로 취급하지 않는다.

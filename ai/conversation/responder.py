@@ -50,6 +50,8 @@ class ConversationResponder:
             "누가 한 말이고 누구의 감정인지 구별한다. 그대로 제시된 대사·글씨만 인용하고, "
             "전해 들은 말은 ‘…다고 했다’처럼 간접화법으로 남긴다. "
             "정정도 추측이면 그 불확실성을 남긴다. 빼 달라는 내용은 제외한다. 상상·계획, 과거와 오늘을 구별한다. "
+            "예전 일을 확인하는 질문과 짧은 맞장구는 오늘 겪은 사건의 근거가 아니다. "
+            "회상 질문 뒤에 오늘 한 일을 말했다면 오늘 한 일로 일기를 쓴다. "
             f"{EVIDENCE_GUIDANCE}\n"
             "사용자가 의미를 붙였다면 그 말로, 아니면 말한 장면에서 끝낸다. 짧은 대화면 한두 문장으로 충분하다. "
             "reply는 일기 본문만 담고 action은 respond다. 독자에게 질문을 건네지 않는다. "
@@ -58,8 +60,7 @@ class ConversationResponder:
             f"마스킹 토큰은 원래대로 보존하고 최대 {limit}자를 지킨다.\n"
             "편집 순서: 같은 사건에 대한 말들을 합쳐 최신 정정이 반영된 사건 문장부터 만든다. 누가 무엇을 언제 했는지 "
             "사용자가 바로잡은 부분과 그 대상을 붙여 쓴다. 이어서 그대로 넣어 달라는 표현을 덧붙인다. "
-            "예: ‘백합을 그렸어’ → ‘아, 수선화였어’ → ‘노란 꽃 한 송이라는 말도 넣어 줘’라면 "
-            "‘내가 그린 수선화는 노란 꽃 한 송이였다.’ 요청한 표현은 한 번이면 충분하다. "
+            "요청한 표현은 원문 그대로 한 번만 넣는다. "
             "날짜·연식·장소·동작을 보태지 말고 사용자 말로 두 내용을 연결한다. 말하지 않은 ‘오늘’도 붙이지 않는다. "
             "reply에서 고쳐 준 말과 요청 문구를 모두 찾을 수 있는지 확인한다. 명시적으로 빼 달라는 부분은 생략한다."
         )
@@ -148,7 +149,9 @@ class ConversationResponder:
                 > settings.max_prompt_chars
             ):
                 raise PrivacyError("context_limit_reached", stage="generation")
-            remaining = deadline - time.monotonic()
+            # Adding the timeout to a monotonic float and subtracting a second
+            # reading can round just above the configured 120-second maximum.
+            remaining = min(settings.timeout_seconds, deadline - time.monotonic())
             if remaining <= 0:
                 raise PrivacyError(
                     "conversation_generation_timeout", stage="generation"
