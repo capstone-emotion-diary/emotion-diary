@@ -12,6 +12,7 @@ if [[ -d "$dir/.git" && "$("${as_repo_user[@]}" -C "$dir" rev-parse HEAD)" == "$
 fi
 commit=$(aws s3api get-object "${args[@]}" --checksum-mode ENABLED --query Metadata.commit --output text "$bundle")
 chgrp diary-sync "$bundle"
+chmod 0640 "$bundle"
 ref=$("${as_repo_user[@]}" bundle list-heads "$bundle" refs/heads/develop)
 [[ "$commit" =~ ^[0-9a-f]{40}$ && "$ref" == "$commit refs/heads/develop" ]]
 if [[ -d "$dir/.git" ]]; then
