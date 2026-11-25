@@ -3,7 +3,7 @@
 import json
 import re
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import MISSING, asdict, dataclass
 
 from .protocol import MARKER, TYPES, PrivacyError
 from .transport import chat, check_url
@@ -14,6 +14,16 @@ EMAIL = re.compile(
 # 앞 경계는 숫자·영문·밑줄·+만 막는다. 파이썬 \w는 한글도 포함해 "번호는010-…"을 놓쳤다.
 PHONE = re.compile(
     r"(?<![0-9A-Za-z_+])(?:\+82[ -]?10[ -]?[0-9]{4}[ -]?[0-9]{4}|01[016789][ -]?[0-9]{3,4}[ -]?[0-9]{4})(?![0-9])"
+)
+# 결합 탐지기(union_ext_regex)만 쓰는 확장 형식: 지역번호(02·0xx·070)와 점·공백 구분.
+# rule_mentions에는 쓰지 않으므로 기존 탐지 결과는 바뀌지 않는다.
+_SEP = r"(?: ?[-.] ?| )?"
+EXT_PHONE = re.compile(
+    r"(?<![0-9A-Za-z_+])0(?:2|[3-6][1-5]|70|1[016789])"
+    + _SEP
+    + r"[0-9]{3,4}"
+    + _SEP
+    + r"[0-9]{4}(?![0-9])"
 )
 DETECTION_SCHEMA = {
     "type": "object",
@@ -46,9 +56,30 @@ class Mention:
     start: int
     end: int
     source: str
+    # 모델의 원래 라벨. 평가용 정보라 prepare 출력(to_dict)에는 넣지 않는다.
+    raw_label: str | None = None
 
     def to_dict(self):
-        return asdict(self)
+        value = asdict(self)
+        del value["raw_label"]
+        return value
+
+    @classmethod
+    def from_dict(cls, value):
+        """to_dict()·prepare 결과에서 복원한다.
+
+        선택 필드(raw_label)가 없으면 기본값을 쓰고, Mention에 없는 키(prepare 계획의
+        action·entity_id·token 등)는 무시한다. 필수 필드가 없으면 원문 없이 오류를 낸다.
+        """
+        fields = cls.__dataclass_fields__
+        required = [
+            name
+            for name, item in fields.items()
+            if item.default is MISSING and item.default_factory is MISSING
+        ]
+        if not isinstance(value, dict) or any(name not in value for name in required):
+            raise PrivacyError("invalid_mention")
+        return cls(**{name: value[name] for name in fields if name in value})
 
 
 def normalize(kind, value):
@@ -65,9 +96,9 @@ def normalize(kind, value):
         local, domain = value.rsplit("@", 1)
         return local + "@" + domain.lower()
     if kind == "PHONE":
-        if not PHONE.fullmatch(value):
+        if not (PHONE.fullmatch(value) or EXT_PHONE.fullmatch(value)):
             raise PrivacyError("unsupported_phone_format")
-        return re.sub(r"[ -]", "", value)
+        return re.sub(r"[ .-]", "", value)
     if kind not in TYPES:
         raise PrivacyError("invalid_entity_type")
     return value

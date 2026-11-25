@@ -8,12 +8,15 @@ import sys
 import time
 from pathlib import Path
 
-from .detection import LocalModelDetector
+from .combined import STRATEGIES as COMBINED_STRATEGIES
+from .detectors import build_detector
 from .environment import runtime_info
 from .link_options import add_link_options, context_resolver
 from .local import LocalStore, MaskingEngine
 from .protocol import PrivacyError, canonical_json
 from .transport import check_url, post_json
+
+LLM_STRATEGIES = ("joint", "per_type", "verified", "verified_all")
 
 
 def load_json(path):
@@ -72,13 +75,20 @@ def main(argv=None):
         default=0.0,
         help="구간 토큰의 최소 확률이 이 값보다 낮으면 버림(0~1, 기본 0)",
     )
+    prepare.add_argument(
+        "--combined",
+        action="store_true",
+        help="NER·Privacy Filter·정규식 결합 탐지기. 기본 전략은 privmask/combined.toml, "
+        "--strategy로 변경. 전략에 필요한 모델 폴더를 --ner-dir·--pf-dir로 지정",
+    )
     prepare.add_argument("--model-url", default="http://127.0.0.1:8081/v1")
     prepare.add_argument("--model", default="Qwen3-1.7B-Q8_0")
     prepare.add_argument("--mode", choices=["strict", "unique_alias"], default="strict")
     prepare.add_argument(
         "--strategy",
-        choices=["joint", "per_type", "verified", "verified_all"],
-        default="verified",
+        choices=[*LLM_STRATEGIES, *COMBINED_STRATEGIES],
+        help="LLM 탐지 전략(기본 verified) 또는 --combined의 결합 전략"
+        "(기본은 combined.toml)",
     )
     prepare.add_argument("--out", required=True)
     add_link_options(prepare)
@@ -123,26 +133,45 @@ def main(argv=None):
             item = load_json(args.input)
             if not isinstance(item, dict) or set(item) != {"request_id", "text"}:
                 raise PrivacyError("invalid_input_fields")
-            if args.ner_dir and args.pf_dir:
-                raise PrivacyError("conflicting_detectors")
-            if not args.pf_dir and (args.pf_contacts or args.pf_threshold):
-                raise PrivacyError("privacy_filter_options_without_pf_dir")
-            if args.ner_dir:
-                from .ner import NERDetector
-
-                detector = NERDetector(args.ner_dir, args.ner_int8)
+            if args.combined:
+                if args.strategy is not None and args.strategy in LLM_STRATEGIES:
+                    raise PrivacyError("invalid_combined_strategy")
+                if args.pf_contacts or args.pf_threshold:
+                    # 결합 탐지기의 PF 설정은 combined.toml을 따른다.
+                    raise PrivacyError("privacy_filter_options_with_combined")
+            else:
+                if args.strategy is not None and args.strategy not in LLM_STRATEGIES:
+                    raise PrivacyError("combined_strategy_requires_combined")
+                if args.ner_dir and args.pf_dir:
+                    raise PrivacyError("conflicting_detectors")
+                if not args.pf_dir and (args.pf_contacts or args.pf_threshold):
+                    raise PrivacyError("privacy_filter_options_without_pf_dir")
+            if args.combined:
+                detector = build_detector(
+                    "combined",
+                    ner_directory=args.ner_dir,
+                    pf_directory=args.pf_dir,
+                    quantized=args.ner_int8,
+                    combination=args.strategy,
+                )
+            elif args.ner_dir:
+                detector = build_detector(
+                    "ner", directory=args.ner_dir, quantized=args.ner_int8
+                )
             elif args.pf_dir:
-                from .privacy_filter import PrivacyFilterDetector
-
-                detector = PrivacyFilterDetector.from_dir(
-                    args.pf_dir, args.pf_threshold, args.pf_contacts
+                detector = build_detector(
+                    "privacy_filter",
+                    directory=args.pf_dir,
+                    threshold=args.pf_threshold,
+                    contacts=args.pf_contacts,
                 )
             else:
-                detector = LocalModelDetector(
-                    args.model_url,
-                    args.model,
-                    os.environ.get("PRIVMASK_DETECTOR_KEY"),
-                    strategy=args.strategy,
+                detector = build_detector(
+                    "llm",
+                    base_url=args.model_url,
+                    model=args.model,
+                    api_key=os.environ.get("PRIVMASK_DETECTOR_KEY"),
+                    strategy=args.strategy or "verified",
                 )
             resolver = context_resolver(args)
             result = engine.prepare(
@@ -161,7 +190,9 @@ def main(argv=None):
                     "model": getattr(detector, "model", None),
                 },
             }
-            if args.pf_dir:
+            if args.combined:
+                result["measurement"]["combined"] = detector.metadata
+            elif args.pf_dir:
                 result["measurement"]["privacy_filter"] = detector.metadata
         elif args.command == "finalize":
             result = engine.finalize(

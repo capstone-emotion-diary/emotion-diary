@@ -615,9 +615,7 @@ class MaskingEngine:
                 if "resolution" in prepared:
                     from .detection import Mention
 
-                    span = Mention(
-                        **{k: mention[k] for k in Mention.__dataclass_fields__}
-                    )
+                    span = Mention.from_dict(mention)
                     self.store.db.execute(
                         "INSERT INTO link_observations VALUES (?,?,?,?,?,?,?,?)",
                         (
