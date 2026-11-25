@@ -6,6 +6,8 @@ from privacy_memory.memory import validate_generated
 from privmask.detection import rule_mentions
 from privmask.protocol import PrivacyError, refs_for, valid_id, validate_payload
 
+from .prompts import STYLES
+
 ACTIONS = {"respond", "ask_followup", "offer_wrap_up"}
 
 
@@ -26,6 +28,11 @@ def identity_request(value):
     if isinstance(value, dict) and "registry_id" in value:
         expected.add("registry_id")
         valid_id(value["registry_id"])
+    if isinstance(value, dict) and "style" in value:
+        expected.add("style")
+        # 대화 방식은 세션 생성 때 한 번 정한다. 없으면 guided다.
+        if not isinstance(value["style"], str) or value["style"] not in STYLES:
+            raise PrivacyError("invalid_conversation_style", stage="request_validation")
     fields(value, expected)
     valid_id(value["request_id"])
     return value

@@ -53,3 +53,36 @@ python scripts/evaluate_conversation_stream.py --profile sky-1043 --account $pro
 경청을 유지하는지와 불확실한 발언을 그대로 받아들이는지도 함께 평가하려면 같은 명령에 `--scenario evaluation/listening-uncertainty.json`을 추가한다. [1043 계정 비교 결과와 판독 기준](listening-comparison-2026-11-22.md)
 
 긴 대화는 위 명령의 시나리오를 `--scenario evaluation/preference-20-turns.json` 또는 `--scenario evaluation/preference-40-turns.json`으로 바꿔 각각 실행한다. 기본 입력 문맥 한도는 20,000자다. `--prompt-budget 3200`으로 낮추면 짧은 합성 발화에서도 이력 발췌가 일어나는지 시험할 수 있다. 각 턴의 `history_turns`는 이전에 완료한 턴 수이고, `retained_turns`는 그중 모델에 사용자·AI 발화 쌍으로 전달된 수다. 오래된 사용자 발화의 발췌 메모는 이 개수에 포함되지 않는다. [답변 내용과 장기 대화 검증 결과](direct-reply-comparison-2026-11-22.md)
+
+## 대화 방식 비교 (guided·listening·comforting)
+
+[대화 방식 설계](../../docs/conversation-styles.md)의 세 방식을 같은 모델·같은 시나리오로 비교한다. [conversation-styles.json](conversation-styles.json)은 막막한 시작, 한 번에 쏟아내기, 속상한 일, 감정 없이 사건만 말하기, 방식과 반대되는 요청, 마무리를 담은 합성 입력이다. 실제 이름·토큰은 쓰지 않는다. **실제 모델 호출 비용이 발생한다.**
+
+직접 모델 호출(`--model`)은 방식만 바꿔 세 번 실행한다. 출력 폴더는 매번 새로 지정한다.
+
+```powershell
+foreach ($style in 'guided', 'listening', 'comforting') {
+  .\.venv\Scripts\python.exe -m scripts.evaluate_conversation `
+    --scenario-file evaluation/conversation-styles.json --style $style `
+    --output "runtime/evaluation/styles-$style-01" `
+    --model au.anthropic.claude-sonnet-4-6 --profile capstone --region ap-southeast-2 `
+    --e5-dir models/multilingual-e5-small-portable --e5-file model.onnx
+}
+```
+
+관리형 프롬프트는 방식마다 따로 동기화한 release 파일을 `--release`로 준다. 방식이 guided가 아니면 프롬프트 이름이 `-<방식>`으로 끝나야 하고, release 파일의 `style`과 `--style`이 다르면 실행하지 않는다.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.sync_bedrock_prompt --name diary-dev-listening --style listening --dry-run
+```
+
+`report.json`의 `summary.style_metrics`는 관찰 지표다. 자동 검사 실패를 이유로 답변을 고치거나 다시 생성하지 않는다.
+
+| 지표 | 뜻 | 기대 |
+| --- | --- | --- |
+| `ask_followup_ratio` | 완료 턴 중 질문 턴 비율 | guided > listening > comforting |
+| `unrequested_ask_followup` | 사용자가 질문을 청하지 않은 턴(`requests_question`이 아닌 턴)에서 AI가 먼저 물은 수 | comforting 0 |
+| `unrequested_question_mark_endings` | 같은 턴 중 답이 물음표로 끝난 수 | comforting 0 |
+| `consecutive_ask_followup` | 같은 시나리오에서 두 턴 연속 질문한 수 | listening 0 |
+
+listening은 사용자가 막혔다고 할 때(`stuck_opening`) 질문 하나를 할 수 있으므로 `unrequested_ask_followup`이 0이 아니어도 규칙 위반은 아니다. 감정을 지어내거나 조언했는지는 각 턴의 `expect`와 실제 답변을 사람이 판독한다.

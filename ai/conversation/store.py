@@ -54,6 +54,8 @@ class ConversationStore:
                 "registry_id": "TEXT NOT NULL DEFAULT ''",
                 "memory_epoch": "INTEGER NOT NULL DEFAULT 0",
                 "memory_excluded": "INTEGER NOT NULL DEFAULT 0",
+                # 세션의 대화 방식. 이 열이 없던 기존 세션은 guided로 읽는다.
+                "style": "TEXT NOT NULL DEFAULT 'guided'",
             }.items():
                 if name not in columns:
                     db.execute(
@@ -133,14 +135,14 @@ class ConversationStore:
             raise PrivacyError("conversation_not_found")
         return dict(row)
 
-    def create(self, scope, request_id, registry_id=""):
+    def create(self, scope, request_id, registry_id="", style="guided"):
         with self.transaction(write=True) as db:
             existing = db.execute(
-                "SELECT creation_response,registry_id FROM conversations WHERE scope=? AND creation_request_id=?",
+                "SELECT creation_response,registry_id,style FROM conversations WHERE scope=? AND creation_request_id=?",
                 (scope, request_id),
             ).fetchone()
             if existing:
-                if existing[1] != registry_id:
+                if existing[1] != registry_id or existing[2] != style:
                     raise PrivacyError("request_id_conflict")
                 return json.loads(existing[0])
             session_id = uuid.uuid4().hex
@@ -153,8 +155,14 @@ class ConversationStore:
                 (scope, session_id, request_id, canonical_json(response), now, now),
             )
             db.execute(
-                "UPDATE conversations SET registry_id=?,memory_epoch=? WHERE scope=? AND session_id=?",
-                (registry_id, self.epoch(db, scope, registry_id), scope, session_id),
+                "UPDATE conversations SET registry_id=?,memory_epoch=?,style=? WHERE scope=? AND session_id=?",
+                (
+                    registry_id,
+                    self.epoch(db, scope, registry_id),
+                    style,
+                    scope,
+                    session_id,
+                ),
             )
             return response
 
@@ -582,6 +590,7 @@ class ConversationStore:
             "session_id": session_id,
             "status": session["status"],
             "revision": session["revision"],
+            "style": session["style"],
             "created_at": session["created_at"],
             "updated_at": session["updated_at"],
             "pending_generation": self.pending_generation(scope, session_id),

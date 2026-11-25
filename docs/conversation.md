@@ -209,6 +209,7 @@ AWS 오류 본문과 자격증명은 API 응답에 노출하지 않습니다.
 | `CONVERSATION_PROVIDER` | `chat_completions` 기본 또는 `bedrock` |
 | `CONVERSATION_BEDROCK_REGION` | Bedrock 리전. 미설정 시 AWS_REGION, AWS_DEFAULT_REGION 순서 |
 | `CONVERSATION_BEDROCK_PROMPT_ARN` | 관리형 프롬프트의 번호 버전 ARN. Bedrock 리전과 일치해야 함. 비어 있으면 직접 모델 호출 |
+| `CONVERSATION_BEDROCK_PROMPT_ARN_LISTENING` / `CONVERSATION_BEDROCK_PROMPT_ARN_COMFORTING` | 들어주기·다독이기용 관리형 프롬프트 번호 버전 ARN(`sync_bedrock_prompt.py --style`로 발행). 관리형 호출일 때만 쓰며, 비어 있으면 그 방식의 세션 생성을 거절 |
 | `CONVERSATION_BEDROCK_OUTPUT_MODE` | 기본 `prompt`. 지원 모델에서 `json_schema`로 reply/action 형식을 제한 |
 | `CONVERSATION_MODEL_BASE_URL` | `/chat/completions`를 붙이기 전의 주소 |
 | `CONVERSATION_MODEL_NAME` | 업체의 모델 이름 또는 Bedrock 모델/추론 프로필 ID·ARN |
@@ -240,7 +241,13 @@ Chat Completions 외부 모델 연결은 HTTPS와 키가 필요합니다. 숫자
 {"request_id":"create_001"}
 ```
 
-반환 필드는 `session_id`, `status=active`, `revision=0`입니다. 같은 생성 ID는 원래 생성 결과를 반환합니다. 최신 상태는 조회 API로 확인합니다. 생성 시 모델을 호출하거나 생성하지 않은 인사를 모델 답변처럼 저장하지 않습니다.
+선택 필드 `style`로 대화 방식을 고릅니다: `guided`(기본, 질문으로 함께 떠올리기), `listening`(들어주기), `comforting`(다독이기). 생략하면 `guided`이고 기존과 같게 동작합니다. 방식은 세션 생성 때 한 번 정하며 그 세션의 모든 턴에 쓰입니다. 허용 값이 아니면 422 `invalid_conversation_style`, 같은 `request_id`로 다른 방식을 보내면 409 `request_id_conflict`입니다. 관리형 프롬프트를 쓰는 서버에 그 방식의 ARN이 없으면 503 `conversation_style_not_configured`입니다. [대화 방식 설계](conversation-styles.md)
+
+```json
+{"request_id":"create_002","style":"listening"}
+```
+
+반환 필드는 `session_id`, `status=active`, `revision=0`입니다(방식을 골라도 같습니다). 세션 조회 응답에는 `style`이 들어갑니다. 같은 생성 ID는 원래 생성 결과를 반환합니다. 최신 상태는 조회 API로 확인합니다. 생성 시 모델을 호출하거나 생성하지 않은 인사를 모델 답변처럼 저장하지 않습니다.
 
 ### 대화 한 턴
 
@@ -328,7 +335,7 @@ $env:CONVERSATION_SERVER_TOKEN = 'synthetic-service-token-change-me'
 .\.venv\Scripts\python.exe -m scripts.chat talk --ner-dir models/korean-pii-ner --ner-int8
 ```
 
-기존 세션을 이어가려면 `--session-id SESSION_ID`를 추가합니다. 로컬 Qwen 탐지는 NER 옵션 대신 `--detector-url`, `--detector-model`, 선택적 `--strategy`를 사용합니다. 대화 생성용 외부 API 주소와 원문 탐지용 로컬 주소를 혼동하지 않습니다.
+기존 세션을 이어가려면 `--session-id SESSION_ID`를 추가합니다. 새 세션의 대화 방식은 `--style listening`처럼 지정합니다(`create` 명령도 같음, 기본 `guided`). 로컬 Qwen 탐지는 NER 옵션 대신 `--detector-url`, `--detector-model`, 선택적 `--strategy`를 사용합니다. 대화 생성용 외부 API 주소와 원문 탐지용 로컬 주소를 혼동하지 않습니다.
 
 - 한 줄씩 입력하면 검증·복원된 답변을 출력합니다.
 - `:exit` 또는 Ctrl+C는 세션을 보존하고 나갑니다.

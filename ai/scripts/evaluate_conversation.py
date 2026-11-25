@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 
 from conversation.client import ConversationClient
 from conversation.config import ConversationSettings
+from conversation.prompts import DEFAULT_STYLE, STYLES
 from main import create_app
 from privmask.detection import Mention, rule_mentions
 from privmask.local import LocalStore, MaskingEngine
@@ -66,6 +67,40 @@ class APIClient(ConversationClient):
         return value
 
 
+QUESTION_MARKS = ("?", "？")
+
+
+def style_metrics(rows):
+    """대화 방식이 지켜졌는지 보는 관찰 지표. 답변을 고치거나 다시 생성하지 않는다."""
+    completed = [row for row in rows if row["status"] == "ok"]
+    asked = [row for row in completed if row["response"]["action"] == "ask_followup"]
+    unrequested = [row for row in completed if not row.get("requests_question")]
+    consecutive = sum(
+        1
+        for before, after in zip(completed, completed[1:])
+        if before["scenario"] == after["scenario"]
+        and before["response"]["action"] == "ask_followup"
+        and after["response"]["action"] == "ask_followup"
+    )
+    return {
+        "ask_followup_turns": len(asked),
+        "ask_followup_ratio": round(len(asked) / len(completed), 3)
+        if completed
+        else None,
+        # 사용자가 질문을 청하지 않은 턴에서 AI가 먼저 물은 수. comforting은 0이어야 한다.
+        "unrequested_ask_followup": sum(
+            1 for row in unrequested if row["response"]["action"] == "ask_followup"
+        ),
+        "unrequested_question_mark_endings": sum(
+            1
+            for row in unrequested
+            if row["response"]["masked_reply"].rstrip().endswith(QUESTION_MARKS)
+        ),
+        # listening은 두 턴 연속 질문하지 않는다.
+        "consecutive_ask_followup": consecutive,
+    }
+
+
 def summarize(report):
     completed = [row for row in report["rows"] if row["status"] == "ok"]
     times = sorted(row["seconds"] for row in completed)
@@ -88,6 +123,8 @@ def summarize(report):
         ),
         "passed_observable_checks": sum(checks),
         "total_observable_checks": len(checks),
+        "style": report.get("style", DEFAULT_STYLE),
+        "style_metrics": style_metrics(report["rows"]),
     }
 
 
@@ -112,7 +149,17 @@ def run(args, directory):
     release = (
         {} if args.model else json.loads(args.release.read_text(encoding="utf-8-sig"))
     )
+    style = args.style
+    # 방식별 관리형 프롬프트는 sync_bedrock_prompt.py --style로 만든 릴리스 파일을 쓴다.
+    if release and release.get("style", DEFAULT_STYLE) != style:
+        raise ValueError("release_style_mismatch")
+    style_arns = (
+        {f"bedrock_prompt_arn_{style}": release["promptVersionArn"]}
+        if release and style != DEFAULT_STYLE
+        else {}
+    )
     settings = ConversationSettings(
+        **style_arns,
         server_token=uuid.uuid4().hex + uuid.uuid4().hex,
         scope="eval_" + uuid.uuid4().hex,
         database=str(directory / "server.sqlite3"),
@@ -143,6 +190,7 @@ def run(args, directory):
             )
         },
         "full_history": args.full_history,
+        "style": style,
         "rows": [],
         "aws_calls": [],
         "status": "running",
@@ -216,7 +264,10 @@ def run(args, directory):
                 MaskingEngine(store, settings.scope), http, settings.server_token
             )
             for scenario, specs in plans.items():
-                sid = caller.create("create_" + uuid.uuid4().hex)["session_id"]
+                sid = caller.create(
+                    "create_" + uuid.uuid4().hex,
+                    None if style == DEFAULT_STYLE else style,
+                )["session_id"]
                 last_action = None
                 if args.stretch_turns and scenario == "current_b":
                     additions = [
@@ -258,7 +309,7 @@ def run(args, directory):
                     ]
                     assigned = {
                         m["mention_id"]: key
-                        for m, key in zip(same_name, spec["jimin"], strict=True)
+                        for m, key in zip(same_name, spec.get("jimin", []), strict=True)
                     }
                     decisions = [
                         {
@@ -285,6 +336,7 @@ def run(args, directory):
                         "turn": index,
                         "case": spec["label"],
                         "expect": spec["expect"],
+                        "requests_question": spec.get("requests_question", False),
                         "masked_user": payload["masked_text"],
                         "status": "started",
                     }
@@ -360,6 +412,12 @@ def main():
     parser.add_argument("--region", default="ap-southeast-2")
     parser.add_argument("--repeat", type=int, choices=range(1, 6), default=1)
     parser.add_argument("--full-history", action="store_true")
+    parser.add_argument(
+        "--style",
+        choices=STYLES,
+        default=DEFAULT_STYLE,
+        help="대화 방식. 관리형 프롬프트면 --release도 같은 방식의 릴리스 파일이어야 한다.",
+    )
     parser.add_argument("--stretch-turns", type=int, choices=range(0, 61), default=0)
     args = parser.parse_args()
     if any(

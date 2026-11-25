@@ -3,7 +3,7 @@
 import ipaddress
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import urlsplit
 
 from privmask.protocol import PrivacyError
@@ -18,6 +18,9 @@ class ConversationSettings:
     provider: str = "chat_completions"
     bedrock_region: str = ""
     bedrock_prompt_arn: str = ""
+    # 대화 방식별 관리형 프롬프트 버전 ARN. guided는 bedrock_prompt_arn을 쓴다.
+    bedrock_prompt_arn_listening: str = ""
+    bedrock_prompt_arn_comforting: str = ""
     bedrock_output_mode: str = "prompt"
     bedrock_prompt_memory_context: bool = False
     model_base_url: str = ""
@@ -54,6 +57,12 @@ class ConversationSettings:
                 "CONVERSATION_BEDROCK_OUTPUT_MODE", "prompt"
             ),
             "bedrock_prompt_arn": os.environ.get("CONVERSATION_BEDROCK_PROMPT_ARN", ""),
+            "bedrock_prompt_arn_listening": os.environ.get(
+                "CONVERSATION_BEDROCK_PROMPT_ARN_LISTENING", ""
+            ),
+            "bedrock_prompt_arn_comforting": os.environ.get(
+                "CONVERSATION_BEDROCK_PROMPT_ARN_COMFORTING", ""
+            ),
             "bedrock_prompt_memory_context": os.environ.get(
                 "CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT", "false"
             )
@@ -145,13 +154,41 @@ class ConversationSettings:
         if self.configuration_error or len(self.server_token) < 16 or not self.database:
             raise PrivacyError("conversation_not_configured")
         if self.provider == "bedrock" and self.bedrock_prompt_arn:
-            match = re.fullmatch(
-                r"arn:aws(?:-cn|-us-gov)?:bedrock:([a-z0-9-]+):[0-9]{12}:"
-                r"prompt/[A-Za-z0-9]{10}:[1-9][0-9]{0,4}",
-                self.bedrock_prompt_arn,
-            )
-            if not match or match[1] != self.bedrock_region:
-                raise PrivacyError("conversation_model_not_configured")
+            # guided ARN은 필수, 방식별 ARN은 설정한 것만 검사한다.
+            arns = [self.bedrock_prompt_arn] + [
+                arn
+                for arn in (
+                    self.bedrock_prompt_arn_listening,
+                    self.bedrock_prompt_arn_comforting,
+                )
+                if arn
+            ]
+            for arn in arns:
+                match = re.fullmatch(
+                    r"arn:aws(?:-cn|-us-gov)?:bedrock:([a-z0-9-]+):[0-9]{12}:"
+                    r"prompt/[A-Za-z0-9]{10}:[1-9][0-9]{0,4}",
+                    arn,
+                )
+                if not match or match[1] != self.bedrock_region:
+                    raise PrivacyError("conversation_model_not_configured")
+
+    def for_style(self, style):
+        """대화 방식에 맞는 설정. 관리형 프롬프트는 방식별 ARN으로 바꾼다.
+
+        관리형 템플릿은 방식별 지침을 고정 문장으로 담으므로, 해당 방식의 ARN이 없으면
+        다른 방식의 프롬프트로 대신 부르지 않고 거절한다. 직접 호출은 설정을 그대로 쓴다.
+        """
+        from .prompts import flow_policy
+
+        flow_policy(style)
+        if style == "guided" or not (
+            self.provider == "bedrock" and self.bedrock_prompt_arn
+        ):
+            return self
+        arn = getattr(self, f"bedrock_prompt_arn_{style}")
+        if not arn:
+            raise PrivacyError("conversation_style_not_configured")
+        return replace(self, bedrock_prompt_arn=arn)
 
     @property
     def model_identifier(self):

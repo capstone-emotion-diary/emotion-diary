@@ -73,6 +73,18 @@ AWS DRAFT 수정과 서비스 적용은 다른 단계입니다. 이 워크플로
 서버 배포 시 검증된 artifact의 `promptVersionArn`을 설정에 고정합니다.
 되돌릴 때는 이전 artifact의 ARN을 사용하면 됩니다.
 
+### 대화 방식별 프롬프트
+
+들어주기·다독이기는 지침이 달라 관리형 프롬프트를 따로 둡니다. 기존 프롬프트(`guided`)의 정의와 해시는 그대로입니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.sync_bedrock_prompt --name emotion-diary-conversation-dev-listening --style listening --dry-run
+```
+
+- 방식이 `guided`가 아니면 `--name`이 `-<방식>`으로 끝나야 합니다. 기존 프롬프트를 다른 방식의 지침으로 덮어쓰지 않기 위해서입니다.
+- 출력 release 파일에 `style`이 기록됩니다. 발행한 ARN은 `CONVERSATION_BEDROCK_PROMPT_ARN_LISTENING`·`CONVERSATION_BEDROCK_PROMPT_ARN_COMFORTING`에 설정합니다.
+- 현재 GitHub 워크플로(`bedrock-prompts.yml`)와 `start_bedrock.ps1`은 `guided`만 다룹니다. 방식별 발행·설정을 자동화할지는 별도로 정합니다.
+
 관리형 프롬프트는 공통 지침·생성 설정과 변수 자리표시자만 저장합니다.
 실제 첫 사용자 발언은 `first_user_message` 변수로, 나머지 대화는 `messages`로 전달합니다.
 사용자별 허용 토큰과 출력 재요청 지침은 `allowed_tokens`, `response_guidance` 변수로

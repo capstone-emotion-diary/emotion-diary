@@ -11,7 +11,13 @@ from .dialogue import reply_char_limit
 from .diary_context import SELECT, compact_sources
 from .history import prepare_history
 from .preview import ReplyPreview
-from .prompts import EVIDENCE_GUIDANCE, FLOW_POLICY, GROUNDING_POLICY, MEMORY_POLICY
+from .prompts import (
+    DEFAULT_STYLE,
+    EVIDENCE_GUIDANCE,
+    GROUNDING_POLICY,
+    MEMORY_POLICY,
+    flow_policy,
+)
 from .protocol import model_output, strict_json
 
 
@@ -19,24 +25,33 @@ class ConversationResponder:
     def __init__(self, settings):
         self.settings = settings
 
-    def respond(self, turns, text, allowed, *, memories=None, emit=None):
-        settings = self.settings
+    def respond(
+        self, turns, text, allowed, *, memories=None, emit=None, style=DEFAULT_STYLE
+    ):
+        # 관리형 프롬프트는 방식별 ARN으로 바꾼다. guided는 기존 설정 그대로다.
+        settings = self.settings.for_style(style)
         char_limit = reply_char_limit(turns, text, settings.max_reply_chars)
         response_guidance = f"이번 답변의 reply는 공백 포함 최대 {char_limit}자다."
         # Direct calls already carry these policies in messages_for(). Versioned
         # Bedrock templates need the current policies in their dynamic variable.
         if settings.bedrock_prompt_arn:
-            policies = [FLOW_POLICY, GROUNDING_POLICY]
+            policies = [flow_policy(style), GROUNDING_POLICY]
             if memories is not None:
                 policies.append(MEMORY_POLICY)
             response_guidance = "\n".join([*policies, response_guidance])
         messages, response_guidance = prepare_history(
-            turns, text, allowed, memories, response_guidance, settings
+            turns, text, allowed, memories, response_guidance, settings, style
         )
         # 직접 호출의 system에도 글자 수 제한과 발췌 메모를 포함한다.
         messages[0]["content"] += "\n" + response_guidance
         return self._generate(
-            messages, allowed, response_guidance, char_limit, memories, emit
+            messages,
+            allowed,
+            response_guidance,
+            char_limit,
+            memories,
+            emit,
+            settings=settings,
         )
 
     def compose_diary(self, sources):
@@ -133,8 +148,9 @@ class ConversationResponder:
         emit=None,
         *,
         deadline=None,
+        settings=None,
     ):
-        settings = self.settings
+        settings = settings or self.settings
         settings.validate_service()
         endpoint = (
             settings.model_endpoint()
