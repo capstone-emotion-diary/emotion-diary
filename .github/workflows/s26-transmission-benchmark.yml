@@ -1,0 +1,88 @@
+name: S26 transmission benchmark APK
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'app/tests/device/**'
+      - 'app/tests/fixtures/device-generalization-cases.json'
+      - '.github/workflows/s26-transmission-benchmark.yml'
+permissions:
+  contents: read
+concurrency:
+  group: s26-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: app
+    env:
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: npm ci
+      - name: Generate a dedicated benchmark app with its own package and entry point
+        run: |
+          npm pkg set main=tests/device/generalization-entry.tsx
+          node - <<'JS'
+          const fs = require('node:fs');
+          const config = require('./app.json');
+          config.expo.android.package = 'com.capstone.emotiondiary.benchmark';
+          config.expo.name = 'S26 transmission benchmark';
+          fs.writeFileSync('app.json', JSON.stringify(config));
+          JS
+          npx expo prebuild --platform android --no-install
+          python - <<'PY'
+          from pathlib import Path
+          # The dedicated lab app uses run-as for private model provisioning and
+          # adb reverse for local telemetry. Its Release JS is bundled in the APK.
+          def replace(path, source, target):
+              text = path.read_text()
+              assert text.count(source) == 1, path
+              path.write_text(text.replace(source, target))
+          root = Path('android/app')
+          replace(root/'build.gradle', '        release {', '        release {\n            debuggable true')
+          manifest = root/'src/main/AndroidManifest.xml'
+          replace(manifest, '<application ', '<application android:networkSecurityConfig="@xml/benchmark_network" ')
+          output = root/'src/main/res/xml/benchmark_network.xml'
+          output.parent.mkdir(exist_ok=True)
+          output.write_text('<network-security-config><base-config cleartextTrafficPermitted="false"/>'
+                            '<domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain>'
+                            '</domain-config></network-security-config>')
+          PY
+      - name: Build the ARM64 Vulkan APK signed with the test keystore
+        run: |
+          sdkmanager 'cmake;3.31.6' 'build-tools;36.0.0'
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends glslc g++ ninja-build
+          cd android
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a \
+            -PlocalIdentityVulkan=true -PlocalIdentityPublicPrefixCache=true \
+            --no-daemon --max-workers=2
+          apk=app/build/outputs/apk/release/app-release.apk
+          test -s "$apk"
+          unzip -l "$apk" assets/index.android.bundle lib/arm64-v8a/liblocal_identity.so
+          unzip -t "$apk" assets/index.android.bundle lib/arm64-v8a/liblocal_identity.so
+          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging "$apk" | grep -F "package: name='com.capstone.emotiondiary.benchmark'"
+          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging "$apk" | grep -F 'application-debuggable'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s26-transmission-benchmark
+          path: app/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
