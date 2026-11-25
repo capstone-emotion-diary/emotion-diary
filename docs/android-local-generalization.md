@@ -80,6 +80,8 @@ python -m scripts.run_s26_transmission_benchmark \
   --out runtime/s26-transmission.local-only.json
 ```
 
+Samsung Remote Test Lab에서는 RDB 연결 후 위 명령에 `--rtl`을 추가한다. 해당 옵션과 함께 빌드된 새 벤치마크 APK가 필요하다. OpenSSL이 PATH에 없으면 `--openssl`로 실행 파일 위치를 지정한다. PC의 루프백 포트 18764·18765가 비어 있어야 한다. 테스트 앱의 Android instrumentation이 실행 시 생성한 인증서를 신뢰해 로컬 HTTPS로 모델을 받고, 허용된 파일의 SHA-256을 확인한 뒤 앱 전용 저장소에 배치한다. 이 설치 시간은 전송 준비 시간에서 제외한다.
+
 일반화 모델을 아직 배치할 수 없으면 `--generalization` 대신 `--mask-only`를 사용하여 마스킹 기준선만 잰다. `--cases quiet-tea one-person three-people` 등으로 합성 입력을 선택할 수 있다. 각 입력·모드별 첫 실행 전에 모델을 해제하고, 같은 프로세스에서 기본 세 번 반복한다. 매번 세 명을 동일하게 등록한 새 SQLite 범위를 사용하여 이전 응답이 재사용되지 않는다. 첫 실행에는 필요해진 모델의 검증과 로드가 포함된다. 발송 준비가 막히면 이유와 경과 시간을 별도 기록한다.
 
 결과 JSON에서 `readyMs`는 원문 입력부터 전송 직전까지의 시간이다. `classify`와 `cleanMs`는 실제 호출 횟수와 시간을 담는다. `masked`와 `outgoing`을 각 사례의 `expectedFacts`·`forbiddenReversals`와 대조해 보존·누락·반전을 판정한다. 동일 입력 반복은 독립적인 의미 정확도 표본에 더하지 않는다. 수집 완료와 의미 검증은 구별하며, Cleaner 호출 및 바뀐 출력이 없는 결과만으로 일반화 성능을 평가할 수 없다. 측정 후 `adb -s DEVICE_SERIAL uninstall com.capstone.emotiondiary.benchmark`로 테스트 앱의 로컬 모델·합성 기록을 제거한다.

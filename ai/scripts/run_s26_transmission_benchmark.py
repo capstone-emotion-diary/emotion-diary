@@ -13,6 +13,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from zipfile import ZipFile
 
+from scripts.s26_rtl_models import stage_rtl
+
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = "com.capstone.emotiondiary.benchmark"
 PORT = 18764
@@ -105,6 +107,14 @@ def main():
     parser.add_argument("--e5", type=Path, required=True)
     parser.add_argument("--generalization", type=Path)
     parser.add_argument("--mask-only", action="store_true")
+    parser.add_argument(
+        "--rtl",
+        action="store_true",
+        help="Install benchmark fixtures through the Samsung RTL bridge",
+    )
+    parser.add_argument(
+        "--openssl", default="openssl", help="OpenSSL executable for --rtl"
+    )
     parser.add_argument("--cases", nargs="+")
     parser.add_argument("--warm-runs", type=int, default=3, choices=range(1, 11))
     parser.add_argument("--out", type=Path, required=True)
@@ -259,10 +269,12 @@ def main():
             "install", "-r", "-t", str(args.apk.resolve()), timeout=1200
         ):
             raise RuntimeError("Benchmark APK installation failed")
-        # Check the expected dedicated package before writing any private files.
-        command("shell", "run-as", PACKAGE, "pwd")
-        for group, path, name, sha in files:
-            stage(adb, group, path, name, sha)
+        if args.rtl:
+            stage_rtl(adb, files, PACKAGE, not args.mask_only, args.openssl)
+        else:
+            command("shell", "run-as", PACKAGE, "pwd")
+            for group, path, name, sha in files:
+                stage(adb, group, path, name, sha)
         command("shell", "am", "force-stop", PACKAGE)
         command("reverse", f"tcp:{PORT}", f"tcp:{PORT}")
         try:
