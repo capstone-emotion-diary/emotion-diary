@@ -39,7 +39,7 @@ FetchContent_Declare(sentencepiece
     URL_HASH SHA256=c1a59e9259c9653ad0ade653dadff074cd31f0a6ff2a11316f67bee4189a8f1b
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(sentencepiece)
-add_library(local_identity SHARED local_identity.cpp e5_tokenizer.cpp)
+add_library(local_identity SHARED local_identity.cpp e5_tokenizer.cpp cleaner_runtime.cpp)
 target_link_options(local_identity PRIVATE
     "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
 target_include_directories(local_identity PRIVATE "${sentencepiece_SOURCE_DIR}/src" "${llamacpp_SOURCE_DIR}/src")
@@ -48,3 +48,4 @@ if(LOCAL_IDENTITY_VULKAN)
     target_compile_definitions(local_identity PRIVATE LOCAL_IDENTITY_VULKAN=1)
     target_link_libraries(local_identity PRIVATE Vulkan::Vulkan)
 endif()
+

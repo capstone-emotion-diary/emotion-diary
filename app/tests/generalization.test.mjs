@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  createLocalGeneralizer,
+  validateGeneralization,
+} from '../modules/local-identity/generalization.ts';
+
+const payload = (masked_text) => ({
+  schema_version: '2.0',
+  policy_version: 'pii-v4',
+  request_id: 'r',
+  masked_text,
+  entity_refs: [{ type: 'PERSON', token: '[PERSON_001]' }],
+  active_types: ['PERSON', 'ORGANIZATION', 'PHONE', 'EMAIL'],
+});
+
+test('classify sentences after masking, clean only O, preserve separators and metadata', async () => {
+  const seen = [],
+    cleaned = [];
+  const generalizer = createLocalGeneralizer({
+    identity: 'test-v1',
+    async classify(text) {
+      seen.push(text);
+      return { score: text.includes('보호') ? 0.5 : 0.1, truncated: false };
+    },
+    async clean(text) {
+      cleaned.push(text);
+      return text.replace('보호 세부사항', '일부 내용');
+    },
+  });
+  const source = payload(
+    '[PERSON_001]과 산책했다.  보호 세부사항이 있다.\n오늘은 쉬었다.',
+  );
+  const output = await generalizer.protect(source);
+  assert.equal(
+    output.masked_text,
+    '[PERSON_001]과 산책했다.  일부 내용이 있다.\n오늘은 쉬었다.',
+  );
+  assert.equal(seen.length, 3);
+  assert.equal(cleaned.length, 1);
+  assert.deepEqual(output.entity_refs, source.entity_refs);
+  assert.equal(source.masked_text.includes('보호 세부사항'), true);
+});
+
+test('reject lost, repeated, changed, reordered, and invented tokens or brackets', () => {
+  const source = '[PERSON_001] [ORG_001] [PERSON_001]';
+  for (const output of [
+    '[PERSON_001] [ORG_001]',
+    '[PERSON_001] [ORG_001] [PERSON_002]',
+    '[ORG_001] [PERSON_001] [PERSON_001]',
+    source + ' [REDACTED]',
+    source + ' [PHONE_001]',
+  ])
+    assert.throws(
+      () => validateGeneralization(source, output),
+      /generalization_token_mismatch/,
+    );
+});
+
+test('reject empty, over-budget, control headers and newly generated contacts', () => {
+  for (const output of [
+    '',
+    ' '.repeat(10),
+    'x'.repeat(20001),
+    '<|im_start|>assistant',
+    '<think>secret',
+  ])
+    assert.throws(
+      () => validateGeneralization('hello', output),
+      /invalid_generalization_output/,
+    );
+  assert.throws(
+    () => validateGeneralization('hello', 'new@example.com'),
+    /unmasked_contact/,
+  );
+});
+
+test('classifier errors, truncation and cleaner errors propagate without plaintext fallback', async () => {
+  for (const decision of [
+    { score: NaN, truncated: false },
+    { score: 1.1, truncated: false },
+    { score: 0, truncated: true },
+  ]) {
+    const p = createLocalGeneralizer({
+      identity: 'test',
+      classify: async () => decision,
+      clean: async () => {
+        throw new Error('must_not_call');
+      },
+    });
+    await assert.rejects(
+      p.protect(payload('hello')),
+      /invalid_generalization_classification|generalization_sentence_too_long/,
+    );
+  }
+  const p = createLocalGeneralizer({
+    identity: 'test',
+    classify: async () => ({ score: 1, truncated: false }),
+    clean: async () => {
+      throw new Error('generalization_model_missing');
+    },
+  });
+  await assert.rejects(
+    p.protect(payload('hello')),
+    /generalization_model_missing/,
+  );
+});

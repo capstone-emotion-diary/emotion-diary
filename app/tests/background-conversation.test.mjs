@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { storage, pipeline } from './support/background.mjs';
+import { testGeneralizer } from './support/generalization.mjs';
+import { createLocalGeneralizer } from '../modules/local-identity/generalization.ts';
 import {
   BackgroundConversation,
   conversationTransport,
@@ -107,7 +109,7 @@ function fakeServer() {
     },
   };
 }
-function setup(t, detectEntities) {
+function setup(t, detectEntities, generalizer = testGeneralizer) {
   const dir = mkdtempSync(join(tmpdir(), 'chat-integration-'));
   const path = join(dir, 'phone.sqlite3');
   let opened = storage(path);
@@ -121,6 +123,7 @@ function setup(t, detectEntities) {
       'https://conversation.example',
       randomUUID,
       (...args) => remote.request(...args),
+      generalizer,
     );
     return { mask, chat };
   };
@@ -141,6 +144,119 @@ function setup(t, detectEntities) {
   };
 }
 const spans = [{ type: 'PERSON', surface: '합성민수', start: 0, end: 4 }];
+
+test('generalize only the masked payload; persist output across retry and SQLite reopen', async (t) => {
+  let calls = 0;
+  const generalizer = createLocalGeneralizer({
+    identity: 'native-contract-test-v1',
+    async classify(text) {
+      assert.ok(!text.includes('합성민수'));
+      return { score: 0.9, truncated: false };
+    },
+    async clean(text) {
+      calls++;
+      return text.replace('민감한 세부 내용', '개인적인 일');
+    },
+  });
+  const f = setup(t, undefined, generalizer);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(
+    sid,
+    'protected',
+    '합성민수와 민감한 세부 내용을 이야기했다.',
+    spans,
+  );
+  const result = await f.chat.finalizeAndSend(sid, 'protected');
+  assert.equal(result.restored_text, '합성민수과 발표했군요.');
+  const wire = f.remote.wires.at(-1);
+  assert.equal(
+    wire.message.masked_text,
+    '[PERSON_001]와 개인적인 일을 이야기했다.',
+  );
+  assert.ok(!JSON.stringify(wire).includes('민감한 세부 내용'));
+  await f.reopen().chat.send(sid, 'protected');
+  assert.equal(calls, 1);
+  assert.notEqual(
+    f.remote.sessions.get(sid).registry,
+    (await f.read()).state.conversation.registryId,
+  );
+});
+
+test('generalization failure produces no turn, memory amendment or diary edit HTTP request', async (t) => {
+  const f = setup(t, undefined, {
+    identity: 'missing-model-test',
+    async protect() {
+      throw new Error('generalization_model_missing');
+    },
+  });
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'blocked', '합성민수와 이야기했다.', spans);
+  await f.mask.finalize('user-a', 'blocked', []);
+  const count = f.remote.wires.length;
+  await assert.rejects(
+    f.chat.send(sid, 'blocked'),
+    /generalization_model_missing/,
+  );
+  await assert.rejects(
+    f.chat.amendMemory(sid, 'old-turn', 'blocked'),
+    /generalization_model_missing/,
+  );
+  await assert.rejects(
+    f.chat.diaryEdit(sid, 'draft', 0, 'blocked'),
+    /generalization_model_missing/,
+  );
+  assert.equal(f.remote.wires.length, count);
+});
+
+test('generalized edits and memory amendments share the protected cache', async (t) => {
+  let calls = 0;
+  const f = setup(t, undefined, {
+    identity: 'edit-model-test',
+    async protect(message) {
+      calls++;
+      return {
+        ...message,
+        masked_text: message.masked_text.replace('민감한 내용', '일부 내용'),
+      };
+    },
+  });
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(
+    sid,
+    'edited',
+    '합성민수와 민감한 내용을 이야기했다.',
+    spans,
+  );
+  await f.mask.finalize('user-a', 'edited', []);
+  await f.chat.amendMemory(sid, 'old', 'edited');
+  assert.equal(
+    f.remote.wires.at(-1).message.masked_text,
+    '[PERSON_001]와 일부 내용을 이야기했다.',
+  );
+  // Fake server intentionally has no diary implementation; validate the outbound request.
+  await assert.rejects(f.chat.diaryEdit(sid, 'draft', 0, 'edited'));
+  assert.equal(
+    f.remote.wires.at(-1).message.masked_text,
+    '[PERSON_001]와 일부 내용을 이야기했다.',
+  );
+  assert.equal(calls, 1);
+});
+
+test('changed generalization policy and pre-generalization sessions cannot reuse old histories', async (t) => {
+  const generalizer = { ...testGeneralizer, identity: 'policy-a' };
+  const f = setup(t, undefined, generalizer);
+  const oldSid = await f.chat.create('old-create');
+  generalizer.identity = 'policy-b';
+  await assert.rejects(
+    f.chat.prepare(oldSid, 'r', '합성민수', spans),
+    /generalization_changed_start_new_session/,
+  );
+  const newSid = await f.chat.create('new-create');
+  assert.notEqual(
+    f.remote.sessions.get(oldSid).registry,
+    f.remote.sessions.get(newSid).registry,
+  );
+});
 
 test('raw Android turn detects names and organizations, masks contacts and sends only tokens', async (t) => {
   let calls = 0;

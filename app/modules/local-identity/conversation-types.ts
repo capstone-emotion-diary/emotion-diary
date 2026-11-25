@@ -12,6 +12,7 @@ export type Outbox = {
   response?: Record<string, unknown>;
 };
 export type ChatSession = {
+  generalizationVersion?: string;
   diaries?: Record<string, Record<string, Binding>>;
   revision: number;
   status: 'active' | 'closed';
@@ -23,6 +24,14 @@ export type ChatState = {
   registryId: string;
   servers: Record<
     string,
-    { creations: Record<string, string>; sessions: Record<string, ChatSession> }
+    {
+      creations: Record<string, string>;
+      sessions: Record<string, ChatSession>;
+      generalizationRegistries?: Record<string, string>;
+      generalizationCache?: Record<
+        string,
+        { source: string; version: string; message: Payload }
+      >;
+    }
   >;
 };

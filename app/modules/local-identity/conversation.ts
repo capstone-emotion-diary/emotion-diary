@@ -9,6 +9,11 @@ import type {
   Span,
 } from './pipeline-types.ts';
 import type { Binding, ChatSession, Outbox } from './conversation-types.ts';
+import {
+  unavailableGeneralizer,
+  validateGeneralization,
+} from './generalization.ts';
+import type { LocalGeneralizer } from './generalization.ts';
 
 export type ConversationTransport = (
   method: string,
@@ -118,6 +123,7 @@ export class BackgroundConversation {
   private server: string;
   private uuid: () => string;
   private request: ConversationTransport;
+  private generalizer: LocalGeneralizer;
   constructor(
     storage: MemoryStorage,
     pipeline: BackgroundPipeline,
@@ -125,6 +131,7 @@ export class BackgroundConversation {
     server: string,
     uuid: () => string,
     request: ConversationTransport,
+    generalizer: LocalGeneralizer = unavailableGeneralizer,
   ) {
     this.storage = storage;
     this.pipeline = pipeline;
@@ -132,6 +139,7 @@ export class BackgroundConversation {
     this.server = server;
     this.uuid = uuid;
     this.request = request;
+    this.generalizer = generalizer;
     id(scope);
     const url = new URL(server);
     if (url.origin !== server || !['https:', 'http:'].includes(url.protocol))
@@ -161,6 +169,8 @@ export class BackgroundConversation {
     id(sid);
     const session = this.serverState(state).sessions[sid];
     if (!session) throw new Error('unknown_local_conversation');
+    if (session.generalizationVersion !== this.generalizer.identity)
+      throw new Error('generalization_changed_start_new_session');
     return session;
   }
   private checkBindings(state: MemoryState, bindings: Record<string, Binding>) {
@@ -188,10 +198,18 @@ export class BackgroundConversation {
   }
   async create(requestId: string) {
     id(requestId);
-    const prepared = await this.change((state) => ({
-      registry: state.conversation!.registryId,
-      sid: this.serverState(state).creations[requestId],
-    }));
+    if (this.generalizer === unavailableGeneralizer)
+      throw new Error('generalization_not_configured');
+    const prepared = await this.change((state) => {
+      const server = this.serverState(state);
+      server.generalizationRegistries ??= {};
+      const registry = (server.generalizationRegistries[
+        this.generalizer.identity
+      ] ??= this.uuid());
+      const sid = server.creations[requestId];
+      if (sid) this.session(state, sid);
+      return { registry, sid };
+    });
     if (prepared.sid) return prepared.sid;
     const row = fields(
       await this.request('POST', '/v1/conversations', {
@@ -214,6 +232,7 @@ export class BackgroundConversation {
         throw new Error('conversation_response_conflict');
       server.creations[requestId] = sid;
       server.sessions[sid] ??= {
+        generalizationVersion: this.generalizer.identity,
         revision: 0,
         status: 'active',
         bindings: {},
@@ -246,7 +265,33 @@ export class BackgroundConversation {
     if (!row?.finalized) throw new Error('request_not_finalized');
     assertMaskedContacts(row.finalized.payload.masked_text);
     await this.pipeline.checkLegacyPreparation(row.prepared, state.entities);
-    return row.finalized.payload;
+    const source = stableJson(row.finalized.payload);
+    const server = this.serverState(state);
+    server.generalizationCache ??= {};
+    const prior = server.generalizationCache[requestId];
+    if (prior && prior.source !== source)
+      throw new Error('request_id_conflict');
+    if (prior?.version === this.generalizer.identity) return prior.message;
+    const message = await this.generalizer.protect(
+      JSON.parse(source) as Payload,
+    );
+    validateGeneralization(
+      row.finalized.payload.masked_text,
+      message.masked_text,
+    );
+    if (
+      stableJson({
+        ...message,
+        masked_text: row.finalized.payload.masked_text,
+      }) !== source
+    )
+      throw new Error('invalid_generalization_payload');
+    server.generalizationCache[requestId] = {
+      source,
+      version: this.generalizer.identity,
+      message,
+    };
+    return message;
   }
   async send(
     sid: string,

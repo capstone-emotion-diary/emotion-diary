@@ -1,0 +1,12 @@
+{
+  "identity": "generalization-v13-v22:d634333736d926b59b901532782c1f70f88ac25eae99abbd52e717f6855e61cb",
+  "threshold": 0.5,
+  "max_length": 128,
+  "files": {
+    "classifier-tokenizer.json": "76a98e27d81d2534ffd82d38d86e4e2b54a795ab9d03707ac0c7bc85f811190e",
+    "classifier.onnx": "c4a6b9725c6fd7af69c7c37981918b91b50ad633fcc37c34ffc4c73e7cdf31fa",
+    "cleaner-adapter.gguf": "740f6dc7c8717c48cc0c3cd4d16c4e89b1045e731cc179399b22025452577baa",
+    "cleaner-instruction.txt": "5ecbdd8dce3d33fc17cdcb8cd8271bf48edd2f80798926d041c490db5fd0d044",
+    "cleaner.gguf": "5ce8c582456cca7f674cdf3232d2cd57e219bbde0d8a911e7557176b34ba3cdc"
+  }
+}

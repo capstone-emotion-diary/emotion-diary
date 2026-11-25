@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { storage, pipeline } from '../support/background.mjs';
+import { testGeneralizer } from '../support/generalization.mjs';
 import {
   BackgroundConversation,
   conversationTransport,
@@ -17,6 +18,7 @@ function client() {
     server,
     randomUUID,
     conversationTransport(server, 'synthetic-integration-token'),
+    testGeneralizer,
   );
 }
 let chat = client();

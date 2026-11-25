@@ -6,6 +6,9 @@ import { validateBundle } from './validation';
 import { BackgroundConversation, conversationTransport } from './conversation';
 import { nativeStorage } from './background';
 import type { BackgroundPipeline } from './pipeline';
+import { createLocalGeneralizer } from './generalization';
+import type { ClassifierDecision } from './generalization';
+import generalizationAssets from './android/src/main/assets/generalization-assets.json';
 import { contractFor } from './judge-contract';
 import {
   androidIdentityModels,
@@ -22,6 +25,23 @@ function runtime(): NativeIdentity {
   }
   return module;
 }
+
+type NativeGeneralization = {
+  classifyGeneralization(text: string): Promise<ClassifierDecision>;
+  cleanGeneralization(text: string): Promise<string>;
+  cancelGeneralization(): void;
+  unloadGeneralization(): Promise<void>;
+};
+function generalizationRuntime(): NativeGeneralization {
+  const module =
+    requireOptionalNativeModule<NativeGeneralization>('LocalIdentity');
+  if (!module) throw new Error('generalization_requires_android_build');
+  return module;
+}
+export const localGeneralization = {
+  cancel: () => generalizationRuntime().cancelGeneralization(),
+  unload: () => generalizationRuntime().unloadGeneralization(),
+};
 
 const models = androidIdentityModels(runtime, (format) =>
   contractFor(format, contract),
@@ -57,6 +77,11 @@ export function openBackgroundConversation(
     server,
     () => native.uuid(),
     transport,
+    createLocalGeneralizer({
+      identity: generalizationAssets.identity,
+      classify: (text) => generalizationRuntime().classifyGeneralization(text),
+      clean: (text) => generalizationRuntime().cleanGeneralization(text),
+    }),
   );
 }
 export { BackgroundConversation } from './conversation';

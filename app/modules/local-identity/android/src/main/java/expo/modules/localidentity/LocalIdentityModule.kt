@@ -11,6 +11,18 @@ class LocalIdentityModule : Module() {
     private val closed = AtomicBoolean(false)
     private val embedding = E5Runtime()
     private val qwen = QwenRuntime()
+    private val generalizationGate = Any()
+    private val cleaner = CleanerRuntime()
+    private var classifier: GeneralizationClassifier? = null
+    private var generalizationDirectory: File? = null
+    private var cleanerLoaded = false
+
+    private fun generalizationFiles(): File {
+        check(!closed.get()) { "identity_module_closed" }
+        return generalizationDirectory ?: GeneralizationAssets.directory(requireNotNull(appContext.reactContext)).also {
+            generalizationDirectory = it
+        }
+    }
     private val nerGate = Any()
     private var ner: NerRuntime? = null
     private val memoryGate = Any()
@@ -45,6 +57,46 @@ class LocalIdentityModule : Module() {
 
     override fun definition() = ModuleDefinition {
         Name("LocalIdentity")
+
+        AsyncFunction("classifyGeneralization") { text: String ->
+            synchronized(generalizationGate) {
+                val directory = generalizationFiles()
+                val current = classifier ?: GeneralizationClassifier(directory).also { classifier = it }
+                val result = current.classify(text)
+                check(!closed.get()) { "identity_module_closed" }
+                result
+            }
+        }
+        AsyncFunction("generalizationTokenIds") { text: String ->
+            synchronized(generalizationGate) {
+                val directory = generalizationFiles()
+                val current = classifier ?: GeneralizationClassifier(directory).also { classifier = it }
+                current.tokenIds(text)
+            }
+        }
+        AsyncFunction("cleanGeneralization") { text: String ->
+            synchronized(generalizationGate) {
+                val directory = generalizationFiles()
+                if (!cleanerLoaded) {
+                    cleaner.load(File(directory, "cleaner.gguf").absolutePath, File(directory, "cleaner-adapter.gguf").absolutePath)
+                    cleanerLoaded = true
+                }
+                check(!closed.get()) { "identity_module_closed" }
+                val instruction = File(directory, "cleaner-instruction.txt").readText().trim()
+                val output = cleaner.clean(instruction, text).trim().removePrefix("**Sanitized Text:**").trim()
+                check(!closed.get()) { "identity_module_closed" }
+                output
+            }
+        }
+        Function("cancelGeneralization") { cleaner.cancel() }
+        AsyncFunction("unloadGeneralization") {
+            cleaner.cancel()
+            synchronized(generalizationGate) {
+                cleaner.unload(); cleanerLoaded = false
+                classifier?.close(); classifier = null
+                generalizationDirectory = null
+            }
+        }
 
         AsyncFunction("detectEntities") { text: String ->
             synchronized(nerGate) {
@@ -125,7 +177,13 @@ class LocalIdentityModule : Module() {
         OnDestroy {
             closed.set(true)
             qwen.cancel()
+            cleaner.cancel()
             Thread {
+                synchronized(generalizationGate) {
+                    cleaner.unload(); cleanerLoaded = false
+                    classifier?.close(); classifier = null
+                    generalizationDirectory = null
+                }
                 qwen.unload()
                 embedding.close()
                 synchronized(nerGate) { ner?.close(); ner = null }
@@ -134,3 +192,4 @@ class LocalIdentityModule : Module() {
         }
     }
 }
+

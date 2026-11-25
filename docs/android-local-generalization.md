@@ -1,0 +1,59 @@
+# Android 로컬 분류·일반화
+
+`openBackgroundConversation()`의 전송 경로에서 마스킹 확정 후 로컬 분류기 v13을 실행한다. 문장별 점수가 0.5 이상일 때만 Privasis-Cleaner-4B v22를 호출한다. 서버에는 처리된 `masked_text`와 기존 토큰 참조만 보낸다. HTTP 스키마는 바뀌지 않는다.
+
+## 모델 준비
+
+큰 가중치와 학습 데이터는 이 저장소에 넣지 않는다. 팀에서 별도로 공유한 `generalization-v13-cleaner-v22-portable`의 모델을 사용한다. 분류기는 FP32 ONNX를 사용하며 INT8은 사용하지 않는다. 4B는 Q4_K_M 원본에 FP16 LoRA 어댑터를 적용한다.
+
+1. 준비용 PC에 `ai/requirements-generalization-export.txt`를 설치한다. 추가 학습은 필요 없다.
+2. 공식 llama.cpp의 `convert_lora_to_gguf.py`로 `cleaner-v22/adapter`를 FP16 GGUF로 변환한다. 검증에 사용한 변환기 버전은 b11926이다. 원본은 `nvidia/Privasis-Cleaner-4B` revision `187da88fea4faaaf64566a713dc6b776ec79b820`이다. 원본 GGUF는 `mradermacher/Privasis-Cleaner-4B-GGUF`의 `Privasis-Cleaner-4B.Q4_K_M.gguf`를 사용한다.
+3. 저장소의 `ai` 디렉터리에서 준비 명령을 실행한다.
+
+```sh
+python -m scripts.prepare_generalization_android \
+  --classifier-dir /path/to/classifier-v13/model \
+  --cleaner-dir /path/to/cleaner-v22 \
+  --base-gguf /path/to/Privasis-Cleaner-4B.Q4_K_M.gguf \
+  --adapter-gguf /path/to/adapter-v22.gguf \
+  --out /path/to/empty-generalization-models
+```
+
+명령은 동적 길이 FP32 ONNX를 만들고 PyTorch와 ONNX 점수·판정을 비교한다. `generalization-assets.json`에는 파일별 SHA256과 모델/지시문 버전 식별자가 들어간다. 생성한 manifest가 `app/modules/local-identity/android/src/main/assets/generalization-assets.json`과 다르면 재현성·정확성을 검증한 뒤 함께 교체한다. 파일 이름만 맞추거나 체크섬 검사를 끄지 않는다.
+
+출력의 다섯 모델 파일과 `device-parity.json`을 개발 빌드의 앱 전용 `files/generalization-models/` 디렉터리에 배치한다. 개발 시에는 `adb push`로 `/data/local/tmp/`에 올린 뒤 `adb shell run-as <실제 개발 빌드 package ID>`에서 앱 파일 디렉터리로 복사할 수 있다. 운영 배포 시에는 앱 전용 저장소로 원자적으로 설치하는 별도 모델 공급 기능이 필요하다. APK에 수 GB 모델을 직접 넣지 않는다. 현재 모듈은 추론 중 모델이나 입력 문장을 다운로드/업로드하지 않는다.
+
+원본 출처와 조건:
+
+- https://huggingface.co/beomi/KcELECTRA-small-v2022
+- https://huggingface.co/nvidia/Privasis-Cleaner-4B
+- NVIDIA의 비상업적 연구·평가 조건과 동봉한 라이선스를 따른다. 모델 파일 배포는 별도 조건을 확인한다.
+- 라이선스 사본은 Android assets의 `third-party/generalization/`에 둔다.
+
+## 앱 호출 및 메모리
+
+기존 `openBackgroundPipeline()`로 마스킹 준비·확정을 수행하고 그 파이프라인으로 `openBackgroundConversation()`을 연다. `send()`, `amendMemory()`, `diaryEdit()`가 공통 일반화 경계를 거친다. 모델이 없거나 로드/추론/검사에 실패하면 원문으로 대체하지 않고 요청을 중단한다. 사용자 화면은 이 오류를 처리해야 한다.
+
+Android 네이티브 모듈에서 ONNX Runtime CPU로 분류하고, 별도의 llama.cpp CPU 컨텍스트로 4B와 LoRA를 실행한다. GPU/NPU 가속은 이 경로에 켜져 있지 않다. 모델은 첫 필요 시 준비하며 `localGeneralization.cancel()`로 Cleaner를 취소하고 `await localGeneralization.unload()`로 두 모델을 해제한다. 앱 백그라운드 전환/메모리 압박 시 이 해제 API를 연결한다. Qwen/E5/NER와 동시 상주하는 비용은 기기별로 측정해야 한다.
+
+분류기 최대 입력은 특수 토큰 포함 128토큰이다. 문장 경계로 나누되, 한 문장이 제한을 넘으면 뒷부분을 버리지 않고 차단한다. 4B는 4096 문맥, 최대 출력 512토큰, 120초 시간 제한을 사용한다. 토큰의 표기·반복 횟수·순서와 연락처 형식을 검사한다.
+
+## 재시도·기억 분리
+
+원문 마스킹 결과는 로컬 요청 레코드에 보관하고 전송용 결과는 서버별 일반화 캐시에 따로 저장한다. 같은 요청은 저장된 결과를 재사용하므로 네트워크 재시도가 다시 모델을 호출하지 않는다. 일반화 버전이 바뀌면 새 세션을 시작해야 한다.
+
+일반화 버전별로 새 `registry_id`를 발급하므로 이전 일반화 전 서버 기억을 새 세션의 검색에 섞지 않는다. 기존 서버 기록을 소급 변환/삭제하는 작업은 하지 않는다. 이전 세션을 재전송하거나 이어 쓰려 하면 `generalization_changed_start_new_session`을 반환한다. 일기 초안은 이미 전송된 보호 문장에서 만들고, 수정·과거 기억 정정도 보호 후 전송한다.
+
+## 검증
+
+```sh
+cd app
+node --test tests/*.test.mjs
+npm run check
+```
+
+Android CI는 ARM64 라이브러리와 instrumentation APK를 컴파일한다. 기기 실행은 별도다. 모델을 배치한 실제 기기에서 `GeneralizationRuntimeTest`를 실행하면 내보낸 토크나이저 ID·FP32 점수 및 4B 로딩/토큰 출력을 확인한다. 준비 명령의 `device-parity.json`을 같은 파일 디렉터리에 넣어야 한다. 추론 시간은 앱/기기 내부 단조 시계로 측정하고 모델 로딩·워밍업·일반화를 분리해 기록한다.
+
+## 남은 한계
+
+- **남은 한계:** 실기기 테스트 여부를 명시하고, **현재 4B의 의미 왜곡·일반화 누락은 통합으로 해결되지 않는다**고 적습니다. 형식 검사가 이런 의미 오류까지 잡는다고 주장하지 않겠습니다.

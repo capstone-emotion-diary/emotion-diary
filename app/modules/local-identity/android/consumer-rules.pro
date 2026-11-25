@@ -1,3 +1,4 @@
 -keep class expo.modules.localidentity.LocalIdentityModule { *; }
 -keep class expo.modules.localidentity.E5Runtime { *; }
 -keep class expo.modules.localidentity.QwenRuntime { *; }
+-keep class expo.modules.localidentity.CleanerRuntime { *; }
