@@ -87,6 +87,7 @@ def failure(exc):
     elif exc.code in {
         "conversation_not_configured",
         "conversation_model_not_configured",
+        "conversation_style_not_configured",
     }:
         status = 503
     elif exc.code in {

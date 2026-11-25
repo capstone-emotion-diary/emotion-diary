@@ -1,11 +1,15 @@
 """AWS 수정·발행의 중복 방지와 동시 편집 충돌을 검증한다."""
 
 import copy
+import io
+import json
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
+from conversation.prompts import POLICY, policy_for
 from scripts.sync_bedrock_prompt import (
     definition_digest,
+    main,
     prompt_definition,
     sync_prompt,
 )
@@ -88,6 +92,56 @@ class PromptSyncTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             sync_prompt(self.client, self.definition, prompt_id=PROMPT_ID)
         self.client.create_prompt_version.assert_not_called()
+
+
+class StylePromptDefinitionTest(unittest.TestCase):
+    def system(self, definition):
+        return definition["variants"][0]["templateConfiguration"]["chat"]["system"]
+
+    def test_guided_definition_is_unchanged(self):
+        default = prompt_definition("diary-dev", CONFIGURATION)
+        self.assertEqual(
+            prompt_definition("diary-dev", CONFIGURATION, "guided"), default
+        )
+        self.assertEqual(self.system(default)[0]["text"], POLICY)
+
+    def test_style_definitions_carry_style_policy(self):
+        for style in ("listening", "comforting"):
+            with self.subTest(style=style):
+                definition = prompt_definition(
+                    f"diary-dev-{style}", CONFIGURATION, style
+                )
+                self.assertEqual(self.system(definition)[0]["text"], policy_for(style))
+                self.assertNotEqual(
+                    definition_digest(definition),
+                    definition_digest(prompt_definition("diary-dev", CONFIGURATION)),
+                )
+
+    def test_style_prompt_needs_its_own_name(self):
+        with self.assertRaisesRegex(
+            ValueError, "style_prompt_name_must_end_with_style"
+        ):
+            prompt_definition("diary-dev", CONFIGURATION, "listening")
+        with self.assertRaisesRegex(ValueError, "invalid_conversation_style"):
+            prompt_definition("diary-dev-quick", CONFIGURATION, "quick")
+
+    def test_dry_run_reports_style_without_aws(self):
+        with patch("sys.stdout", new_callable=io.StringIO) as out:
+            self.assertEqual(
+                main(
+                    [
+                        "--name",
+                        "diary-dev-listening",
+                        "--style",
+                        "listening",
+                        "--dry-run",
+                    ]
+                ),
+                0,
+            )
+        result = json.loads(out.getvalue())
+        self.assertEqual(result["style"], "listening")
+        self.assertTrue(result["dryRun"])
 
 
 if __name__ == "__main__":

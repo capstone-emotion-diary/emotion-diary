@@ -8,6 +8,7 @@ import uuid
 from pathlib import Path
 
 from conversation.client import ConversationClient
+from conversation.prompts import STYLES
 from privmask.cli import output
 from privmask.detection import LocalModelDetector
 from privmask.link_options import add_link_options, context_resolver
@@ -19,7 +20,8 @@ def talk(args, engine, client):
     resolver = context_resolver(args)
     session_id = args.session_id
     if session_id is None:
-        session_id = client.create("create_" + uuid.uuid4().hex)["session_id"]
+        style = getattr(args, "style", None)
+        session_id = client.create("create_" + uuid.uuid4().hex, style)["session_id"]
     else:
         client.link(session_id)
     output(
@@ -103,6 +105,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("create")
     create.add_argument("--request-id", required=True)
+    create.add_argument("--style", choices=STYLES, help="대화 방식(기본 guided)")
     create.add_argument("--out")
     send = commands.add_parser("send")
     send.add_argument("--session-id", required=True)
@@ -126,6 +129,9 @@ def main(argv=None):
     exclude.add_argument("--out")
     interactive = commands.add_parser("talk")
     interactive.add_argument("--session-id")
+    interactive.add_argument(
+        "--style", choices=STYLES, help="새 세션의 대화 방식(기본 guided)"
+    )
     interactive.add_argument("--ner-dir")
     interactive.add_argument("--ner-int8", action="store_true")
     interactive.add_argument("--detector-url", default="http://127.0.0.1:8081/v1")
@@ -148,7 +154,7 @@ def main(argv=None):
         if args.command == "talk":
             return talk(args, engine, client)
         if args.command == "create":
-            result = client.create(args.request_id)
+            result = client.create(args.request_id, args.style)
         elif args.command == "send":
             result = client.send(
                 args.session_id,

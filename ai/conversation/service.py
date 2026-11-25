@@ -8,7 +8,7 @@ from privmask.protocol import PrivacyError, fingerprint, refs_for, tokens_in, va
 
 from .controls import memory_rules
 from .indexing import preindex_saved_session
-from .prompts import PROMPT_VERSION
+from .prompts import DEFAULT_STYLE, PROMPT_VERSION
 from .protocol import (
     close_request,
     fields,
@@ -42,8 +42,11 @@ class ConversationService:
     def create(self, scope, request):
         valid_id(scope)
         identity_request(request)
+        style = request.get("style", DEFAULT_STYLE)
+        # 관리형 프롬프트에 이 방식의 ARN이 없으면 대화 도중이 아니라 지금 거절한다.
+        self.settings.for_style(style)
         return self.store.create(
-            scope, request["request_id"], request.get("registry_id", "")
+            scope, request["request_id"], request.get("registry_id", ""), style
         )
 
     def view(self, scope, session_id):
@@ -122,6 +125,10 @@ class ConversationService:
                     if self.settings.memory_enabled and "memory_entity_refs" in request
                     else {}
                 )
+                style = session.get("style", DEFAULT_STYLE)
+                if style != DEFAULT_STYLE:
+                    # guided는 기존과 같은 호출을 유지한다.
+                    options["style"] = style
                 if emit is not None:
 
                     def publish(event, data):
@@ -165,17 +172,21 @@ class ConversationService:
                         for r in records
                     ],
                 }
+            settings = self.settings.for_style(style)
+            if settings.provider == "bedrock" and settings.bedrock_prompt_arn:
+                prompt_version = settings.bedrock_prompt_arn
+            elif style == DEFAULT_STYLE:
+                prompt_version = PROMPT_VERSION
+            else:
+                prompt_version = f"{PROMPT_VERSION}+{style}"
             return self.store.commit_turn(
                 scope,
                 session_id,
                 request,
                 key,
                 response,
-                self.settings.model_identifier,
-                self.settings.bedrock_prompt_arn
-                if self.settings.provider == "bedrock"
-                and self.settings.bedrock_prompt_arn
-                else PROMPT_VERSION,
+                settings.model_identifier,
+                prompt_version,
             )
 
     @staticmethod

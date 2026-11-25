@@ -12,13 +12,19 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
-from conversation.prompts import MEMORY_POLICY, POLICY
+from conversation.prompts import DEFAULT_STYLE, MEMORY_POLICY, STYLES, policy_for
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "prompts/conversation.bedrock.json"
 MANAGED_FIELDS = ("name", "defaultVariant", "variants")
 
 
-def prompt_definition(name, configuration):
+def prompt_definition(name, configuration, style=DEFAULT_STYLE):
+    """style별 관리형 템플릿. guided는 기존과 같은 정의(같은 해시)다."""
+    if style not in STYLES:
+        raise ValueError("invalid_conversation_style")
+    # 다른 방식의 지침으로 기존 guided 프롬프트를 덮어쓰지 않도록 이름을 나눈다.
+    if style != DEFAULT_STYLE and not name.endswith("-" + style):
+        raise ValueError("style_prompt_name_must_end_with_style")
     model_id = configuration["modelId"]
     max_tokens = configuration["maxTokens"]
     variant_name = configuration["variantName"]
@@ -49,7 +55,7 @@ def prompt_definition(name, configuration):
                             }
                         ],
                         "system": [
-                            {"text": POLICY},
+                            {"text": policy_for(style)},
                             {
                                 "text": MEMORY_POLICY
                                 + "\n과거 기록 데이터:\n{{memory_context}}"
@@ -150,6 +156,12 @@ def main(argv=None):
     parser.add_argument("--name", required=True)
     parser.add_argument("--prompt-id")
     parser.add_argument("--create", action="store_true")
+    parser.add_argument(
+        "--style",
+        choices=STYLES,
+        default=DEFAULT_STYLE,
+        help="대화 방식. guided가 아니면 --name이 -<style>로 끝나야 한다.",
+    )
     parser.add_argument("--profile")
     parser.add_argument("--region", default="ap-southeast-2")
     parser.add_argument("--commit", default=os.environ.get("GITHUB_SHA", "local"))
@@ -160,10 +172,13 @@ def main(argv=None):
         if not re.fullmatch(r"(?:[a-fA-F0-9]{7,64}|local)", args.commit):
             raise ValueError("invalid_git_commit")
         definition = prompt_definition(
-            args.name, json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            args.name,
+            json.loads(CONFIG_PATH.read_text(encoding="utf-8")),
+            args.style,
         )
         result = {
             "name": args.name,
+            "style": args.style,
             "region": args.region,
             "gitCommit": args.commit,
             "sha256": definition_digest(definition),

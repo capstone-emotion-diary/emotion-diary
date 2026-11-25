@@ -158,7 +158,8 @@ class ConversationClient:
             "revision": row["revision"],
         }
 
-    def create(self, request_id):
+    def create(self, request_id, style=None):
+        """세션을 만든다. style을 주지 않으면 요청 본문이 기존과 같다(서버 기본 guided)."""
         valid_id(request_id)
         prior = self.store.db.execute(
             "SELECT * FROM chat_links WHERE scope=? AND server=? AND creation_id=?",
@@ -166,11 +167,10 @@ class ConversationClient:
         ).fetchone()
         if prior:
             return self.metadata(prior)
-        response = self.request(
-            "POST",
-            "/v1/conversations",
-            {"request_id": request_id, "registry_id": self.registry_id},
-        )
+        body = {"request_id": request_id, "registry_id": self.registry_id}
+        if style is not None:
+            body["style"] = style
+        response = self.request("POST", "/v1/conversations", body)
         fields(response, {"session_id", "status", "revision"})
         valid_id(response["session_id"])
         if (
