@@ -49,7 +49,7 @@ Windows에서는 서버와 CLI를 실행하는 각 터미널에 `PYTHONUTF8=1`�
 
 ### 이 PC에서 Sonnet 4.6 실행
 
-`capstone` AWS CLI 프로필과 `ap-southeast-2` 리전을 사용하는 실행 스크립트를 제공합니다.
+`capstone-management-9101` AWS CLI 프로필과 `ap-southeast-2` 리전을 사용하는 실행 스크립트를 제공합니다.
 기본 실행은 AWS 관리형 프롬프트의 번호 버전 ARN을 호출합니다.
 등록된 프롬프트가 `au.anthropic.claude-sonnet-4-6`을 사용하므로 요청은 시드니에서 시작하며,
 호주 추론 프로필에 따라 시드니 또는 멜버른에서 처리될 수 있습니다.
@@ -61,8 +61,9 @@ Windows에서는 서버와 CLI를 실행하는 각 터미널에 `PYTHONUTF8=1`�
 ```powershell
 cd C:\emotion-diary\ai
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
-aws login --profile capstone --region ap-southeast-2
-.\scripts\start_bedrock.ps1 -PromptVersionArn 'arn:aws:bedrock:ap-southeast-2:516387401043:prompt/RBB6OM2EI9:2'
+aws login --profile capstone-management-9101 --region ap-southeast-2
+# Actions의 prompt-release.json을 runtime/bedrock/prompt-release-9101-dev.json으로 저장한 뒤 실행
+.\scripts\start_bedrock.ps1
 ```
 
 이미 로그인되어 있다면 `aws login`은 생략합니다. 스크립트는 SDK 인증을 확인한 뒤
@@ -70,11 +71,9 @@ aws login --profile capstone --region ap-southeast-2
 다른 포트는 `-Port 8001`, 인증만 확인할 때는 `-CheckAccess`를 사용합니다.
 인증 검사는 실제 모델 응답 성공을 의미하지 않습니다.
 
-현재는 AWS 콘솔에서 수동으로 프롬프트를 수정하고 새 번호 버전을 발행합니다.
-위 명령의 버전 `2`는 현재 검증된 버전이며, 변경 후에는 새 번호 버전 ARN을 지정합니다.
-콘솔 수정 위치와 적용 절차는 [프롬프트 관리 안내](bedrock-prompt-sync.md)를 따릅니다.
-스크립트는 `CONVERSATION_BEDROCK_PROMPT_ARN` 또는 `-PromptVersionArn`을 우선하고,
-없으면 `runtime/bedrock/prompt-release-dev.json`의 `promptVersionArn`을 읽습니다.
+GitHub의 `develop` 변경이 검사를 통과하면 9101 계정의 개발 프롬프트에 동기화됩니다.
+번호 버전과 적용 절차는 [프롬프트 관리 안내](bedrock-prompt-sync.md)를 따릅니다.
+기본 프로필은 `runtime/bedrock/prompt-release-9101-dev.json`에서 버전을 읽습니다.
 변경을 적용하려면 원하는 번호 버전 ARN으로 서버를 재시작합니다.
 번호 없는 ARN·DRAFT·요청 리전과 다른 ARN은 거부하며 직접 모델로 자동 전환하지 않습니다.
 
