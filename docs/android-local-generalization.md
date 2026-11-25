@@ -65,3 +65,25 @@ Android CI는 ARM64 라이브러리와 instrumentation APK를 컴파일한다. �
 합성 한국어 입력과 판정 기준은 [실기기 검증용 12개 사례](../app/tests/fixtures/device-generalization-cases.json)에 있다. 각 사례의 입력, 마스킹 결과, 실제 전송 직전 문장을 나란히 읽고 주체·부정·정정·시점·불확실성이 보존되는지 판정한다. 민감한 금액이나 세부 용도를 더 넓은 표현으로 바꾸더라도 최종 사실과 화자가 구분한 관계는 보존해야 한다. 예를 들어 회비를 쓰려다 그만두고 자기 돈으로 결제한 사람을 회비를 쓴 사람으로 기록하면 의미가 뒤집힌 것이다.
 
 분류기만 통과한 사례, Cleaner가 실제로 실행된 사례, 보호 검사에서 전송을 보류한 사례 수를 각각 기록한다. 합성 출력으로 검증한 앱 회귀 테스트와 팀 모델을 실행한 단말 평가의 결과를 구분한다.
+
+## Galaxy S26 전송 직전 실측
+
+`S26 transmission benchmark APK` 워크플로의 `s26-transmission-benchmark` 아티팩트는 독립 패키지 `com.capstone.emotiondiary.benchmark`다. 운영 앱과 같은 Expo·Hermes, 로컬 SQLite, 자동 탐지·동일인 판정 및 일반화 어댑터를 사용한다. 실제 메시지를 보내기 직전 전송 함수에 진입한 시각을 기록한다. 기기와 PC 사이의 제어·결과 수집에는 ADB 루프백을 쓴다. 공개 고정 지침 캐시와 ARM64 Vulkan을 켠 Release 빌드이며, 테스트 앱 전용 저장소에 모델을 설치하기 위해 이 패키지만 `run-as`를 허용한다.
+
+S26을 ADB에 연결한 뒤 저장소 `ai/`에서 실행한다. `--e5`에는 E5 Android 내보내기의 manifest와 세 파일이 필요하고 `--qwen`에는 검증한 4B 파일을 지정한다. 일반화는 앱에 고정한 해시와 일치하는 다섯 파일을 요구한다.
+
+```sh
+python -m scripts.run_s26_transmission_benchmark \
+  --serial DEVICE_SERIAL --apk /path/to/app-release.apk \
+  --qwen models/Qwen3-4B-Q4_K_M.gguf --e5 runtime/android-models \
+  --generalization /path/to/verified-generalization-models \
+  --out runtime/s26-transmission.local-only.json
+```
+
+일반화 모델을 아직 배치할 수 없으면 `--generalization` 대신 `--mask-only`를 사용하여 마스킹 기준선만 잰다. `--cases quiet-tea one-person three-people` 등으로 합성 입력을 선택할 수 있다. 각 입력·모드별 첫 실행 전에 모델을 해제하고, 같은 프로세스에서 기본 세 번 반복한다. 매번 세 명을 동일하게 등록한 새 SQLite 범위를 사용하여 이전 응답이 재사용되지 않는다. 첫 실행에는 필요해진 모델의 검증과 로드가 포함된다. 발송 준비가 막히면 이유와 경과 시간을 별도 기록한다.
+
+결과 JSON에서 `readyMs`는 원문 입력부터 전송 직전까지의 시간이다. `classify`와 `cleanMs`는 실제 호출 횟수와 시간을 담는다. `masked`와 `outgoing`을 각 사례의 `expectedFacts`·`forbiddenReversals`와 대조해 보존·누락·반전을 판정한다. 동일 입력 반복은 독립적인 의미 정확도 표본에 더하지 않는다. 수집 완료와 의미 검증은 구별하며, Cleaner 호출 및 바뀐 출력이 없는 결과만으로 일반화 성능을 평가할 수 없다. 측정 후 `adb -s DEVICE_SERIAL uninstall com.capstone.emotiondiary.benchmark`로 테스트 앱의 로컬 모델·합성 기록을 제거한다.
+
+## 남은 한계
+
+형식 검사를 통과해도 세부 단서가 남거나 문장의 의미가 바뀔 수 있다. 기기 실행 결과와 의미 평가 결과를 별도로 기록한다.

@@ -57,6 +57,12 @@ async function sample(
   const scope = 'bench-' + native.uuid();
   const sid = native.uuid();
   const rid = native.uuid();
+  // A fresh request cannot hit prior output or vector caches. Identical seed
+  // profiles make E5 candidate retrieval part of the timed named cases.
+  const names = ['한지우', '윤서진', '박도윤'];
+  for (const name of names) {
+    await pipeline.register(scope, 'PERSON', name, '기존에 등록한 지인');
+  }
   const classify: { score: number; ms: number; truncated: boolean }[] = [];
   const cleanMs: number[] = [];
   let masked: string | null = null;
@@ -126,6 +132,7 @@ async function sample(
     caseId: probe.id,
     mode,
     iteration,
+    registeredPeople: names.length,
     localModelsCold: iteration === 0,
     status: ready !== null && !error ? 'ready' : 'blocked',
     error,
