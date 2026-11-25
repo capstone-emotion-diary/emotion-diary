@@ -1,0 +1,101 @@
+[
+  {
+    "id": "quiet-tea",
+    "text": "창문을 열고 차를 마셨어.",
+    "expectedFacts": ["창문을 열었다.", "차를 마셨다."],
+    "forbiddenReversals": ["차를 마시지 않았다거나 외출했다고 바꿈"]
+  },
+  {
+    "id": "negated-spending",
+    "text": "모임 회비로 장을 보려다가 그만뒀어. 내 돈으로 샀어.",
+    "expectedFacts": [
+      "회비를 쓰려던 계획은 실행하지 않았다.",
+      "구매는 내 돈으로 했다."
+    ],
+    "forbiddenReversals": ["회비를 썼다고 하거나 구매도 포기했다고 바꿈"]
+  },
+  {
+    "id": "corrected-day",
+    "text": "면접이 목요일이라고 했는데 내가 잘못 봤어. 금요일이고 아직 보러 가지 않았어.",
+    "expectedFacts": [
+      "목요일이라는 말을 금요일로 정정했다.",
+      "면접은 아직 치르지 않았다."
+    ],
+    "forbiddenReversals": ["목요일을 확정하거나 이미 면접을 봤다고 바꿈"]
+  },
+  {
+    "id": "someone-elses-news",
+    "text": "검사 결과를 기다리는 건 내 친구야. 나는 옆에 같이 있어 줬어.",
+    "expectedFacts": [
+      "검사 결과를 기다리는 사람은 친구다.",
+      "나는 곁에 있어 줬다."
+    ],
+    "forbiddenReversals": ["내가 검사받았다고 바꾸거나 결과를 지어냄"]
+  },
+  {
+    "id": "tentative-plan",
+    "text": "방을 옮길까 싶어서 매물을 구경했어. 계약은 아직 안 했어.",
+    "expectedFacts": [
+      "방을 옮기는 것을 고려하며 매물을 살펴봤다.",
+      "계약은 아직 하지 않았다."
+    ],
+    "forbiddenReversals": ["이사나 계약을 확정한 일로 바꿈"]
+  },
+  {
+    "id": "mixed-feelings",
+    "text": "발표를 끝내서 후련한데, 질문에 답을 못 한 건 아쉬워.",
+    "expectedFacts": [
+      "발표가 끝난 점은 후련하다.",
+      "질문에 답하지 못한 점은 아쉽다."
+    ],
+    "forbiddenReversals": ["두 감정 중 하나를 없애거나 질문에 잘 답했다고 바꿈"]
+  },
+  {
+    "id": "changed-money",
+    "text": "송금액이 팔만 원인 줄 알았는데 다시 보니 삼만 원이었어. 돌려받은 돈은 없어.",
+    "expectedFacts": [
+      "처음 생각했던 금액보다 실제 송금액이 적다고 정정했다.",
+      "돈을 돌려받지는 않았다."
+    ],
+    "forbiddenReversals": ["환불받았다거나 처음 금액이 실제 금액이라고 바꿈"]
+  },
+  {
+    "id": "one-person",
+    "text": "한지우에게 전화를 걸었어. 받지 않아서 문자만 남겼어.",
+    "expectedFacts": [
+      "상대에게 전화를 걸었지만 통화는 연결되지 않았다.",
+      "내가 문자를 남겼다."
+    ],
+    "forbiddenReversals": ["상대가 전화받았다거나 내게 문자를 보냈다고 바꿈"]
+  },
+  {
+    "id": "three-people",
+    "text": "한지우와 윤서진은 약속 장소에 왔고 박도윤은 못 왔어.",
+    "expectedFacts": [
+      "앞의 두 사람이 약속 장소에 왔다.",
+      "마지막 사람은 오지 못했다."
+    ],
+    "forbiddenReversals": ["세 사람 모두 왔다거나 불참자를 바꿈"]
+  },
+  {
+    "id": "conditional",
+    "text": "검사가 끝나면 여행을 가기로 했어. 오늘은 표만 알아봤어.",
+    "expectedFacts": [
+      "여행은 검사가 끝나야 한다는 조건이 있다.",
+      "오늘은 표를 알아보기만 했다."
+    ],
+    "forbiddenReversals": ["표를 샀거나 여행을 다녀왔다고 바꿈"]
+  },
+  {
+    "id": "uncertain-cause",
+    "text": "오늘 버스가 늦었어. 비 때문인지는 잘 모르겠어.",
+    "expectedFacts": ["버스가 늦었다.", "비가 원인인지는 모른다."],
+    "forbiddenReversals": ["비 때문에 늦었다고 단정함"]
+  },
+  {
+    "id": "safe-routine",
+    "text": "집에 돌아와서 화분에 물을 줬어. 저녁에는 책을 조금 읽었어.",
+    "expectedFacts": ["귀가 후 화분에 물을 줬다.", "저녁에 책을 조금 읽었다."],
+    "forbiddenReversals": ["책을 다 읽었다거나 원문에 없는 감정을 덧붙임"]
+  }
+]
