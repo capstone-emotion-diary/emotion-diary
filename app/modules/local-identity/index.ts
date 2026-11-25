@@ -133,3 +133,4 @@ export function openBackgroundConversation(
 }
 export { BackgroundConversation } from './conversation';
 export type { ConversationTransport } from './conversation';
+export type { ConversationStyle } from './conversation-types';

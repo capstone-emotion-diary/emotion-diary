@@ -294,3 +294,38 @@ test('generation-cost consent is explicit per call and never persisted in the ou
   await f.chat.send(sid, 'turn');
   assert.equal(f.remote.replies, 1);
 });
+
+test('conversation style is sent only when chosen and kept per local session', async (t) => {
+  const f = setup(t);
+  const creates = () =>
+    f.remote.wires.filter((body) => body && 'registry_id' in body);
+
+  const plain = await f.chat.create('create-plain');
+  assert.equal('style' in creates()[0], false);
+
+  const listening = await f.chat.create('create-listening', 'listening');
+  assert.equal(creates()[1].style, 'listening');
+  assert.equal(await f.chat.create('create-listening', 'listening'), listening);
+  assert.equal(creates().length, 2);
+
+  const styles = Object.fromEntries(
+    (await f.chat.sessions()).map((s) => [s.session_id, s.style]),
+  );
+  assert.deepEqual(styles, { [plain]: 'guided', [listening]: 'listening' });
+
+  // 서버와 같이, 같은 생성 ID에 다른 방식은 보내기 전에 막는다.
+  await assert.rejects(
+    f.chat.create('create-listening'),
+    /request_id_conflict/,
+  );
+  await assert.rejects(
+    f.chat.create('create-plain', 'comforting'),
+    /request_id_conflict/,
+  );
+  assert.equal(await f.chat.create('create-plain', 'guided'), plain);
+  await assert.rejects(
+    f.chat.create('create-bad', 'quick'),
+    /invalid_conversation_style/,
+  );
+  assert.equal(creates().length, 2);
+});

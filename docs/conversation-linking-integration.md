@@ -35,14 +35,15 @@ const chat = openBackgroundConversation(pipeline, {
   server: 'https://your-ai-server.example',
   token: conversationAccessToken,
 });
-const sessionId = await chat.create(createRequestId);
+const sessionId = await chat.create(createRequestId, 'listening'); // 방식 생략 시 guided
 const prepared = await chat.prepare(sessionId, turnRequestId, text, detectedSpans);
 // plans의 unresolved를 사용자에게 확인받아 confirmations에 담는다.
 const answer = await chat.finalizeAndSend(sessionId, turnRequestId, confirmations);
 // answer.restored_text를 표시한다.
 ```
 
-- `sessions()`는 재시작 후 로컬 세션·revision·미완료 요청 목록을 제공한다.
+- `create(requestId, style?)`의 `style`은 `guided`·`listening`·`comforting` 중 하나다([대화 방식](conversation-styles.md)). 생략하면 요청에 `style`을 넣지 않고 서버가 guided로 만든다. 같은 생성 ID로 다른 방식을 요청하면 보내기 전에 `request_id_conflict`로 막는다.
+- `sessions()`는 재시작 후 로컬 세션·revision·대화 방식(`style`)·미완료 요청 목록을 제공한다.
 - `send(sessionId, requestId)`는 저장된 동일 outbox를 재전송한다. 응답 유실이
   발생해도 새 request_id를 발급하거나 자동 재생성하지 않는다.
 - `show(sessionId)`는 기기에 저장된 전송 snapshot으로 사용자 원문과 AI 답변을

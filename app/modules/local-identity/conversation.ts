@@ -8,7 +8,13 @@ import type {
   Payload,
   Span,
 } from './pipeline-types.ts';
-import type { Binding, ChatSession, Outbox } from './conversation-types.ts';
+import { CONVERSATION_STYLES } from './conversation-types.ts';
+import type {
+  Binding,
+  ChatSession,
+  ConversationStyle,
+  Outbox,
+} from './conversation-types.ts';
 
 export type ConversationTransport = (
   method: string,
@@ -177,6 +183,7 @@ export class BackgroundConversation {
           session_id: sessionId,
           revision: session.revision,
           status: session.status,
+          style: session.style ?? 'guided',
           pending_request_ids: Object.entries(session.outbox)
             .filter(([, outbox]) => !outbox.response)
             .map(([rid]) => rid),
@@ -184,17 +191,26 @@ export class BackgroundConversation {
       ),
     );
   }
-  async create(requestId: string) {
+  /** style을 주지 않으면 요청 본문이 이전과 같고 서버는 guided로 만든다. */
+  async create(requestId: string, style?: ConversationStyle) {
     id(requestId);
-    const prepared = await this.change((state) => ({
-      registry: state.conversation!.registryId,
-      sid: this.serverState(state).creations[requestId],
-    }));
+    if (style !== undefined && !CONVERSATION_STYLES.includes(style))
+      throw new Error('invalid_conversation_style');
+    const wanted = style ?? 'guided';
+    const prepared = await this.change((state) => {
+      const server = this.serverState(state);
+      const sid = server.creations[requestId];
+      // 서버와 같이, 같은 생성 ID로 다른 방식을 요청하면 충돌로 본다.
+      if (sid && (server.sessions[sid]?.style ?? 'guided') !== wanted)
+        throw new Error('request_id_conflict');
+      return { registry: state.conversation!.registryId, sid };
+    });
     if (prepared.sid) return prepared.sid;
     const row = fields(
       await this.request('POST', '/v1/conversations', {
         request_id: requestId,
         registry_id: prepared.registry,
+        ...(style === undefined ? {} : { style }),
       }),
       ['session_id', 'status', 'revision'],
     );
@@ -216,6 +232,7 @@ export class BackgroundConversation {
         status: 'active',
         bindings: {},
         outbox: {},
+        ...(wanted === 'guided' ? {} : { style: wanted }),
       };
       return sid;
     });
