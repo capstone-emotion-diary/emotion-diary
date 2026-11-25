@@ -71,7 +71,10 @@ jobs:
 
   sync:
     needs: validate
-    if: vars.BEDROCK_PROMPT_AUTO_SYNC_ENABLED == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    if: >-
+      github.event_name != 'pull_request' &&
+      ((github.ref == 'refs/heads/develop' && vars.BEDROCK_PROMPT_AUTO_SYNC_ENABLED == 'true') ||
+       (github.ref == 'refs/heads/main' && vars.BEDROCK_PROMPT_PROD_AUTO_SYNC_ENABLED == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -79,7 +82,7 @@ jobs:
       id-token: write
     env:
       AWS_REGION: ap-southeast-2
-      AWS_ROLE_ARN: ${{ vars[github.ref == 'refs/heads/main' && 'BEDROCK_PROMPT_SYNC_ROLE_ARN_PROD' || 'BEDROCK_PROMPT_SYNC_ROLE_ARN_DEV'] }}
+      PROMPT_SYNC_ROLE_ARN: ${{ vars[github.ref == 'refs/heads/main' && 'BEDROCK_PROMPT_SYNC_ROLE_ARN_PROD' || 'BEDROCK_PROMPT_SYNC_ROLE_ARN_DEV'] }}
       BEDROCK_PROMPT_ID: ${{ vars[github.ref == 'refs/heads/main' && 'BEDROCK_CONVERSATION_PROMPT_ID_PROD' || 'BEDROCK_CONVERSATION_PROMPT_ID_DEV'] }}
       BEDROCK_PROMPT_NAME: ${{ github.ref == 'refs/heads/main' && 'emotion-diary-conversation-prod' || 'emotion-diary-conversation-dev' }}
     defaults:
@@ -88,7 +91,7 @@ jobs:
     steps:
       - name: Require AWS configuration
         run: |
-          if [ -z "$AWS_ROLE_ARN" ] || [ -z "$BEDROCK_PROMPT_ID" ]; then
+          if [ -z "$PROMPT_SYNC_ROLE_ARN" ] || [ -z "$BEDROCK_PROMPT_ID" ]; then
             echo 'Configure the branch-specific AWS role ARN and Bedrock prompt ID repository variables.' >&2
             exit 1
           fi
@@ -100,10 +103,10 @@ jobs:
         run: python -m pip install -r requirements.txt
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          role-to-assume: ${{ env.PROMPT_SYNC_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: prompt-sync-${{ github.run_id }}
-          allowed-account-ids: '516387401043'
+          allowed-account-ids: '302165639101'
       - name: Update prompt and publish a version
         run: |
           python -m scripts.sync_bedrock_prompt \

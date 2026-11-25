@@ -1,7 +1,7 @@
 # AWS CLI 로그인 프로필을 사용해 로컬 대화 서버를 실행합니다.
 [CmdletBinding()]
 param(
-    [string] $ProfileName = 'capstone',
+    [string] $ProfileName = 'capstone-management-9101',
     [string] $Region = 'ap-southeast-2',
     [string] $ModelId = 'au.anthropic.claude-sonnet-4-6',
     [string] $PromptVersionArn = $env:CONVERSATION_BEDROCK_PROMPT_ARN,
@@ -49,7 +49,12 @@ if ($DirectModel) {
     $env:CONVERSATION_MODEL_NAME = $ModelId
 } else {
     if (-not $PromptVersionArn) {
-        $releasePath = Join-Path $aiDirectory 'runtime\bedrock\prompt-release-dev.json'
+        $releaseFile = if ($ProfileName -eq 'capstone-management-9101') {
+            'prompt-release-9101-dev.json'
+        } else {
+            'prompt-release-dev.json'
+        }
+        $releasePath = Join-Path $aiDirectory "runtime\bedrock\$releaseFile"
         if (-not (Test-Path -LiteralPath $releasePath)) {
             throw 'PromptVersionArn을 지정하거나 프롬프트 동기화로 로컬 release 파일을 만드세요.'
         }
