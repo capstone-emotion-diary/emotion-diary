@@ -1,0 +1,3938 @@
+{
+  "suite_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+  "cases": 120,
+  "onnxruntime": "1.23.2",
+  "ort_cpu_threads": 1,
+  "excluded_references": 14,
+  "scope": "direct .detect(text) only, before alias repair/reference handling/candidate retrieval/Qwen/confirmation",
+  "combined-fp32": {
+    "identity": "0bbf9066ea969e6f28bf64ac7823f00db8f9ca5e98c5fc99e365c57995d68ec0",
+    "by_type": {
+      "PERSON": {
+        "gold": 108,
+        "exact_typed": 92,
+        "contained_typed": 94,
+        "contained_any_type": 94,
+        "covered_union_any_type": 94,
+        "uncovered": 8,
+        "partial": 6
+      },
+      "ORGANIZATION": {
+        "gold": 30,
+        "partial": 4,
+        "exact_typed": 5,
+        "contained_typed": 5,
+        "contained_any_type": 7,
+        "covered_union_any_type": 8,
+        "uncovered": 18
+      },
+      "EMAIL": {
+        "gold": 9,
+        "exact_typed": 9,
+        "contained_typed": 9,
+        "contained_any_type": 9,
+        "covered_union_any_type": 9
+      },
+      "PHONE": {
+        "gold": 8,
+        "exact_typed": 8,
+        "contained_typed": 8,
+        "contained_any_type": 8,
+        "covered_union_any_type": 8
+      }
+    },
+    "incomplete": [
+      {
+        "case": "c_nickname",
+        "surface": "구름못",
+        "type": "PERSON",
+        "location": [
+          0,
+          3
+        ],
+        "all_missing": true,
+        "visible": "구름못"
+      },
+      {
+        "case": "a_32",
+        "surface": "물마루인쇄소",
+        "type": "ORGANIZATION",
+        "location": [
+          5,
+          11
+        ],
+        "all_missing": false,
+        "visible": "마루"
+      },
+      {
+        "case": "c_choir",
+        "surface": "구해듬",
+        "type": "PERSON",
+        "location": [
+          0,
+          3
+        ],
+        "all_missing": true,
+        "visible": "구해듬"
+      },
+      {
+        "case": "c_choir",
+        "surface": "풀빛낭독회",
+        "type": "ORGANIZATION",
+        "location": [
+          30,
+          35
+        ],
+        "all_missing": true,
+        "visible": "풀빛낭독회"
+      },
+      {
+        "case": "c_choir",
+        "surface": "물안개합주회",
+        "type": "ORGANIZATION",
+        "location": [
+          54,
+          60
+        ],
+        "all_missing": true,
+        "visible": "물안개합주회"
+      },
+      {
+        "case": "b_bookclub",
+        "surface": "수수",
+        "type": "ORGANIZATION",
+        "location": [
+          6,
+          8
+        ],
+        "all_missing": true,
+        "visible": "수수"
+      },
+      {
+        "case": "a_30",
+        "surface": "소목별음악당",
+        "type": "ORGANIZATION",
+        "location": [
+          15,
+          21
+        ],
+        "all_missing": true,
+        "visible": "소목별음악당"
+      },
+      {
+        "case": "a_21",
+        "surface": "콩자루",
+        "type": "PERSON",
+        "location": [
+          21,
+          24
+        ],
+        "all_missing": true,
+        "visible": "콩자루"
+      },
+      {
+        "case": "c_repair",
+        "surface": "설여강",
+        "type": "PERSON",
+        "location": [
+          26,
+          29
+        ],
+        "all_missing": false,
+        "visible": "여강"
+      },
+      {
+        "case": "a_15",
+        "surface": "강보하",
+        "type": "PERSON",
+        "location": [
+          25,
+          28
+        ],
+        "all_missing": false,
+        "visible": "강하"
+      },
+      {
+        "case": "c_book",
+        "surface": "모이선",
+        "type": "PERSON",
+        "location": [
+          7,
+          10
+        ],
+        "all_missing": false,
+        "visible": "모이"
+      },
+      {
+        "case": "b_new_zine",
+        "surface": "논둑영상모임",
+        "type": "ORGANIZATION",
+        "location": [
+          8,
+          14
+        ],
+        "all_missing": true,
+        "visible": "논둑영상모임"
+      },
+      {
+        "case": "b_new_zine",
+        "surface": "논영상",
+        "type": "ORGANIZATION",
+        "location": [
+          41,
+          44
+        ],
+        "all_missing": true,
+        "visible": "논영상"
+      },
+      {
+        "case": "c_assoc",
+        "surface": "솔비늘산책기록회",
+        "type": "ORGANIZATION",
+        "location": [
+          0,
+          8
+        ],
+        "all_missing": true,
+        "visible": "솔비늘산책기록회"
+      },
+      {
+        "case": "c_assoc",
+        "surface": "솔기회",
+        "type": "ORGANIZATION",
+        "location": [
+          28,
+          31
+        ],
+        "all_missing": true,
+        "visible": "솔기회"
+      },
+      {
+        "case": "b_consent",
+        "surface": "장소리",
+        "type": "PERSON",
+        "location": [
+          6,
+          9
+        ],
+        "all_missing": true,
+        "visible": "장소리"
+      },
+      {
+        "case": "c_relay",
+        "surface": "바람골구술연구회",
+        "type": "ORGANIZATION",
+        "location": [
+          11,
+          19
+        ],
+        "all_missing": false,
+        "visible": "바람골"
+      },
+      {
+        "case": "c_relay",
+        "surface": "작은등불방송반",
+        "type": "ORGANIZATION",
+        "location": [
+          45,
+          52
+        ],
+        "all_missing": false,
+        "visible": "작"
+      },
+      {
+        "case": "c_team",
+        "surface": "귤감독",
+        "type": "PERSON",
+        "location": [
+          38,
+          41
+        ],
+        "all_missing": false,
+        "visible": "감독"
+      },
+      {
+        "case": "a_20",
+        "surface": "봄이",
+        "type": "PERSON",
+        "location": [
+          37,
+          39
+        ],
+        "all_missing": false,
+        "visible": "이"
+      },
+      {
+        "case": "c_seal",
+        "surface": "물목회",
+        "type": "ORGANIZATION",
+        "location": [
+          10,
+          13
+        ],
+        "all_missing": true,
+        "visible": "물목회"
+      },
+      {
+        "case": "c_press",
+        "surface": "달가지인쇄소",
+        "type": "ORGANIZATION",
+        "location": [
+          19,
+          25
+        ],
+        "all_missing": true,
+        "visible": "달가지인쇄소"
+      },
+      {
+        "case": "c_shelter",
+        "surface": "갈모끝도서관",
+        "type": "ORGANIZATION",
+        "location": [
+          25,
+          31
+        ],
+        "all_missing": true,
+        "visible": "갈모끝도서관"
+      },
+      {
+        "case": "c_shelter",
+        "surface": "갈모끝소극장",
+        "type": "ORGANIZATION",
+        "location": [
+          43,
+          49
+        ],
+        "all_missing": true,
+        "visible": "갈모끝소극장"
+      },
+      {
+        "case": "b_issuer",
+        "surface": "잔물결박물관",
+        "type": "ORGANIZATION",
+        "location": [
+          12,
+          18
+        ],
+        "all_missing": true,
+        "visible": "잔물결박물관"
+      },
+      {
+        "case": "c_chalk",
+        "surface": "흰분필",
+        "type": "PERSON",
+        "location": [
+          12,
+          15
+        ],
+        "all_missing": true,
+        "visible": "흰분필"
+      },
+      {
+        "case": "b_ribbon",
+        "surface": "흰종이",
+        "type": "ORGANIZATION",
+        "location": [
+          9,
+          12
+        ],
+        "all_missing": true,
+        "visible": "흰종이"
+      },
+      {
+        "case": "a_39",
+        "surface": "종달",
+        "type": "PERSON",
+        "location": [
+          14,
+          16
+        ],
+        "all_missing": true,
+        "visible": "종달"
+      },
+      {
+        "case": "a_31",
+        "surface": "오롯순환공방",
+        "type": "ORGANIZATION",
+        "location": [
+          15,
+          21
+        ],
+        "all_missing": true,
+        "visible": "오롯순환공방"
+      },
+      {
+        "case": "c_braille",
+        "surface": "해설단",
+        "type": "ORGANIZATION",
+        "location": [
+          7,
+          10
+        ],
+        "all_missing": false,
+        "visible": "해설"
+      },
+      {
+        "case": "b_new_clay",
+        "surface": "홍시",
+        "type": "PERSON",
+        "location": [
+          33,
+          35
+        ],
+        "all_missing": false,
+        "visible": "홍"
+      },
+      {
+        "case": "a_33",
+        "surface": "잔물결생활기록관",
+        "type": "ORGANIZATION",
+        "location": [
+          13,
+          21
+        ],
+        "all_missing": true,
+        "visible": "잔물결생활기록관"
+      },
+      {
+        "case": "a_33",
+        "surface": "잔기록",
+        "type": "ORGANIZATION",
+        "location": [
+          64,
+          67
+        ],
+        "all_missing": true,
+        "visible": "잔기록"
+      },
+      {
+        "case": "b_twoshadows",
+        "surface": "솔바람",
+        "type": "PERSON",
+        "location": [
+          16,
+          19
+        ],
+        "all_missing": true,
+        "visible": "솔바람"
+      },
+      {
+        "case": "c_nickname_unknown",
+        "surface": "톱밥별",
+        "type": "PERSON",
+        "location": [
+          6,
+          9
+        ],
+        "all_missing": true,
+        "visible": "톱밥별"
+      },
+      {
+        "case": "c_spacing",
+        "surface": "서릿결영상회",
+        "type": "ORGANIZATION",
+        "location": [
+          45,
+          51
+        ],
+        "all_missing": true,
+        "visible": "서릿결영상회"
+      }
+    ],
+    "detector_errors": [],
+    "predicted": 144,
+    "predictions_that_exactly_match_excluded_references": 0,
+    "rows": [
+      {
+        "case": "a_02",
+        "ms": 18.394,
+        "spans": []
+      },
+      {
+        "case": "a_01",
+        "ms": 27.221,
+        "spans": []
+      },
+      {
+        "case": "b_keys",
+        "ms": 20.019,
+        "spans": [
+          {
+            "start": 20,
+            "end": 23,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_pair",
+        "ms": 34.14,
+        "spans": [
+          {
+            "start": 22,
+            "end": 25,
+            "type": "PERSON"
+          },
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_38",
+        "ms": 20.36,
+        "spans": [
+          {
+            "start": 8,
+            "end": 11,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_instrument",
+        "ms": 25.873,
+        "spans": [
+          {
+            "start": 0,
+            "end": 3,
+            "type": "PERSON"
+          },
+          {
+            "start": 44,
+            "end": 47,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_dotted",
+        "ms": 21.092,
+        "spans": [
+          {
+            "start": 23,
+            "end": 36,
+            "type": "PHONE"
+          }
+        ]
+      },
+      {
+        "case": "c_nickname",
+        "ms": 27.35,
+        "spans": [
+          {
+            "start": 43,
+            "end": 46,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_unidentified",
+        "ms": 20.053,
+        "spans": []
+      },
+      {
+        "case": "c_timer",
+        "ms": 26.462,
+        "spans": []
+      },
+      {
+        "case": "a_32",
+        "ms": 29.463,
+        "spans": [
+          {
+            "start": 5,
+            "end": 6,
+            "type": "ORGANIZATION"
+          },
+          {
+            "start": 8,
+            "end": 11,
+            "type": "ORGANIZATION"
+          },
+          {
+            "start": 30,
+            "end": 37,
+            "type": "ORGANIZATION"
+          }
+        ]
+      },
+      {
+        "case": "b_relabel",
+        "ms": 27.544,
+        "spans": [
+          {
+            "start": 25,
+            "end": 28,
+            "type": "PERSON"
+          },
+          {
+            "start": 55,
+            "end": 58,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_dropoff",
+        "ms": 27.204,
+        "spans": [
+          {
+            "start": 4,
+            "end": 7,
+            "type": "PERSON"
+          },
+          {
+            "start": 29,
+            "end": 32,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_choir",
+        "ms": 24.447,
+        "spans": []
+      },
+      {
+        "case": "b_bookclub",
+        "ms": 18.37,
+        "spans": [
+          {
+            "start": 28,
+            "end": 30,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_19",
+        "ms": 96.32,
+        "spans": [
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_swapped",
+        "ms": 28.892,
+        "spans": [
+          {
+            "start": 5,
+            "end": 8,
+            "type": "PERSON"
+          },
+          {
+            "start": 45,
+            "end": 48,
+            "type": "PERSON"
+          },
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_kin",
+        "ms": 18.092,
+        "spans": [
+          {
+            "start": 22,
+            "end": 25,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_captain",
+        "ms": 21.973,
+        "spans": []
+      },
+      {
+        "case": "a_13",
+        "ms": 21.47,
+        "spans": [
+          {
+            "start": 0,
+            "end": 2,
+            "type": "PERSON"
+          },
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_potluck",
+        "ms": 34.517,
+        "spans": [
+          {
+            "start": 27,
+            "end": 30,
+            "type": "PERSON"
+          },
+          {
+            "start": 59,
+            "end": 62,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_landline",
+        "ms": 25.982,
+        "spans": [
+          {
+            "start": 35,
+            "end": 47,
+            "type": "PHONE"
+          }
+        ]
+      },
+      {
+        "case": "c_clay",
+        "ms": 32.889,
+        "spans": [
+          {
+            "start": 11,
+            "end": 20,
+            "type": "ORGANIZATION"
+          },
+          {
+            "start": 40,
+            "end": 43,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_40",
+        "ms": 24.944,
+        "spans": []
+      },
+      {
+        "case": "b_credit",
+        "ms": 31.476,
+        "spans": [
+          {
+            "start": 23,
+            "end": 26,
+            "type": "PERSON"
+          },
+          {
+            "start": 51,
+            "end": 54,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_basket",
+        "ms": 26.46,
+        "spans": []
+      },
+      {
+        "case": "b_birthday",
+        "ms": 21.048,
+        "spans": []
+      },
+      {
+        "case": "c_mailphone",
+        "ms": 30.136,
+        "spans": [
+          {
+            "start": 19,
+            "end": 43,
+            "type": "EMAIL"
+          },
+          {
+            "start": 55,
+            "end": 67,
+            "type": "PHONE"
+          }
+        ]
+      },
+      {
+        "case": "a_30",
+        "ms": 23.646,
+        "spans": []
+      },
+      {
+        "case": "b_kiln",
+        "ms": 25.633,
+        "spans": [
+          {
+            "start": 18,
+            "end": 21,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_35",
+        "ms": 46.114,
+        "spans": [
+          {
+            "start": 21,
+            "end": 24,
+            "type": "PERSON"
+          },
+          {
+            "start": 47,
+            "end": 50,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_26",
+        "ms": 29.182,
+        "spans": [
+          {
+            "start": 16,
+            "end": 19,
+            "type": "PERSON"
+          },
+          {
+            "start": 22,
+            "end": 23,
+            "type": "PERSON"
+          },
+          {
+            "start": 32,
+            "end": 35,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_parcel",
+        "ms": 25.066,
+        "spans": [
+          {
+            "start": 7,
+            "end": 10,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_new_flute",
+        "ms": 24.194,
+        "spans": [
+          {
+            "start": 15,
+            "end": 18,
+            "type": "PERSON"
+          },
+          {
+            "start": 46,
+            "end": 48,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_24",
+        "ms": 39.433,
+        "spans": [
+          {
+            "start": 11,
+            "end": 14,
+            "type": "PERSON"
+          },
+          {
+            "start": 33,
+            "end": 35,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_28",
+        "ms": 25.246,
+        "spans": [
+          {
+            "start": 7,
+            "end": 10,
+            "type": "PERSON"
+          },
+          {
+            "start": 49,
+            "end": 52,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_21",
+        "ms": 27.669,
+        "spans": []
+      },
+      {
+        "case": "b_photo",
+        "ms": 24.608,
+        "spans": []
+      },
+      {
+        "case": "c_voice",
+        "ms": 34.03,
+        "spans": [
+          {
+            "start": 7,
+            "end": 10,
+            "type": "PERSON"
+          },
+          {
+            "start": 12,
+            "end": 15,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_repair",
+        "ms": 36.027,
+        "spans": [
+          {
+            "start": 26,
+            "end": 27,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_ticket",
+        "ms": 20.435,
+        "spans": [
+          {
+            "start": 43,
+            "end": 61,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "a_15",
+        "ms": 23.878,
+        "spans": [
+          {
+            "start": 26,
+            "end": 27,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_07",
+        "ms": 20.979,
+        "spans": [
+          {
+            "start": 40,
+            "end": 53,
+            "type": "PHONE"
+          }
+        ]
+      },
+      {
+        "case": "b_new_different",
+        "ms": 21.314,
+        "spans": [
+          {
+            "start": 9,
+            "end": 11,
+            "type": "PERSON"
+          },
+          {
+            "start": 35,
+            "end": 38,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_guestlist",
+        "ms": 26.714,
+        "spans": [
+          {
+            "start": 21,
+            "end": 24,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_05",
+        "ms": 23.773,
+        "spans": []
+      },
+      {
+        "case": "c_book",
+        "ms": 40.368,
+        "spans": [
+          {
+            "start": 9,
+            "end": 10,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_new_zine",
+        "ms": 26.71,
+        "spans": []
+      },
+      {
+        "case": "c_assoc",
+        "ms": 29.789,
+        "spans": []
+      },
+      {
+        "case": "c_glass",
+        "ms": 23.534,
+        "spans": [
+          {
+            "start": 4,
+            "end": 6,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_artist_or_team",
+        "ms": 28.368,
+        "spans": [
+          {
+            "start": 0,
+            "end": 2,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_consent",
+        "ms": 10.245,
+        "spans": [
+          {
+            "start": 20,
+            "end": 33,
+            "type": "PHONE"
+          },
+          {
+            "start": 41,
+            "end": 59,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "a_12",
+        "ms": 23.8,
+        "spans": [
+          {
+            "start": 19,
+            "end": 22,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_relay",
+        "ms": 26.435,
+        "spans": [
+          {
+            "start": 14,
+            "end": 19,
+            "type": "ORGANIZATION"
+          },
+          {
+            "start": 36,
+            "end": 39,
+            "type": "PERSON"
+          },
+          {
+            "start": 46,
+            "end": 52,
+            "type": "ORGANIZATION"
+          }
+        ]
+      },
+      {
+        "case": "b_bag",
+        "ms": 23.669,
+        "spans": [
+          {
+            "start": 9,
+            "end": 12,
+            "type": "PERSON"
+          },
+          {
+            "start": 14,
+            "end": 17,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_11",
+        "ms": 26.397,
+        "spans": [
+          {
+            "start": 20,
+            "end": 44,
+            "type": "EMAIL"
+          },
+          {
+            "start": 69,
+            "end": 93,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "c_team",
+        "ms": 33.47,
+        "spans": [
+          {
+            "start": 13,
+            "end": 16,
+            "type": "PERSON"
+          },
+          {
+            "start": 38,
+            "end": 39,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_06",
+        "ms": 25.415,
+        "spans": []
+      },
+      {
+        "case": "b_negative",
+        "ms": 20.153,
+        "spans": [
+          {
+            "start": 19,
+            "end": 22,
+            "type": "PERSON"
+          },
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_recipe",
+        "ms": 29.508,
+        "spans": []
+      },
+      {
+        "case": "c_key",
+        "ms": 29.773,
+        "spans": [
+          {
+            "start": 14,
+            "end": 17,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_shift",
+        "ms": 27.023,
+        "spans": [
+          {
+            "start": 11,
+            "end": 14,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_20",
+        "ms": 29.549,
+        "spans": [
+          {
+            "start": 6,
+            "end": 9,
+            "type": "PERSON"
+          },
+          {
+            "start": 37,
+            "end": 38,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_seal",
+        "ms": 23.797,
+        "spans": []
+      },
+      {
+        "case": "c_press",
+        "ms": 27.63,
+        "spans": [
+          {
+            "start": 48,
+            "end": 50,
+            "type": "PERSON"
+          },
+          {
+            "start": 54,
+            "end": 57,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_09",
+        "ms": 28.412,
+        "spans": [
+          {
+            "start": 3,
+            "end": 6,
+            "type": "ORGANIZATION"
+          },
+          {
+            "start": 13,
+            "end": 16,
+            "type": "PERSON"
+          },
+          {
+            "start": 40,
+            "end": 65,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "a_34",
+        "ms": 30.323,
+        "spans": [
+          {
+            "start": 11,
+            "end": 14,
+            "type": "ORGANIZATION"
+          },
+          {
+            "start": 21,
+            "end": 24,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_concert",
+        "ms": 81.216,
+        "spans": [
+          {
+            "start": 181,
+            "end": 184,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_syllable",
+        "ms": 27.885,
+        "spans": []
+      },
+      {
+        "case": "c_shelter",
+        "ms": 26.669,
+        "spans": []
+      },
+      {
+        "case": "a_08",
+        "ms": 27.873,
+        "spans": [
+          {
+            "start": 30,
+            "end": 55,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "b_sharedhandle",
+        "ms": 29.711,
+        "spans": [
+          {
+            "start": 6,
+            "end": 8,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_issuer",
+        "ms": 26.384,
+        "spans": [
+          {
+            "start": 42,
+            "end": 48,
+            "type": "ORGANIZATION"
+          }
+        ]
+      },
+      {
+        "case": "a_10",
+        "ms": 35.353,
+        "spans": [
+          {
+            "start": 17,
+            "end": 21,
+            "type": "PERSON"
+          },
+          {
+            "start": 68,
+            "end": 81,
+            "type": "PHONE"
+          },
+          {
+            "start": 94,
+            "end": 119,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "a_03",
+        "ms": 95.631,
+        "spans": [
+          {
+            "start": 164,
+            "end": 165,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_stub",
+        "ms": 34.034,
+        "spans": [
+          {
+            "start": 33,
+            "end": 46,
+            "type": "PHONE"
+          },
+          {
+            "start": 68,
+            "end": 79,
+            "type": "PHONE"
+          }
+        ]
+      },
+      {
+        "case": "b_unlabelled",
+        "ms": 20.897,
+        "spans": []
+      },
+      {
+        "case": "c_typeset",
+        "ms": 46.0,
+        "spans": [
+          {
+            "start": 41,
+            "end": 44,
+            "type": "PERSON"
+          },
+          {
+            "start": 69,
+            "end": 72,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_radar",
+        "ms": 25.309,
+        "spans": [
+          {
+            "start": 11,
+            "end": 14,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_23",
+        "ms": 24.814,
+        "spans": [
+          {
+            "start": 6,
+            "end": 9,
+            "type": "PERSON"
+          },
+          {
+            "start": 43,
+            "end": 45,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_band",
+        "ms": 33.428,
+        "spans": [
+          {
+            "start": 0,
+            "end": 3,
+            "type": "ORGANIZATION"
+          },
+          {
+            "start": 9,
+            "end": 11,
+            "type": "PERSON"
+          },
+          {
+            "start": 64,
+            "end": 66,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_mailcase",
+        "ms": 19.41,
+        "spans": [
+          {
+            "start": 23,
+            "end": 45,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "b_brush",
+        "ms": 14.691,
+        "spans": [
+          {
+            "start": 33,
+            "end": 36,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_chalk",
+        "ms": 28.108,
+        "spans": [
+          {
+            "start": 27,
+            "end": 30,
+            "type": "ORGANIZATION"
+          },
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_cushion",
+        "ms": 19.734,
+        "spans": [
+          {
+            "start": 16,
+            "end": 19,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_17",
+        "ms": 20.768,
+        "spans": [
+          {
+            "start": 18,
+            "end": 24,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_parcel",
+        "ms": 22.549,
+        "spans": [
+          {
+            "start": 10,
+            "end": 13,
+            "type": "PERSON"
+          },
+          {
+            "start": 42,
+            "end": 44,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_box",
+        "ms": 25.784,
+        "spans": []
+      },
+      {
+        "case": "a_04",
+        "ms": 16.957,
+        "spans": []
+      },
+      {
+        "case": "b_ribbon",
+        "ms": 20.123,
+        "spans": []
+      },
+      {
+        "case": "b_office",
+        "ms": 20.219,
+        "spans": [
+          {
+            "start": 0,
+            "end": 5,
+            "type": "ORGANIZATION"
+          },
+          {
+            "start": 25,
+            "end": 32,
+            "type": "ORGANIZATION"
+          }
+        ]
+      },
+      {
+        "case": "a_39",
+        "ms": 22.052,
+        "spans": []
+      },
+      {
+        "case": "b_two_teams",
+        "ms": 23.047,
+        "spans": []
+      },
+      {
+        "case": "a_27",
+        "ms": 28.303,
+        "spans": [
+          {
+            "start": 23,
+            "end": 25,
+            "type": "PERSON"
+          },
+          {
+            "start": 26,
+            "end": 29,
+            "type": "PERSON"
+          },
+          {
+            "start": 37,
+            "end": 40,
+            "type": "PERSON"
+          },
+          {
+            "start": 46,
+            "end": 49,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_22",
+        "ms": 23.66,
+        "spans": [
+          {
+            "start": 13,
+            "end": 16,
+            "type": "PERSON"
+          },
+          {
+            "start": 39,
+            "end": 46,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_radio",
+        "ms": 20.172,
+        "spans": [
+          {
+            "start": 21,
+            "end": 24,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_handwritten",
+        "ms": 21.395,
+        "spans": [
+          {
+            "start": 10,
+            "end": 13,
+            "type": "PERSON"
+          },
+          {
+            "start": 41,
+            "end": 44,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_new_stage",
+        "ms": 15.79,
+        "spans": [
+          {
+            "start": 5,
+            "end": 8,
+            "type": "PERSON"
+          },
+          {
+            "start": 35,
+            "end": 38,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_18",
+        "ms": 21.928,
+        "spans": [
+          {
+            "start": 10,
+            "end": 13,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_31",
+        "ms": 23.347,
+        "spans": []
+      },
+      {
+        "case": "c_braille",
+        "ms": 25.375,
+        "spans": [
+          {
+            "start": 9,
+            "end": 10,
+            "type": "ORGANIZATION"
+          }
+        ]
+      },
+      {
+        "case": "a_25",
+        "ms": 22.781,
+        "spans": [
+          {
+            "start": 4,
+            "end": 7,
+            "type": "PERSON"
+          },
+          {
+            "start": 24,
+            "end": 27,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_new_clay",
+        "ms": 21.583,
+        "spans": [
+          {
+            "start": 8,
+            "end": 11,
+            "type": "PERSON"
+          },
+          {
+            "start": 34,
+            "end": 35,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_flower",
+        "ms": 18.23,
+        "spans": [
+          {
+            "start": 17,
+            "end": 20,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_bus",
+        "ms": 14.953,
+        "spans": [
+          {
+            "start": 24,
+            "end": 28,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_14",
+        "ms": 16.159,
+        "spans": [
+          {
+            "start": 30,
+            "end": 33,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_33",
+        "ms": 22.521,
+        "spans": []
+      },
+      {
+        "case": "b_twoshadows",
+        "ms": 15.696,
+        "spans": []
+      },
+      {
+        "case": "a_36",
+        "ms": 24.409,
+        "spans": [
+          {
+            "start": 40,
+            "end": 43,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_nickname_unknown",
+        "ms": 24.468,
+        "spans": [
+          {
+            "start": 26,
+            "end": 29,
+            "type": "ORGANIZATION"
+          }
+        ]
+      },
+      {
+        "case": "a_37",
+        "ms": 28.359,
+        "spans": [
+          {
+            "start": 16,
+            "end": 19,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_lantern",
+        "ms": 32.307,
+        "spans": [
+          {
+            "start": 35,
+            "end": 38,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_sign",
+        "ms": 23.618,
+        "spans": [
+          {
+            "start": 18,
+            "end": 21,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_garden",
+        "ms": 75.704,
+        "spans": [
+          {
+            "start": 34,
+            "end": 37,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_29",
+        "ms": 30.207,
+        "spans": [
+          {
+            "start": 9,
+            "end": 12,
+            "type": "PERSON"
+          },
+          {
+            "start": 21,
+            "end": 24,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_interview",
+        "ms": 23.907,
+        "spans": [
+          {
+            "start": 13,
+            "end": 16,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_theater",
+        "ms": 24.151,
+        "spans": [
+          {
+            "start": 4,
+            "end": 6,
+            "type": "PERSON"
+          },
+          {
+            "start": 6,
+            "end": 7,
+            "type": "ORGANIZATION"
+          },
+          {
+            "start": 23,
+            "end": 26,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_16",
+        "ms": 24.203,
+        "spans": [
+          {
+            "start": 7,
+            "end": 10,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_spacing",
+        "ms": 32.435,
+        "spans": []
+      },
+      {
+        "case": "c_pot",
+        "ms": 23.099,
+        "spans": [
+          {
+            "start": 42,
+            "end": 45,
+            "type": "PERSON"
+          }
+        ]
+      }
+    ],
+    "false_predictions": {
+      "wrong_boundary_or_type": 17,
+      "disjoint_from_all_gold": 13
+    },
+    "cases_with_incomplete_explicit_span": 29,
+    "detector_wall_ms": {
+      "p50": 25.277,
+      "p95_nearest_rank": 40.368
+    }
+  },
+  "combined-klue-fp32": {
+    "identity": "c0619d5b7bcc81780080a1d70df6773949d61b3b7ec9d849b91a8256d0b967a5",
+    "by_type": {
+      "PERSON": {
+        "gold": 108,
+        "exact_typed": 65,
+        "contained_typed": 65,
+        "contained_any_type": 65,
+        "covered_union_any_type": 73,
+        "uncovered": 21,
+        "partial": 14
+      },
+      "ORGANIZATION": {
+        "gold": 30,
+        "uncovered": 27,
+        "partial": 2,
+        "contained_any_type": 1,
+        "covered_union_any_type": 1
+      },
+      "EMAIL": {
+        "gold": 9,
+        "exact_typed": 9,
+        "contained_typed": 9,
+        "contained_any_type": 9,
+        "covered_union_any_type": 9
+      },
+      "PHONE": {
+        "gold": 8,
+        "exact_typed": 8,
+        "contained_typed": 8,
+        "contained_any_type": 8,
+        "covered_union_any_type": 8
+      }
+    },
+    "incomplete": [
+      {
+        "case": "c_nickname",
+        "surface": "구름못",
+        "type": "PERSON",
+        "location": [
+          0,
+          3
+        ],
+        "all_missing": true,
+        "visible": "구름못"
+      },
+      {
+        "case": "a_32",
+        "surface": "물마루인쇄소",
+        "type": "ORGANIZATION",
+        "location": [
+          5,
+          11
+        ],
+        "all_missing": true,
+        "visible": "물마루인쇄소"
+      },
+      {
+        "case": "a_32",
+        "surface": "화음우편합창단",
+        "type": "ORGANIZATION",
+        "location": [
+          30,
+          37
+        ],
+        "all_missing": true,
+        "visible": "화음우편합창단"
+      },
+      {
+        "case": "c_dropoff",
+        "surface": "신해울",
+        "type": "PERSON",
+        "location": [
+          4,
+          7
+        ],
+        "all_missing": false,
+        "visible": "울"
+      },
+      {
+        "case": "c_dropoff",
+        "surface": "마은휼",
+        "type": "PERSON",
+        "location": [
+          29,
+          32
+        ],
+        "all_missing": true,
+        "visible": "마은휼"
+      },
+      {
+        "case": "c_choir",
+        "surface": "구해듬",
+        "type": "PERSON",
+        "location": [
+          0,
+          3
+        ],
+        "all_missing": false,
+        "visible": "듬"
+      },
+      {
+        "case": "c_choir",
+        "surface": "풀빛낭독회",
+        "type": "ORGANIZATION",
+        "location": [
+          30,
+          35
+        ],
+        "all_missing": true,
+        "visible": "풀빛낭독회"
+      },
+      {
+        "case": "c_choir",
+        "surface": "물안개합주회",
+        "type": "ORGANIZATION",
+        "location": [
+          54,
+          60
+        ],
+        "all_missing": true,
+        "visible": "물안개합주회"
+      },
+      {
+        "case": "b_bookclub",
+        "surface": "수수",
+        "type": "ORGANIZATION",
+        "location": [
+          6,
+          8
+        ],
+        "all_missing": true,
+        "visible": "수수"
+      },
+      {
+        "case": "b_bookclub",
+        "surface": "수수",
+        "type": "PERSON",
+        "location": [
+          28,
+          30
+        ],
+        "all_missing": true,
+        "visible": "수수"
+      },
+      {
+        "case": "c_clay",
+        "surface": "결무늬도예협동조합",
+        "type": "ORGANIZATION",
+        "location": [
+          11,
+          20
+        ],
+        "all_missing": true,
+        "visible": "결무늬도예협동조합"
+      },
+      {
+        "case": "a_30",
+        "surface": "소목별음악당",
+        "type": "ORGANIZATION",
+        "location": [
+          15,
+          21
+        ],
+        "all_missing": true,
+        "visible": "소목별음악당"
+      },
+      {
+        "case": "a_24",
+        "surface": "추솔하",
+        "type": "PERSON",
+        "location": [
+          11,
+          14
+        ],
+        "all_missing": false,
+        "visible": "솔하"
+      },
+      {
+        "case": "a_24",
+        "surface": "모눈",
+        "type": "PERSON",
+        "location": [
+          33,
+          35
+        ],
+        "all_missing": true,
+        "visible": "모눈"
+      },
+      {
+        "case": "a_21",
+        "surface": "콩자루",
+        "type": "PERSON",
+        "location": [
+          21,
+          24
+        ],
+        "all_missing": true,
+        "visible": "콩자루"
+      },
+      {
+        "case": "c_voice",
+        "surface": "정솔뫼",
+        "type": "PERSON",
+        "location": [
+          7,
+          10
+        ],
+        "all_missing": true,
+        "visible": "정솔뫼"
+      },
+      {
+        "case": "a_15",
+        "surface": "강보하",
+        "type": "PERSON",
+        "location": [
+          25,
+          28
+        ],
+        "all_missing": true,
+        "visible": "강보하"
+      },
+      {
+        "case": "b_new_different",
+        "surface": "다솜",
+        "type": "PERSON",
+        "location": [
+          9,
+          11
+        ],
+        "all_missing": false,
+        "visible": "다"
+      },
+      {
+        "case": "c_book",
+        "surface": "모이선",
+        "type": "PERSON",
+        "location": [
+          7,
+          10
+        ],
+        "all_missing": true,
+        "visible": "모이선"
+      },
+      {
+        "case": "b_new_zine",
+        "surface": "논둑영상모임",
+        "type": "ORGANIZATION",
+        "location": [
+          8,
+          14
+        ],
+        "all_missing": true,
+        "visible": "논둑영상모임"
+      },
+      {
+        "case": "b_new_zine",
+        "surface": "논영상",
+        "type": "ORGANIZATION",
+        "location": [
+          41,
+          44
+        ],
+        "all_missing": true,
+        "visible": "논영상"
+      },
+      {
+        "case": "c_assoc",
+        "surface": "솔비늘산책기록회",
+        "type": "ORGANIZATION",
+        "location": [
+          0,
+          8
+        ],
+        "all_missing": false,
+        "visible": "산책기록회"
+      },
+      {
+        "case": "c_assoc",
+        "surface": "솔기회",
+        "type": "ORGANIZATION",
+        "location": [
+          28,
+          31
+        ],
+        "all_missing": true,
+        "visible": "솔기회"
+      },
+      {
+        "case": "b_consent",
+        "surface": "장소리",
+        "type": "PERSON",
+        "location": [
+          6,
+          9
+        ],
+        "all_missing": true,
+        "visible": "장소리"
+      },
+      {
+        "case": "c_relay",
+        "surface": "바람골구술연구회",
+        "type": "ORGANIZATION",
+        "location": [
+          11,
+          19
+        ],
+        "all_missing": true,
+        "visible": "바람골구술연구회"
+      },
+      {
+        "case": "c_relay",
+        "surface": "작은등불방송반",
+        "type": "ORGANIZATION",
+        "location": [
+          45,
+          52
+        ],
+        "all_missing": true,
+        "visible": "작은등불방송반"
+      },
+      {
+        "case": "c_team",
+        "surface": "귤감독",
+        "type": "PERSON",
+        "location": [
+          38,
+          41
+        ],
+        "all_missing": true,
+        "visible": "귤감독"
+      },
+      {
+        "case": "b_shift",
+        "surface": "구서형",
+        "type": "PERSON",
+        "location": [
+          11,
+          14
+        ],
+        "all_missing": false,
+        "visible": "서형"
+      },
+      {
+        "case": "a_20",
+        "surface": "봄이",
+        "type": "PERSON",
+        "location": [
+          37,
+          39
+        ],
+        "all_missing": false,
+        "visible": "이"
+      },
+      {
+        "case": "c_seal",
+        "surface": "물목회",
+        "type": "ORGANIZATION",
+        "location": [
+          10,
+          13
+        ],
+        "all_missing": true,
+        "visible": "물목회"
+      },
+      {
+        "case": "c_press",
+        "surface": "달가지인쇄소",
+        "type": "ORGANIZATION",
+        "location": [
+          19,
+          25
+        ],
+        "all_missing": true,
+        "visible": "달가지인쇄소"
+      },
+      {
+        "case": "a_34",
+        "surface": "마지성",
+        "type": "PERSON",
+        "location": [
+          21,
+          24
+        ],
+        "all_missing": true,
+        "visible": "마지성"
+      },
+      {
+        "case": "c_shelter",
+        "surface": "갈모끝도서관",
+        "type": "ORGANIZATION",
+        "location": [
+          25,
+          31
+        ],
+        "all_missing": true,
+        "visible": "갈모끝도서관"
+      },
+      {
+        "case": "c_shelter",
+        "surface": "갈모끝소극장",
+        "type": "ORGANIZATION",
+        "location": [
+          43,
+          49
+        ],
+        "all_missing": true,
+        "visible": "갈모끝소극장"
+      },
+      {
+        "case": "b_issuer",
+        "surface": "잔물결박물관",
+        "type": "ORGANIZATION",
+        "location": [
+          12,
+          18
+        ],
+        "all_missing": true,
+        "visible": "잔물결박물관"
+      },
+      {
+        "case": "b_issuer",
+        "surface": "잔물결장학회",
+        "type": "ORGANIZATION",
+        "location": [
+          42,
+          48
+        ],
+        "all_missing": true,
+        "visible": "잔물결장학회"
+      },
+      {
+        "case": "a_10",
+        "surface": "길우백",
+        "type": "PERSON",
+        "location": [
+          17,
+          20
+        ],
+        "all_missing": false,
+        "visible": "우"
+      },
+      {
+        "case": "c_band",
+        "surface": "현연",
+        "type": "ORGANIZATION",
+        "location": [
+          9,
+          11
+        ],
+        "all_missing": false,
+        "visible": "연"
+      },
+      {
+        "case": "c_chalk",
+        "surface": "흰분필",
+        "type": "PERSON",
+        "location": [
+          12,
+          15
+        ],
+        "all_missing": true,
+        "visible": "흰분필"
+      },
+      {
+        "case": "a_17",
+        "surface": "Léonie",
+        "type": "PERSON",
+        "location": [
+          18,
+          24
+        ],
+        "all_missing": false,
+        "visible": "éonie"
+      },
+      {
+        "case": "c_parcel",
+        "surface": "장세듬",
+        "type": "PERSON",
+        "location": [
+          10,
+          13
+        ],
+        "all_missing": false,
+        "visible": "듬"
+      },
+      {
+        "case": "b_ribbon",
+        "surface": "흰종이",
+        "type": "ORGANIZATION",
+        "location": [
+          9,
+          12
+        ],
+        "all_missing": true,
+        "visible": "흰종이"
+      },
+      {
+        "case": "b_office",
+        "surface": "어울측량사",
+        "type": "ORGANIZATION",
+        "location": [
+          0,
+          5
+        ],
+        "all_missing": true,
+        "visible": "어울측량사"
+      },
+      {
+        "case": "b_office",
+        "surface": "어울지형연구소",
+        "type": "ORGANIZATION",
+        "location": [
+          25,
+          32
+        ],
+        "all_missing": true,
+        "visible": "어울지형연구소"
+      },
+      {
+        "case": "a_39",
+        "surface": "종달",
+        "type": "PERSON",
+        "location": [
+          14,
+          16
+        ],
+        "all_missing": true,
+        "visible": "종달"
+      },
+      {
+        "case": "a_22",
+        "surface": "LowBean",
+        "type": "PERSON",
+        "location": [
+          39,
+          46
+        ],
+        "all_missing": true,
+        "visible": "LowBean"
+      },
+      {
+        "case": "c_radio",
+        "surface": "안로휘",
+        "type": "PERSON",
+        "location": [
+          21,
+          24
+        ],
+        "all_missing": false,
+        "visible": "로"
+      },
+      {
+        "case": "b_new_stage",
+        "surface": "파란방",
+        "type": "PERSON",
+        "location": [
+          35,
+          38
+        ],
+        "all_missing": true,
+        "visible": "파란방"
+      },
+      {
+        "case": "a_31",
+        "surface": "오롯순환공방",
+        "type": "ORGANIZATION",
+        "location": [
+          15,
+          21
+        ],
+        "all_missing": true,
+        "visible": "오롯순환공방"
+      },
+      {
+        "case": "c_braille",
+        "surface": "해설단",
+        "type": "ORGANIZATION",
+        "location": [
+          7,
+          10
+        ],
+        "all_missing": true,
+        "visible": "해설단"
+      },
+      {
+        "case": "b_new_clay",
+        "surface": "원예륜",
+        "type": "PERSON",
+        "location": [
+          8,
+          11
+        ],
+        "all_missing": false,
+        "visible": "원예"
+      },
+      {
+        "case": "b_new_clay",
+        "surface": "홍시",
+        "type": "PERSON",
+        "location": [
+          33,
+          35
+        ],
+        "all_missing": false,
+        "visible": "시"
+      },
+      {
+        "case": "b_flower",
+        "surface": "진나온",
+        "type": "PERSON",
+        "location": [
+          17,
+          20
+        ],
+        "all_missing": true,
+        "visible": "진나온"
+      },
+      {
+        "case": "b_bus",
+        "surface": "윤모아",
+        "type": "PERSON",
+        "location": [
+          24,
+          27
+        ],
+        "all_missing": false,
+        "visible": "모아"
+      },
+      {
+        "case": "a_14",
+        "surface": "구현탁",
+        "type": "PERSON",
+        "location": [
+          30,
+          33
+        ],
+        "all_missing": false,
+        "visible": "구현"
+      },
+      {
+        "case": "a_33",
+        "surface": "잔물결생활기록관",
+        "type": "ORGANIZATION",
+        "location": [
+          13,
+          21
+        ],
+        "all_missing": true,
+        "visible": "잔물결생활기록관"
+      },
+      {
+        "case": "a_33",
+        "surface": "잔기록",
+        "type": "ORGANIZATION",
+        "location": [
+          64,
+          67
+        ],
+        "all_missing": true,
+        "visible": "잔기록"
+      },
+      {
+        "case": "b_twoshadows",
+        "surface": "솔바람",
+        "type": "PERSON",
+        "location": [
+          16,
+          19
+        ],
+        "all_missing": true,
+        "visible": "솔바람"
+      },
+      {
+        "case": "a_36",
+        "surface": "장서림",
+        "type": "PERSON",
+        "location": [
+          40,
+          43
+        ],
+        "all_missing": true,
+        "visible": "장서림"
+      },
+      {
+        "case": "c_nickname_unknown",
+        "surface": "톱밥별",
+        "type": "PERSON",
+        "location": [
+          6,
+          9
+        ],
+        "all_missing": true,
+        "visible": "톱밥별"
+      },
+      {
+        "case": "c_garden",
+        "surface": "노이담",
+        "type": "PERSON",
+        "location": [
+          34,
+          37
+        ],
+        "all_missing": true,
+        "visible": "노이담"
+      },
+      {
+        "case": "a_29",
+        "surface": "권단비",
+        "type": "PERSON",
+        "location": [
+          9,
+          12
+        ],
+        "all_missing": true,
+        "visible": "권단비"
+      },
+      {
+        "case": "b_theater",
+        "surface": "마루온",
+        "type": "ORGANIZATION",
+        "location": [
+          4,
+          7
+        ],
+        "all_missing": true,
+        "visible": "마루온"
+      },
+      {
+        "case": "c_spacing",
+        "surface": "서릿결영상회",
+        "type": "ORGANIZATION",
+        "location": [
+          45,
+          51
+        ],
+        "all_missing": true,
+        "visible": "서릿결영상회"
+      }
+    ],
+    "detector_errors": [],
+    "predicted": 118,
+    "predictions_that_exactly_match_excluded_references": 0,
+    "rows": [
+      {
+        "case": "a_02",
+        "ms": 123.138,
+        "spans": []
+      },
+      {
+        "case": "a_01",
+        "ms": 182.469,
+        "spans": []
+      },
+      {
+        "case": "b_keys",
+        "ms": 115.535,
+        "spans": [
+          {
+            "start": 20,
+            "end": 23,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_pair",
+        "ms": 184.887,
+        "spans": [
+          {
+            "start": 22,
+            "end": 25,
+            "type": "PERSON"
+          },
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_38",
+        "ms": 149.353,
+        "spans": [
+          {
+            "start": 8,
+            "end": 10,
+            "type": "PERSON"
+          },
+          {
+            "start": 10,
+            "end": 11,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_instrument",
+        "ms": 183.801,
+        "spans": [
+          {
+            "start": 0,
+            "end": 3,
+            "type": "PERSON"
+          },
+          {
+            "start": 44,
+            "end": 47,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_dotted",
+        "ms": 151.379,
+        "spans": [
+          {
+            "start": 23,
+            "end": 36,
+            "type": "PHONE"
+          }
+        ]
+      },
+      {
+        "case": "c_nickname",
+        "ms": 166.763,
+        "spans": [
+          {
+            "start": 43,
+            "end": 46,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_unidentified",
+        "ms": 143.968,
+        "spans": []
+      },
+      {
+        "case": "c_timer",
+        "ms": 207.326,
+        "spans": []
+      },
+      {
+        "case": "a_32",
+        "ms": 183.482,
+        "spans": []
+      },
+      {
+        "case": "b_relabel",
+        "ms": 173.486,
+        "spans": [
+          {
+            "start": 25,
+            "end": 28,
+            "type": "PERSON"
+          },
+          {
+            "start": 55,
+            "end": 58,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_dropoff",
+        "ms": 182.987,
+        "spans": [
+          {
+            "start": 4,
+            "end": 6,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_choir",
+        "ms": 228.897,
+        "spans": [
+          {
+            "start": 0,
+            "end": 2,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_bookclub",
+        "ms": 111.474,
+        "spans": []
+      },
+      {
+        "case": "a_19",
+        "ms": 621.152,
+        "spans": [
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_swapped",
+        "ms": 170.199,
+        "spans": [
+          {
+            "start": 5,
+            "end": 8,
+            "type": "PERSON"
+          },
+          {
+            "start": 45,
+            "end": 48,
+            "type": "PERSON"
+          },
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_kin",
+        "ms": 133.277,
+        "spans": [
+          {
+            "start": 22,
+            "end": 25,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_captain",
+        "ms": 103.842,
+        "spans": []
+      },
+      {
+        "case": "a_13",
+        "ms": 165.932,
+        "spans": [
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_potluck",
+        "ms": 175.87,
+        "spans": [
+          {
+            "start": 27,
+            "end": 30,
+            "type": "PERSON"
+          },
+          {
+            "start": 59,
+            "end": 62,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_landline",
+        "ms": 135.344,
+        "spans": [
+          {
+            "start": 35,
+            "end": 47,
+            "type": "PHONE"
+          }
+        ]
+      },
+      {
+        "case": "c_clay",
+        "ms": 162.573,
+        "spans": [
+          {
+            "start": 40,
+            "end": 43,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_40",
+        "ms": 124.701,
+        "spans": []
+      },
+      {
+        "case": "b_credit",
+        "ms": 158.465,
+        "spans": [
+          {
+            "start": 23,
+            "end": 26,
+            "type": "PERSON"
+          },
+          {
+            "start": 51,
+            "end": 54,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_basket",
+        "ms": 206.226,
+        "spans": []
+      },
+      {
+        "case": "b_birthday",
+        "ms": 137.881,
+        "spans": []
+      },
+      {
+        "case": "c_mailphone",
+        "ms": 156.043,
+        "spans": [
+          {
+            "start": 19,
+            "end": 43,
+            "type": "EMAIL"
+          },
+          {
+            "start": 55,
+            "end": 67,
+            "type": "PHONE"
+          }
+        ]
+      },
+      {
+        "case": "a_30",
+        "ms": 150.009,
+        "spans": []
+      },
+      {
+        "case": "b_kiln",
+        "ms": 110.194,
+        "spans": [
+          {
+            "start": 18,
+            "end": 21,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_35",
+        "ms": 189.145,
+        "spans": [
+          {
+            "start": 21,
+            "end": 24,
+            "type": "PERSON"
+          },
+          {
+            "start": 47,
+            "end": 50,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_26",
+        "ms": 181.728,
+        "spans": [
+          {
+            "start": 16,
+            "end": 19,
+            "type": "PERSON"
+          },
+          {
+            "start": 32,
+            "end": 35,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_parcel",
+        "ms": 183.267,
+        "spans": [
+          {
+            "start": 7,
+            "end": 9,
+            "type": "PERSON"
+          },
+          {
+            "start": 9,
+            "end": 10,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_new_flute",
+        "ms": 166.731,
+        "spans": [
+          {
+            "start": 15,
+            "end": 16,
+            "type": "PERSON"
+          },
+          {
+            "start": 16,
+            "end": 18,
+            "type": "PERSON"
+          },
+          {
+            "start": 46,
+            "end": 48,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_24",
+        "ms": 197.271,
+        "spans": [
+          {
+            "start": 11,
+            "end": 12,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_28",
+        "ms": 167.444,
+        "spans": [
+          {
+            "start": 7,
+            "end": 10,
+            "type": "PERSON"
+          },
+          {
+            "start": 49,
+            "end": 52,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_21",
+        "ms": 149.699,
+        "spans": []
+      },
+      {
+        "case": "b_photo",
+        "ms": 113.144,
+        "spans": []
+      },
+      {
+        "case": "c_voice",
+        "ms": 180.802,
+        "spans": [
+          {
+            "start": 12,
+            "end": 13,
+            "type": "PERSON"
+          },
+          {
+            "start": 13,
+            "end": 15,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_repair",
+        "ms": 208.583,
+        "spans": [
+          {
+            "start": 26,
+            "end": 29,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_ticket",
+        "ms": 160.02,
+        "spans": [
+          {
+            "start": 43,
+            "end": 61,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "a_15",
+        "ms": 178.826,
+        "spans": []
+      },
+      {
+        "case": "a_07",
+        "ms": 107.475,
+        "spans": [
+          {
+            "start": 40,
+            "end": 53,
+            "type": "PHONE"
+          }
+        ]
+      },
+      {
+        "case": "b_new_different",
+        "ms": 110.77,
+        "spans": [
+          {
+            "start": 10,
+            "end": 11,
+            "type": "PERSON"
+          },
+          {
+            "start": 35,
+            "end": 38,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_guestlist",
+        "ms": 132.019,
+        "spans": [
+          {
+            "start": 21,
+            "end": 24,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_05",
+        "ms": 123.888,
+        "spans": []
+      },
+      {
+        "case": "c_book",
+        "ms": 210.859,
+        "spans": []
+      },
+      {
+        "case": "b_new_zine",
+        "ms": 116.22,
+        "spans": []
+      },
+      {
+        "case": "c_assoc",
+        "ms": 153.742,
+        "spans": [
+          {
+            "start": 0,
+            "end": 3,
+            "type": "ORGANIZATION"
+          }
+        ]
+      },
+      {
+        "case": "c_glass",
+        "ms": 156.57,
+        "spans": [
+          {
+            "start": 4,
+            "end": 6,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_artist_or_team",
+        "ms": 119.533,
+        "spans": [
+          {
+            "start": 0,
+            "end": 2,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_consent",
+        "ms": 57.481,
+        "spans": [
+          {
+            "start": 20,
+            "end": 33,
+            "type": "PHONE"
+          },
+          {
+            "start": 41,
+            "end": 59,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "a_12",
+        "ms": 106.898,
+        "spans": [
+          {
+            "start": 19,
+            "end": 22,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_relay",
+        "ms": 147.056,
+        "spans": [
+          {
+            "start": 36,
+            "end": 39,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_bag",
+        "ms": 132.885,
+        "spans": [
+          {
+            "start": 9,
+            "end": 12,
+            "type": "PERSON"
+          },
+          {
+            "start": 14,
+            "end": 17,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_11",
+        "ms": 147.329,
+        "spans": [
+          {
+            "start": 20,
+            "end": 44,
+            "type": "EMAIL"
+          },
+          {
+            "start": 69,
+            "end": 93,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "c_team",
+        "ms": 179.211,
+        "spans": [
+          {
+            "start": 13,
+            "end": 14,
+            "type": "PERSON"
+          },
+          {
+            "start": 14,
+            "end": 16,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_06",
+        "ms": 134.444,
+        "spans": []
+      },
+      {
+        "case": "b_negative",
+        "ms": 126.386,
+        "spans": [
+          {
+            "start": 19,
+            "end": 22,
+            "type": "PERSON"
+          },
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_recipe",
+        "ms": 176.28,
+        "spans": []
+      },
+      {
+        "case": "c_key",
+        "ms": 201.198,
+        "spans": [
+          {
+            "start": 14,
+            "end": 15,
+            "type": "PERSON"
+          },
+          {
+            "start": 15,
+            "end": 17,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_shift",
+        "ms": 133.619,
+        "spans": [
+          {
+            "start": 11,
+            "end": 12,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_20",
+        "ms": 173.63,
+        "spans": [
+          {
+            "start": 6,
+            "end": 9,
+            "type": "PERSON"
+          },
+          {
+            "start": 37,
+            "end": 38,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_seal",
+        "ms": 165.762,
+        "spans": []
+      },
+      {
+        "case": "c_press",
+        "ms": 132.783,
+        "spans": [
+          {
+            "start": 54,
+            "end": 57,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_09",
+        "ms": 127.008,
+        "spans": [
+          {
+            "start": 13,
+            "end": 16,
+            "type": "PERSON"
+          },
+          {
+            "start": 40,
+            "end": 65,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "a_34",
+        "ms": 154.077,
+        "spans": []
+      },
+      {
+        "case": "c_concert",
+        "ms": 357.042,
+        "spans": [
+          {
+            "start": 181,
+            "end": 184,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_syllable",
+        "ms": 158.197,
+        "spans": []
+      },
+      {
+        "case": "c_shelter",
+        "ms": 160.01,
+        "spans": []
+      },
+      {
+        "case": "a_08",
+        "ms": 149.992,
+        "spans": [
+          {
+            "start": 30,
+            "end": 55,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "b_sharedhandle",
+        "ms": 128.122,
+        "spans": [
+          {
+            "start": 6,
+            "end": 8,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_issuer",
+        "ms": 157.173,
+        "spans": []
+      },
+      {
+        "case": "a_10",
+        "ms": 194.939,
+        "spans": [
+          {
+            "start": 17,
+            "end": 18,
+            "type": "PERSON"
+          },
+          {
+            "start": 19,
+            "end": 20,
+            "type": "PERSON"
+          },
+          {
+            "start": 68,
+            "end": 81,
+            "type": "PHONE"
+          },
+          {
+            "start": 94,
+            "end": 119,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "a_03",
+        "ms": 411.29,
+        "spans": []
+      },
+      {
+        "case": "c_stub",
+        "ms": 154.257,
+        "spans": [
+          {
+            "start": 33,
+            "end": 46,
+            "type": "PHONE"
+          },
+          {
+            "start": 68,
+            "end": 79,
+            "type": "PHONE"
+          }
+        ]
+      },
+      {
+        "case": "b_unlabelled",
+        "ms": 103.547,
+        "spans": []
+      },
+      {
+        "case": "c_typeset",
+        "ms": 200.568,
+        "spans": [
+          {
+            "start": 41,
+            "end": 44,
+            "type": "PERSON"
+          },
+          {
+            "start": 69,
+            "end": 70,
+            "type": "PERSON"
+          },
+          {
+            "start": 70,
+            "end": 72,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_radar",
+        "ms": 107.174,
+        "spans": [
+          {
+            "start": 11,
+            "end": 14,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_23",
+        "ms": 127.823,
+        "spans": [
+          {
+            "start": 6,
+            "end": 9,
+            "type": "PERSON"
+          },
+          {
+            "start": 43,
+            "end": 45,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_band",
+        "ms": 180.583,
+        "spans": [
+          {
+            "start": 9,
+            "end": 10,
+            "type": "PERSON"
+          },
+          {
+            "start": 64,
+            "end": 66,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_mailcase",
+        "ms": 114.389,
+        "spans": [
+          {
+            "start": 23,
+            "end": 45,
+            "type": "EMAIL"
+          }
+        ]
+      },
+      {
+        "case": "b_brush",
+        "ms": 136.914,
+        "spans": [
+          {
+            "start": 33,
+            "end": 36,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_chalk",
+        "ms": 173.232,
+        "spans": [
+          {
+            "start": 53,
+            "end": 56,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_cushion",
+        "ms": 105.165,
+        "spans": [
+          {
+            "start": 16,
+            "end": 19,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_17",
+        "ms": 160.801,
+        "spans": [
+          {
+            "start": 18,
+            "end": 19,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_parcel",
+        "ms": 161.429,
+        "spans": [
+          {
+            "start": 10,
+            "end": 12,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_box",
+        "ms": 183.465,
+        "spans": []
+      },
+      {
+        "case": "a_04",
+        "ms": 140.798,
+        "spans": []
+      },
+      {
+        "case": "b_ribbon",
+        "ms": 137.378,
+        "spans": []
+      },
+      {
+        "case": "b_office",
+        "ms": 119.549,
+        "spans": []
+      },
+      {
+        "case": "a_39",
+        "ms": 140.341,
+        "spans": []
+      },
+      {
+        "case": "b_two_teams",
+        "ms": 151.678,
+        "spans": []
+      },
+      {
+        "case": "a_27",
+        "ms": 212.122,
+        "spans": [
+          {
+            "start": 26,
+            "end": 29,
+            "type": "PERSON"
+          },
+          {
+            "start": 37,
+            "end": 40,
+            "type": "PERSON"
+          },
+          {
+            "start": 46,
+            "end": 49,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_22",
+        "ms": 171.802,
+        "spans": [
+          {
+            "start": 13,
+            "end": 16,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_radio",
+        "ms": 160.896,
+        "spans": [
+          {
+            "start": 21,
+            "end": 22,
+            "type": "PERSON"
+          },
+          {
+            "start": 23,
+            "end": 24,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_handwritten",
+        "ms": 140.574,
+        "spans": [
+          {
+            "start": 10,
+            "end": 13,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_new_stage",
+        "ms": 154.79,
+        "spans": [
+          {
+            "start": 5,
+            "end": 8,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_18",
+        "ms": 136.462,
+        "spans": [
+          {
+            "start": 10,
+            "end": 13,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_31",
+        "ms": 161.537,
+        "spans": []
+      },
+      {
+        "case": "c_braille",
+        "ms": 181.324,
+        "spans": []
+      },
+      {
+        "case": "a_25",
+        "ms": 145.085,
+        "spans": [
+          {
+            "start": 4,
+            "end": 7,
+            "type": "PERSON"
+          },
+          {
+            "start": 24,
+            "end": 27,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_new_clay",
+        "ms": 124.804,
+        "spans": [
+          {
+            "start": 10,
+            "end": 11,
+            "type": "PERSON"
+          },
+          {
+            "start": 33,
+            "end": 34,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_flower",
+        "ms": 120.989,
+        "spans": []
+      },
+      {
+        "case": "b_bus",
+        "ms": 90.9,
+        "spans": [
+          {
+            "start": 24,
+            "end": 25,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_14",
+        "ms": 112.532,
+        "spans": [
+          {
+            "start": 32,
+            "end": 33,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_33",
+        "ms": 130.487,
+        "spans": []
+      },
+      {
+        "case": "b_twoshadows",
+        "ms": 95.826,
+        "spans": []
+      },
+      {
+        "case": "a_36",
+        "ms": 129.779,
+        "spans": []
+      },
+      {
+        "case": "c_nickname_unknown",
+        "ms": 143.781,
+        "spans": []
+      },
+      {
+        "case": "a_37",
+        "ms": 148.6,
+        "spans": [
+          {
+            "start": 16,
+            "end": 19,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_lantern",
+        "ms": 163.001,
+        "spans": [
+          {
+            "start": 35,
+            "end": 38,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_sign",
+        "ms": 144.451,
+        "spans": [
+          {
+            "start": 18,
+            "end": 19,
+            "type": "PERSON"
+          },
+          {
+            "start": 19,
+            "end": 21,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_garden",
+        "ms": 511.347,
+        "spans": []
+      },
+      {
+        "case": "a_29",
+        "ms": 196.119,
+        "spans": [
+          {
+            "start": 21,
+            "end": 24,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_interview",
+        "ms": 143.38,
+        "spans": [
+          {
+            "start": 13,
+            "end": 16,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "b_theater",
+        "ms": 136.777,
+        "spans": [
+          {
+            "start": 23,
+            "end": 26,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "a_16",
+        "ms": 143.142,
+        "spans": [
+          {
+            "start": 7,
+            "end": 10,
+            "type": "PERSON"
+          }
+        ]
+      },
+      {
+        "case": "c_spacing",
+        "ms": 195.499,
+        "spans": []
+      },
+      {
+        "case": "c_pot",
+        "ms": 142.352,
+        "spans": [
+          {
+            "start": 42,
+            "end": 45,
+            "type": "PERSON"
+          }
+        ]
+      }
+    ],
+    "false_predictions": {
+      "wrong_boundary_or_type": 35,
+      "disjoint_from_all_gold": 1
+    },
+    "cases_with_incomplete_explicit_span": 50,
+    "detector_wall_ms": {
+      "p50": 151.529,
+      "p95_nearest_rank": 210.859
+    }
+  },
+  "shared_complete_organization_misses": 17,
+  "modes": [
+    "combined-fp32",
+    "combined-klue-fp32"
+  ],
+  "partial_organization_misses_by_mode": {
+    "combined-fp32": 4,
+    "combined-klue-fp32": 2
+  },
+  "klue_model": {
+    "repository": "bespin-global/klue-roberta-base-ner",
+    "revision": "daa637dd049e84c4de093f195736cd96738d0c27",
+    "source_weights_sha256": "92ed214d15859d6ae96a9264aa8b34a1ffc773a726a84a88cad717488e78de10",
+    "source_git_blobs": {
+      "config.json": "4a3c1737eb362350591b84e49c14be2532c2e219",
+      "tokenizer.json": "ee4310f11ce412a8cf61ce9523fccfd691e563bc",
+      "tokenizer_config.json": "d64cc32068d28414a3554b08dab85aa4ca8db829",
+      "special_tokens_map.json": "e5cc7333cad21d1cec0eaded41e64d7eccf8230d",
+      "vocab.txt": "ab97798345dd4631504c73dcde5b879d3d564bac"
+    },
+    "files_sha256": {
+      "config.json": "aa076683f398600d3eae6192af4f3d52f33e2cf1a6f902a98489e0142d12359a",
+      "tokenizer.json": "eb59c6c5759211e1d1cfbd8a96a8ddd157981f1a43b5c6e17e6ce4f9d0c627bf",
+      "model.onnx": "1582ba840ea8644fb3533a46d10b5bc416bb7823f9bdbc26447c050539adf838",
+      "model.safetensors": "92ed214d15859d6ae96a9264aa8b34a1ffc773a726a84a88cad717488e78de10"
+    },
+    "export": {
+      "torch": "2.6.0+cpu",
+      "transformers": "4.48.3",
+      "onnx": "1.17.0",
+      "onnxruntime": "1.23.2",
+      "opset": 17,
+      "threads": 1,
+      "precision": "FP32",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "independent_probes": 3,
+      "maximum_logit_differences": [
+        3.0994415283203125e-06,
+        4.76837158203125e-06,
+        3.6954879760742188e-06
+      ],
+      "equal_argmax_on_all_probes": true
+    }
+  },
+  "timing_method": "One independent warmup per arm, one timed call per distinct text, arms measured sequentially; detector only, excluding model load."
+}

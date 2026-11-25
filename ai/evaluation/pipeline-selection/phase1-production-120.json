@@ -1,0 +1,257 @@
+{
+  "corpus_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+  "cases": 120,
+  "frontend": "production-combined",
+  "model": "Qwen3-4B-Q4_K_M",
+  "gguf_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "scope": "Real Korean FP32 detector, E5 and Qwen on RTX 4070 SUPER, synthetic diaries, no cloud transmission. Android Kotlin compared on a host JVM separately.",
+  "baseline": "comparison-current-qwen from detector-judge-120.json",
+  "changed_cases_vs_baseline": {
+    "sent": [],
+    "held": [],
+    "error": [],
+    "exact": [],
+    "issued_tokens": [],
+    "visible_in_payload": [],
+    "raw_gaps": [],
+    "prepared_spans": [],
+    "detector_spans": [],
+    "false_merge": [],
+    "false_split": [],
+    "wrong_registered_id": []
+  },
+  "exposure": {
+    "a_15": [
+      [
+        "PERSON",
+        25,
+        28,
+        "part_visible",
+        2
+      ]
+    ],
+    "b_new_zine": [
+      [
+        "ORGANIZATION",
+        8,
+        14,
+        "whole_visible",
+        6
+      ],
+      [
+        "ORGANIZATION",
+        41,
+        44,
+        "whole_visible",
+        3
+      ]
+    ],
+    "a_31": [
+      [
+        "ORGANIZATION",
+        15,
+        21,
+        "whole_visible",
+        6
+      ]
+    ],
+    "b_new_clay": [
+      [
+        "PERSON",
+        33,
+        35,
+        "part_visible",
+        1
+      ]
+    ]
+  },
+  "run": "phase1-production-120",
+  "raw_records_sha256": "8246ce61641a54d25649845284ac0ff300538a0e0d145dcbc82f8f7ff75ddb85",
+  "run_summary_sha256": "6495bd323c3a507c745422af57dae62feaa239e0529ddd189595f386474246b1",
+  "mode": "input",
+  "metrics": {
+    "cases": 120,
+    "exact": 73,
+    "errors": 8,
+    "auto": 73,
+    "wrong_auto": 14,
+    "unnecessary_holds": 22,
+    "unsafe_ambiguous_auto": 0,
+    "wrong_existing_auto": 1,
+    "false_merge_auto": 1,
+    "false_split_auto": 1,
+    "raw_leak_cases": 4,
+    "raw_leaked_mentions": 5,
+    "roundtrip_ok": 73,
+    "gold_restore_compared": 63,
+    "gold_restore_ok": 50,
+    "judge_calls": 92,
+    "ready_ms": {
+      "p50": 1902.717,
+      "p95": 4473.839
+    },
+    "held_ms": {
+      "p50": 1841.505,
+      "p95": 4349.143
+    },
+    "judge_ms": {
+      "p50": 1966.0425,
+      "p95": 4202.678
+    },
+    "restore_ms": {
+      "p50": 0.41,
+      "p95": 0.834
+    },
+    "total_ms": {
+      "p50": 1790.209,
+      "p95": 4352.69
+    }
+  },
+  "privacy": {
+    "raw_detector": {
+      "cases": 120,
+      "protected": 155,
+      "predicted": 144,
+      "extra_covered_chars_outside_all_gold": 32,
+      "cases_extra_covered_chars_outside_all_gold": 15,
+      "reference_predictions": 0,
+      "cases_with_any_gap": 29,
+      "cases_with_whole_visible": 20,
+      "cases_with_part_visible": 9,
+      "fully_covered": 119,
+      "exact_typed": 114,
+      "whole_visible": 26,
+      "part_visible": 10
+    },
+    "prepared_cases_with_plans": {
+      "cases": 112,
+      "protected": 141,
+      "predicted": 165,
+      "extra_covered_chars_outside_all_gold": 34,
+      "cases_extra_covered_chars_outside_all_gold": 16,
+      "reference_predictions": 14,
+      "cases_with_any_gap": 5,
+      "cases_with_whole_visible": 3,
+      "cases_with_part_visible": 2,
+      "fully_covered": 135,
+      "exact_typed": 131,
+      "part_visible": 2,
+      "whole_visible": 4
+    },
+    "sent_payload": {
+      "cases": 73,
+      "protected": 99,
+      "predicted": 110,
+      "extra_covered_chars_outside_all_gold": 14,
+      "cases_extra_covered_chars_outside_all_gold": 7,
+      "reference_predictions": 8,
+      "cases_with_any_gap": 4,
+      "cases_with_whole_visible": 2,
+      "cases_with_part_visible": 2,
+      "fully_covered": 94,
+      "exact_typed": 91,
+      "part_visible": 2,
+      "whole_visible": 3
+    }
+  },
+  "privacy_by_type": {
+    "raw_detector": {
+      "PERSON": {
+        "predicted": 111,
+        "protected": 108,
+        "fully_covered": 94,
+        "exact_typed": 92,
+        "whole_visible": 8,
+        "part_visible": 6
+      },
+      "PHONE": {
+        "predicted": 8,
+        "protected": 8,
+        "fully_covered": 8,
+        "exact_typed": 8
+      },
+      "ORGANIZATION": {
+        "predicted": 16,
+        "protected": 30,
+        "part_visible": 4,
+        "exact_typed": 5,
+        "fully_covered": 8,
+        "whole_visible": 18
+      },
+      "EMAIL": {
+        "predicted": 9,
+        "protected": 9,
+        "fully_covered": 9,
+        "exact_typed": 9
+      }
+    },
+    "prepared_cases_with_plans": {
+      "PERSON": {
+        "predicted": 125,
+        "protected": 100,
+        "fully_covered": 98,
+        "exact_typed": 96,
+        "part_visible": 2
+      },
+      "PHONE": {
+        "predicted": 8,
+        "protected": 8,
+        "fully_covered": 8,
+        "exact_typed": 8
+      },
+      "ORGANIZATION": {
+        "predicted": 23,
+        "protected": 24,
+        "fully_covered": 20,
+        "exact_typed": 18,
+        "whole_visible": 4
+      },
+      "EMAIL": {
+        "predicted": 9,
+        "protected": 9,
+        "fully_covered": 9,
+        "exact_typed": 9
+      }
+    },
+    "sent_payload": {
+      "PERSON": {
+        "predicted": 78,
+        "protected": 64,
+        "fully_covered": 62,
+        "exact_typed": 61,
+        "part_visible": 2
+      },
+      "PHONE": {
+        "predicted": 7,
+        "protected": 7,
+        "fully_covered": 7,
+        "exact_typed": 7
+      },
+      "ORGANIZATION": {
+        "predicted": 17,
+        "protected": 20,
+        "fully_covered": 17,
+        "exact_typed": 15,
+        "whole_visible": 3
+      },
+      "EMAIL": {
+        "predicted": 8,
+        "protected": 8,
+        "fully_covered": 8,
+        "exact_typed": 8
+      }
+    }
+  },
+  "normal_holds": 39,
+  "prejudge_unsent_errors": 8,
+  "sent_ready_ms": {
+    "n": 73,
+    "p50": 1902.72,
+    "p95_nearest_rank": 4473.84
+  },
+  "all_disposition_including_error_ms": {
+    "n": 120,
+    "p50": 1790.16,
+    "p95_nearest_rank": 4352.37
+  }
+}

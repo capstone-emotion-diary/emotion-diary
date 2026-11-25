@@ -1,0 +1,18 @@
+{
+  "revision": "1e75c01e707232401883cf364151bbe2e560c708",
+  "repository": "atonlee/koelectra-ko-pii-ner",
+  "files": {
+    "ner.onnx": {
+      "source": "onnx/model.onnx",
+      "sha256": "7794bdaa2daaa524d1e7f5e4f80e6b62c6fe3bf36d7a9175f4cd4c011837ddc3"
+    },
+    "ner-tokenizer.json": {
+      "source": "onnx/tokenizer.json",
+      "sha256": "9bc85a2412ae3694bffac69cb152a9aafd59fd0357e540a343fa9daa62099c38"
+    },
+    "ner-config.json": {
+      "source": "config.json",
+      "sha256": "65b1c2e17c4eb6d4f5be29e4374784a03c7b886229af948757e55f3b79444a23"
+    }
+  }
+}

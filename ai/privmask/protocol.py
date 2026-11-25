@@ -4,6 +4,8 @@ import hashlib
 import json
 import re
 
+from .contacts import rule_mentions
+
 TYPES = ("PERSON", "ORGANIZATION", "PHONE", "EMAIL")
 PREFIX = {"PERSON": "PERSON", "ORGANIZATION": "ORG", "PHONE": "PHONE", "EMAIL": "EMAIL"}
 REVERSE_PREFIX = {v: k for k, v in PREFIX.items()}
@@ -126,6 +128,8 @@ def validate_payload(payload):
     text = payload["masked_text"]
     if not isinstance(text, str) or not text or len(text) > 20000:
         raise PrivacyError("invalid_text")
+    if rule_mentions(text, extended=True):
+        raise PrivacyError("unmasked_contact", stage="request_validation")
     if payload["active_types"] != list(TYPES):
         raise PrivacyError("invalid_active_types")
     if payload["entity_refs"] != refs_for(text):

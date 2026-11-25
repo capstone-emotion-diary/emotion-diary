@@ -35,6 +35,27 @@ class Judge:
 
 
 class EvaluationTest(unittest.TestCase):
+    def test_comparisons_receive_identical_opaque_ids_and_candidate_order(self):
+        case = {
+            "id": "homonym",
+            "entities": [
+                {"key": key, "type": "PERSON", "canonical": "김민수", "label": key}
+                for key in ("수영 코치", "옆집 이웃")
+            ],
+            "text": "수영 코치 김민수가 왔다",
+            "mentions": [{"type": "PERSON", "surface": "김민수"}],
+            "expected": ["수영 코치"],
+        }
+        resolver = ContextResolver(CandidateRetriever(Encoder()), Judge())
+
+        def candidates():
+            report = evaluate([case], resolver, include_traces=True)
+            return report["cases"][0]["judge_input"]["mentions"][0]["candidates"]
+
+        first = candidates()
+        self.assertEqual(len({row["entity_id"] for row in first}), 2)
+        self.assertEqual(first, candidates())
+
     def test_invalid_output_is_reported_and_remaining_cases_still_run(self):
         judge = Judge()
         resolver = ContextResolver(CandidateRetriever(Encoder()), judge)

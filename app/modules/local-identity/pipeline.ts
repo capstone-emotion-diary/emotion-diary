@@ -27,7 +27,7 @@ const tokenPattern = /\[(PERSON|ORG|PHONE|EMAIL)_[0-9]{3,}\]/g;
 const emailPattern =
   /[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}/g;
 const phonePattern =
-  /(?<![0-9A-Za-z_+])(?:\+82[ -]?10[ -]?[0-9]{4}[ -]?[0-9]{4}|01[016789][ -]?[0-9]{3,4}[ -]?[0-9]{4})(?![0-9])/g;
+  /(?<![0-9A-Za-z_+])(?:\+82[ -]?10[ -]?[0-9]{4}[ -]?[0-9]{4}|0(?:2|[3-6][1-5]|70|1[016789])(?: ?[-.] ?| )?[0-9]{3,4}(?: ?[-.] ?| )?[0-9]{4})(?![0-9])/g;
 const aliasKey = (s: string) =>
   s.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim();
 const pointLength = (s: string) => Array.from(s).length;
@@ -47,7 +47,7 @@ export function stableJson(value: unknown): string {
   });
 }
 function normalized(kind: PrivacyType, surface: string): string {
-  if (kind === 'PHONE') return surface.replace(/[ -]/g, '');
+  if (kind === 'PHONE') return surface.replace(/[ .-]/g, '');
   if (kind === 'EMAIL') {
     const at = surface.lastIndexOf('@');
     return surface.slice(0, at) + surface.slice(at).toLowerCase();
@@ -81,12 +81,71 @@ export function contactSpans(text: string): Span[] {
   }
   return result;
 }
+export function assertMaskedContacts(text: string): void {
+  if (contactSpans(text).length) throw new Error('unmasked_contact');
+}
+function validateInput(text: string) {
+  if (!text || pointLength(text) > 2200 || marker.test(text))
+    throw new Error('invalid_pipeline_text');
+}
+function confirmedNames(entities: Entity[]) {
+  const byType = new Map<string, Set<string>>();
+  const names = new Map<
+    string,
+    { type: 'PERSON' | 'ORGANIZATION'; surface: string }
+  >();
+  for (const entity of entities) {
+    if (
+      entity.status !== 'confirmed' ||
+      (entity.type !== 'PERSON' && entity.type !== 'ORGANIZATION')
+    )
+      continue;
+    for (const surface of [
+      entity.canonical,
+      ...entity.aliases
+        .filter((a) => a.source === 'user_confirmed')
+        .map((a) => a.surface),
+    ]) {
+      if (!surface) continue;
+      const key = entity.type + ':' + aliasKey(surface);
+      const ids = byType.get(key) ?? new Set<string>();
+      ids.add(entity.id);
+      byType.set(key, ids);
+      names.set(entity.type + ':' + surface, { type: entity.type, surface });
+    }
+  }
+  return {
+    byType,
+    names: [...names.values()].sort(
+      (a, b) => pointLength(b.surface) - pointLength(a.surface),
+    ),
+  };
+}
+function includeKnownNames(
+  text: string,
+  spans: Span[],
+  names: ReturnType<typeof confirmedNames>['names'],
+) {
+  for (const { type, surface } of names) {
+    for (
+      let at = text.indexOf(surface);
+      at !== -1;
+      at = text.indexOf(surface, at + surface.length)
+    ) {
+      const start = pointLength(text.slice(0, at));
+      const end = start + pointLength(surface);
+      if (spans.some((s) => s.start <= start && end <= s.end)) continue;
+      if (spans.some((s) => start < s.end && s.start < end))
+        throw new Error('alias_overlap_requires_review');
+      spans.push({ type, surface, start, end });
+    }
+  }
+}
 export function verifiedSpans(
   text: string,
   supplied: Span[],
 ): Prepared['spans'] {
-  if (!text || pointLength(text) > 2200 || marker.test(text))
-    throw new Error('invalid_pipeline_text');
+  validateInput(text);
   const spans = [...supplied];
   for (const rule of contactSpans(text)) {
     const overlaps = spans.filter(
@@ -144,12 +203,12 @@ export class BackgroundPipeline {
 
   private async mutate<T>(
     scope: string,
-    change: (state: MemoryState) => T,
+    change: (state: MemoryState) => T | Promise<T>,
   ): Promise<T> {
     id(scope);
     for (let attempt = 0; attempt < 4; attempt++) {
       const { revision, state } = await this.storage.read(scope);
-      const result = change(state);
+      const result = await change(state);
       if (await this.storage.compareAndSwap(scope, revision, state))
         return result;
     }
@@ -237,22 +296,66 @@ export class BackgroundPipeline {
     };
   }
 
+  private async automaticSpans(
+    text: string,
+    names: ReturnType<typeof confirmedNames>['names'],
+  ) {
+    if (!this.runtime.detectEntities)
+      throw new Error('entity_detector_unavailable');
+    const contacts = contactSpans(text);
+    const view = Array.from(text);
+    for (const { start, end } of contacts) view.fill(' ', start, end);
+    const detected = await this.runtime.detectEntities(view.join(''));
+    if (
+      !Array.isArray(detected) ||
+      detected.some(
+        (s) => !s || (s.type !== 'PERSON' && s.type !== 'ORGANIZATION'),
+      )
+    )
+      throw new Error('invalid_detector_result');
+    const combined = [...detected, ...contacts];
+    includeKnownNames(text, combined, names);
+    return verifiedSpans(text, combined);
+  }
+
+  async checkLegacyPreparation(prepared: Prepared, entities: Entity[]) {
+    if (prepared.spanSource) return;
+    const current = await this.automaticSpans(
+      prepared.text,
+      confirmedNames(entities).names,
+    );
+    if (
+      current.some(
+        (s) =>
+          !prepared.spans.some(
+            (old) => old.start <= s.start && s.end <= old.end,
+          ),
+      )
+    ) {
+      throw new Error('legacy_masking_requires_new_request');
+    }
+    prepared.spanSource = 'legacy-checked-v1';
+  }
+
   async prepare(
     scope: string,
     requestId: string,
     sessionId: string,
     text: string,
-    supplied: Span[],
+    supplied?: Span[],
   ): Promise<Prepared> {
     [scope, requestId, sessionId].forEach(id);
-    const spans = verifiedSpans(text, supplied);
+    validateInput(text);
+    const reviewedSpans = supplied?.length
+      ? verifiedSpans(text, supplied)
+      : undefined;
     const inputKey = await this.runtime.hash(
       stableJson([
         scope,
         requestId,
         sessionId,
         text,
-        spans,
+        reviewedSpans ?? 'auto-koelectra-fp32-v1',
         this.topK,
         this.runtime.modelIdentity,
         this.runtime.encoderIdentity,
@@ -267,6 +370,9 @@ export class BackgroundPipeline {
         throw new Error('request_id_conflict');
       return previous.prepared;
     }
+    const registry = reviewedSpans ? undefined : confirmedNames(state.entities);
+    const spans =
+      reviewedSpans ?? (await this.automaticSpans(text, registry!.names));
     const mentions: LinkMention[] = [];
     for (const s of spans) {
       if (s.type === 'PERSON' || s.type === 'ORGANIZATION')
@@ -283,7 +389,28 @@ export class BackgroundPipeline {
     validateBundle(bundle);
     // Inference never holds a SQLite write transaction.
     const plans = mentions.length ? await this.runtime.decide(bundle) : [];
+    if (registry) {
+      const held = new Set<string>();
+      for (const [index, plan] of plans.entries()) {
+        const mention = mentions[index];
+        const matches = registry.byType.get(
+          mention.type + ':' + aliasKey(mention.surface),
+        );
+        if (
+          (matches?.size ?? 0) > 1 ||
+          (plan.antecedentId && held.has(plan.antecedentId))
+        ) {
+          held.add(mention.mention_id);
+          plans[index] = {
+            mentionId: mention.mention_id,
+            action: 'unresolved',
+            evidence: plan.evidence,
+          };
+        }
+      }
+    }
     const prepared: Prepared = {
+      spanSource: reviewedSpans ? 'reviewed-v1' : 'auto-v1',
       requestId,
       scope,
       sessionId,
@@ -379,17 +506,19 @@ export class BackgroundPipeline {
   ): Promise<Payload> {
     id(requestId);
     const confirmationKey = await this.runtime.hash(stableJson(confirmation));
-    return this.mutate(scope, (state) => {
+    return this.mutate(scope, async (state) => {
       const row = state.requests.find(
         (r) => r.prepared.requestId === requestId,
       );
       if (!row) throw new Error('request_not_prepared');
+      await this.checkLegacyPreparation(row.prepared, state.entities);
       if (row.finalized) {
         if (
           confirmation.length &&
           row.finalized.confirmationKey !== confirmationKey
         )
           throw new Error('confirmation_conflict');
+        assertMaskedContacts(row.finalized.payload.masked_text);
         return row.finalized.payload;
       }
       const p = row.prepared;
@@ -494,7 +623,7 @@ export class BackgroundPipeline {
           snapshot[i].token,
         );
       const masked = points.join('');
-      if (contactSpans(masked).length) throw new Error('unmasked_contact');
+      assertMaskedContacts(masked);
       const tokens = [...new Set(masked.match(tokenPattern) ?? [])].sort();
       const payload: Payload = {
         schema_version: '2.0',

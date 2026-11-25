@@ -149,7 +149,7 @@ python -m scripts.compare_detectors --ner-int8
 
 ### 평가용 옵션
 
-CLI와 평가 스크립트는 `privmask.detectors.build_detector(method, ...)`로 같은 방식의 탐지기를 만듭니다. `method`는 `llm`, `ner`, `privacy_filter`, `combined`입니다. CLI 옵션·검사 순서·출력은 바뀌지 않았습니다.
+CLI와 평가 스크립트는 `privmask.detectors.build_detector(method, ...)`로 같은 방식의 탐지기를 만듭니다. `method`는 `llm`, `ner`, `privacy_filter`, `combined`입니다.
 
 ```python
 from privmask.detectors import build_detector
@@ -174,14 +174,14 @@ python -m privmask prepare --input runtime/input.json --combined --strategy unio
 ```
 
 - 전략: `union`(PERSON = NER ∪ PF, ORG = NER, 연락처 = 정규식 + PF 보충), `intersection`(PERSON은 두 모델이 모두 잡은 것만, 비교 기준선), `category_routing`(종류별로 내부 평가에서 나은 출처, 현재 PERSON·ORG = NER, 연락처 = 정규식이라 PF를 불러오지 않음), `union_ext_regex`(union + 지역번호·점·` - ` 구분 전화 정규식), `category_routing_ext_regex`(category_routing + 확장 전화 정규식, PF 없음, 기본값).
-- 확장 정규식 전략의 계좌·주민번호 정규식은 마스킹 정책(4종류) 밖이라 가리지 않고 평가용 참고 구간으로만 남깁니다. 확장 전화 형식은 결합 탐지기에서만 쓰며 `rule_mentions`(단독 탐지기와 전송 전 검사)는 바뀌지 않았습니다. 확장 형식 PHONE이 확정될 수 있게 `normalize`가 이 형식을 받아 숫자만 남깁니다.
+- 확장 정규식 전략의 계좌·주민번호 정규식은 마스킹 정책(4종류) 밖이라 가리지 않고 평가용 참고 구간으로만 남깁니다. 결합 탐지, 수동 후보 검토, 전송 직전(캐시 재사용 포함), 서버 생성·스트리밍 검사 및 로컬 복원 검사는 확장 전화 형식을 공유합니다. 확장 형식 PHONE이 확정될 수 있게 `normalize`가 이 형식을 받아 숫자만 남깁니다.
 - 후처리(각각 켜고 끔): `strip_josa`(이름·기관 끝 조사 한 번 떼기, 이름 끝 글자와 겹치기 쉬운 `은·이·아·야`는 남는 글자 수·뒤 글자 조건을 둠), `strip_honorific`(이름 끝 직함·호칭 떼기, 호칭만 남으면 버림, 예: `김대리 → 김`). 조사·호칭 목록은 일반 문법 기준입니다.
 - 겹치는 범위는 탐지기 안에서 병합해 `overlapping_mentions`로 일기 전체가 멈추지 않습니다. 같은 종류는 범위를 합치되 다른 후보가 조사 앞에서 끝났으면 조사를 빼고, 다른 종류는 `priority.order`를 따릅니다. 정규식 연락처는 범위를 바꾸지 않고 겹치는 이름·기관 후보를 버립니다. 두 모델의 원시 구간을 직접 쓰므로 PF 단독의 `unreviewed_repeated_surface`도 나지 않습니다. PF가 지원하지 않는 형식의 연락처를 보충하려 하면 단독 PF와 같이 멈춥니다.
 - NER `window` 옵션: 512토큰을 넘는 문장을 1/4씩 겹치는 창으로 나눠 실행합니다(PF 방식). 단독 NER은 기본값이 꺼짐이라 기존처럼 `ner_input_too_long`으로 멈추고, 결합 탐지기는 켭니다.
 - PF threshold 기본값은 0.5입니다(PF를 쓰는 전략에서만 사용).
-- 단독 NER·PF 결과는 바뀌지 않았습니다(같은 입력의 CLI prepare 출력·오류 코드가 변경 전후 동일).
+- 단독 NER·PF는 기존 탐지 전략을 선택할 수 있습니다. 전송·복원 검사는 탐지 전략과 관계없이 확장 연락처까지 확인합니다.
 
-내부 평가에서 PF의 한국어 이름·기관 탐지 효과가 작아 기본 전략에서 제외했습니다.
+한국어 일기 120건 비교에서 선택한 PC 구성은 `--combined --ner-dir models/korean-pii-ner --link-context --link-e5-dir models/multilingual-e5-small`입니다. 파일 입력의 `privmask prepare`와 대화형 `scripts.chat talk`에서 사용할 수 있습니다. 이름·기관은 FP32 NER로 찾고 원래 범위를 보존합니다. E5 후보는 기본 5개이며 로컬 Qwen3-4B Q4_K_M 서버(기본 별칭 `Qwen3-4B-Q4_K_M`)에 중복을 줄인 `input` 형식으로 보냅니다. 같은 유형에 사용자 확인 이름·별칭이 겹치면 동명이인과 그 대상을 가리키는 후속 표현의 확정을 보류합니다.
 
 ## FastAPI에 실제 모델 설정
 

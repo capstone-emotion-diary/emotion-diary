@@ -112,6 +112,7 @@ class LinkedConversationTest(unittest.TestCase):
                 client.request = transport
                 args = SimpleNamespace(
                     session_id=None,
+                    combined=False,
                     ner_dir=None,
                     detector_url="",
                     detector_model="",
@@ -120,7 +121,7 @@ class LinkedConversationTest(unittest.TestCase):
                 with (
                     patch("scripts.chat.context_resolver", return_value=resolver),
                     patch(
-                        "scripts.chat.LocalModelDetector",
+                        "scripts.chat.build_detector",
                         return_value=AssumedNameSpans(),
                     ),
                     patch(

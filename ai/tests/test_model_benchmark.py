@@ -35,7 +35,7 @@ class ModelBenchmarkTest(unittest.TestCase):
             "usage": {"completion_tokens": 7},
             "timings": {"predicted_per_second": 30},
         }
-        judge = TimedJudge(model_revision="test-only")
+        judge = TimedJudge(model_revision="test-only", wire_format="legacy")
         with patch(
             "scripts.benchmark_local_models.post_json", return_value=response
         ) as call:

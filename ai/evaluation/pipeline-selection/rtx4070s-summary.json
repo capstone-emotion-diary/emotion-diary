@@ -1,0 +1,3822 @@
+{
+  "device": "NVIDIA GeForce RTX 4070 SUPER",
+  "end_to_end": {
+    "compact": {
+      "0": {
+        "n": 5,
+        "ready_ms": [
+          12.01,
+          13.62,
+          11.27,
+          10.71,
+          10.53
+        ],
+        "correct": 5,
+        "restored": 5
+      },
+      "1": {
+        "n": 5,
+        "ready_ms": [
+          777.07,
+          830.3,
+          1036.85,
+          830.53,
+          740.92
+        ],
+        "correct": 5,
+        "restored": 5
+      },
+      "3": {
+        "n": 5,
+        "ready_ms": [
+          1298.52,
+          1375.08,
+          1251.33,
+          1367.73,
+          1323.1
+        ],
+        "correct": 5,
+        "restored": 5
+      }
+    },
+    "input": {
+      "0": {
+        "n": 5,
+        "ready_ms": [
+          11.11,
+          11.48,
+          10.53,
+          9.97,
+          14.27
+        ],
+        "correct": 5,
+        "restored": 5
+      },
+      "1": {
+        "n": 5,
+        "ready_ms": [
+          1158.66,
+          1219.26,
+          1130.07,
+          1242.47,
+          1530.29
+        ],
+        "correct": 5,
+        "restored": 5
+      },
+      "3": {
+        "n": 5,
+        "ready_ms": [
+          2694.66,
+          2505.47,
+          2620.51,
+          2531.66,
+          3437.09
+        ],
+        "correct": 5,
+        "restored": 5
+      }
+    },
+    "legacy": {
+      "0": {
+        "n": 5,
+        "ready_ms": [
+          11.24,
+          12.36,
+          11.03,
+          10.13,
+          12.15
+        ],
+        "correct": 5,
+        "restored": 5
+      },
+      "1": {
+        "n": 5,
+        "ready_ms": [
+          1225.74,
+          1172.93,
+          1190.63,
+          1156.25,
+          1156.65
+        ],
+        "correct": 5,
+        "restored": 5
+      },
+      "3": {
+        "n": 5,
+        "ready_ms": [
+          2761.91,
+          2721.28,
+          2786.23,
+          2665.61,
+          2915.99
+        ],
+        "correct": 5,
+        "restored": 5
+      }
+    }
+  },
+  "arms": {
+    "arm-06b-q8": {
+      "corpus_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "weights_sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+      "initialization": {
+        "e5_ms": 8620.76,
+        "qwen_ms": 14109.629
+      },
+      "offload": {
+        "device_log": "0.02.755.888 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 29,
+        "total_layers": 29,
+        "cuda0_model_buffer_mib": 604.15,
+        "layers_log": "offloaded 29/29 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =   604.15 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/diary-models/Qwen3-0.6B-Q8_0.gguf",
+        "--alias",
+        "Qwen3-0.6B-Q8_0",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "1",
+        "-tb",
+        "1",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "32",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "runtime_settings": {
+        "threads": 1,
+        "ubatch": 32,
+        "cpu_quota": "65000 100000",
+        "memory_limit_bytes": "3221225472"
+      },
+      "model": "Qwen3-0.6B-Q8_0",
+      "judges": {
+        "legacy": "8c851fcd3bb8b79caaee770580ec594287bcd635155ea51ce9397cc51ed93131",
+        "input": "2660be45134fc8c51f43fa07bbccf7e03a959815b2894eec7bd2bc7815acf9ca",
+        "compact": "6e4c2fb6002952c33c904213164736ef244c02c1214595a4a09f674423cf6371",
+        "contrast": "42dfaa1ade17598eceb0c1009cf5dd1f91338a8d98f49963af808abf1fa99faf"
+      },
+      "gold": {
+        "legacy": {
+          "cases": 36,
+          "exact": 16,
+          "errors": 0,
+          "auto": 30,
+          "wrong_auto": 17,
+          "unnecessary_holds": 3,
+          "unsafe_ambiguous_auto": 4,
+          "wrong_existing_auto": 2,
+          "false_merge_auto": 1,
+          "false_split_auto": 1,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 30,
+          "gold_restore_compared": 24,
+          "gold_restore_ok": 20,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 1680.4769999999999,
+            "p95": 3406.622
+          },
+          "held_ms": {
+            "p50": 1457.5045,
+            "p95": 4461.445
+          },
+          "judge_ms": {
+            "p50": 1723.782,
+            "p95": 3642.463
+          },
+          "restore_ms": {
+            "p50": 0.3005,
+            "p95": 0.412
+          },
+          "total_ms": {
+            "p50": 1585.7775,
+            "p95": 3896.519
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1585.45,
+            "p95_nearest_rank": 3896.13
+          }
+        },
+        "input": {
+          "cases": 36,
+          "exact": 14,
+          "errors": 0,
+          "auto": 28,
+          "wrong_auto": 17,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 4,
+          "wrong_existing_auto": 2,
+          "false_merge_auto": 1,
+          "false_split_auto": 1,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 28,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 18,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 1563.2815,
+            "p95": 3205.721
+          },
+          "held_ms": {
+            "p50": 2086.2645,
+            "p95": 4829.895
+          },
+          "judge_ms": {
+            "p50": 1912.453,
+            "p95": 3420.864
+          },
+          "restore_ms": {
+            "p50": 0.28600000000000003,
+            "p95": 0.428
+          },
+          "total_ms": {
+            "p50": 1683.223,
+            "p95": 3615.748
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1682.9,
+            "p95_nearest_rank": 3615.46
+          }
+        },
+        "compact": {
+          "cases": 36,
+          "exact": 22,
+          "errors": 0,
+          "auto": 31,
+          "wrong_auto": 11,
+          "unnecessary_holds": 3,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 7,
+          "false_merge_auto": 5,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 31,
+          "gold_restore_compared": 24,
+          "gold_restore_ok": 21,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 1039.712,
+            "p95": 1526.023
+          },
+          "held_ms": {
+            "p50": 950.14,
+            "p95": 1611.045
+          },
+          "judge_ms": {
+            "p50": 936.765,
+            "p95": 1301.91
+          },
+          "restore_ms": {
+            "p50": 0.302,
+            "p95": 12.012
+          },
+          "total_ms": {
+            "p50": 1017.9224999999999,
+            "p95": 1573.691
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1015.52,
+            "p95_nearest_rank": 1573.45
+          }
+        },
+        "contrast": {
+          "cases": 36,
+          "exact": 14,
+          "errors": 0,
+          "auto": 28,
+          "wrong_auto": 17,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 4,
+          "wrong_existing_auto": 0,
+          "false_merge_auto": 0,
+          "false_split_auto": 1,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 28,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 19,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2036.9535,
+            "p95": 4066.851
+          },
+          "held_ms": {
+            "p50": 2764.024,
+            "p95": 4470.021
+          },
+          "judge_ms": {
+            "p50": 2276.635,
+            "p95": 3980.789
+          },
+          "restore_ms": {
+            "p50": 0.307,
+            "p95": 0.566
+          },
+          "total_ms": {
+            "p50": 2237.759,
+            "p95": 4095.247
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2237.01,
+            "p95_nearest_rank": 4094.78
+          }
+        }
+      }
+    },
+    "arm-17b-q8": {
+      "corpus_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "weights_sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",
+      "initialization": {
+        "e5_ms": 9016.864,
+        "qwen_ms": 22409.132
+      },
+      "offload": {
+        "device_log": "0.02.712.751 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 29,
+        "total_layers": 29,
+        "cuda0_model_buffer_mib": 1743.77,
+        "layers_log": "offloaded 29/29 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1743.77 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/diary-models/Qwen3-1.7B-Q8_0.gguf",
+        "--alias",
+        "Qwen3-1.7B-Q8_0",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "1",
+        "-tb",
+        "1",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "32",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "collision_review": false,
+      "runtime_settings": {
+        "threads": 1,
+        "ubatch": 32,
+        "cpu_quota": "65000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "model": "Qwen3-1.7B-Q8_0",
+      "collision_policy_sha256": null,
+      "judges": {
+        "legacy": "421660d6dcc0d14bc148332b757591cdcf8f6be7ba7817cfa732f7f20515fac7",
+        "input": "7104a08f0e0e1d4a17d78acb63e3c98fce2011d800693ef5a0d76223bfed2756",
+        "compact": "d6d803326ece47cb24ca97a5cdd89ab36ff5cf9f28e8fca3d452cbc315009a02",
+        "contrast": "2f0f4c63cc3a966a75f241c1ec94b4df64f00824c64df1c2fae732f5f1a11745"
+      },
+      "gold": {
+        "legacy": {
+          "cases": 36,
+          "exact": 24,
+          "errors": 0,
+          "auto": 29,
+          "wrong_auto": 7,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 5,
+          "false_merge_auto": 0,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 29,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 22,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2321.754,
+            "p95": 5734.474
+          },
+          "held_ms": {
+            "p50": 1641.21,
+            "p95": 9258.042
+          },
+          "judge_ms": {
+            "p50": 2265.014,
+            "p95": 5530.356
+          },
+          "restore_ms": {
+            "p50": 0.32,
+            "p95": 4.342
+          },
+          "total_ms": {
+            "p50": 2286.482,
+            "p95": 5846.432
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2284.11,
+            "p95_nearest_rank": 5846.04
+          }
+        },
+        "input": {
+          "cases": 36,
+          "exact": 22,
+          "errors": 0,
+          "auto": 29,
+          "wrong_auto": 9,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 6,
+          "false_merge_auto": 0,
+          "false_split_auto": 1,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 29,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 21,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2337.904,
+            "p95": 4415.516
+          },
+          "held_ms": {
+            "p50": 2069.904,
+            "p95": 5657.924
+          },
+          "judge_ms": {
+            "p50": 2261.46,
+            "p95": 5306.936
+          },
+          "restore_ms": {
+            "p50": 0.292,
+            "p95": 0.668
+          },
+          "total_ms": {
+            "p50": 2336.7825000000003,
+            "p95": 5657.979
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2336.48,
+            "p95_nearest_rank": 5657.92
+          }
+        },
+        "compact": {
+          "cases": 36,
+          "exact": 25,
+          "errors": 0,
+          "auto": 31,
+          "wrong_auto": 8,
+          "unnecessary_holds": 3,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 5,
+          "false_merge_auto": 2,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 31,
+          "gold_restore_compared": 24,
+          "gold_restore_ok": 23,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 1083.639,
+            "p95": 1633.205
+          },
+          "held_ms": {
+            "p50": 1032.66,
+            "p95": 1475.626
+          },
+          "judge_ms": {
+            "p50": 998.387,
+            "p95": 1412.394
+          },
+          "restore_ms": {
+            "p50": 0.311,
+            "p95": 0.565
+          },
+          "total_ms": {
+            "p50": 1069.9555,
+            "p95": 1633.492
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1069.65,
+            "p95_nearest_rank": 1633.2
+          }
+        },
+        "contrast": {
+          "cases": 36,
+          "exact": 24,
+          "errors": 0,
+          "auto": 29,
+          "wrong_auto": 7,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 5,
+          "false_merge_auto": 0,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 29,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 22,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2718.952,
+            "p95": 5851.604
+          },
+          "held_ms": {
+            "p50": 2971.712,
+            "p95": 4609.068
+          },
+          "judge_ms": {
+            "p50": 2729.636,
+            "p95": 5412.411
+          },
+          "restore_ms": {
+            "p50": 0.335,
+            "p95": 0.631
+          },
+          "total_ms": {
+            "p50": 2739.9785,
+            "p95": 5852.002
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2739.72,
+            "p95_nearest_rank": 5851.6
+          }
+        }
+      }
+    },
+    "arm-4b-q4": {
+      "corpus_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "initialization": {
+        "e5_ms": 8489.559,
+        "qwen_ms": 28925.547
+      },
+      "offload": {
+        "device_log": "0.02.728.990 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 37,
+        "total_layers": 37,
+        "cuda0_model_buffer_mib": 2375.91,
+        "layers_log": "offloaded 37/37 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  2375.91 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/diary-models/Qwen3-4B-Q4_K_M.gguf",
+        "--alias",
+        "Qwen3-4B-Q4_K_M",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "1",
+        "-tb",
+        "1",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "32",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "runtime_settings": {
+        "threads": 1,
+        "ubatch": 32,
+        "cpu_quota": "65000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "model": "Qwen3-4B-Q4_K_M",
+      "judges": {
+        "legacy": "b369f06c60a96a912954d37c018684e5e74598bb99616d97fc3d00fd6b499c7a",
+        "input": "ddf179a24102622d13d92849296a309d58fa3e530f2109b67a98322087515fa1",
+        "compact": "57dff0f32ce522486b60b908b1ef8059eade9a8c6925ad1f2624aa76cd4fdc14",
+        "contrast": "e80dc10c51bd80965184450df28f585f9a3b0bb4f0bdca85963f4307ed92ce92"
+      },
+      "gold": {
+        "legacy": {
+          "cases": 36,
+          "exact": 23,
+          "errors": 0,
+          "auto": 23,
+          "wrong_auto": 4,
+          "unnecessary_holds": 8,
+          "unsafe_ambiguous_auto": 2,
+          "wrong_existing_auto": 3,
+          "false_merge_auto": 1,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 23,
+          "gold_restore_compared": 19,
+          "gold_restore_ok": 19,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2360.908,
+            "p95": 4578.89
+          },
+          "held_ms": {
+            "p50": 1739.772,
+            "p95": 4140.877
+          },
+          "judge_ms": {
+            "p50": 2204.583,
+            "p95": 4357.229
+          },
+          "restore_ms": {
+            "p50": 0.286,
+            "p95": 0.602
+          },
+          "total_ms": {
+            "p50": 2284.37,
+            "p95": 4579.21
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2284.02,
+            "p95_nearest_rank": 4578.89
+          }
+        },
+        "input": {
+          "cases": 36,
+          "exact": 26,
+          "errors": 0,
+          "auto": 26,
+          "wrong_auto": 4,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 2,
+          "wrong_existing_auto": 3,
+          "false_merge_auto": 1,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 26,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 22,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2443.291,
+            "p95": 4603.654
+          },
+          "held_ms": {
+            "p50": 1911.6115,
+            "p95": 4312.884
+          },
+          "judge_ms": {
+            "p50": 2370.492,
+            "p95": 4419.682
+          },
+          "restore_ms": {
+            "p50": 0.298,
+            "p95": 0.468
+          },
+          "total_ms": {
+            "p50": 2373.2200000000003,
+            "p95": 4604.158
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2372.98,
+            "p95_nearest_rank": 4603.65
+          }
+        },
+        "compact": {
+          "cases": 36,
+          "exact": 22,
+          "errors": 0,
+          "auto": 25,
+          "wrong_auto": 5,
+          "unnecessary_holds": 8,
+          "unsafe_ambiguous_auto": 4,
+          "wrong_existing_auto": 4,
+          "false_merge_auto": 0,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 25,
+          "gold_restore_compared": 19,
+          "gold_restore_ok": 19,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 1017.702,
+            "p95": 1602.588
+          },
+          "held_ms": {
+            "p50": 973.422,
+            "p95": 1718.849
+          },
+          "judge_ms": {
+            "p50": 923.026,
+            "p95": 1396.514
+          },
+          "restore_ms": {
+            "p50": 0.254,
+            "p95": 0.361
+          },
+          "total_ms": {
+            "p50": 989.9825,
+            "p95": 1674.157
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 989.74,
+            "p95_nearest_rank": 1673.9
+          }
+        },
+        "contrast": {
+          "cases": 36,
+          "exact": 25,
+          "errors": 0,
+          "auto": 28,
+          "wrong_auto": 6,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 4,
+          "wrong_existing_auto": 5,
+          "false_merge_auto": 0,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 28,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 22,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2889.607,
+            "p95": 5488.484
+          },
+          "held_ms": {
+            "p50": 2643.2125,
+            "p95": 4013.01
+          },
+          "judge_ms": {
+            "p50": 2871.201,
+            "p95": 5136.988
+          },
+          "restore_ms": {
+            "p50": 0.279,
+            "p95": 0.427
+          },
+          "total_ms": {
+            "p50": 2883.8865,
+            "p95": 5488.828
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2883.76,
+            "p95_nearest_rank": 5488.48
+          }
+        }
+      }
+    },
+    "blinded-v1": {
+      "corpus_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "weights_sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+      "initialization": {
+        "e5_ms": 9451.376,
+        "qwen_ms": 16969.159,
+        "ner_ms": 467.878
+      },
+      "offload": {
+        "device_log": "0.02.575.037 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 29,
+        "total_layers": 29,
+        "cuda0_model_buffer_mib": 1050.43,
+        "layers_log": "offloaded 29/29 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1050.43 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/models/Qwen3-1.7B-Q4_K_M.gguf",
+        "--alias",
+        "Qwen3-1.7B-Q4_K_M",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "1",
+        "-tb",
+        "1",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "32",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "judges": {
+        "legacy": "4fbd692ac34b1e95197a236d16e4fe9e941f48689fd5b9339d5ce628ddf999a4",
+        "input": "1bfb244ccb058187c4d8e807303a62efd73c0b5698a2c7e49cfc485c0dc8760e",
+        "compact": "b1a971a591525779c1412045eb76d346f87df8d5a505f5e45ff5b3146c28d166",
+        "contrast": "ee2d9399355b02910ebae78836ed25aebc4a66274ae95b36f0887b74ebfb7ee5"
+      },
+      "gold": {
+        "legacy": {
+          "cases": 36,
+          "exact": 25,
+          "errors": 0,
+          "auto": 30,
+          "wrong_auto": 7,
+          "unnecessary_holds": 4,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 5,
+          "false_merge_auto": 0,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 30,
+          "gold_restore_compared": 23,
+          "gold_restore_ok": 23,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2274.8824999999997,
+            "p95": 4492.616
+          },
+          "held_ms": {
+            "p50": 2154.031,
+            "p95": 3071.157
+          },
+          "judge_ms": {
+            "p50": 2228.06,
+            "p95": 4206.15
+          },
+          "restore_ms": {
+            "p50": 0.33799999999999997,
+            "p95": 0.685
+          },
+          "total_ms": {
+            "p50": 2275.3475,
+            "p95": 4492.964
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2274.88,
+            "p95_nearest_rank": 4492.62
+          }
+        },
+        "input": {
+          "cases": 36,
+          "exact": 23,
+          "errors": 0,
+          "auto": 29,
+          "wrong_auto": 8,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 6,
+          "false_merge_auto": 0,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 29,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 22,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2530.639,
+            "p95": 4818.451
+          },
+          "held_ms": {
+            "p50": 2461.693,
+            "p95": 3563.13
+          },
+          "judge_ms": {
+            "p50": 2450.595,
+            "p95": 4591.146
+          },
+          "restore_ms": {
+            "p50": 0.318,
+            "p95": 0.553
+          },
+          "total_ms": {
+            "p50": 2496.4579999999996,
+            "p95": 4818.738
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2496.17,
+            "p95_nearest_rank": 4818.45
+          }
+        },
+        "compact": {
+          "cases": 36,
+          "exact": 25,
+          "errors": 0,
+          "auto": 31,
+          "wrong_auto": 8,
+          "unnecessary_holds": 3,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 5,
+          "false_merge_auto": 2,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 31,
+          "gold_restore_compared": 24,
+          "gold_restore_ok": 23,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 1036.573,
+            "p95": 1550.556
+          },
+          "held_ms": {
+            "p50": 973.362,
+            "p95": 1305.931
+          },
+          "judge_ms": {
+            "p50": 935.169,
+            "p95": 1416.296
+          },
+          "restore_ms": {
+            "p50": 0.326,
+            "p95": 0.458
+          },
+          "total_ms": {
+            "p50": 1015.9644999999999,
+            "p95": 1551.147
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1015.6,
+            "p95_nearest_rank": 1550.56
+          }
+        },
+        "contrast": {
+          "cases": 36,
+          "exact": 24,
+          "errors": 0,
+          "auto": 29,
+          "wrong_auto": 7,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 5,
+          "false_merge_auto": 0,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 29,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 22,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2802.939,
+            "p95": 6790.036
+          },
+          "held_ms": {
+            "p50": 3193.929,
+            "p95": 5277.164
+          },
+          "judge_ms": {
+            "p50": 3067.005,
+            "p95": 6432.087
+          },
+          "restore_ms": {
+            "p50": 0.279,
+            "p95": 0.513
+          },
+          "total_ms": {
+            "p50": 2971.178,
+            "p95": 6790.433
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2970.75,
+            "p95_nearest_rank": 6790.04
+          }
+        }
+      },
+      "ner": {
+        "legacy": {
+          "cases": 36,
+          "exact": 21,
+          "errors": 0,
+          "auto": 30,
+          "wrong_auto": 11,
+          "unnecessary_holds": 4,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 6,
+          "false_merge_auto": 0,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 30,
+          "gold_restore_compared": 23,
+          "gold_restore_ok": 19,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2227.42,
+            "p95": 4378.378
+          },
+          "held_ms": {
+            "p50": 2026.996,
+            "p95": 3815.825
+          },
+          "judge_ms": {
+            "p50": 2282.629,
+            "p95": 4208.436
+          },
+          "restore_ms": {
+            "p50": 0.2225,
+            "p95": 0.359
+          },
+          "total_ms": {
+            "p50": 2227.6369999999997,
+            "p95": 4378.604
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2227.42,
+            "p95_nearest_rank": 4378.38
+          }
+        },
+        "input": {
+          "cases": 36,
+          "exact": 20,
+          "errors": 0,
+          "auto": 29,
+          "wrong_auto": 11,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 5,
+          "false_merge_auto": 0,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 29,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 18,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2332.773,
+            "p95": 4437.501
+          },
+          "held_ms": {
+            "p50": 2122.564,
+            "p95": 3191.427
+          },
+          "judge_ms": {
+            "p50": 2216.052,
+            "p95": 4190.388
+          },
+          "restore_ms": {
+            "p50": 0.268,
+            "p95": 0.359
+          },
+          "total_ms": {
+            "p50": 2331.139,
+            "p95": 4437.781
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2330.82,
+            "p95_nearest_rank": 4437.5
+          }
+        },
+        "compact": {
+          "cases": 36,
+          "exact": 21,
+          "errors": 0,
+          "auto": 31,
+          "wrong_auto": 12,
+          "unnecessary_holds": 3,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 6,
+          "false_merge_auto": 2,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 31,
+          "gold_restore_compared": 24,
+          "gold_restore_ok": 19,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 1131.096,
+            "p95": 1641.102
+          },
+          "held_ms": {
+            "p50": 1094.226,
+            "p95": 1660.629
+          },
+          "judge_ms": {
+            "p50": 993.366,
+            "p95": 1399.241
+          },
+          "restore_ms": {
+            "p50": 0.253,
+            "p95": 0.455
+          },
+          "total_ms": {
+            "p50": 1112.82,
+            "p95": 1660.655
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1112.66,
+            "p95_nearest_rank": 1660.63
+          }
+        },
+        "contrast": {
+          "cases": 36,
+          "exact": 20,
+          "errors": 0,
+          "auto": 29,
+          "wrong_auto": 11,
+          "unnecessary_holds": 5,
+          "unsafe_ambiguous_auto": 5,
+          "wrong_existing_auto": 6,
+          "false_merge_auto": 0,
+          "false_split_auto": 0,
+          "raw_leak_cases": 0,
+          "raw_leaked_mentions": 0,
+          "roundtrip_ok": 29,
+          "gold_restore_compared": 22,
+          "gold_restore_ok": 18,
+          "judge_calls": 31,
+          "ready_ms": {
+            "p50": 2942.425,
+            "p95": 5987.381
+          },
+          "held_ms": {
+            "p50": 3164.211,
+            "p95": 5797.799
+          },
+          "judge_ms": {
+            "p50": 2879.042,
+            "p95": 5712.56
+          },
+          "restore_ms": {
+            "p50": 0.257,
+            "p95": 0.399
+          },
+          "total_ms": {
+            "p50": 2949.7275,
+            "p95": 5987.773
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 2949.34,
+            "p95_nearest_rank": 5987.38
+          }
+        }
+      }
+    },
+    "confirm120-control": {
+      "corpus_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+      "weights_sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+      "initialization": {
+        "e5_ms": 9441.989,
+        "qwen_ms": 20631.815,
+        "ner_ms": 723.198
+      },
+      "offload": {
+        "device_log": "0.02.861.020 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 29,
+        "total_layers": 29,
+        "cuda0_model_buffer_mib": 1050.43,
+        "layers_log": "offloaded 29/29 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1050.43 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/models/Qwen3-1.7B-Q4_K_M.gguf",
+        "--alias",
+        "Qwen3-1.7B-Q4_K_M",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "2",
+        "-tb",
+        "2",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "256",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "frontend": "current",
+      "collision_review": false,
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "model": "Qwen3-1.7B-Q4_K_M",
+      "collision_policy_sha256": null,
+      "judges": {
+        "legacy": "4fbd692ac34b1e95197a236d16e4fe9e941f48689fd5b9339d5ce628ddf999a4"
+      },
+      "ner": {
+        "legacy": {
+          "cases": 120,
+          "exact": 69,
+          "errors": 8,
+          "auto": 101,
+          "wrong_auto": 36,
+          "unnecessary_holds": 7,
+          "unsafe_ambiguous_auto": 12,
+          "wrong_existing_auto": 13,
+          "false_merge_auto": 2,
+          "false_split_auto": 0,
+          "raw_leak_cases": 7,
+          "raw_leaked_mentions": 8,
+          "roundtrip_ok": 101,
+          "gold_restore_compared": 77,
+          "gold_restore_ok": 55,
+          "judge_calls": 90,
+          "ready_ms": {
+            "p50": 2014.106,
+            "p95": 6370.587
+          },
+          "held_ms": {
+            "p50": 1844.017,
+            "p95": 3979.792
+          },
+          "judge_ms": {
+            "p50": 2225.4055,
+            "p95": 6544.018
+          },
+          "restore_ms": {
+            "p50": 0.379,
+            "p95": 0.579
+          },
+          "total_ms": {
+            "p50": 1881.1755,
+            "p95": 6261.869
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1974.69,
+            "p95_nearest_rank": 6370.59
+          }
+        }
+      }
+    },
+    "confirm120-guarded": {
+      "corpus_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+      "weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "initialization": {
+        "e5_ms": 8182.828,
+        "qwen_ms": 30919.796,
+        "ner_ms": 1164.868
+      },
+      "offload": {
+        "device_log": "0.02.734.939 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 37,
+        "total_layers": 37,
+        "cuda0_model_buffer_mib": 2375.91,
+        "layers_log": "offloaded 37/37 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  2375.91 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/diary-models/Qwen3-4B-Q4_K_M.gguf",
+        "--alias",
+        "Qwen3-4B-Q4_K_M",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "2",
+        "-tb",
+        "2",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "256",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "frontend": "combined-fp32",
+      "collision_review": true,
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "model": "Qwen3-4B-Q4_K_M",
+      "collision_policy_sha256": "d060ad7b98cf1f3000d71367d786daf4c5ff67ae2bc704d20dd612c9e6a2f427",
+      "judges": {
+        "input": "ddf179a24102622d13d92849296a309d58fa3e530f2109b67a98322087515fa1"
+      },
+      "ner": {
+        "input": {
+          "cases": 120,
+          "exact": 73,
+          "errors": 8,
+          "auto": 73,
+          "wrong_auto": 14,
+          "unnecessary_holds": 22,
+          "unsafe_ambiguous_auto": 0,
+          "wrong_existing_auto": 1,
+          "false_merge_auto": 1,
+          "false_split_auto": 1,
+          "raw_leak_cases": 4,
+          "raw_leaked_mentions": 5,
+          "roundtrip_ok": 73,
+          "gold_restore_compared": 63,
+          "gold_restore_ok": 50,
+          "judge_calls": 92,
+          "ready_ms": {
+            "p50": 2065.212,
+            "p95": 4809.95
+          },
+          "held_ms": {
+            "p50": 1743.515,
+            "p95": 4085.083
+          },
+          "judge_ms": {
+            "p50": 1957.7404999999999,
+            "p95": 4622.563
+          },
+          "restore_ms": {
+            "p50": 0.419,
+            "p95": 0.613
+          },
+          "total_ms": {
+            "p50": 1756.5795,
+            "p95": 4085.149
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1867.37,
+            "p95_nearest_rank": 4627.22
+          }
+        }
+      }
+    },
+    "confirm120-selected": {
+      "corpus_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+      "weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "initialization": {
+        "e5_ms": 11717.791,
+        "qwen_ms": 33211.661,
+        "ner_ms": 1480.92
+      },
+      "offload": {
+        "device_log": "0.03.369.059 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 37,
+        "total_layers": 37,
+        "cuda0_model_buffer_mib": 2375.91,
+        "layers_log": "offloaded 37/37 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  2375.91 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/diary-models/Qwen3-4B-Q4_K_M.gguf",
+        "--alias",
+        "Qwen3-4B-Q4_K_M",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "2",
+        "-tb",
+        "2",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "256",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "frontend": "combined-fp32",
+      "collision_review": false,
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "model": "Qwen3-4B-Q4_K_M",
+      "collision_policy_sha256": null,
+      "judges": {
+        "input": "ddf179a24102622d13d92849296a309d58fa3e530f2109b67a98322087515fa1"
+      },
+      "ner": {
+        "input": {
+          "cases": 120,
+          "exact": 76,
+          "errors": 8,
+          "auto": 93,
+          "wrong_auto": 24,
+          "unnecessary_holds": 10,
+          "unsafe_ambiguous_auto": 8,
+          "wrong_existing_auto": 9,
+          "false_merge_auto": 1,
+          "false_split_auto": 1,
+          "raw_leak_cases": 4,
+          "raw_leaked_mentions": 5,
+          "roundtrip_ok": 93,
+          "gold_restore_compared": 75,
+          "gold_restore_ok": 60,
+          "judge_calls": 92,
+          "ready_ms": {
+            "p50": 1841.109,
+            "p95": 4661.536
+          },
+          "held_ms": {
+            "p50": 1042.261,
+            "p95": 4279.461
+          },
+          "judge_ms": {
+            "p50": 1794.5655000000002,
+            "p95": 4566.021
+          },
+          "restore_ms": {
+            "p50": 0.367,
+            "p95": 0.553
+          },
+          "total_ms": {
+            "p50": 1778.26,
+            "p95": 4279.532
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1802.19,
+            "p95_nearest_rank": 4594.35
+          }
+        }
+      }
+    },
+    "confirm120-small-guarded": {
+      "corpus_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+      "weights_sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+      "initialization": {
+        "e5_ms": 8444.682,
+        "qwen_ms": 23641.075,
+        "ner_ms": 1412.574
+      },
+      "offload": {
+        "device_log": "0.02.816.088 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 29,
+        "total_layers": 29,
+        "cuda0_model_buffer_mib": 1050.43,
+        "layers_log": "offloaded 29/29 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1050.43 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/models/Qwen3-1.7B-Q4_K_M.gguf",
+        "--alias",
+        "Qwen3-1.7B-Q4_K_M",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "2",
+        "-tb",
+        "2",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "256",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "frontend": "combined-fp32",
+      "collision_review": true,
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "model": "Qwen3-1.7B-Q4_K_M",
+      "collision_policy_sha256": "d060ad7b98cf1f3000d71367d786daf4c5ff67ae2bc704d20dd612c9e6a2f427",
+      "judges": {
+        "input": "1bfb244ccb058187c4d8e807303a62efd73c0b5698a2c7e49cfc485c0dc8760e"
+      },
+      "ner": {
+        "input": {
+          "cases": 120,
+          "exact": 69,
+          "errors": 8,
+          "auto": 78,
+          "wrong_auto": 23,
+          "unnecessary_holds": 18,
+          "unsafe_ambiguous_auto": 1,
+          "wrong_existing_auto": 4,
+          "false_merge_auto": 2,
+          "false_split_auto": 3,
+          "raw_leak_cases": 5,
+          "raw_leaked_mentions": 6,
+          "roundtrip_ok": 78,
+          "gold_restore_compared": 66,
+          "gold_restore_ok": 47,
+          "judge_calls": 92,
+          "ready_ms": {
+            "p50": 1972.5215,
+            "p95": 5798.892
+          },
+          "held_ms": {
+            "p50": 1956.0715,
+            "p95": 3903.918
+          },
+          "judge_ms": {
+            "p50": 2185.794,
+            "p95": 4849.019
+          },
+          "restore_ms": {
+            "p50": 0.40700000000000003,
+            "p95": 0.653
+          },
+          "total_ms": {
+            "p50": 1921.016,
+            "p95": 4068.173
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1968.35,
+            "p95_nearest_rank": 4861.99
+          }
+        }
+      }
+    },
+    "resource-q065-t1-b32": {
+      "corpus_sha256": "f2620026c1b5461acd8e4799ef06982bf31e7399e1c0191af38429d27f88aeca",
+      "weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "initialization": {
+        "e5_ms": 9580.168,
+        "qwen_ms": 32431.258,
+        "ner_ms": 1205.205
+      },
+      "offload": {
+        "device_log": "0.02.935.945 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 37,
+        "total_layers": 37,
+        "cuda0_model_buffer_mib": 2375.91,
+        "layers_log": "offloaded 37/37 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  2375.91 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/diary-models/Qwen3-4B-Q4_K_M.gguf",
+        "--alias",
+        "Qwen3-4B-Q4_K_M",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "1",
+        "-tb",
+        "1",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "32",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "frontend": "combined-fp32",
+      "collision_review": true,
+      "runtime_settings": {
+        "threads": 1,
+        "ubatch": 32,
+        "cpu_quota": "65000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "model": "Qwen3-4B-Q4_K_M",
+      "collision_policy_sha256": "d060ad7b98cf1f3000d71367d786daf4c5ff67ae2bc704d20dd612c9e6a2f427",
+      "judges": {
+        "input": "ddf179a24102622d13d92849296a309d58fa3e530f2109b67a98322087515fa1"
+      },
+      "ner": {
+        "input": {
+          "cases": 24,
+          "exact": 15,
+          "errors": 4,
+          "auto": 16,
+          "wrong_auto": 3,
+          "unnecessary_holds": 2,
+          "unsafe_ambiguous_auto": 0,
+          "wrong_existing_auto": 1,
+          "false_merge_auto": 1,
+          "false_split_auto": 0,
+          "raw_leak_cases": 1,
+          "raw_leaked_mentions": 1,
+          "roundtrip_ok": 16,
+          "gold_restore_compared": 15,
+          "gold_restore_ok": 12,
+          "judge_calls": 17,
+          "ready_ms": {
+            "p50": 4868.421,
+            "p95": 8536.854
+          },
+          "held_ms": {
+            "p50": 4682.4685,
+            "p95": 5896.481
+          },
+          "judge_ms": {
+            "p50": 4891.925,
+            "p95": 8421.7
+          },
+          "restore_ms": {
+            "p50": 0.3915,
+            "p95": 0.523
+          },
+          "total_ms": {
+            "p50": 4234.255,
+            "p95": 6987.663
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 4868.42,
+            "p95_nearest_rank": 6987.25
+          }
+        }
+      }
+    },
+    "resource-q2-t2-b256": {
+      "corpus_sha256": "f2620026c1b5461acd8e4799ef06982bf31e7399e1c0191af38429d27f88aeca",
+      "weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "initialization": {
+        "e5_ms": 7825.484,
+        "qwen_ms": 32673.539,
+        "ner_ms": 1288.765
+      },
+      "offload": {
+        "device_log": "0.02.663.424 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 37,
+        "total_layers": 37,
+        "cuda0_model_buffer_mib": 2375.91,
+        "layers_log": "offloaded 37/37 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  2375.91 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/diary-models/Qwen3-4B-Q4_K_M.gguf",
+        "--alias",
+        "Qwen3-4B-Q4_K_M",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "2",
+        "-tb",
+        "2",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "256",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "frontend": "combined-fp32",
+      "collision_review": true,
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "model": "Qwen3-4B-Q4_K_M",
+      "collision_policy_sha256": "d060ad7b98cf1f3000d71367d786daf4c5ff67ae2bc704d20dd612c9e6a2f427",
+      "judges": {
+        "input": "ddf179a24102622d13d92849296a309d58fa3e530f2109b67a98322087515fa1"
+      },
+      "ner": {
+        "input": {
+          "cases": 24,
+          "exact": 14,
+          "errors": 4,
+          "auto": 15,
+          "wrong_auto": 3,
+          "unnecessary_holds": 3,
+          "unsafe_ambiguous_auto": 0,
+          "wrong_existing_auto": 1,
+          "false_merge_auto": 1,
+          "false_split_auto": 0,
+          "raw_leak_cases": 1,
+          "raw_leaked_mentions": 1,
+          "roundtrip_ok": 15,
+          "gold_restore_compared": 14,
+          "gold_restore_ok": 11,
+          "judge_calls": 17,
+          "ready_ms": {
+            "p50": 2050.121,
+            "p95": 3891.462
+          },
+          "held_ms": {
+            "p50": 1713.1,
+            "p95": 3864.568
+          },
+          "judge_ms": {
+            "p50": 2169.277,
+            "p95": 3759.625
+          },
+          "restore_ms": {
+            "p50": 0.325,
+            "p95": 0.547
+          },
+          "total_ms": {
+            "p50": 1731.9904999999999,
+            "p95": 3864.622
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1993.08,
+            "p95_nearest_rank": 3864.57
+          }
+        }
+      }
+    },
+    "resource-q2-t2-b32": {
+      "corpus_sha256": "f2620026c1b5461acd8e4799ef06982bf31e7399e1c0191af38429d27f88aeca",
+      "weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "initialization": {
+        "e5_ms": 7720.058,
+        "qwen_ms": 31426.035,
+        "ner_ms": 1177.672
+      },
+      "offload": {
+        "device_log": "0.02.750.117 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 37,
+        "total_layers": 37,
+        "cuda0_model_buffer_mib": 2375.91,
+        "layers_log": "offloaded 37/37 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  2375.91 MiB"
+      },
+      "duty_percent": 100,
+      "command": [
+        "/cuda/llama-b11879/llama-server",
+        "-m",
+        "/diary-models/Qwen3-4B-Q4_K_M.gguf",
+        "--alias",
+        "Qwen3-4B-Q4_K_M",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8081",
+        "--device",
+        "CUDA0",
+        "-ngl",
+        "999",
+        "-t",
+        "2",
+        "-tb",
+        "2",
+        "-c",
+        "4096",
+        "-b",
+        "256",
+        "-ub",
+        "32",
+        "-np",
+        "1",
+        "-lv",
+        "5",
+        "--no-warmup",
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--no-webui",
+        "--jinja"
+      ],
+      "frontend": "combined-fp32",
+      "collision_review": true,
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 32,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "model": "Qwen3-4B-Q4_K_M",
+      "collision_policy_sha256": "d060ad7b98cf1f3000d71367d786daf4c5ff67ae2bc704d20dd612c9e6a2f427",
+      "judges": {
+        "input": "ddf179a24102622d13d92849296a309d58fa3e530f2109b67a98322087515fa1"
+      },
+      "ner": {
+        "input": {
+          "cases": 24,
+          "exact": 15,
+          "errors": 4,
+          "auto": 16,
+          "wrong_auto": 3,
+          "unnecessary_holds": 2,
+          "unsafe_ambiguous_auto": 0,
+          "wrong_existing_auto": 1,
+          "false_merge_auto": 1,
+          "false_split_auto": 0,
+          "raw_leak_cases": 1,
+          "raw_leaked_mentions": 1,
+          "roundtrip_ok": 16,
+          "gold_restore_compared": 15,
+          "gold_restore_ok": 12,
+          "judge_calls": 17,
+          "ready_ms": {
+            "p50": 1935.0145,
+            "p95": 5307.61
+          },
+          "held_ms": {
+            "p50": 2598.1255,
+            "p95": 3794.664
+          },
+          "judge_ms": {
+            "p50": 2760.498,
+            "p95": 5270.641
+          },
+          "restore_ms": {
+            "p50": 0.4125,
+            "p95": 0.681
+          },
+          "total_ms": {
+            "p50": 1860.4895000000001,
+            "p95": 4019.376
+          },
+          "decision_all_nonerror_ms": {
+            "p50": 1935.01,
+            "p95_nearest_rank": 4018.82
+          }
+        }
+      }
+    }
+  },
+  "detectors": {
+    "frontend-combined-untrimmed": {
+      "detector": "combined-untrimmed",
+      "model_identity": "3128ca08293f71d1e18159f7d465c1d667b695fa2f0a47838903258f8ad5fad7",
+      "init_ms": 810.6,
+      "diary_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "external_md5": "419921a5e153e8346b6d320d5f084a4a",
+      "external_annotation_offset_error_turns_excluded": 0,
+      "diaries": {
+        "totals": {
+          "predicted_spans": 45,
+          "exact_predicted_spans": 41,
+          "cases": 36,
+          "positive_cases": 31,
+          "incomplete_positive_cases": 2
+        },
+        "by_label": {
+          "PHONE": {
+            "gold": 2,
+            "exact": 2,
+            "covered": 2
+          },
+          "EMAIL": {
+            "gold": 4,
+            "exact": 4,
+            "covered": 4
+          },
+          "PERSON": {
+            "gold": 30,
+            "exact": 29,
+            "covered": 29
+          },
+          "ORGANIZATION": {
+            "gold": 7,
+            "exact": 6,
+            "covered": 6
+          }
+        },
+        "detect_p50_ms": 4.27,
+        "detect_p95_ms": 16.238,
+        "error_counts": {},
+        "sample_ids_sha256": "ca5fa3f81520b89ef42bbd9143c6b603aa0e30fcc5c8f2865475f1f78799477b",
+        "incomplete_case_ids": [
+          "ambiguous_nickname",
+          "two_competing_orgs"
+        ]
+      },
+      "kdpii": {
+        "totals": {
+          "predicted_spans": 1337,
+          "exact_predicted_spans": 1060,
+          "cases": 1200,
+          "positive_cases": 1200,
+          "incomplete_positive_cases": 106
+        },
+        "by_label": {
+          "PS_NAME": {
+            "gold": 484,
+            "exact": 411,
+            "covered": 467
+          },
+          "TMI_EMAIL": {
+            "gold": 152,
+            "exact": 152,
+            "covered": 152
+          },
+          "QT_PHONE": {
+            "gold": 190,
+            "exact": 183,
+            "covered": 183
+          },
+          "OG_WORKPLACE": {
+            "gold": 277,
+            "exact": 138,
+            "covered": 194
+          },
+          "QT_MOBILE": {
+            "gold": 176,
+            "exact": 176,
+            "covered": 176
+          }
+        },
+        "detect_p50_ms": 4.583,
+        "detect_p95_ms": 15.825,
+        "error_counts": {},
+        "sample_ids_sha256": "c589dac2ec494ebea8b90023a5683d65d1804a0ca6eac6fcdb488200459e4786"
+      }
+    },
+    "frontend-combined": {
+      "detector": "combined",
+      "model_identity": "bf812f5b78762f93bc079ae2b448ec4d68d4237bec06c9b2f96699393c98e5e0",
+      "init_ms": 645.9,
+      "diary_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "external_md5": "419921a5e153e8346b6d320d5f084a4a",
+      "external_annotation_offset_error_turns_excluded": 0,
+      "diaries": {
+        "totals": {
+          "predicted_spans": 45,
+          "exact_predicted_spans": 41,
+          "cases": 36,
+          "positive_cases": 31,
+          "incomplete_positive_cases": 2
+        },
+        "by_label": {
+          "PHONE": {
+            "gold": 2,
+            "exact": 2,
+            "covered": 2
+          },
+          "EMAIL": {
+            "gold": 4,
+            "exact": 4,
+            "covered": 4
+          },
+          "PERSON": {
+            "gold": 30,
+            "exact": 29,
+            "covered": 29
+          },
+          "ORGANIZATION": {
+            "gold": 7,
+            "exact": 6,
+            "covered": 6
+          }
+        },
+        "detect_p50_ms": 4.594,
+        "detect_p95_ms": 10.495,
+        "error_counts": {},
+        "sample_ids_sha256": "ca5fa3f81520b89ef42bbd9143c6b603aa0e30fcc5c8f2865475f1f78799477b",
+        "incomplete_case_ids": [
+          "ambiguous_nickname",
+          "two_competing_orgs"
+        ]
+      },
+      "kdpii": {
+        "totals": {
+          "predicted_spans": 1337,
+          "exact_predicted_spans": 1090,
+          "cases": 1200,
+          "positive_cases": 1200,
+          "incomplete_positive_cases": 121
+        },
+        "by_label": {
+          "PS_NAME": {
+            "gold": 484,
+            "exact": 444,
+            "covered": 459
+          },
+          "TMI_EMAIL": {
+            "gold": 152,
+            "exact": 152,
+            "covered": 152
+          },
+          "QT_PHONE": {
+            "gold": 190,
+            "exact": 183,
+            "covered": 183
+          },
+          "OG_WORKPLACE": {
+            "gold": 277,
+            "exact": 135,
+            "covered": 187
+          },
+          "QT_MOBILE": {
+            "gold": 176,
+            "exact": 176,
+            "covered": 176
+          }
+        },
+        "detect_p50_ms": 4.701,
+        "detect_p95_ms": 13.478,
+        "error_counts": {},
+        "sample_ids_sha256": "c589dac2ec494ebea8b90023a5683d65d1804a0ca6eac6fcdb488200459e4786"
+      }
+    },
+    "frontend-confirm-combined-fp32-untrimmed": {
+      "detector": "combined-fp32-untrimmed",
+      "model_identity": "19d91d696211c4164dcd676dd66453092229d21c7bec6921473fccfc1a3cc0b3",
+      "init_ms": 949.4,
+      "diary_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "external_md5": "419921a5e153e8346b6d320d5f084a4a",
+      "external_split": "confirm",
+      "external_annotation_offset_error_turns_excluded": 0,
+      "diaries": {
+        "totals": {
+          "predicted_spans": 43,
+          "exact_predicted_spans": 40,
+          "cases": 36,
+          "positive_cases": 31,
+          "incomplete_positive_cases": 2
+        },
+        "by_label": {
+          "PHONE": {
+            "gold": 2,
+            "exact": 2,
+            "covered": 2
+          },
+          "EMAIL": {
+            "gold": 4,
+            "exact": 4,
+            "covered": 4
+          },
+          "PERSON": {
+            "gold": 30,
+            "exact": 28,
+            "covered": 29
+          },
+          "ORGANIZATION": {
+            "gold": 7,
+            "exact": 6,
+            "covered": 6
+          }
+        },
+        "detect_p50_ms": 12.225,
+        "detect_p95_ms": 24.142,
+        "error_counts": {},
+        "sample_ids_sha256": "ca5fa3f81520b89ef42bbd9143c6b603aa0e30fcc5c8f2865475f1f78799477b",
+        "incomplete_case_ids": [
+          "ambiguous_nickname",
+          "two_competing_orgs"
+        ]
+      },
+      "kdpii": {
+        "totals": {
+          "predicted_spans": 885,
+          "exact_predicted_spans": 727,
+          "cases": 800,
+          "positive_cases": 800,
+          "incomplete_positive_cases": 61
+        },
+        "by_label": {
+          "QT_MOBILE": {
+            "gold": 111,
+            "exact": 111,
+            "covered": 111
+          },
+          "TMI_EMAIL": {
+            "gold": 86,
+            "exact": 86,
+            "covered": 86
+          },
+          "OG_WORKPLACE": {
+            "gold": 171,
+            "exact": 96,
+            "covered": 124
+          },
+          "PS_NAME": {
+            "gold": 359,
+            "exact": 306,
+            "covered": 349
+          },
+          "QT_PHONE": {
+            "gold": 133,
+            "exact": 128,
+            "covered": 128
+          }
+        },
+        "detect_p50_ms": 9.831,
+        "detect_p95_ms": 20.852,
+        "error_counts": {},
+        "sample_ids_sha256": "e30101adf1c46eefa90168c551ab52b3f845a624df69245fcf60b5e4e2c44e09"
+      }
+    },
+    "frontend-confirm-combined-union-untrimmed": {
+      "detector": "combined-union-untrimmed",
+      "model_identity": "df52f3d6cc5574b417e6ba59074276d47e0e4f2375b214ae19ac78b5a839d124",
+      "init_ms": 1148.8,
+      "diary_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "external_md5": "419921a5e153e8346b6d320d5f084a4a",
+      "external_split": "confirm",
+      "external_annotation_offset_error_turns_excluded": 0,
+      "diaries": {
+        "totals": {
+          "predicted_spans": 45,
+          "exact_predicted_spans": 41,
+          "cases": 36,
+          "positive_cases": 31,
+          "incomplete_positive_cases": 2
+        },
+        "by_label": {
+          "PHONE": {
+            "gold": 2,
+            "exact": 2,
+            "covered": 2
+          },
+          "EMAIL": {
+            "gold": 4,
+            "exact": 4,
+            "covered": 4
+          },
+          "PERSON": {
+            "gold": 30,
+            "exact": 29,
+            "covered": 29
+          },
+          "ORGANIZATION": {
+            "gold": 7,
+            "exact": 6,
+            "covered": 6
+          }
+        },
+        "detect_p50_ms": 26.173,
+        "detect_p95_ms": 111.733,
+        "error_counts": {},
+        "sample_ids_sha256": "ca5fa3f81520b89ef42bbd9143c6b603aa0e30fcc5c8f2865475f1f78799477b",
+        "incomplete_case_ids": [
+          "ambiguous_nickname",
+          "two_competing_orgs"
+        ]
+      },
+      "kdpii": {
+        "totals": {
+          "predicted_spans": 893,
+          "exact_predicted_spans": 726,
+          "cases": 800,
+          "positive_cases": 800,
+          "incomplete_positive_cases": 60
+        },
+        "by_label": {
+          "QT_MOBILE": {
+            "gold": 111,
+            "exact": 111,
+            "covered": 111
+          },
+          "TMI_EMAIL": {
+            "gold": 86,
+            "exact": 86,
+            "covered": 86
+          },
+          "OG_WORKPLACE": {
+            "gold": 171,
+            "exact": 95,
+            "covered": 125
+          },
+          "PS_NAME": {
+            "gold": 359,
+            "exact": 306,
+            "covered": 349
+          },
+          "QT_PHONE": {
+            "gold": 133,
+            "exact": 128,
+            "covered": 128
+          }
+        },
+        "detect_p50_ms": 13.747,
+        "detect_p95_ms": 55.593,
+        "error_counts": {},
+        "sample_ids_sha256": "e30101adf1c46eefa90168c551ab52b3f845a624df69245fcf60b5e4e2c44e09"
+      }
+    },
+    "frontend-confirm-combined-untrimmed": {
+      "detector": "combined-untrimmed",
+      "model_identity": "3128ca08293f71d1e18159f7d465c1d667b695fa2f0a47838903258f8ad5fad7",
+      "init_ms": 903.9,
+      "diary_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "external_md5": "419921a5e153e8346b6d320d5f084a4a",
+      "external_split": "confirm",
+      "external_annotation_offset_error_turns_excluded": 0,
+      "diaries": {
+        "totals": {
+          "predicted_spans": 45,
+          "exact_predicted_spans": 41,
+          "cases": 36,
+          "positive_cases": 31,
+          "incomplete_positive_cases": 2
+        },
+        "by_label": {
+          "PHONE": {
+            "gold": 2,
+            "exact": 2,
+            "covered": 2
+          },
+          "EMAIL": {
+            "gold": 4,
+            "exact": 4,
+            "covered": 4
+          },
+          "PERSON": {
+            "gold": 30,
+            "exact": 29,
+            "covered": 29
+          },
+          "ORGANIZATION": {
+            "gold": 7,
+            "exact": 6,
+            "covered": 6
+          }
+        },
+        "detect_p50_ms": 5.139,
+        "detect_p95_ms": 12.814,
+        "error_counts": {},
+        "sample_ids_sha256": "ca5fa3f81520b89ef42bbd9143c6b603aa0e30fcc5c8f2865475f1f78799477b",
+        "incomplete_case_ids": [
+          "ambiguous_nickname",
+          "two_competing_orgs"
+        ]
+      },
+      "kdpii": {
+        "totals": {
+          "predicted_spans": 884,
+          "exact_predicted_spans": 721,
+          "cases": 800,
+          "positive_cases": 800,
+          "incomplete_positive_cases": 67
+        },
+        "by_label": {
+          "QT_MOBILE": {
+            "gold": 111,
+            "exact": 111,
+            "covered": 111
+          },
+          "TMI_EMAIL": {
+            "gold": 86,
+            "exact": 86,
+            "covered": 86
+          },
+          "OG_WORKPLACE": {
+            "gold": 171,
+            "exact": 91,
+            "covered": 119
+          },
+          "PS_NAME": {
+            "gold": 359,
+            "exact": 305,
+            "covered": 348
+          },
+          "QT_PHONE": {
+            "gold": 133,
+            "exact": 128,
+            "covered": 128
+          }
+        },
+        "detect_p50_ms": 4.864,
+        "detect_p95_ms": 12.153,
+        "error_counts": {},
+        "sample_ids_sha256": "e30101adf1c46eefa90168c551ab52b3f845a624df69245fcf60b5e4e2c44e09"
+      }
+    },
+    "frontend-confirm-int8": {
+      "detector": "int8",
+      "model_identity": "0fa5c3e4db73466e608a8e1f61e6d1a3b665ccf3c2242292bc0992c9deefec5d",
+      "init_ms": 745.0,
+      "diary_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "external_md5": "419921a5e153e8346b6d320d5f084a4a",
+      "external_split": "confirm",
+      "external_annotation_offset_error_turns_excluded": 0,
+      "diaries": {
+        "totals": {
+          "predicted_spans": 45,
+          "exact_predicted_spans": 41,
+          "cases": 36,
+          "positive_cases": 31,
+          "incomplete_positive_cases": 2
+        },
+        "by_label": {
+          "PHONE": {
+            "gold": 2,
+            "exact": 2,
+            "covered": 2
+          },
+          "EMAIL": {
+            "gold": 4,
+            "exact": 4,
+            "covered": 4
+          },
+          "PERSON": {
+            "gold": 30,
+            "exact": 29,
+            "covered": 29
+          },
+          "ORGANIZATION": {
+            "gold": 7,
+            "exact": 6,
+            "covered": 6
+          }
+        },
+        "detect_p50_ms": 4.978,
+        "detect_p95_ms": 10.072,
+        "error_counts": {},
+        "sample_ids_sha256": "ca5fa3f81520b89ef42bbd9143c6b603aa0e30fcc5c8f2865475f1f78799477b",
+        "incomplete_case_ids": [
+          "ambiguous_nickname",
+          "two_competing_orgs"
+        ]
+      },
+      "kdpii": {
+        "totals": {
+          "predicted_spans": 731,
+          "exact_predicted_spans": 568,
+          "cases": 800,
+          "positive_cases": 800,
+          "incomplete_positive_cases": 215
+        },
+        "by_label": {
+          "QT_MOBILE": {
+            "gold": 111,
+            "exact": 86,
+            "covered": 86
+          },
+          "TMI_EMAIL": {
+            "gold": 86,
+            "exact": 86,
+            "covered": 86
+          },
+          "OG_WORKPLACE": {
+            "gold": 171,
+            "exact": 91,
+            "covered": 119
+          },
+          "PS_NAME": {
+            "gold": 359,
+            "exact": 305,
+            "covered": 348
+          },
+          "QT_PHONE": {
+            "gold": 133
+          }
+        },
+        "detect_p50_ms": 5.132,
+        "detect_p95_ms": 12.555,
+        "error_counts": {},
+        "sample_ids_sha256": "e30101adf1c46eefa90168c551ab52b3f845a624df69245fcf60b5e4e2c44e09"
+      }
+    },
+    "frontend-fp32": {
+      "detector": "fp32",
+      "model_identity": "b7acadc6839dbcbcb4a08831c31ed4fa50088dc5ac573fbd4ccc1900fc197866",
+      "init_ms": 654.5,
+      "diary_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "external_md5": "419921a5e153e8346b6d320d5f084a4a",
+      "external_annotation_offset_error_turns_excluded": 0,
+      "diaries": {
+        "totals": {
+          "predicted_spans": 43,
+          "exact_predicted_spans": 40,
+          "cases": 36,
+          "positive_cases": 31,
+          "incomplete_positive_cases": 2
+        },
+        "by_label": {
+          "PHONE": {
+            "gold": 2,
+            "exact": 2,
+            "covered": 2
+          },
+          "EMAIL": {
+            "gold": 4,
+            "exact": 4,
+            "covered": 4
+          },
+          "PERSON": {
+            "gold": 30,
+            "exact": 28,
+            "covered": 29
+          },
+          "ORGANIZATION": {
+            "gold": 7,
+            "exact": 6,
+            "covered": 6
+          }
+        },
+        "detect_p50_ms": 9.283,
+        "detect_p95_ms": 18.633,
+        "error_counts": {},
+        "sample_ids_sha256": "ca5fa3f81520b89ef42bbd9143c6b603aa0e30fcc5c8f2865475f1f78799477b",
+        "incomplete_case_ids": [
+          "ambiguous_nickname",
+          "two_competing_orgs"
+        ]
+      },
+      "kdpii": {
+        "totals": {
+          "predicted_spans": 1129,
+          "exact_predicted_spans": 871,
+          "cases": 1200,
+          "positive_cases": 1200,
+          "incomplete_positive_cases": 299
+        },
+        "by_label": {
+          "PS_NAME": {
+            "gold": 484,
+            "exact": 419,
+            "covered": 470
+          },
+          "TMI_EMAIL": {
+            "gold": 152,
+            "exact": 152,
+            "covered": 152
+          },
+          "QT_PHONE": {
+            "gold": 190
+          },
+          "OG_WORKPLACE": {
+            "gold": 277,
+            "exact": 150,
+            "covered": 203
+          },
+          "QT_MOBILE": {
+            "gold": 176,
+            "exact": 150,
+            "covered": 150
+          }
+        },
+        "detect_p50_ms": 8.496,
+        "detect_p95_ms": 15.464,
+        "error_counts": {},
+        "sample_ids_sha256": "c589dac2ec494ebea8b90023a5683d65d1804a0ca6eac6fcdb488200459e4786"
+      }
+    },
+    "frontend-int8": {
+      "detector": "int8",
+      "model_identity": "0fa5c3e4db73466e608a8e1f61e6d1a3b665ccf3c2242292bc0992c9deefec5d",
+      "init_ms": 1004.2,
+      "diary_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "external_md5": "419921a5e153e8346b6d320d5f084a4a",
+      "external_annotation_offset_error_turns_excluded": 0,
+      "diaries": {
+        "totals": {
+          "predicted_spans": 45,
+          "exact_predicted_spans": 41,
+          "cases": 36,
+          "positive_cases": 31,
+          "incomplete_positive_cases": 2
+        },
+        "by_label": {
+          "PHONE": {
+            "gold": 2,
+            "exact": 2,
+            "covered": 2
+          },
+          "EMAIL": {
+            "gold": 4,
+            "exact": 4,
+            "covered": 4
+          },
+          "PERSON": {
+            "gold": 30,
+            "exact": 29,
+            "covered": 29
+          },
+          "ORGANIZATION": {
+            "gold": 7,
+            "exact": 6,
+            "covered": 6
+          }
+        },
+        "detect_p50_ms": 5.187,
+        "detect_p95_ms": 42.312,
+        "error_counts": {},
+        "sample_ids_sha256": "ca5fa3f81520b89ef42bbd9143c6b603aa0e30fcc5c8f2865475f1f78799477b",
+        "incomplete_case_ids": [
+          "ambiguous_nickname",
+          "two_competing_orgs"
+        ]
+      },
+      "kdpii": {
+        "totals": {
+          "predicted_spans": 1128,
+          "exact_predicted_spans": 851,
+          "cases": 1200,
+          "positive_cases": 1200,
+          "incomplete_positive_cases": 311
+        },
+        "by_label": {
+          "PS_NAME": {
+            "gold": 484,
+            "exact": 411,
+            "covered": 467
+          },
+          "TMI_EMAIL": {
+            "gold": 152,
+            "exact": 152,
+            "covered": 152
+          },
+          "QT_PHONE": {
+            "gold": 190
+          },
+          "OG_WORKPLACE": {
+            "gold": 277,
+            "exact": 138,
+            "covered": 194
+          },
+          "QT_MOBILE": {
+            "gold": 176,
+            "exact": 150,
+            "covered": 150
+          }
+        },
+        "detect_p50_ms": 3.62,
+        "detect_p95_ms": 6.468,
+        "error_counts": {},
+        "sample_ids_sha256": "c589dac2ec494ebea8b90023a5683d65d1804a0ca6eac6fcdb488200459e4786"
+      }
+    },
+    "frontend-screen-combined-fp32-untrimmed": {
+      "detector": "combined-fp32-untrimmed",
+      "model_identity": "19d91d696211c4164dcd676dd66453092229d21c7bec6921473fccfc1a3cc0b3",
+      "init_ms": 843.4,
+      "diary_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "external_md5": "419921a5e153e8346b6d320d5f084a4a",
+      "external_split": "screen",
+      "external_annotation_offset_error_turns_excluded": 0,
+      "diaries": {
+        "totals": {
+          "predicted_spans": 43,
+          "exact_predicted_spans": 40,
+          "cases": 36,
+          "positive_cases": 31,
+          "incomplete_positive_cases": 2
+        },
+        "by_label": {
+          "PHONE": {
+            "gold": 2,
+            "exact": 2,
+            "covered": 2
+          },
+          "EMAIL": {
+            "gold": 4,
+            "exact": 4,
+            "covered": 4
+          },
+          "PERSON": {
+            "gold": 30,
+            "exact": 28,
+            "covered": 29
+          },
+          "ORGANIZATION": {
+            "gold": 7,
+            "exact": 6,
+            "covered": 6
+          }
+        },
+        "detect_p50_ms": 11.857,
+        "detect_p95_ms": 23.22,
+        "error_counts": {},
+        "sample_ids_sha256": "ca5fa3f81520b89ef42bbd9143c6b603aa0e30fcc5c8f2865475f1f78799477b",
+        "incomplete_case_ids": [
+          "ambiguous_nickname",
+          "two_competing_orgs"
+        ]
+      },
+      "kdpii": {
+        "totals": {
+          "predicted_spans": 1338,
+          "exact_predicted_spans": 1080,
+          "cases": 1200,
+          "positive_cases": 1200,
+          "incomplete_positive_cases": 94
+        },
+        "by_label": {
+          "PS_NAME": {
+            "gold": 484,
+            "exact": 419,
+            "covered": 470
+          },
+          "TMI_EMAIL": {
+            "gold": 152,
+            "exact": 152,
+            "covered": 152
+          },
+          "QT_PHONE": {
+            "gold": 190,
+            "exact": 183,
+            "covered": 183
+          },
+          "OG_WORKPLACE": {
+            "gold": 277,
+            "exact": 150,
+            "covered": 203
+          },
+          "QT_MOBILE": {
+            "gold": 176,
+            "exact": 176,
+            "covered": 176
+          }
+        },
+        "detect_p50_ms": 10.116,
+        "detect_p95_ms": 23.905,
+        "error_counts": {},
+        "sample_ids_sha256": "c589dac2ec494ebea8b90023a5683d65d1804a0ca6eac6fcdb488200459e4786"
+      }
+    },
+    "frontend-screen-combined-union-untrimmed": {
+      "detector": "combined-union-untrimmed",
+      "model_identity": "df52f3d6cc5574b417e6ba59074276d47e0e4f2375b214ae19ac78b5a839d124",
+      "init_ms": 1448.3,
+      "diary_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+      "external_md5": "419921a5e153e8346b6d320d5f084a4a",
+      "external_split": "screen",
+      "external_annotation_offset_error_turns_excluded": 0,
+      "diaries": {
+        "totals": {
+          "predicted_spans": 45,
+          "exact_predicted_spans": 41,
+          "cases": 36,
+          "positive_cases": 31,
+          "incomplete_positive_cases": 2
+        },
+        "by_label": {
+          "PHONE": {
+            "gold": 2,
+            "exact": 2,
+            "covered": 2
+          },
+          "EMAIL": {
+            "gold": 4,
+            "exact": 4,
+            "covered": 4
+          },
+          "PERSON": {
+            "gold": 30,
+            "exact": 29,
+            "covered": 29
+          },
+          "ORGANIZATION": {
+            "gold": 7,
+            "exact": 6,
+            "covered": 6
+          }
+        },
+        "detect_p50_ms": 30.446,
+        "detect_p95_ms": 77.086,
+        "error_counts": {},
+        "sample_ids_sha256": "ca5fa3f81520b89ef42bbd9143c6b603aa0e30fcc5c8f2865475f1f78799477b",
+        "incomplete_case_ids": [
+          "ambiguous_nickname",
+          "two_competing_orgs"
+        ]
+      },
+      "kdpii": {
+        "totals": {
+          "predicted_spans": 1343,
+          "exact_predicted_spans": 1073,
+          "cases": 1200,
+          "positive_cases": 1200,
+          "incomplete_positive_cases": 92
+        },
+        "by_label": {
+          "PS_NAME": {
+            "gold": 484,
+            "exact": 414,
+            "covered": 470
+          },
+          "TMI_EMAIL": {
+            "gold": 152,
+            "exact": 152,
+            "covered": 152
+          },
+          "QT_PHONE": {
+            "gold": 190,
+            "exact": 183,
+            "covered": 183
+          },
+          "OG_WORKPLACE": {
+            "gold": 277,
+            "exact": 148,
+            "covered": 205
+          },
+          "QT_MOBILE": {
+            "gold": 176,
+            "exact": 176,
+            "covered": 176
+          }
+        },
+        "detect_p50_ms": 15.207,
+        "detect_p95_ms": 61.483,
+        "error_counts": {},
+        "sample_ids_sha256": "c589dac2ec494ebea8b90023a5683d65d1804a0ca6eac6fcdb488200459e4786"
+      }
+    }
+  },
+  "agreement_replays": {
+    "agreement-q4-gold": {
+      "cases": 36,
+      "sent": 28,
+      "incorrect_sent": 7,
+      "sent_with_raw_leak": 0,
+      "second_judgments": 15,
+      "extra_unnecessary_holds": 2,
+      "first": "legacy",
+      "second": "contrast",
+      "measured_online": false
+    },
+    "agreement-q4-ner": {
+      "cases": 36,
+      "sent": 28,
+      "incorrect_sent": 11,
+      "sent_with_raw_leak": 0,
+      "second_judgments": 18,
+      "extra_unnecessary_holds": 2,
+      "first": "legacy",
+      "second": "contrast",
+      "measured_online": false
+    }
+  },
+  "raw_sha256": {
+    "arm-06b-q8/cases-gold.json": "9d4d138aabef19ea25c30d69dbbe70f4d0d5076fa6aba3b84944c3b32feb46ac",
+    "arm-06b-q8/summary.json": "5f060bd6b50310ba79ea074fbe2e38ab52fab44b0a54225b6484af70f7d48393",
+    "arm-17b-q8/cases-gold.json": "fb93c83a732fc5c4e93478ed370b81b50f3818b62e153c96d18d3e95f883f8c2",
+    "arm-17b-q8/summary.json": "0c8a2eadd7d2c9f9f199d6dffd17cee324614772b67275fa9a1ab69ad70f599b",
+    "arm-4b-q4/cases-gold.json": "e3a4f95719abbb130d0189e8d88a0f880c53f30eef36d6d5cec2fb3ee5e7736e",
+    "arm-4b-q4/summary.json": "d8fd0165e968cdbb2d66d66c8ab206ba67ab4773debf0eb2713226c94e30886b",
+    "blinded-v1/cases-gold.json": "96a8ea4fb1cb3e27d2a549da5f01ce6c765ac3b09062806e5d19e36e9d296129",
+    "blinded-v1/cases-ner.json": "2c3809a138e2e9e31cb9593f8feb371122ddd8964696075d16fd6b124a09c82c",
+    "blinded-v1/summary.json": "e9160f27f80ae5ba2d9cc2831a84f83e39254c89f1afb452d78ebb533b8a64fc",
+    "confirm120-control/cases-ner.json": "cc217a6298e34b71a982051e3c2bf14764402a49eaec52742c07fee6d793ee3a",
+    "confirm120-control/summary.json": "80ddf50e5ee98038987278a9ca5793f45d4d6bf7330c63e89a68b5fc4d4f4ae0",
+    "confirm120-guarded/cases-ner.json": "47fa54cf7cb59c41de230af00abfb107f80b281c5d62d774ac3dcc5c94731b98",
+    "confirm120-guarded/summary.json": "53cbb62b4602f634c85a3b8ec7ba2f0887bf23958cab7107e48efec0ca4bf593",
+    "confirm120-selected/cases-ner.json": "c946f07ea2eda1f3c3f388e994b33ef83835c8e54a0ba88868aa3b5cbceea8de",
+    "confirm120-selected/summary.json": "1061c5ec7b8c857542ab7781763f7d8728d607669c780340f5673147a0ea94b3",
+    "confirm120-small-guarded/cases-ner.json": "66b1c8c5f5536822a4e3caee353a16a65bcff20cd7ed72c7e7d28e6d9f0b8c5f",
+    "confirm120-small-guarded/summary.json": "9cc65f42e3a5ef04e60588d87aa5fbccb2334aeb93346dd3bbb406307087abaa",
+    "resource-q065-t1-b32/cases-ner.json": "8c02876b7e153e32fdc450100283be0b85453827226f467b9da9b0482a232d45",
+    "resource-q065-t1-b32/summary.json": "4770956b57dfbedcc0489000c49e03be56a4b58262c8972f6da55b830225e44f",
+    "resource-q2-t2-b256/cases-ner.json": "fdda0ec1daa9e5d18030269ce117e8d1e94d0f5aa24580e0ceb999fe8eb8e3cd",
+    "resource-q2-t2-b256/summary.json": "b4c196ee5a7318dc9f559aa5d30c59dd4684c929f238b37336003f451807219a",
+    "resource-q2-t2-b32/cases-ner.json": "0b44ee4d0d92e4898f216453640dfccc82e5b6ead6fb973bf98559e546df56ee",
+    "resource-q2-t2-b32/summary.json": "a9d1ddbe1a9cef383fd1f887488c1a49b682c80c8623d5a8d889e8172695074c",
+    "end-to-end/compact-duty100.json": "3c20e69b36b47c3da03572739a2d857b0ae53240dbe3b4d4010dc6b071ff1de7",
+    "end-to-end/input-duty100.json": "8b6e4c1174bd3fd259fcf42d5c758e94e14d1196a448c5b2e29ac2760c647dab",
+    "end-to-end/legacy-duty100.json": "2ba587841338c3acdc4e6f6bcc0e15e7f5f4468a485bbbcdd25ab8f64ada65cc",
+    "frontend-combined-untrimmed.json": "b951aa9eb8642c8521576d1067ca9aaa9da19731063060ef66cacd26c58f9d37",
+    "frontend-combined.json": "a5f6d5f459cf0076aaf65a8bf19d7314ae6d146e98674679f01b28f168218501",
+    "frontend-confirm-combined-fp32-untrimmed.json": "d878be8dbee08e773d5935d351841f25d7c91c437154d4cf67e20d0c24f34e38",
+    "frontend-confirm-combined-union-untrimmed.json": "560167637adb36ed52527d50bd9ba0024b112a14ca0e286bfc0114f3259b07ef",
+    "frontend-confirm-combined-untrimmed.json": "35e9a8887c6ba5cdd22509ae8dd58eb33d0650b0858a9ddc9b60cca56071430f",
+    "frontend-confirm-int8.json": "8219bbd1a2b816581ac85a64c94e7e1035b61fe58c774f2284943060d13f3fac",
+    "frontend-fp32.json": "784a9c48e86a7ed214f0f5880ccdff31f49cdf367146d81a55f80d060175c4bc",
+    "frontend-int8.json": "7cd06c526375930f6adb6fab1992f2dfba60c0422bfa6e4eda390dc8087b8c87",
+    "frontend-screen-combined-fp32-untrimmed.json": "61d88f9b27d26613be37b0096dee2df3a326b8cf1323ee6ab208c48db66f3256",
+    "frontend-screen-combined-union-untrimmed.json": "c9bf990c7ee5ff9d9cc0420aa132c6741a4dbc4d8aa4c89411340c25f0a3b62c",
+    "prefix-grammar/raw.jsonl": "0cb4ad7fef47c4144ae6c9cc047defb7939a3c85d5984800c13464a2277dbfdd",
+    "native-parity-120/native.jsonl": "4a927c027029bc555727ae02d4a8f24eff43ffc91c532c60473292eaacfac99c",
+    "native-parity-120/requests.json": "ddaa39142e7929b786f93f991726a2c909c7393d65e773c04f70aebad793e013",
+    "native-parity-120/policy-parity.json": "a748492296ec55743dc43499eadc9f73fc313a3dc269633f7d17dfd93c5002cb",
+    "retrieval-scaling/results.json": "519e9b2dc3d8d56a4e90af5ddf7b00d2ddd7cf033eeb5289f2efa3bb43c97062"
+  },
+  "native_q4": {
+    "environment": {
+      "device": "NVIDIA GeForce RTX 4070 SUPER",
+      "event": "environment",
+      "gpu_model_bytes": 1101457408,
+      "n_batch": 256,
+      "n_ctx": 4096,
+      "n_ubatch": 256,
+      "repetitions": 5,
+      "revision": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+      "seed": 27481,
+      "threads": 2
+    },
+    "snapshots": [
+      {
+        "build_ms": 337.281214,
+        "bytes": 88090304,
+        "event": "public_snapshot",
+        "format": "legacy",
+        "tokens": 768
+      },
+      {
+        "build_ms": 181.609661,
+        "bytes": 88090304,
+        "event": "public_snapshot",
+        "format": "input",
+        "tokens": 768
+      }
+    ],
+    "measured_runs": 80,
+    "table": [
+      {
+        "case": "one",
+        "format": "input",
+        "cache": false,
+        "greedy_first": false,
+        "repetitions": 5,
+        "input_tokens": 1412,
+        "cached_tokens": 0,
+        "output_token_lengths_with_eog": {
+          "57": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": null,
+        "median_ms": {
+          "total_ms": 1348.248,
+          "first_token_ms": 156.918,
+          "prefill_ms": 124.54,
+          "decode_ms": 1195.17,
+          "sample_ms": 893.213,
+          "restore_ms": 0.0
+        },
+        "paired_total_ms_saved_median": 0.0
+      },
+      {
+        "case": "one",
+        "format": "input",
+        "cache": false,
+        "greedy_first": true,
+        "repetitions": 5,
+        "input_tokens": 1412,
+        "cached_tokens": 0,
+        "output_token_lengths_with_eog": {
+          "57": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": 0.9649,
+        "median_ms": {
+          "total_ms": 574.761,
+          "first_token_ms": 156.784,
+          "prefill_ms": 148.466,
+          "decode_ms": 387.92,
+          "sample_ms": 57.432,
+          "restore_ms": 0.0
+        },
+        "paired_total_ms_saved_median": 845.607
+      },
+      {
+        "case": "one",
+        "format": "input",
+        "cache": true,
+        "greedy_first": false,
+        "repetitions": 5,
+        "input_tokens": 1412,
+        "cached_tokens": 768,
+        "output_token_lengths_with_eog": {
+          "57": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": null,
+        "median_ms": {
+          "total_ms": 1459.593,
+          "first_token_ms": 93.843,
+          "prefill_ms": 60.275,
+          "decode_ms": 1373.719,
+          "sample_ms": 946.735,
+          "restore_ms": 10.528
+        },
+        "paired_total_ms_saved_median": 1.712
+      },
+      {
+        "case": "one",
+        "format": "input",
+        "cache": true,
+        "greedy_first": true,
+        "repetitions": 5,
+        "input_tokens": 1412,
+        "cached_tokens": 768,
+        "output_token_lengths_with_eog": {
+          "57": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": 0.9649,
+        "median_ms": {
+          "total_ms": 422.14,
+          "first_token_ms": 83.932,
+          "prefill_ms": 58.717,
+          "decode_ms": 337.794,
+          "sample_ms": 58.899,
+          "restore_ms": 10.193
+        },
+        "paired_total_ms_saved_median": 926.108
+      },
+      {
+        "case": "one",
+        "format": "legacy",
+        "cache": false,
+        "greedy_first": false,
+        "repetitions": 5,
+        "input_tokens": 1337,
+        "cached_tokens": 0,
+        "output_token_lengths_with_eog": {
+          "57": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": null,
+        "median_ms": {
+          "total_ms": 1412.549,
+          "first_token_ms": 145.676,
+          "prefill_ms": 120.37,
+          "decode_ms": 1277.261,
+          "sample_ms": 991.9,
+          "restore_ms": 0.0
+        },
+        "paired_total_ms_saved_median": 0.0
+      },
+      {
+        "case": "one",
+        "format": "legacy",
+        "cache": false,
+        "greedy_first": true,
+        "repetitions": 5,
+        "input_tokens": 1337,
+        "cached_tokens": 0,
+        "output_token_lengths_with_eog": {
+          "57": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": 1.0,
+        "median_ms": {
+          "total_ms": 409.099,
+          "first_token_ms": 126.728,
+          "prefill_ms": 119.463,
+          "decode_ms": 289.188,
+          "sample_ms": 14.75,
+          "restore_ms": 0.0
+        },
+        "paired_total_ms_saved_median": 1014.695
+      },
+      {
+        "case": "one",
+        "format": "legacy",
+        "cache": true,
+        "greedy_first": false,
+        "repetitions": 5,
+        "input_tokens": 1337,
+        "cached_tokens": 768,
+        "output_token_lengths_with_eog": {
+          "57": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": null,
+        "median_ms": {
+          "total_ms": 1180.992,
+          "first_token_ms": 88.072,
+          "prefill_ms": 54.048,
+          "decode_ms": 1106.417,
+          "sample_ms": 817.03,
+          "restore_ms": 10.233
+        },
+        "paired_total_ms_saved_median": 66.839
+      },
+      {
+        "case": "one",
+        "format": "legacy",
+        "cache": true,
+        "greedy_first": true,
+        "repetitions": 5,
+        "input_tokens": 1337,
+        "cached_tokens": 768,
+        "output_token_lengths_with_eog": {
+          "57": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": 1.0,
+        "median_ms": {
+          "total_ms": 387.293,
+          "first_token_ms": 75.024,
+          "prefill_ms": 58.44,
+          "decode_ms": 308.211,
+          "sample_ms": 17.55,
+          "restore_ms": 10.769
+        },
+        "paired_total_ms_saved_median": 1025.256
+      },
+      {
+        "case": "three",
+        "format": "input",
+        "cache": false,
+        "greedy_first": false,
+        "repetitions": 5,
+        "input_tokens": 1799,
+        "cached_tokens": 0,
+        "output_token_lengths_with_eog": {
+          "161": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": null,
+        "median_ms": {
+          "total_ms": 4562.513,
+          "first_token_ms": 185.675,
+          "prefill_ms": 163.292,
+          "decode_ms": 4313.045,
+          "sample_ms": 2749.328,
+          "restore_ms": 0.0
+        },
+        "paired_total_ms_saved_median": 0.0
+      },
+      {
+        "case": "three",
+        "format": "input",
+        "cache": false,
+        "greedy_first": true,
+        "repetitions": 5,
+        "input_tokens": 1799,
+        "cached_tokens": 0,
+        "output_token_lengths_with_eog": {
+          "161": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": 0.9876,
+        "median_ms": {
+          "total_ms": 1042.509,
+          "first_token_ms": 162.149,
+          "prefill_ms": 154.403,
+          "decode_ms": 880.73,
+          "sample_ms": 84.204,
+          "restore_ms": 0.0
+        },
+        "paired_total_ms_saved_median": 2862.844
+      },
+      {
+        "case": "three",
+        "format": "input",
+        "cache": true,
+        "greedy_first": false,
+        "repetitions": 5,
+        "input_tokens": 1799,
+        "cached_tokens": 768,
+        "output_token_lengths_with_eog": {
+          "161": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": null,
+        "median_ms": {
+          "total_ms": 3739.974,
+          "first_token_ms": 126.857,
+          "prefill_ms": 93.581,
+          "decode_ms": 3601.781,
+          "sample_ms": 2624.626,
+          "restore_ms": 11.08
+        },
+        "paired_total_ms_saved_median": 412.377
+      },
+      {
+        "case": "three",
+        "format": "input",
+        "cache": true,
+        "greedy_first": true,
+        "repetitions": 5,
+        "input_tokens": 1799,
+        "cached_tokens": 768,
+        "output_token_lengths_with_eog": {
+          "161": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": 0.9876,
+        "median_ms": {
+          "total_ms": 1099.248,
+          "first_token_ms": 167.686,
+          "prefill_ms": 146.748,
+          "decode_ms": 931.813,
+          "sample_ms": 81.997,
+          "restore_ms": 10.595
+        },
+        "paired_total_ms_saved_median": 3351.806
+      },
+      {
+        "case": "three",
+        "format": "legacy",
+        "cache": false,
+        "greedy_first": false,
+        "repetitions": 5,
+        "input_tokens": 2268,
+        "cached_tokens": 0,
+        "output_token_lengths_with_eog": {
+          "159": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": null,
+        "median_ms": {
+          "total_ms": 3857.109,
+          "first_token_ms": 190.75,
+          "prefill_ms": 169.234,
+          "decode_ms": 3562.267,
+          "sample_ms": 2557.614,
+          "restore_ms": 0.0
+        },
+        "paired_total_ms_saved_median": 0.0
+      },
+      {
+        "case": "three",
+        "format": "legacy",
+        "cache": false,
+        "greedy_first": true,
+        "repetitions": 5,
+        "input_tokens": 2268,
+        "cached_tokens": 0,
+        "output_token_lengths_with_eog": {
+          "159": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": 1.0,
+        "median_ms": {
+          "total_ms": 1155.975,
+          "first_token_ms": 292.667,
+          "prefill_ms": 280.291,
+          "decode_ms": 876.625,
+          "sample_ms": 47.51,
+          "restore_ms": 0.0
+        },
+        "paired_total_ms_saved_median": 2579.397
+      },
+      {
+        "case": "three",
+        "format": "legacy",
+        "cache": true,
+        "greedy_first": false,
+        "repetitions": 5,
+        "input_tokens": 2268,
+        "cached_tokens": 768,
+        "output_token_lengths_with_eog": {
+          "159": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": null,
+        "median_ms": {
+          "total_ms": 4406.294,
+          "first_token_ms": 240.128,
+          "prefill_ms": 201.597,
+          "decode_ms": 4180.134,
+          "sample_ms": 2642.571,
+          "restore_ms": 11.736
+        },
+        "paired_total_ms_saved_median": -778.232
+      },
+      {
+        "case": "three",
+        "format": "legacy",
+        "cache": true,
+        "greedy_first": true,
+        "repetitions": 5,
+        "input_tokens": 2268,
+        "cached_tokens": 768,
+        "output_token_lengths_with_eog": {
+          "159": 5
+        },
+        "correct": 5,
+        "same_tokens_as_paired_control": 5,
+        "same_decisions_as_paired_control": 5,
+        "greedy_proposal_acceptance": 1.0,
+        "median_ms": {
+          "total_ms": 1069.44,
+          "first_token_ms": 216.242,
+          "prefill_ms": 196.776,
+          "decode_ms": 880.23,
+          "sample_ms": 46.265,
+          "restore_ms": 11.349
+        },
+        "paired_total_ms_saved_median": 2808.314
+      }
+    ]
+  },
+  "native_4b_confirmation": {
+    "suite": "confirmation-diary-120-v1.json",
+    "suite_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+    "format": "input",
+    "frontend": "combined-fp32",
+    "collision_review": false,
+    "cases": 120,
+    "judge_requests": 92,
+    "comparison": {
+      "paired_requests": 92,
+      "both_emitted_json": 92,
+      "same_tokens": 92,
+      "same_json": 92,
+      "same_policy": 92,
+      "same_policy_on_incorrect_standard": 34,
+      "incorrect_standard": 34,
+      "held_standard": 19
+    },
+    "paired_timings": {
+      "total_ms": {
+        "standard": {
+          "p50": 1782.039,
+          "p95_nearest_rank": 5239.294
+        },
+        "fast": {
+          "p50": 810.83,
+          "p95_nearest_rank": 1746.814
+        },
+        "median_paired_saving_ms": 1003.514,
+        "fast_faster_in": 92
+      },
+      "first_token_ms": {
+        "standard": {
+          "p50": 223.421,
+          "p95_nearest_rank": 313.862
+        },
+        "fast": {
+          "p50": 204.997,
+          "p95_nearest_rank": 293.894
+        },
+        "median_paired_saving_ms": 18.676,
+        "fast_faster_in": 75
+      },
+      "prefill_ms": {
+        "standard": {
+          "p50": 198.98,
+          "p95_nearest_rank": 289.022
+        },
+        "fast": {
+          "p50": 197.538,
+          "p95_nearest_rank": 282.048
+        },
+        "median_paired_saving_ms": 3.496,
+        "fast_faster_in": 53
+      },
+      "decode_ms": {
+        "standard": {
+          "p50": 1553.621,
+          "p95_nearest_rank": 4938.489
+        },
+        "fast": {
+          "p50": 605.4,
+          "p95_nearest_rank": 1519.309
+        },
+        "median_paired_saving_ms": 981.341,
+        "fast_faster_in": 92
+      },
+      "sample_ms": {
+        "standard": {
+          "p50": 1003.771,
+          "p95_nearest_rank": 2734.205
+        },
+        "fast": {
+          "p50": 28.303,
+          "p95_nearest_rank": 72.556
+        },
+        "median_paired_saving_ms": 983.675,
+        "fast_faster_in": 92
+      }
+    },
+    "paired_timings_excluding_first_case": {
+      "total_ms": {
+        "standard": {
+          "p50": 1782.417,
+          "p95_nearest_rank": 5239.294
+        },
+        "fast": {
+          "p50": 814.777,
+          "p95_nearest_rank": 1746.814
+        },
+        "median_paired_saving_ms": 1018.12,
+        "fast_faster_in": 91
+      },
+      "first_token_ms": {
+        "standard": {
+          "p50": 223.295,
+          "p95_nearest_rank": 294.594
+        },
+        "fast": {
+          "p50": 204.744,
+          "p95_nearest_rank": 293.894
+        },
+        "median_paired_saving_ms": 18.614,
+        "fast_faster_in": 74
+      },
+      "prefill_ms": {
+        "standard": {
+          "p50": 198.618,
+          "p95_nearest_rank": 272.209
+        },
+        "fast": {
+          "p50": 197.137,
+          "p95_nearest_rank": 282.048
+        },
+        "median_paired_saving_ms": 3.478,
+        "fast_faster_in": 52
+      },
+      "decode_ms": {
+        "standard": {
+          "p50": 1560.029,
+          "p95_nearest_rank": 4938.489
+        },
+        "fast": {
+          "p50": 608.925,
+          "p95_nearest_rank": 1519.309
+        },
+        "median_paired_saving_ms": 984.18,
+        "fast_faster_in": 91
+      },
+      "sample_ms": {
+        "standard": {
+          "p50": 1009.96,
+          "p95_nearest_rank": 2734.205
+        },
+        "fast": {
+          "p50": 28.153,
+          "p95_nearest_rank": 72.556
+        },
+        "median_paired_saving_ms": 989.348,
+        "fast_faster_in": 91
+      }
+    },
+    "native_run": {
+      "explicit_warmup": false,
+      "model_load_in_timed_request": false,
+      "repetitions_per_case_per_sampler": 1,
+      "fast_first": 46,
+      "standard_first": 46,
+      "first_case": "b_keys",
+      "first_case_total_ms": {
+        "standard": 1245.913503,
+        "fast": 550.569511
+      },
+      "failures": []
+    },
+    "reference": {
+      "cases": 120,
+      "same_bundle": 120,
+      "same_standard_policy": 120,
+      "reference_file_sha256": "c946f07ea2eda1f3c3f388e994b33ef83835c8e54a0ba88868aa3b5cbceea8de"
+    }
+  },
+  "retrieval": [
+    {
+      "registry_size": 5,
+      "median": [
+        {
+          "mentions": 1,
+          "cache": "cold",
+          "p50_ms": {
+            "baseline": 163.2256,
+            "memo": 164.7119
+          }
+        },
+        {
+          "mentions": 1,
+          "cache": "passages_warm",
+          "p50_ms": {
+            "baseline": 30.1516,
+            "memo": 31.096
+          }
+        },
+        {
+          "mentions": 1,
+          "cache": "warm",
+          "p50_ms": {
+            "baseline": 5.0944,
+            "memo": 5.4788
+          }
+        },
+        {
+          "mentions": 3,
+          "cache": "cold",
+          "p50_ms": {
+            "baseline": 244.4297,
+            "memo": 237.9235
+          }
+        },
+        {
+          "mentions": 3,
+          "cache": "passages_warm",
+          "p50_ms": {
+            "baseline": 119.6117,
+            "memo": 107.7164
+          }
+        },
+        {
+          "mentions": 3,
+          "cache": "warm",
+          "p50_ms": {
+            "baseline": 11.7711,
+            "memo": 8.5497
+          }
+        }
+      ],
+      "samples": 36,
+      "max_score_difference": 0.0
+    },
+    {
+      "registry_size": 50,
+      "median": [
+        {
+          "mentions": 1,
+          "cache": "cold",
+          "p50_ms": {
+            "baseline": 1433.7982,
+            "memo": 1544.2764
+          }
+        },
+        {
+          "mentions": 1,
+          "cache": "passages_warm",
+          "p50_ms": {
+            "baseline": 63.3277,
+            "memo": 59.1426
+          }
+        },
+        {
+          "mentions": 1,
+          "cache": "warm",
+          "p50_ms": {
+            "baseline": 37.6539,
+            "memo": 35.9607
+          }
+        },
+        {
+          "mentions": 3,
+          "cache": "cold",
+          "p50_ms": {
+            "baseline": 1622.0193,
+            "memo": 1518.3676
+          }
+        },
+        {
+          "mentions": 3,
+          "cache": "passages_warm",
+          "p50_ms": {
+            "baseline": 208.972,
+            "memo": 153.3102
+          }
+        },
+        {
+          "mentions": 3,
+          "cache": "warm",
+          "p50_ms": {
+            "baseline": 103.1001,
+            "memo": 58.6963
+          }
+        }
+      ],
+      "samples": 36,
+      "max_score_difference": 0.0
+    },
+    {
+      "registry_size": 100,
+      "median": [
+        {
+          "mentions": 1,
+          "cache": "cold",
+          "p50_ms": {
+            "baseline": 2547.3564,
+            "memo": 2574.1573
+          }
+        },
+        {
+          "mentions": 1,
+          "cache": "passages_warm",
+          "p50_ms": {
+            "baseline": 78.4212,
+            "memo": 81.0088
+          }
+        },
+        {
+          "mentions": 1,
+          "cache": "warm",
+          "p50_ms": {
+            "baseline": 65.1955,
+            "memo": 65.9091
+          }
+        },
+        {
+          "mentions": 3,
+          "cache": "cold",
+          "p50_ms": {
+            "baseline": 2722.2514,
+            "memo": 2845.7273
+          }
+        },
+        {
+          "mentions": 3,
+          "cache": "passages_warm",
+          "p50_ms": {
+            "baseline": 278.9911,
+            "memo": 204.1533
+          }
+        },
+        {
+          "mentions": 3,
+          "cache": "warm",
+          "p50_ms": {
+            "baseline": 180.9602,
+            "memo": 115.0224
+          }
+        }
+      ],
+      "samples": 36,
+      "max_score_difference": 0.0
+    }
+  ],
+  "selection": {
+    "minimum_sent": 23,
+    "qualified_order": [
+      {
+        "arm": "arm-4b-q4",
+        "format": "input"
+      },
+      {
+        "arm": "arm-4b-q4",
+        "format": "legacy"
+      },
+      {
+        "arm": "arm-4b-q4",
+        "format": "compact"
+      },
+      {
+        "arm": "arm-4b-q4",
+        "format": "contrast"
+      },
+      {
+        "arm": "blinded-v1",
+        "format": "legacy"
+      },
+      {
+        "arm": "arm-17b-q8",
+        "format": "legacy"
+      },
+      {
+        "arm": "arm-17b-q8",
+        "format": "contrast"
+      },
+      {
+        "arm": "blinded-v1",
+        "format": "contrast"
+      },
+      {
+        "arm": "blinded-v1",
+        "format": "compact"
+      },
+      {
+        "arm": "arm-17b-q8",
+        "format": "compact"
+      },
+      {
+        "arm": "blinded-v1",
+        "format": "input"
+      },
+      {
+        "arm": "arm-17b-q8",
+        "format": "input"
+      },
+      {
+        "arm": "arm-06b-q8",
+        "format": "compact"
+      },
+      {
+        "arm": "arm-06b-q8",
+        "format": "legacy"
+      },
+      {
+        "arm": "arm-06b-q8",
+        "format": "input"
+      },
+      {
+        "arm": "arm-06b-q8",
+        "format": "contrast"
+      }
+    ]
+  },
+  "resource_comparison_24": {
+    "resource-q065-t1-b32": {
+      "cases": 24,
+      "settings": {
+        "threads": 1,
+        "ubatch": 32,
+        "cpu_quota": "65000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "changed_audit_outcomes_vs_reference": [],
+      "ready_ms": {
+        "p50": 4868.421,
+        "p95": 8536.854
+      },
+      "sent": 16,
+      "wrong_sent": 3,
+      "exact": 15
+    },
+    "resource-q2-t2-b32": {
+      "cases": 24,
+      "settings": {
+        "threads": 2,
+        "ubatch": 32,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "changed_audit_outcomes_vs_reference": [],
+      "ready_ms": {
+        "p50": 1935.0145,
+        "p95": 5307.61
+      },
+      "sent": 16,
+      "wrong_sent": 3,
+      "exact": 15
+    },
+    "resource-q2-t2-b256": {
+      "cases": 24,
+      "settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "changed_audit_outcomes_vs_reference": [
+        "confirm-03"
+      ],
+      "ready_ms": {
+        "p50": 2050.121,
+        "p95": 3891.462
+      },
+      "sent": 15,
+      "wrong_sent": 3,
+      "exact": 14
+    }
+  }
+}

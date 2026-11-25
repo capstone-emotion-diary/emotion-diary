@@ -492,7 +492,7 @@ class MaskingEngine:
                     and fingerprint(confirmation) != row["confirmation_key"]
                 ):
                     raise PrivacyError("confirmation_conflict")
-                return json.loads(row["payload"])
+                return validate_payload(json.loads(row["payload"]))
             prepared = json.loads(row["prepared"])
             if prepared["registry_revision"] != self.store.revision(self.scope):
                 raise PrivacyError("stale_registry_prepare_new_request")
@@ -645,8 +645,6 @@ class MaskingEngine:
                 text = (
                     text[: mention["start"]] + mention["token"] + text[mention["end"] :]
                 )
-            if rule_mentions(text):
-                raise PrivacyError("unmasked_contact")
             payload = {
                 "schema_version": SCHEMA_VERSION,
                 "policy_version": POLICY_VERSION,
@@ -673,7 +671,7 @@ class MaskingEngine:
         row = self._request(request_id)
         if not row or not row["payload"]:
             raise PrivacyError("request_not_finalized")
-        return json.loads(row["payload"])
+        return validate_payload(json.loads(row["payload"]))
 
     def roundtrip(self, request_id):
         row = self._request(request_id)
@@ -740,6 +738,8 @@ class MaskingEngine:
         text = response["masked_response"]
         if not isinstance(text, str) or len(text) > 20000:
             raise PrivacyError("invalid_response_text")
+        if rule_mentions(text, extended=True):
+            raise PrivacyError("generated_unmasked_contact", stage="generation")
         actual = tokens_in(text)
         if actual - allowed:
             raise PrivacyError("response_token_not_allowed")

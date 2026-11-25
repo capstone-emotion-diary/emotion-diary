@@ -48,11 +48,29 @@ python -m scripts.run_android_validation \
 실행기는 로컬 파일의 해시와 설치된 runner/target, ARM64 ABI를 검사하고, 테스트 패키지의
 내부 `files/identity-models/`에 모델을 배치한다. 기존 해당 경로의 모델은 교체된다.
 기기의 앱 데이터 전체를 지우지 않는다. 합성 scope에만 테스트용 SQLite 기록을 남긴다.
-동일 기기의 기본 전체 검사 4개 후 프로세스를 강제 종료하고, 두 번째 실행에서 저장한
+동일 기기의 기본 전체 검사 5개 후 프로세스를 강제 종료하고, 두 번째 실행에서 저장한
 내용이 남아 있는지 1개 검사를 실행한다. 예상 검사 수가 없거나 실패·충돌한 결과는
 성공으로 기록하지 않는다. 다른 기기로 바꾸면 다시 모델 배치와 전체 검사를 실행한다.
 
+실물 GPU에서 Qwen이 구동되는지 확인하려면 같은 명령에 `--require-vulkan`을 붙인다.
+
+```sh
+python -m scripts.run_android_validation \
+  --serial DEVICE_SERIAL --package TARGET_PACKAGE --runner PACKAGE/RUNNER \
+  --models-dir runtime/android-models --require-vulkan \
+  --out runtime/android-vulkan-validation.local-only.json
+```
+
+기본 검사 중 Qwen 검사가 첫 로드와 재로드에서 장치 이름과 실제 GPU 가중치 할당을
+확인한다. 이 옵션을 켜면 CPU 경로로 실행된 경우 실패한다. 결과 JSON의
+`qwen_placement`에서 장치 이름과 가중치 바이트 수를 확인한다. 같은 단말에서 CPU 지연도
+측정하려면 `-PlocalIdentityVulkan=false`로 APK를 별도 빌드하고 일반 검사를 실행한다.
+모델, 판정 입력, 기기 온도와 예열 조건을 맞추고 로드와 요청 지연은 별도로 기록한다.
+
 ## 검증 항목과 한계
+
+- APK에 포함된 실제 NER로 원문에서 사람·기관을 자동 탐지한다. 이름 끝 음절과 이모지 뒤
+  원문 위치, 긴 문장의 마지막 이름이 보존되는지 검사한다.
 
 - Android ICU/JNI SentencePiece의 토큰 ID 16개를 PC HF 기준과 정확히 비교한다.
 - 실제 ONNX 벡터 16개를 비교한다. 384차원·유한값·L2 정규화와 코사인 ≥0.9999,
@@ -65,7 +83,7 @@ python -m scripts.run_android_validation \
 - `QwenRuntime`은 Expo 모듈과 테스트가 공유하는 JNI 경계다. 원문을 외부 HTTP 서버에
   전송하지 않는다. 모듈의 파일 해시 검증과 기존 JS 호출 계약은 유지한다.
 
-이 테스트는 네이티브 실행 검사다. React Native bridge 전체 통합, NER 앞단, 장시간 RAM
+이 테스트는 네이티브 실행 검사다. React Native bridge 전체 통합, 장시간 RAM
 최댓값·발열·배터리·실사용 지연, WorkManager 및 OS 강제 종료 후 자동 실행을 검증하지 않는다.
 실기 성능 측정은 별도이며, 에뮬레이터 결과를 휴대전화 성능으로 해석하지 않는다.
 

@@ -13,9 +13,9 @@ NER 모델 또는 기존 로컬 탐지 서버는 별도로 준비해야 한다.
 ```bash
 cd ai
 python -m scripts.chat --db runtime/phone/local.sqlite3 --scope demo talk \
-  --ner-dir models/korean-ner --link-context \
+  --combined --ner-dir models/korean-pii-ner --link-context \
   --link-e5-dir models/multilingual-e5-small-portable --link-e5-file model.onnx \
-  --link-model-url http://127.0.0.1:8081/v1 --link-model Qwen3-1.7B-Q4_K_M
+  --link-model-url http://127.0.0.1:8081/v1 --link-model Qwen3-4B-Q4_K_M
 ```
 
 `CONVERSATION_SERVER_TOKEN`을 설정한다. 기본 대화 서버는 localhost:8000이며
@@ -26,8 +26,9 @@ resolver는 대화 session_id를 그대로 받아 최근 등장 문맥을 저장
 
 ## Android: 화면 없는 대화 어댑터
 
-`openBackgroundPipeline`으로 모델을 로드한 뒤 같은 pipeline을 전달한다.
-아래 예시는 모델 파일 준비·NER span 추출 뒤 실행하는 코드다.
+`openBackgroundPipeline`으로 연 pipeline을 전달한다. `chat.prepare`는 원문에서 사람·기관·연락처를
+기기 안에서 탐지한다. NER, E5, Qwen 가중치는 각각 처음 사용할 때 로드한다. Qwen의 기본
+판정 입력은 `input` 형식이다. 판정과 전송 사이에서 필요한 확인을 처리할 수 있다.
 
 ```typescript
 const chat = openBackgroundConversation(pipeline, {
@@ -36,7 +37,7 @@ const chat = openBackgroundConversation(pipeline, {
   token: conversationAccessToken,
 });
 const sessionId = await chat.create(createRequestId);
-const prepared = await chat.prepare(sessionId, turnRequestId, text, detectedSpans);
+const prepared = await chat.prepare(sessionId, turnRequestId, text);
 // plans의 unresolved를 사용자에게 확인받아 confirmations에 담는다.
 const answer = await chat.finalizeAndSend(sessionId, turnRequestId, confirmations);
 // answer.restored_text를 표시한다.

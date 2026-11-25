@@ -142,6 +142,38 @@ function setup(t, judge, topK = 5) {
   };
 }
 
+test('auto NER repairs confirmed aliases and holds matching homonyms plus dependent pronouns', async (t) => {
+  const db = database();
+  t.after(() => db.db.close());
+  const mock = runtime((m, index) => ({
+    action: index === 0 ? 'link_existing' : 'link_mention',
+    target: index === 0 ? m.candidates[0].entity_id : 'm1',
+    evidence: m.surface,
+  }));
+  let partial = false;
+  mock.detectEntities = async () =>
+    partial ? [{ type: 'PERSON', surface: '민', start: 2, end: 3 }] : [];
+  const engine = new BackgroundPipeline(nativeStorage(db), mock);
+  await engine.register('a', 'PERSON', '김민아', '', ['민아']);
+  await engine.register('a', 'PERSON', '박민아', '', ['민아']);
+  const text = '😀 민아를 만났다. 걔가 왔다.';
+  const prepared = await engine.prepare('a', 'r', 'day', text);
+  assert.deepEqual(
+    prepared.spans.map((s) => s.surface),
+    ['민아', '걔'],
+  );
+  assert.deepEqual(
+    prepared.plans.map((p) => p.action),
+    ['unresolved', 'unresolved'],
+  );
+  await assert.rejects(engine.finalize('a', 'r'), /confirmation_required/);
+  partial = true;
+  await assert.rejects(
+    engine.prepare('a', 'retry', 'day', text),
+    /alias_overlap_requires_review/,
+  );
+});
+
 test('새 이름·별칭·대명사와 연락처: 같은 토큰, 이모지 왕복, 전송 계약', async (t) => {
   const { engine, storage } = setup(t, (m, i) => ({
     action: i ? 'link_mention' : 'create_new',

@@ -83,10 +83,9 @@ def test_not_a_contact(text):
     assert found(text) == []
 
 
-@pytest.mark.xfail(strict=True, reason="현재 미지원: 점(.) 구분 전화번호")
-def test_dot_separated_phone_not_supported_yet():
+def test_wire_contact_guard_supports_dot_separated_phone():
     text = "010.0000.1234"
-    assert found(text) == [(PHONE, 0, len(text))]
+    assert rule_mentions(text, extended=True) == [(PHONE, 0, len(text), "ext_regex")]
 
 
 @pytest.mark.parametrize(
@@ -140,3 +139,53 @@ def test_finalize_masks_phone_after_korean(engine):
     payload = engine.finalize("req_mask")
     assert "010-0000-1234" not in payload["masked_text"]
     assert payload["masked_text"].startswith("번호는[PHONE_")
+
+
+def test_reviewed_dotted_phone_remains_masked(engine):
+    text = "다시 연락할 번호는 02.1234.5678."
+    engine.prepare("first", text, NoMentions())
+    reviewed = engine.review("first", "second", [])
+    assert [m["type"] for m in reviewed["mentions"]] == ["PHONE"]
+    assert engine.finalize("second")["masked_text"] == "다시 연락할 번호는 [PHONE_001]."
+    assert engine.roundtrip("second") == text
+
+
+def test_omitted_extended_phone_and_cached_payload_cannot_escape(engine):
+    import json
+
+    engine.prepare("miss", "문의 02.1234.5678", NoMentions())
+    with pytest.raises(PrivacyError, match="unmasked_contact"):
+        engine.finalize("miss")
+    engine.prepare("cached", "안녕하세요", NoMentions())
+    legacy = dict(engine.finalize("cached"), masked_text="문의 02.1234.5678")
+    engine.store.db.execute(
+        "UPDATE requests SET payload=? WHERE request_id='cached'", (json.dumps(legacy),)
+    )
+    for read in (engine.finalize, engine.payload):
+        with pytest.raises(PrivacyError, match="unmasked_contact"):
+            read("cached")
+
+
+def test_extended_phone_is_blocked_before_preview_and_restoration(engine):
+    from conversation.preview import ReplyPreview
+    from privacy_memory.memory import validate_generated
+
+    engine.prepare("request", "좋은 하루", NoMentions())
+    engine.finalize("request")
+    text = "문의 번호는 02.1234.5678이에요"
+    response = dict(
+        request_id="request",
+        response_source="model",
+        masked_response=text,
+        retrieved_record_ids=[],
+        retrieved_entity_refs=[],
+    )
+    with pytest.raises(PrivacyError, match="generated_unmasked_contact"):
+        engine.restore("request", response)
+    with pytest.raises(PrivacyError, match="generated_unmasked_contact"):
+        validate_generated(text, set())
+    events = []
+    preview = ReplyPreview(lambda _, event: events.append(event["text"]), set(), 200)
+    for chunk in ['{"reply":"문의 번호는 02.', "1234.", '5678이에요"}']:
+        preview.feed(chunk)
+    assert "02" not in "".join(events)

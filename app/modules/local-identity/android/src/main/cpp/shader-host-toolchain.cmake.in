@@ -1,0 +1,6 @@
+# This file is configured inside the Android cross-build and read only by the
+# native shader-generator project. Use the parent's Ninja even when AGP supplies
+# it by absolute path and the Android SDK's CMake bin is not on the shell PATH.
+set(CMAKE_C_COMPILER "@identity_host_cc@" CACHE FILEPATH "")
+set(CMAKE_CXX_COMPILER "@identity_host_cxx@" CACHE FILEPATH "")
+set(CMAKE_MAKE_PROGRAM "@CMAKE_MAKE_PROGRAM@" CACHE FILEPATH "")
