@@ -132,6 +132,7 @@ export class BackgroundConversation {
   private request: ConversationTransport;
   private generalizer: LocalGeneralizer;
   private maxMessageChars: number;
+  private readonly pendingProtection = new Map<string, Promise<Payload>>();
   constructor(
     storage: MemoryStorage,
     pipeline: BackgroundPipeline,
@@ -181,10 +182,14 @@ export class BackgroundConversation {
   private serverState(state: MemoryState) {
     return state.conversation!.servers[this.server];
   }
-  private session(state: MemoryState, sid: string): ChatSession {
+  private savedSession(state: MemoryState, sid: string): ChatSession {
     id(sid);
-    const session = this.serverState(state).sessions[sid];
+    const session = state.conversation?.servers[this.server]?.sessions[sid];
     if (!session) throw new Error('unknown_local_conversation');
+    return session;
+  }
+  private session(state: MemoryState, sid: string): ChatSession {
+    const session = this.savedSession(state, sid);
     if (session.generalizationVersion !== this.generalizer.identity)
       throw new Error('generalization_changed_start_new_session');
     return session;
@@ -199,18 +204,17 @@ export class BackgroundConversation {
         throw new Error('local_registry_changed');
   }
   async sessions() {
-    return this.change((state) =>
-      Object.entries(this.serverState(state).sessions).map(
-        ([sessionId, session]) => ({
-          session_id: sessionId,
-          revision: session.revision,
-          status: session.status,
-          pending_request_ids: Object.entries(session.outbox)
-            .filter(([, outbox]) => !outbox.response)
-            .map(([rid]) => rid),
-        }),
-      ),
-    );
+    const { state } = await this.storage.read(this.scope);
+    return Object.entries(
+      state.conversation?.servers[this.server]?.sessions ?? {},
+    ).map(([sessionId, session]) => ({
+      session_id: sessionId,
+      revision: session.revision,
+      status: session.status,
+      pending_request_ids: Object.entries(session.outbox)
+        .filter(([, outbox]) => !outbox.response)
+        .map(([rid]) => rid),
+    }));
   }
   async create(requestId: string) {
     id(requestId);
@@ -258,7 +262,7 @@ export class BackgroundConversation {
     });
   }
   async prepare(sid: string, requestId: string, text: string, spans?: Span[]) {
-    await this.change((state) => this.session(state, sid));
+    this.session((await this.storage.read(this.scope)).state, sid);
     return this.pipeline.prepare(this.scope, requestId, sid, text, spans);
   }
   async finalizeAndSend(
@@ -268,6 +272,7 @@ export class BackgroundConversation {
     useMemory = true,
   ) {
     const { state } = await this.storage.read(this.scope);
+    this.session(state, sid);
     const record = state.requests.find(
       (r) => r.prepared.requestId === requestId,
     );
@@ -276,44 +281,75 @@ export class BackgroundConversation {
     await this.pipeline.finalize(this.scope, requestId, confirmations);
     return this.send(sid, requestId, useMemory);
   }
-  private async checkedMessage(state: MemoryState, requestId: string) {
+  private async messageSource(
+    state: MemoryState,
+    sid: string,
+    requestId: string,
+  ) {
+    this.session(state, sid);
     const row = state.requests.find((r) => r.prepared.requestId === requestId);
     if (!row?.finalized) throw new Error('request_not_finalized');
     assertMaskedContacts(row.finalized.payload.masked_text);
     await this.pipeline.checkLegacyPreparation(row.prepared, state.entities);
     const source = stableJson(row.finalized.payload);
-    const server = this.serverState(state);
-    server.generalizationCache ??= {};
-    const prior = server.generalizationCache[requestId];
+    const prior = this.serverState(state).generalizationCache?.[requestId];
     if (prior && prior.source !== source)
       throw new Error('request_id_conflict');
-    const message =
-      prior?.version === this.generalizer.identity
-        ? prior.message
-        : await this.generalizer.protect(JSON.parse(source) as Payload);
-    validateGeneralization(
-      row.finalized.payload.masked_text,
-      message.masked_text,
-    );
-    if (
-      stableJson({
-        ...message,
-        masked_text: row.finalized.payload.masked_text,
-      }) !== source
-    )
-      throw new Error('invalid_generalization_payload');
-    await this.pipeline.assertGeneralizedEntities(
-      row.finalized.payload.masked_text,
-      message.masked_text,
-      state.entities,
-      row.prepared.spans,
-    );
-    server.generalizationCache[requestId] = {
+    return {
+      prepared: row.prepared,
+      input: row.finalized.payload.masked_text,
       source,
-      version: this.generalizer.identity,
-      message,
+      cached: prior?.version === this.generalizer.identity ? prior : undefined,
     };
-    return message;
+  }
+  private async withProtectedMessage<T>(
+    sid: string,
+    requestId: string,
+    consume: (state: MemoryState, message: Payload) => T,
+  ): Promise<T> {
+    const initial = (await this.storage.read(this.scope)).state;
+    const { source, cached } = await this.messageSource(
+      initial,
+      sid,
+      requestId,
+    );
+    const version = this.generalizer.identity;
+    const key = stableJson([sid, version, source]);
+    let work = this.pendingProtection.get(key);
+    if (!work) {
+      work = cached
+        ? Promise.resolve(cached.message)
+        : this.generalizer.protect(JSON.parse(source) as Payload);
+      this.pendingProtection.set(key, work);
+    }
+    try {
+      const candidate = await work;
+      // The Cleaner only runs above. Recheck the current policy, finalized
+      // message and registry in each attempt to commit its result.
+      return await this.change(async (state) => {
+        const current = await this.messageSource(state, sid, requestId);
+        if (this.generalizer.identity !== version || current.source !== source)
+          throw new Error('request_id_conflict');
+        const message = current.cached?.message ?? candidate;
+        const input = current.input;
+        validateGeneralization(input, message.masked_text);
+        if (stableJson({ ...message, masked_text: input }) !== source)
+          throw new Error('invalid_generalization_payload');
+        await this.pipeline.assertGeneralizedEntities(
+          input,
+          message.masked_text,
+          state.entities,
+          current.prepared.spans,
+        );
+        const server = this.serverState(state);
+        server.generalizationCache ??= {};
+        server.generalizationCache[requestId] = { source, version, message };
+        return consume(state, message);
+      });
+    } finally {
+      if (this.pendingProtection.get(key) === work)
+        this.pendingProtection.delete(key);
+    }
   }
   async send(
     sid: string,
@@ -328,11 +364,10 @@ export class BackgroundConversation {
     )
       throw new Error('invalid_regeneration_attempt');
     id(requestId);
-    const outbox = await this.change(async (state): Promise<Outbox> => {
+    const queueTurn = (state: MemoryState, payload: Payload): Outbox => {
       const session = this.session(state, sid);
-      const payload = await this.checkedMessage(state, requestId);
       if (
-        state.requests.find((r) => r.prepared.requestId === requestId)!.prepared
+        state.requests.find((r) => r.prepared.requestId === requestId)?.prepared
           .sessionId !== sid
       )
         throw new Error('conversation_request_mismatch');
@@ -383,7 +418,8 @@ export class BackgroundConversation {
       };
       session.outbox[requestId] = row;
       return row;
-    });
+    };
+    const outbox = await this.withProtectedMessage(sid, requestId, queueTurn);
     if (outbox.response) await this.show(sid); // memory epoch also guards cached replies
     const response =
       outbox.response ??
@@ -534,7 +570,10 @@ export class BackgroundConversation {
     return this.restoreText(row.masked_reply, outbox.bindings, tokens);
   }
   async show(sid: string) {
-    const local = await this.change((state) => this.session(state, sid));
+    const local = this.savedSession(
+      (await this.storage.read(this.scope)).state,
+      sid,
+    );
     const row = object(await this.request('GET', `/v1/conversations/${sid}`));
     if (
       row.session_id !== sid ||
@@ -616,11 +655,16 @@ export class BackgroundConversation {
     id(sourceRequestId);
     id(requestId);
     revision(expectedMemoryRevision);
-    const message = await this.change((state) => {
-      this.session(state, sid);
-      if (remove) return undefined;
-      return this.checkedMessage(state, requestId);
-    });
+    let message: Payload | undefined;
+    if (remove) {
+      this.savedSession((await this.storage.read(this.scope)).state, sid);
+    } else {
+      message = await this.withProtectedMessage(
+        sid,
+        requestId,
+        (_, message) => message,
+      );
+    }
     if (
       message &&
       Array.from(message.masked_text).length > this.maxMessageChars
@@ -640,9 +684,10 @@ export class BackgroundConversation {
   ) {
     id(requestId);
     sourceRequestIds?.forEach(id);
-    const expected = await this.change(
-      (state) => this.session(state, sid).revision,
-    );
+    const expected = this.session(
+      (await this.storage.read(this.scope)).state,
+      sid,
+    ).revision;
     return this.diaryRequest(sid, 'POST', '/diary-draft', {
       request_id: requestId,
       expected_revision: expected,
@@ -661,10 +706,11 @@ export class BackgroundConversation {
     id(draftId);
     id(requestId);
     revision(expectedRevision);
-    const message = await this.change((state) => {
-      this.session(state, sid);
-      return this.checkedMessage(state, requestId);
-    });
+    const message = await this.withProtectedMessage(
+      sid,
+      requestId,
+      (_, message) => message,
+    );
     return this.diaryRequest(
       sid,
       'PATCH',
@@ -704,19 +750,20 @@ export class BackgroundConversation {
     body?: unknown,
     message?: Payload,
   ) {
-    const bindings = await this.change((state) => {
-      const session = this.session(state, sid);
-      const merged = { ...session.bindings };
-      for (const saved of Object.values(session.diaries ?? {}))
-        Object.assign(merged, saved);
-      for (const ref of message?.entity_refs ?? []) {
-        const e = state.entities.find((e) => e.token === ref.token);
-        if (!e) throw new Error('local_registry_changed');
-        merged[e.token] = { entityId: e.id, canonical: e.canonical };
-      }
-      this.checkBindings(state, merged);
-      return merged;
-    });
+    const { state } = await this.storage.read(this.scope);
+    const session =
+      method === 'GET'
+        ? this.savedSession(state, sid)
+        : this.session(state, sid);
+    const bindings = { ...session.bindings };
+    for (const saved of Object.values(session.diaries ?? {}))
+      Object.assign(bindings, saved);
+    for (const ref of message?.entity_refs ?? []) {
+      const e = state.entities.find((e) => e.token === ref.token);
+      if (!e) throw new Error('local_registry_changed');
+      bindings[e.token] = { entityId: e.id, canonical: e.canonical };
+    }
+    this.checkBindings(state, bindings);
     const row = fields(
       await this.request(method, `/v1/conversations/${sid}${path}`, body),
       [
@@ -759,16 +806,18 @@ export class BackgroundConversation {
       bindings,
       Object.keys(bindings),
     );
-    await this.change((state) => {
-      const session = this.session(state, sid);
-      this.checkBindings(state, bindings);
-      session.diaries ??= {};
-      session.diaries[String(row.draft_id)] = bindings;
-    });
+    if (method !== 'GET') {
+      await this.change((state) => {
+        const session = this.session(state, sid);
+        this.checkBindings(state, bindings);
+        session.diaries ??= {};
+        session.diaries[String(row.draft_id)] = bindings;
+      });
+    }
     return { ...row, restored_text: restored };
   }
   async excludeMemory(sid: string) {
-    await this.change((state) => this.session(state, sid));
+    this.savedSession((await this.storage.read(this.scope)).state, sid);
     return this.request('DELETE', `/v1/conversations/${sid}/memory`);
   }
 }
