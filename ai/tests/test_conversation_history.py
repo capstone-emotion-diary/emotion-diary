@@ -2,14 +2,79 @@
 
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 from conversation.config import ConversationSettings
 from conversation.history import NOTE_POLICY, prepare_history
 from conversation.prompts import messages_for
+from conversation.responder import ConversationResponder
 from privmask.protocol import PrivacyError
 
 
 class HistoryTest(unittest.TestCase):
+    def test_compaction_never_presents_cancelled_schedule_alone(self):
+        plan = "발표는 금요일에 하기로 했어."
+        cancel = "방금 말한 일정은 취소했어."
+        words = [
+            f"발표 자료 {i}번을 검토했어. " + "발표 자료를 준비했어. " * 12
+            for i in range(1, 40)
+        ]
+        words += [plan, cancel] + ["산책하면서 주변 풍경을 바라봤어. " * 50] * 20
+        turns = [
+            {
+                "request_id": str(i),
+                "turn_index": i,
+                "payload": {"masked_text": w},
+                "reply": "알겠습니다.",
+            }
+            for i, w in enumerate(words, 1)
+        ]
+        for budget, expected in [(6000, True), (85, False)]:
+            with self.subTest(budget=budget):
+                messages, notes = prepare_history(
+                    turns,
+                    "예전 발표는 언제였지?",
+                    set(),
+                    None,
+                    "",
+                    ConversationSettings(context_note_chars=budget),
+                )
+                self.assertEqual(plan in notes, expected)
+                self.assertEqual(cancel in notes, expected)
+                self.assertEqual(messages[-1]["content"], "예전 발표는 언제였지?")
+
+        settings = ConversationSettings(
+            provider="bedrock",
+            server_token="synthetic-service-token",
+            bedrock_region="ap-southeast-2",
+            bedrock_prompt_arn="arn:aws:bedrock:ap-southeast-2:123456789012:prompt/TESTPROMPT:2",
+        )
+        with patch("boto3.session.Session") as session:
+            client = session.return_value.client.return_value
+            client.converse.return_value = {
+                "stopReason": "end_turn",
+                "output": {
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "text": '{"reply":"그 일정은 취소됐어요.","action":"respond"}'
+                            }
+                        ],
+                    }
+                },
+            }
+            ConversationResponder(settings).respond(
+                turns, "예전 발표는 언제였지?", set()
+            )
+        client.converse.assert_called_once()
+        body = client.converse.call_args.kwargs
+        guidance = body["promptVariables"]["response_guidance"]["text"]
+        self.assertLess(guidance.index(plan), guidance.index(cancel))
+        self.assertEqual(
+            body["messages"][-1]["content"][0]["text"], "예전 발표는 언제였지?"
+        )
+
     def test_recent_pairs_leave_room_for_the_archived_preference(self):
         turns = [
             {

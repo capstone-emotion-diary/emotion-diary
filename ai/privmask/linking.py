@@ -8,6 +8,7 @@ import re
 from dataclasses import replace
 
 from .detection import Mention
+from .observations import observation_context
 from .protocol import PrivacyError, canonical_json, fingerprint, valid_id
 from .transport import chat, check_url
 
@@ -45,10 +46,6 @@ def add_references(text, mentions):
         replace(m, mention_id=f"m{i + 1}")
         for i, m in enumerate(sorted(result, key=lambda m: (m.start, m.end)))
     ]
-
-
-def mention_context(text, mention, radius=100):
-    return text[max(0, mention.start - radius) : min(len(text), mention.end + radius)]
 
 
 DECISION_SCHEMA = {
@@ -186,7 +183,7 @@ class ContextResolver:
         candidates = {}
         for m in targets:
             candidates[m.mention_id] = self.retriever.search(
-                store, scope, m, mention_context(text, m), session_id
+                store, scope, m, observation_context(text, m.start, m.end), session_id
             )
         bundle = {
             "text": text,
@@ -201,7 +198,7 @@ class ContextResolver:
                             "label": c["label"][:80],
                             "status": c["status"],
                             "aliases": c["aliases"][:4],
-                            "contexts": [v[:100] for v in c["contexts"]],
+                            "contexts": c["contexts"],
                             "recent_in_session": c["recent_in_session"],
                             "alias_match": c["alias_match"],
                             "semantic_similarity": round(c["semantic_similarity"], 6),

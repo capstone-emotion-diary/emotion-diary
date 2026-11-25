@@ -60,6 +60,53 @@ function database(path = ':memory:') {
   };
 }
 const hash = async (value) => createHash('sha256').update(value).digest('hex');
+
+test('restores legacy evidence and retrieves an old observation after 100 newer mentions', async (t) => {
+  let peer;
+  const { engine, storage } = setup(t, (m) => ({
+    action: 'link_existing',
+    target: peer.id,
+    evidence: m.surface,
+  }));
+  peer = await engine.register('alice', 'PERSON', '민수');
+  const other = await engine.register('alice', 'PERSON', '민수');
+  const clue =
+    '😀 민수가 “졸업작품이야. 내가 만들었어”라고 말했다. 다만 실험실 발표는 다른 동창과 했다.';
+  for (const [id, text] of [
+    ['old', clue],
+    ['work', '민수와 회식을 했다.'],
+  ]) {
+    await engine.prepare('alice', id, 'then', text, [span(text, '민수')]);
+    await engine.finalize('alice', id);
+  }
+  const { state, revision } = await storage.read('alice');
+  delete state.observationContextVersion;
+  const observations = state.entities.find(
+    (e) => e.id === peer.id,
+  ).observations;
+  observations[0].context = '민수와 졸';
+  for (let i = 1; i < 100; i++) {
+    const requestId = 'work-' + i;
+    const prepared = state.requests[1].prepared;
+    state.requests.push({ prepared: { ...prepared, requestId } });
+    observations.push({ ...observations[1], requestId });
+  }
+  assert.ok(await storage.compareAndSwap('alice', revision, state));
+  const text = '졸업작품을 같이 만든 민수였어.';
+  const p = await engine.prepare('alice', 'again', 'today', text, [
+    span(text, '민수'),
+  ]);
+  const candidates = p.bundle.mentions[0].candidates;
+  assert.equal(
+    candidates.find((c) => c.entity_id === peer.id).contexts[0],
+    clue,
+  );
+  assert.deepEqual(
+    candidates.find((c) => c.entity_id === other.id).contexts,
+    [],
+  );
+  assert.equal(candidates.length, 2);
+});
 function runtime(
   choose = (m) => ({ action: 'create_new', target: '', evidence: m.surface }),
 ) {

@@ -16,8 +16,9 @@ from pathlib import Path
 
 from privacy_memory.semantic import E5Embedder
 from privmask.link_grammar import decision_grammar
-from privmask.linking import SYSTEM, ContextResolver, LocalLinkJudge, mention_context
+from privmask.linking import SYSTEM, ContextResolver, LocalLinkJudge
 from privmask.local import LocalStore, MaskingEngine
+from privmask.observations import observation_context
 from privmask.protocol import PrivacyError, canonical_json, fingerprint
 from privmask.retrieval import CandidateRetriever
 from privmask.transport import post_json
@@ -342,7 +343,7 @@ def run(args):
                                 store.db.backup(trial.db)
                                 if args.profile_cache == "query_miss":
                                     for mention in mentions:
-                                        query = f"이름: {mention.surface}. 문맥: {mention_context(text, mention)}"
+                                        query = f"이름: {mention.surface}. 문맥: {observation_context(text, mention.start, mention.end)}"
                                         key = fingerprint(
                                             ["benchmark", encoder.identity, True, query]
                                         )

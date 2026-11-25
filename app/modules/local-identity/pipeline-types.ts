@@ -72,6 +72,7 @@ export type Finalized = {
 export type RequestRecord = { prepared: Prepared; finalized?: Finalized };
 export type MemoryState = {
   version: 1;
+  observationContextVersion?: 2;
   entityRevision: number;
   conversation?: ChatState;
   entities: Entity[];
@@ -101,6 +102,7 @@ export interface BackgroundRuntime {
 export function emptyMemory(): MemoryState {
   return {
     version: 1,
+    observationContextVersion: 2,
     entityRevision: 0,
     entities: [],
     counters: {},

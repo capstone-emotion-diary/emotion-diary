@@ -70,6 +70,36 @@ class LocalStore:
         }:
             self.db.execute("ALTER TABLE requests ADD COLUMN confirmation_json TEXT")
 
+        if self.db.execute("PRAGMA user_version").fetchone()[0] == 0:
+            self._upgrade_observations()
+
+    def _upgrade_observations(self):
+        from .observations import observation_context
+
+        with self.transaction():
+            if self.db.execute("PRAGMA user_version").fetchone()[0] != 0:
+                return
+            self.db.execute("UPDATE link_observations SET context=''")
+            rows = self.db.execute("""SELECT r.scope,r.request_id,r.original,r.snapshot
+                FROM requests r WHERE r.snapshot IS NOT NULL AND EXISTS (
+                SELECT 1 FROM link_observations o WHERE o.scope=r.scope AND o.request_id=r.request_id)""")
+            for row in rows:
+                for mention in json.loads(row["snapshot"]):
+                    excerpt = observation_context(
+                        row["original"], mention["start"], mention["end"]
+                    )
+                    self.db.execute(
+                        """UPDATE link_observations SET context=?
+                        WHERE scope=? AND request_id=? AND mention_id=?""",
+                        (
+                            excerpt,
+                            row["scope"],
+                            row["request_id"],
+                            mention["mention_id"],
+                        ),
+                    )
+            self.db.execute("PRAGMA user_version=1")
+
     def close(self):
         self.db.close()
 
@@ -190,7 +220,9 @@ class LocalStore:
             )
         ]
 
-    def link_profiles(self, scope, kind, session_id):
+    def link_profiles(self, scope, kind, session_id, query=""):
+        from .observations import relevant_contexts
+
         profiles = []
         for entity in self.list_entities(scope):
             if entity["type"] != kind:
@@ -202,10 +234,12 @@ class LocalStore:
                     (scope, entity["entity_id"]),
                 )
             ]
+            history_query = """SELECT context,session_id FROM link_observations
+                WHERE scope=? AND entity_id=? ORDER BY rowid DESC"""
+            if not query:
+                history_query += " LIMIT 2"
             observations = self.db.execute(
-                """SELECT context,session_id FROM link_observations
-                WHERE scope=? AND entity_id=? ORDER BY rowid DESC LIMIT 2""",
-                (scope, entity["entity_id"]),
+                history_query, (scope, entity["entity_id"])
             ).fetchall()
             profiles.append(
                 {
@@ -216,9 +250,12 @@ class LocalStore:
                     "label": entity["label"],
                     "status": entity["status"],
                     "aliases": aliases,
-                    "contexts": [r["context"] for r in observations],
+                    "contexts": relevant_contexts(
+                        (r["context"] for r in observations),
+                        query,
+                    ),
                     "recent_in_session": any(
-                        r["session_id"] == session_id for r in observations
+                        r["session_id"] == session_id for r in observations[:2]
                     ),
                 }
             )
@@ -547,7 +584,8 @@ class MaskingEngine:
                             groups[group] = entity
                 else:
                     raise PrivacyError("invalid_resolution_action")
-                from .linking import mention_context, reference_surface
+                from .linking import reference_surface
+                from .observations import observation_context
 
                 if not reference_surface(mention["surface"]):
                     self.store.alias(
@@ -589,7 +627,7 @@ class MaskingEngine:
                             entity["entity_id"],
                             prepared["resolution"]["session_id"],
                             span.surface,
-                            mention_context(row["original"], span, radius=60),
+                            observation_context(row["original"], span.start, span.end),
                             canonical_json(
                                 {
                                     "decision": decision,

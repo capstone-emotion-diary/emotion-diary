@@ -1,5 +1,6 @@
 import type { LinkBundle, LinkMention, LinkPlan } from './types.ts';
 import { validateBundle } from './validation.ts';
+import { observationContext, relevantContexts } from './observations.ts';
 import type {
   BackgroundRuntime,
   Confirmation,
@@ -64,11 +65,6 @@ function unit(vector: number[]): number[] {
   if (!norm || !Number.isFinite(norm))
     throw new Error('invalid_link_embedding');
   return vector.map((v) => v / norm);
-}
-function context(text: string, span: Span): string {
-  return Array.from(text)
-    .slice(Math.max(0, span.start - 100), span.end + 100)
-    .join('');
 }
 export function contactSpans(text: string): Span[] {
   const result: Span[] = [];
@@ -180,33 +176,50 @@ export class BackgroundPipeline {
   ) {
     const entities = state.entities.filter((e) => e.type === span.type);
     if (!entities.length) return { candidates: [], alias_overflow: false };
+    const context = observationContext(text, span);
     const q = await this.vector(
       scope,
-      `이름: ${span.surface}. 문맥: ${context(text, span)}`,
+      `이름: ${span.surface}. 문맥: ${context}`,
       true,
     );
     const ranked = [];
     for (const e of entities) {
       const aliases = e.aliases.map((a) => a.surface).sort();
-      const observations = e.observations.slice(-2).reverse();
-      const contexts = observations.map((o) => o.context);
-      const document = `이름: ${e.canonical}. 설명: ${Array.from(e.label).slice(0, 80).join('')}. 별칭: ${aliases.slice(0, 4).join(' / ')}. 최근 문맥: ${contexts.slice(0, 2).join(' / ')}`;
-      const v = await this.vector(scope, document, false);
-      if (v.length !== q.length)
-        throw new Error('link_embedding_dimension_changed');
+      const recent = e.observations.slice(-2).reverse();
+      const query = reference.test(span.surface) ? '' : context;
+      const observations = query ? [...e.observations].reverse() : recent;
+      const contexts = relevantContexts(
+        observations.map((o) => o.context),
+        query,
+      );
+      const document = `이름: ${e.canonical}. 설명: ${Array.from(e.label).slice(0, 80).join('')}. 별칭: ${aliases.slice(0, 4).join(' / ')}`;
+      let similarity = -Infinity;
+      for (const excerpt of contexts.length ? contexts : ['']) {
+        const v = await this.vector(
+          scope,
+          `${document}. 관찰 문맥: ${excerpt}`,
+          false,
+        );
+        if (v.length !== q.length)
+          throw new Error('link_embedding_dimension_changed');
+        similarity = Math.max(
+          similarity,
+          q.reduce((s, a, i) => s + a * v[i], 0),
+        );
+      }
       ranked.push({
         entity_id: e.id,
         canonical: e.canonical,
         label: Array.from(e.label).slice(0, 80).join(''),
         type: span.type as LinkMention['type'],
         aliases: aliases.slice(0, 4),
-        contexts: contexts.map((c) => Array.from(c).slice(0, 100).join('')),
+        contexts,
         status: e.status,
-        recent_in_session: observations.some((o) => o.sessionId === sessionId),
+        recent_in_session: recent.some((o) => o.sessionId === sessionId),
         alias_match: [e.canonical, ...aliases].some(
           (s) => aliasKey(s) === aliasKey(span.surface),
         ),
-        semantic_similarity: q.reduce((s, a, i) => s + a * v[i], 0),
+        semantic_similarity: similarity,
       });
     }
     ranked.sort(
@@ -462,7 +475,7 @@ export class BackgroundPipeline {
           sessionId: p.sessionId,
           mentionId: span.mentionId,
           surface: span.surface,
-          context: context(p.text, span),
+          context: observationContext(p.text, span),
           evidence:
             p.plans.find((v) => v.mentionId === span.mentionId)?.evidence ?? '',
           source,
