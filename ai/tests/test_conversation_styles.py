@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 from conversation import prompts
@@ -145,7 +146,17 @@ class ResponderStyleTest(unittest.TestCase):
     def test_default_request_is_unchanged(self):
         _, default = call(ConversationResponder(settings()))
         _, guided = call(ConversationResponder(settings()), style="guided")
-        self.assertEqual(default.call_args, guided.call_args)
+
+        def sent(invoke):
+            # 남은 시간 제한(timeout_seconds)은 호출 시각마다 조금씩 달라 비교에서 뺀다.
+            used, messages = invoke.call_args.args
+            return (
+                replace(used, timeout_seconds=0),
+                messages,
+                invoke.call_args.kwargs,
+            )
+
+        self.assertEqual(sent(default), sent(guided))
         self.assertTrue(
             default.call_args.args[1][0]["content"].startswith(POLICY + "\n")
         )
