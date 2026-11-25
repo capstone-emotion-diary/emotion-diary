@@ -87,6 +87,45 @@ python -m scripts.run_android_validation \
 최댓값·발열·배터리·실사용 지연, WorkManager 및 OS 강제 종료 후 자동 실행을 검증하지 않는다.
 실기 성능 측정은 별도이며, 에뮬레이터 결과를 휴대전화 성능으로 해석하지 않는다.
 
+## PC와 Android의 Qwen 시간 비교
+
+Android JNI와 PC CUDA 네이티브 재현 도구는 같은
+[프롬프트·토큰화·입력 처리 코드](../app/modules/local-identity/native/qwen-prompt.hpp)와
+[출력 문법 검사·생성 코드](../app/modules/local-identity/native/qwen-identity.hpp)를
+컴파일한다. PC에서는 [측정 실행기](../ai/benchmark/run-prefix-grammar.sh)의
+`s26-pairs` 모드로 이름 1개와 3개의 동일한 합성 입력을 재생한다.
+`s26-cache-pairs`는 고속 문법 검사를 유지하고 캐시만 전환한다.
+두 환경의 모델 로더가 각각 CUDA와 Vulkan 장치를 선택한다.
+
+모델 파일과 입력 fixture의 SHA-256, 문법, 입력 형식, 출력 토큰 수, 실행 모드와
+예열 횟수를 양쪽 기록에 보관한다. Android는 실제 Vulkan 장치와 GPU 가중치 할당을,
+PC는 CUDA 장치와 할당을 확인한다. 이름 위치와 후보를 미리 준비한 측정은 Qwen이
+판정을 마칠 때까지의 시간이다. 모델 다운로드·검증·로드, 탐지, E5 검색과 서버 대화는
+각각 별도로 측정한다.
+
+출력 토큰 선택의 기준선은 전체 어휘에 문법을 적용하는 greedy 방식이다.
+고속 경로는 점수 1위 토큰을 먼저 검사하고 거절된 경우 전체 어휘로 돌아간다.
+두 방식의 정확성 비교에서는 종료 토큰까지 확인한다. 입력 캐시 실험에서는 이
+고속 경로를 고정하고 공개 지침 캐시만 켜거나 끈다. Gradle의
+`-PlocalIdentityPublicPrefixCache=true`가 실험 빌드를 선택한다. 기본값은
+`false`다. 캐시에는 앱에 포함된 고정 지침의 연산 상태만 보관하고,
+사용자의 일기, 인물 후보와 판정 결과는 새 요청에서 다시 처리한다.
+
+디버그 APK를 사용한 측정에는 빌드 종류를 기록한다. 같은 기기에서 배포 빌드를
+잴 때에도 같은 모델과 fixture를 사용하고 입력 처리, 출력 문법 검사, 나머지 생성
+시간을 구분한다. PC에서 얻은 배속을 휴대폰 시간에 곱해 결과로 기록하지 않는다.
+
+2026-11-26 Galaxy S26 SM-S942N의 Samsung Xclipse 960에 Qwen3-4B Q4 가중치
+2,491,323,904바이트가 배치됐다. 단계별 측정에서 이름 3개에 문법 검사 159회가
+필요했고, 토큰 1위 우선 검사 적용 전후에 이 구간의 중앙값이 32.08초에서
+0.55초로 줄었다. 고정된 공개 지침 768토큰의 스냅샷은 113,256,320바이트였다.
+계측을 제거한 Release 빌드에서 공개 지침 캐시를 끄면 판정 중앙값은 이름 1개
+16.30초, 3개 28.29초였다. 캐시를 켜면 각각 10.47초와 22.34초로 약 36%,
+21% 줄었다. 각 입력을 한 번 예열하고 세 번 측정했다. 두 Release 조건 모두
+각 측정을 시작할 때 Android가 보고한 발열 상태는 2였다. S26에서 측정한 설정으로 앱 모듈을 빌드할 때는
+`./gradlew :local-identity:assembleRelease -PlocalIdentityVulkan=true -PlocalIdentityPublicPrefixCache=true`를 사용한다.
+[방식별 측정값·기기·정답 일치·발열 기록](../ai/evaluation/pipeline-selection/s26-shared-qwen4b.json)
+
 ## 모델 판정 평가 지표
 
 `scripts.evaluate_linking`은 기존 정확 일치 수와 오류 수에 더해 자동 확정/보류 사례 수,
