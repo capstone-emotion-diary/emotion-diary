@@ -41,6 +41,7 @@ class AndroidConversationTest(unittest.TestCase):
                 server_token="synthetic-integration-token",
                 scope="user-a",
                 memory_enabled=True,
+                max_message_chars=128,
             )
             store = ConversationStore(Path(directory) / "server.sqlite3")
             responder = Mock()

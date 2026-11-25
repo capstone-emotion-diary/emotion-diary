@@ -9,8 +9,8 @@ import {
 } from '../../modules/local-identity/conversation.ts';
 const [server, path] = process.argv.slice(2);
 let opened = storage(path);
-function client() {
-  const mask = pipeline(opened.storage);
+function client(generalizer = testGeneralizer) {
+  const mask = pipeline(opened.storage, async () => []);
   return new BackgroundConversation(
     opened.storage,
     mask,
@@ -18,7 +18,7 @@ function client() {
     server,
     randomUUID,
     conversationTransport(server, 'synthetic-integration-token'),
-    testGeneralizer,
+    generalizer,
   );
 }
 let chat = client();
@@ -75,7 +75,13 @@ try {
     (await chat.show(current)).turns[0].restored_user,
     '합성민수와 발표 연습했던 거 기억나?',
   );
-  await chat.excludeMemory(sid);
+  const upgraded = client({ ...testGeneralizer, identity: 'scripted-v2' });
+  assert.equal((await upgraded.show(sid)).turns.length, 1);
+  assert.equal(
+    (await upgraded.diaryView(sid)).restored_text,
+    confirmed.restored_text,
+  );
+  await upgraded.excludeMemory(sid);
   await assert.rejects(
     chat.send(current, 'recall'),
     /conversation_memory_changed/,
@@ -89,6 +95,28 @@ try {
   );
   const noMemory = await chat.finalizeAndSend(fresh, 'no-memory');
   assert.equal(noMemory.memory.status, 'empty');
+  // The real test server caps turns at 128 code points, below the client's default.
+  const limitClient = client({
+    ...testGeneralizer,
+    async protect(message) {
+      return message.masked_text === '짧은 입력'
+        ? { ...message, masked_text: '긴 문장 '.repeat(40).trim() }
+        : message;
+    },
+  });
+  const limitSid = await limitClient.create('narrow-server');
+  await limitClient.prepare(limitSid, 'expanded', '짧은 입력', []);
+  await assert.rejects(
+    limitClient.finalizeAndSend(limitSid, 'expanded'),
+    /conversation_message_too_long/,
+  );
+  await limitClient.prepare(limitSid, 'replacement', '책을 읽었다.', []);
+  const replacement = await limitClient.finalizeAndSend(
+    limitSid,
+    'replacement',
+  );
+  assert.equal(replacement.revision, 1);
+  await limitClient.close(limitSid, 'finished');
   console.log(
     JSON.stringify({
       status: 'passed',
