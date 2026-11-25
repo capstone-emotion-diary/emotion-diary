@@ -46,26 +46,49 @@ def confirmed_profiles(store, scope):
 
 
 class CollisionReviewResolver(ContextResolver):
-    def __init__(self, retriever, judge):
+    def __init__(self, retriever, judge, *, early_collision_review=False):
         super().__init__(retriever, judge)
+        self.early_collision_review = early_collision_review
+        # Existing request IDs replay the stored decision under the same policy.
         self.identity = fingerprint(
             ["confirmed-typed-collision-review-v1", self.identity]
         )
 
-    def resolve(self, text, mentions, store, scope, session_id):
-        plans, details = super().resolve(text, mentions, store, scope, session_id)
-        if not plans:
-            return plans, details
-        direct = collision_holds(
-            confirmed_profiles(store, scope), [m.to_dict() for m in mentions]
+    def _resolve_bundle(self, bundle, targets, candidates, store, scope):
+        # Targets include registry hints and references. A second target may depend
+        # on the judge's antecedent choice, so it always requires the normal path.
+        check_early = (
+            self.early_collision_review
+            and len(targets) == 1
+            and (
+                targets[0].source
+                in {"combined", "local_ner_model", "model", "privacy_filter"}
+            )
         )
+        direct = None
+        details = {}
+        if check_early:
+            direct = collision_holds(
+                confirmed_profiles(store, scope), bundle["mentions"]
+            )
+        if direct:
+            # The existing policy holds this target regardless of the judge's choice.
+            # Keep model evidence empty. The actual span and review candidates persist.
+            plans = {}
+            details["early_collision_review"] = True
+        else:
+            plans, _ = super()._resolve_bundle(
+                bundle, targets, candidates, store, scope
+            )
+        if direct is None:
+            direct = collision_holds(
+                confirmed_profiles(store, scope), bundle["mentions"]
+            )
         blocked = set()
         reviewed = {"collisions": [], "dependent": []}
-        for mention in mentions:
+        for mention in targets:
             mid = mention.mention_id
-            if mid not in plans:
-                continue
-            prior = plans[mid]
+            prior = plans.get(mid, {})
             antecedent = prior.get("antecedent_id")
             if (mention.start, mention.end, mention.type) in direct:
                 reason, category = "confirmed_typed_alias_collision", "collisions"

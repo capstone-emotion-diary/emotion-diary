@@ -1,0 +1,411 @@
+{
+  "raw": {
+    "status": "complete",
+    "manufacturer": "samsung",
+    "model": "SM-S942N",
+    "device": "m1s",
+    "soc": "s5e9965",
+    "sdk": 36,
+    "formatVersion": 1,
+    "repetitions": 2,
+    "scope": "native Qwen identity judgement with precomputed candidates and spans",
+    "samples": [
+      {
+        "case": "full-blind24-16",
+        "format": "input",
+        "pass": 0,
+        "warmup": true,
+        "thermalStatusBefore": 0,
+        "route": "original",
+        "judgeMs": 17483.669726,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"목진솔\"},{\"mention_id\":\"m3\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "staged-blind24-16",
+        "format": "input",
+        "pass": 0,
+        "warmup": true,
+        "thermalStatusBefore": 1,
+        "route": "short",
+        "shortMs": 7528.57125,
+        "judgeMs": 7528.580391,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"목진솔\"},{\"mention_id\":\"m3\",\"action\":\"link_mention\",\"target\":\"m2\",\"evidence\":\"그 사람\"}]}"
+      },
+      {
+        "case": "staged-blind24-24",
+        "format": "input",
+        "pass": 0,
+        "warmup": true,
+        "thermalStatusBefore": 1,
+        "shortMs": 3816.165468,
+        "route": "short_then_original",
+        "judgeMs": 8024.726758,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "full-blind24-24",
+        "format": "input",
+        "pass": 0,
+        "warmup": true,
+        "thermalStatusBefore": 1,
+        "route": "original",
+        "judgeMs": 4173.91125,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "staged-blind24-16",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 1,
+        "route": "short",
+        "shortMs": 7724.03375,
+        "judgeMs": 7724.040157,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"목진솔\"},{\"mention_id\":\"m3\",\"action\":\"link_mention\",\"target\":\"m2\",\"evidence\":\"그 사람\"}]}"
+      },
+      {
+        "case": "staged-blind24-24",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "shortMs": 3878.275586,
+        "route": "short_then_original",
+        "judgeMs": 8126.359687,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "full-blind24-24",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 4248.511172,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "full-blind24-16",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 10787.944961,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"목진솔\"},{\"mention_id\":\"m3\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "staged-blind24-24",
+        "format": "input",
+        "pass": 2,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "shortMs": 4425.650117,
+        "route": "short_then_original",
+        "judgeMs": 8814.263906,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "full-blind24-24",
+        "format": "input",
+        "pass": 2,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 4449.513868,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "full-blind24-16",
+        "format": "input",
+        "pass": 2,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 11897.566484,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"목진솔\"},{\"mention_id\":\"m3\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "staged-blind24-16",
+        "format": "input",
+        "pass": 2,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 8975.289375,
+        "judgeMs": 8975.299179,
+        "correct": false,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"목진솔\"},{\"mention_id\":\"m3\",\"action\":\"link_mention\",\"target\":\"m2\",\"evidence\":\"그 사람\"}]}"
+      }
+    ],
+    "nativeBuild": {
+      "variant": "release-shared-prefix",
+      "nativeSha256": "803583cff291899df9171fd515a47d7b225bf913f9e7c923b98afba0c2b91cb3",
+      "abi": "arm64-v8a",
+      "sourceSha256": "94f5236634500e3aa22664b394999fdddd24a1262d785796688dcecd7ab1716b",
+      "coreHeaders": {
+        "public-prefix-contract.hpp.in": "b15fed966f97ee294ba3d12d42131067a072d3844b240e8e77a30e63ca5ca06e",
+        "qwen-identity.hpp": "fe7178b7f00a12a0d99b5d7b3548bcc4d7f85d6d6e547b6b3995d6debfcd56f1",
+        "qwen-prompt.hpp": "2398662cd74e6da3e8f62b7ecfa111612d6c5e40155f99b6bc34b06ddc221ccc",
+        "public-prefix-contract.cmake": "a8298c614b1a392432ce7f498a39da36b21be5efe083bfb10fd8a9c395d93286",
+        "qwen-memory.hpp": "9edaed5d3fa39cff4c2fa9b37af2ff04359d4589a73a4be8ae917e873e983e1d",
+        "public-prefix-cache.hpp": "d4d2f9fe15078fc1a4f8b037464d1b5dfb546ff68f233fb0943b01ae84c9c676"
+      },
+      "sourceCommit": "85c913e23ce85d5e79913e59e72a8a13ed572ad5+local-shared-core",
+      "buildType": "Release",
+      "optimization": "-O2 -DNDEBUG on all ARM64 llama.cpp, ggml, Vulkan host, JNI; generated GLSLC shader sources reused",
+      "instrumented": false,
+      "prefixCache": true,
+      "modelSource": "external verified Qwen3 4B GGUF"
+    },
+    "fixtureSha256": "7c59059b1915d0da9f7b500f7fbdfceab19e44826603ef095820f9abb5b17b34",
+    "modelSha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "modelVerificationMs": 2126.278985,
+    "modelLoadMs": 2046.33875,
+    "placement": {
+      "device": "Samsung Xclipse 960",
+      "backend": "vulkan",
+      "gpuModelBytes": 2491323904,
+      "fallbackReason": null
+    },
+    "correctRequests": 0,
+    "measuredRequests": 8,
+    "errors": 0
+  },
+  "results": {
+    "full-blind24-24": {
+      "milliseconds": [
+        4248.511172,
+        4449.513868
+      ],
+      "goldAndValidated": 2,
+      "routes": [
+        "original",
+        "original"
+      ],
+      "medianMs": 4349.01252
+    },
+    "full-blind24-16": {
+      "milliseconds": [
+        10787.944961,
+        11897.566484
+      ],
+      "goldAndValidated": 2,
+      "routes": [
+        "original",
+        "original"
+      ],
+      "medianMs": 11342.7557225
+    },
+    "staged-blind24-16": {
+      "milliseconds": [
+        7724.040157,
+        8975.299179
+      ],
+      "goldAndValidated": 0,
+      "routes": [
+        "short",
+        "short"
+      ],
+      "medianMs": 8349.669668
+    },
+    "staged-blind24-24": {
+      "milliseconds": [
+        8126.359687,
+        8814.263906
+      ],
+      "goldAndValidated": 2,
+      "routes": [
+        "short_then_original",
+        "short_then_original"
+      ],
+      "medianMs": 8470.3117965
+    }
+  },
+  "scope": "Identity judge only, fixed synthetic spans and candidates",
+  "finalizationReplay": [
+    {
+      "case": "blind24-16",
+      "mode": "staged",
+      "measuredPass": 1,
+      "scope": "S26 reply; PC mask finalization",
+      "outcome": {
+        "exact": false,
+        "held": false,
+        "sent": true,
+        "correct_spans": true,
+        "wrong_registered_id": true,
+        "false_merge": false,
+        "false_split": false,
+        "answers": [
+          "registered/binder",
+          "registered/folder",
+          "registered/folder"
+        ],
+        "issued_tokens": [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_002]"
+        ],
+        "exposed_spans": [],
+        "masked_text": "[PERSON_001]과 [PERSON_002]이 봉투를 나눠 접었다. 일기에 [PERSON_002]이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.",
+        "roundtrip_ok": true,
+        "comparable_restore": false,
+        "restored_probe": "조온찬 / 목진솔 / 목진솔"
+      }
+    },
+    {
+      "case": "blind24-24",
+      "mode": "staged",
+      "measuredPass": 1,
+      "scope": "S26 reply; PC mask finalization",
+      "outcome": {
+        "exact": true,
+        "held": true,
+        "sent": false,
+        "correct_spans": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "answers": [
+          null
+        ]
+      }
+    },
+    {
+      "case": "blind24-24",
+      "mode": "full",
+      "measuredPass": 1,
+      "scope": "S26 reply; PC mask finalization",
+      "outcome": {
+        "exact": true,
+        "held": true,
+        "sent": false,
+        "correct_spans": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "answers": [
+          null
+        ]
+      }
+    },
+    {
+      "case": "blind24-16",
+      "mode": "full",
+      "measuredPass": 1,
+      "scope": "S26 reply; PC mask finalization",
+      "outcome": {
+        "exact": true,
+        "held": true,
+        "sent": false,
+        "correct_spans": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "answers": [
+          "registered/binder",
+          "registered/folder",
+          null
+        ]
+      }
+    },
+    {
+      "case": "blind24-24",
+      "mode": "staged",
+      "measuredPass": 2,
+      "scope": "S26 reply; PC mask finalization",
+      "outcome": {
+        "exact": true,
+        "held": true,
+        "sent": false,
+        "correct_spans": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "answers": [
+          null
+        ]
+      }
+    },
+    {
+      "case": "blind24-24",
+      "mode": "full",
+      "measuredPass": 2,
+      "scope": "S26 reply; PC mask finalization",
+      "outcome": {
+        "exact": true,
+        "held": true,
+        "sent": false,
+        "correct_spans": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "answers": [
+          null
+        ]
+      }
+    },
+    {
+      "case": "blind24-16",
+      "mode": "full",
+      "measuredPass": 2,
+      "scope": "S26 reply; PC mask finalization",
+      "outcome": {
+        "exact": true,
+        "held": true,
+        "sent": false,
+        "correct_spans": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "answers": [
+          "registered/binder",
+          "registered/folder",
+          null
+        ]
+      }
+    },
+    {
+      "case": "blind24-16",
+      "mode": "staged",
+      "measuredPass": 2,
+      "scope": "S26 reply; PC mask finalization",
+      "outcome": {
+        "exact": false,
+        "held": false,
+        "sent": true,
+        "correct_spans": true,
+        "wrong_registered_id": true,
+        "false_merge": false,
+        "false_split": false,
+        "answers": [
+          "registered/binder",
+          "registered/folder",
+          "registered/folder"
+        ],
+        "issued_tokens": [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_002]"
+        ],
+        "exposed_spans": [],
+        "masked_text": "[PERSON_001]과 [PERSON_002]이 봉투를 나눠 접었다. 일기에 [PERSON_002]이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.",
+        "roundtrip_ok": true,
+        "comparable_restore": false,
+        "restored_probe": "조온찬 / 목진솔 / 목진솔"
+      }
+    }
+  ]
+}

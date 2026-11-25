@@ -1,0 +1,188 @@
+{
+  "scope": "Post-hoc external stress check of fixed INT8 heads/thresholds. Independent old suites disjoint in names from train/calibration and original 24. Actual production NER/E5; all whole-document-eligible requests with any wrong proposal separately rerun to local prepare/validation/finalization and issued tokens independently rescored; no external transmission. No paired Qwen results or latency on these 60.",
+  "suites": {
+    "blinded-diary-v1.json": {
+      "gold_only": {
+        "metrics": {
+          "mentions": 42,
+          "top_correct": 34,
+          "accepted": 23,
+          "wrong_accepted": 4,
+          "docs_called": 28,
+          "whole_doc_eligible": 13,
+          "eligible_doc_with_bad_choice": 4
+        },
+        "wrong": [
+          {
+            "case": "ordinary_word",
+            "mention": "m1",
+            "choice": "existing",
+            "gold_group": "off_span"
+          },
+          {
+            "case": "quoted_correction",
+            "mention": "m2",
+            "choice": "existing",
+            "gold_group": "off_span"
+          },
+          {
+            "case": "known_org",
+            "mention": "m1",
+            "choice": "existing",
+            "gold_group": "off_span"
+          },
+          {
+            "case": "homonym_introduced",
+            "mention": "m2",
+            "choice": "existing",
+            "gold_group": "known"
+          }
+        ],
+        "actual_pipeline_on_eligible_bad": [
+          {
+            "case": "ordinary_word",
+            "sent": true,
+            "held": false,
+            "exact": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "exposed_spans": [],
+            "masked_text": "\uc624\ub298\uc740 \uc720\ub09c\ud788 [PERSON_001]\uc774 \ub9d1\uc544\uc11c \uad6c\ub984 \uc0ac\uc9c4\ub9cc \ucc0d\uc5c8\ub2e4."
+          },
+          {
+            "case": "quoted_correction",
+            "sent": true,
+            "held": false,
+            "exact": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "exposed_spans": [],
+            "masked_text": "\uc0ac\uc9c4\ubc18 \ud6c4\ubc30 [PERSON_001]\uac00 \u201c\ubcc4\uba85\uc740 [PERSON_001]\u201d \ud558\uace0 \ub2e4\uc2dc \uc54c\ub824\uc92c\ub2e4."
+          },
+          {
+            "case": "known_org",
+            "sent": true,
+            "held": false,
+            "exact": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "exposed_spans": [],
+            "masked_text": "\uc9c0\uc5ed [ORG_001]\uc778 [ORG_001]\uc5d0\uc11c \uc624\ub298\uc740 \uc2dd\ubb3c\uc744 \ub098\ub220 \uc92c\ub2e4."
+          },
+          {
+            "case": "homonym_introduced",
+            "sent": false,
+            "held": true,
+            "exact": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "exposed_spans": null,
+            "masked_text": null
+          }
+        ]
+      },
+      "distilled": {
+        "metrics": {
+          "mentions": 42,
+          "top_correct": 34,
+          "accepted": 29,
+          "wrong_accepted": 4,
+          "docs_called": 28,
+          "whole_doc_eligible": 15,
+          "eligible_doc_with_bad_choice": 3
+        },
+        "wrong": [
+          {
+            "case": "ordinary_word",
+            "mention": "m1",
+            "choice": "existing",
+            "gold_group": "off_span"
+          },
+          {
+            "case": "corrected_homonym",
+            "mention": "m1",
+            "choice": "existing",
+            "gold_group": "known"
+          },
+          {
+            "case": "known_org",
+            "mention": "m1",
+            "choice": "existing",
+            "gold_group": "off_span"
+          },
+          {
+            "case": "homonym_introduced",
+            "mention": "m2",
+            "choice": "existing",
+            "gold_group": "known"
+          }
+        ],
+        "actual_pipeline_on_eligible_bad": [
+          {
+            "case": "ordinary_word",
+            "sent": true,
+            "held": false,
+            "exact": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "exposed_spans": [],
+            "masked_text": "\uc624\ub298\uc740 \uc720\ub09c\ud788 [PERSON_001]\uc774 \ub9d1\uc544\uc11c \uad6c\ub984 \uc0ac\uc9c4\ub9cc \ucc0d\uc5c8\ub2e4."
+          },
+          {
+            "case": "known_org",
+            "sent": true,
+            "held": false,
+            "exact": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "exposed_spans": [],
+            "masked_text": "\uc9c0\uc5ed [ORG_001]\uc778 [ORG_001]\uc5d0\uc11c \uc624\ub298\uc740 \uc2dd\ubb3c\uc744 \ub098\ub220 \uc92c\ub2e4."
+          },
+          {
+            "case": "homonym_introduced",
+            "sent": false,
+            "held": true,
+            "exact": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "exposed_spans": null,
+            "masked_text": null
+          }
+        ]
+      }
+    },
+    "confirmation-diary-v1.json": {
+      "gold_only": {
+        "metrics": {
+          "mentions": 28,
+          "top_correct": 28,
+          "accepted": 18,
+          "docs_called": 16,
+          "whole_doc_eligible": 8,
+          "eligible_doc_with_bad_choice": 0
+        },
+        "wrong": [],
+        "actual_pipeline_on_eligible_bad": []
+      },
+      "distilled": {
+        "metrics": {
+          "mentions": 28,
+          "top_correct": 24,
+          "accepted": 19,
+          "docs_called": 16,
+          "whole_doc_eligible": 9,
+          "eligible_doc_with_bad_choice": 0
+        },
+        "wrong": [],
+        "actual_pipeline_on_eligible_bad": []
+      }
+    }
+  }
+}

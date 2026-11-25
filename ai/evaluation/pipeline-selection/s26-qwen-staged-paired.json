@@ -1,0 +1,291 @@
+{
+  "raw": {
+    "status": "complete",
+    "manufacturer": "samsung",
+    "model": "SM-S942N",
+    "device": "m1s",
+    "soc": "s5e9965",
+    "sdk": 36,
+    "formatVersion": 1,
+    "repetitions": 3,
+    "scope": "native Qwen identity judgement with precomputed candidates and spans",
+    "samples": [
+      {
+        "case": "full-one",
+        "format": "input",
+        "pass": 0,
+        "warmup": true,
+        "thermalStatusBefore": 0,
+        "route": "original",
+        "judgeMs": 14502.471093,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}"
+      },
+      {
+        "case": "staged-one",
+        "format": "input",
+        "pass": 0,
+        "warmup": true,
+        "thermalStatusBefore": 0,
+        "shortMs": 4371.20457,
+        "route": "short",
+        "judgeMs": 4371.366953,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}"
+      },
+      {
+        "case": "staged-three",
+        "format": "input",
+        "pass": 0,
+        "warmup": true,
+        "thermalStatusBefore": 0,
+        "shortMs": 9191.518281,
+        "route": "short",
+        "judgeMs": 9191.801914,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}"
+      },
+      {
+        "case": "full-three",
+        "format": "input",
+        "pass": 0,
+        "warmup": true,
+        "thermalStatusBefore": 0,
+        "route": "original",
+        "judgeMs": 15196.697617,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}"
+      },
+      {
+        "case": "staged-one",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 0,
+        "shortMs": 4369.722226,
+        "route": "short",
+        "judgeMs": 4369.913476,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}"
+      },
+      {
+        "case": "staged-three",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 0,
+        "shortMs": 9203.909492,
+        "route": "short",
+        "judgeMs": 9204.20086,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}"
+      },
+      {
+        "case": "full-three",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 0,
+        "route": "original",
+        "judgeMs": 14560.102578,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}"
+      },
+      {
+        "case": "full-one",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 0,
+        "route": "original",
+        "judgeMs": 6898.909297,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}"
+      },
+      {
+        "case": "staged-three",
+        "format": "input",
+        "pass": 2,
+        "warmup": false,
+        "thermalStatusBefore": 0,
+        "shortMs": 9201.378789,
+        "route": "short",
+        "judgeMs": 9201.653281,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}"
+      },
+      {
+        "case": "full-three",
+        "format": "input",
+        "pass": 2,
+        "warmup": false,
+        "thermalStatusBefore": 0,
+        "route": "original",
+        "judgeMs": 14576.697813,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}"
+      },
+      {
+        "case": "full-one",
+        "format": "input",
+        "pass": 2,
+        "warmup": false,
+        "thermalStatusBefore": 0,
+        "route": "original",
+        "judgeMs": 6888.862812,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}"
+      },
+      {
+        "case": "staged-one",
+        "format": "input",
+        "pass": 2,
+        "warmup": false,
+        "thermalStatusBefore": 1,
+        "shortMs": 4376.108164,
+        "route": "short",
+        "judgeMs": 4376.291758,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}"
+      },
+      {
+        "case": "full-three",
+        "format": "input",
+        "pass": 3,
+        "warmup": false,
+        "thermalStatusBefore": 1,
+        "route": "original",
+        "judgeMs": 14590.175781,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}"
+      },
+      {
+        "case": "full-one",
+        "format": "input",
+        "pass": 3,
+        "warmup": false,
+        "thermalStatusBefore": 1,
+        "route": "original",
+        "judgeMs": 6933.180859,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}"
+      },
+      {
+        "case": "staged-one",
+        "format": "input",
+        "pass": 3,
+        "warmup": false,
+        "thermalStatusBefore": 1,
+        "shortMs": 4377.203085,
+        "route": "short",
+        "judgeMs": 4377.389219,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}"
+      },
+      {
+        "case": "staged-three",
+        "format": "input",
+        "pass": 3,
+        "warmup": false,
+        "thermalStatusBefore": 1,
+        "shortMs": 9289.441406,
+        "route": "short",
+        "judgeMs": 9289.730547,
+        "correct": true,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}"
+      }
+    ],
+    "nativeBuild": {
+      "variant": "release-shared-prefix",
+      "nativeSha256": "803583cff291899df9171fd515a47d7b225bf913f9e7c923b98afba0c2b91cb3",
+      "abi": "arm64-v8a",
+      "sourceSha256": "94f5236634500e3aa22664b394999fdddd24a1262d785796688dcecd7ab1716b",
+      "coreHeaders": {
+        "public-prefix-contract.hpp.in": "b15fed966f97ee294ba3d12d42131067a072d3844b240e8e77a30e63ca5ca06e",
+        "qwen-identity.hpp": "fe7178b7f00a12a0d99b5d7b3548bcc4d7f85d6d6e547b6b3995d6debfcd56f1",
+        "qwen-prompt.hpp": "2398662cd74e6da3e8f62b7ecfa111612d6c5e40155f99b6bc34b06ddc221ccc",
+        "public-prefix-contract.cmake": "a8298c614b1a392432ce7f498a39da36b21be5efe083bfb10fd8a9c395d93286",
+        "qwen-memory.hpp": "9edaed5d3fa39cff4c2fa9b37af2ff04359d4589a73a4be8ae917e873e983e1d",
+        "public-prefix-cache.hpp": "d4d2f9fe15078fc1a4f8b037464d1b5dfb546ff68f233fb0943b01ae84c9c676"
+      },
+      "sourceCommit": "85c913e23ce85d5e79913e59e72a8a13ed572ad5+local-shared-core",
+      "buildType": "Release",
+      "optimization": "-O2 -DNDEBUG on all ARM64 llama.cpp, ggml, Vulkan host, JNI; generated GLSLC shader sources reused",
+      "instrumented": false,
+      "prefixCache": true,
+      "modelSource": "external verified Qwen3 4B GGUF"
+    },
+    "fixtureSha256": "7256954fccc499527d257b389fae3d42f6f33509d00c518e2b27ea3a646b10d1",
+    "modelSha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "modelVerificationMs": 2323.692344,
+    "modelLoadMs": 1883.531563,
+    "placement": {
+      "device": "Samsung Xclipse 960",
+      "backend": "vulkan",
+      "gpuModelBytes": 2491323904,
+      "fallbackReason": null
+    },
+    "correctRequests": 12,
+    "measuredRequests": 12,
+    "errors": 0
+  },
+  "results": {
+    "full-three": {
+      "milliseconds": [
+        14560.102578,
+        14576.697813,
+        14590.175781
+      ],
+      "goldAndValidated": 3,
+      "routes": [
+        "original",
+        "original",
+        "original"
+      ],
+      "medianMs": 14576.697813
+    },
+    "full-one": {
+      "milliseconds": [
+        6898.909297,
+        6888.862812,
+        6933.180859
+      ],
+      "goldAndValidated": 3,
+      "routes": [
+        "original",
+        "original",
+        "original"
+      ],
+      "medianMs": 6898.909297
+    },
+    "staged-one": {
+      "milliseconds": [
+        4369.913476,
+        4376.291758,
+        4377.389219
+      ],
+      "goldAndValidated": 3,
+      "routes": [
+        "short",
+        "short",
+        "short"
+      ],
+      "medianMs": 4376.291758
+    },
+    "staged-three": {
+      "milliseconds": [
+        9204.20086,
+        9201.653281,
+        9289.730547
+      ],
+      "goldAndValidated": 3,
+      "routes": [
+        "short",
+        "short",
+        "short"
+      ],
+      "medianMs": 9204.20086
+    }
+  },
+  "scope": "Identity judge only, fixed synthetic spans and candidates"
+}

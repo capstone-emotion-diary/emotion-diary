@@ -1,0 +1,5 @@
+.gradle/
+build/
+local.properties
+src/main/assets/requests.json
+src/main/assets/holdout19.json

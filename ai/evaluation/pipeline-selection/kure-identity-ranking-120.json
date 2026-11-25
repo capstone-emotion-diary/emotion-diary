@@ -1,0 +1,171 @@
+{
+  "model": "nlpai-lab/KURE-Reranker-nano",
+  "revision": "ad02a90a6bb00811bc9bfe9fdf2f0fdb7f89ad64",
+  "scope": "PC CPU only, 2 PyTorch threads, warmed single mention incl tokenization and all its candidate profiles. No Android or end-to-end send latency.",
+  "cases": 120,
+  "qwen_requests_in_current": 78,
+  "mentions_without_candidates": 37,
+  "pairs": 148,
+  "ranked_requests": 59,
+  "ranking": {
+    "ranked_mentions": 97,
+    "gold_kinds": {
+      "existing": 75,
+      "new": 4,
+      "ambiguous": 9,
+      "off_span": 9
+    },
+    "existing_gold_in_candidates": 75,
+    "existing_multiple_candidates": 38,
+    "all_existing_in_list": {
+      "n": 75,
+      "current_candidate_order_top1_correct": 74,
+      "kure_top1_correct": 61
+    },
+    "multiple_existing_in_list": {
+      "n": 38,
+      "current_candidate_order_top1_correct": 37,
+      "kure_top1_correct": 24
+    }
+  },
+  "routing_probe_ids": [
+    "a_14",
+    "b_twoshadows"
+  ],
+  "routing_probe_wrong_ids": [],
+  "timings_ms": {
+    "p50": 332.057,
+    "p95": 482.759
+  },
+  "verified_artifacts": {
+    "weights_sha256": "41e752090da96fcab4813a9ba82259c31c6d28453c18189322ae63d5599a30c0",
+    "parameters": 149323009,
+    "torch": "2.6.0+cpu",
+    "transformers": "4.48.3",
+    "suite_sha256_lf": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+    "raw_sha256": "cc0db70d78f192f8744c707f053e66fb89b75ccbae054a04d8bec56306ea5fec"
+  },
+  "comparison": "Identical detected mentions and retrieved candidates in 78 current calls matched archived inputs by hash. Gold labels used after ranking. Scores select a candidate only; neither rankings nor gate results are end-to-end sends.",
+  "candidate_confusions": [
+    {
+      "case": "b_instrument",
+      "mention": "m2",
+      "candidate_count": 2,
+      "current_first": "kid",
+      "kure_first": "sis",
+      "gold": "kid"
+    },
+    {
+      "case": "b_relabel",
+      "mention": "m1",
+      "candidate_count": 2,
+      "current_first": "wash",
+      "kure_first": "wood",
+      "gold": "wash"
+    },
+    {
+      "case": "c_choir",
+      "mention": "m2",
+      "candidate_count": 2,
+      "current_first": "wrong",
+      "kure_first": "right",
+      "gold": "wrong"
+    },
+    {
+      "case": "c_swapped",
+      "mention": "m2",
+      "candidate_count": 2,
+      "current_first": "b",
+      "kure_first": "a",
+      "gold": "b"
+    },
+    {
+      "case": "b_credit",
+      "mention": "m1",
+      "candidate_count": 2,
+      "current_first": "editor",
+      "kure_first": "music",
+      "gold": "editor"
+    },
+    {
+      "case": "a_35",
+      "mention": "m1",
+      "candidate_count": 2,
+      "current_first": "leather",
+      "kure_first": "relative",
+      "gold": "leather"
+    },
+    {
+      "case": "a_35",
+      "mention": "m2",
+      "candidate_count": 2,
+      "current_first": "leather",
+      "kure_first": "relative",
+      "gold": "relative"
+    },
+    {
+      "case": "a_26",
+      "mention": "m1",
+      "candidate_count": 2,
+      "current_first": "neighbor",
+      "kure_first": "family",
+      "gold": "neighbor"
+    },
+    {
+      "case": "c_voice",
+      "mention": "m2",
+      "candidate_count": 2,
+      "current_first": "right",
+      "kure_first": "left",
+      "gold": "right"
+    },
+    {
+      "case": "b_negative",
+      "mention": "m1",
+      "candidate_count": 2,
+      "current_first": "guard",
+      "kure_first": "coach",
+      "gold": "guard"
+    },
+    {
+      "case": "c_shelter",
+      "mention": "m2",
+      "candidate_count": 2,
+      "current_first": "theater",
+      "kure_first": "library",
+      "gold": "theater"
+    },
+    {
+      "case": "b_issuer",
+      "mention": "m2",
+      "candidate_count": 2,
+      "current_first": "fund",
+      "kure_first": "museum",
+      "gold": "fund"
+    },
+    {
+      "case": "b_office",
+      "mention": "m1",
+      "candidate_count": 2,
+      "current_first": "company",
+      "kure_first": "lab",
+      "gold": "company"
+    },
+    {
+      "case": "a_25",
+      "mention": "m2",
+      "candidate_count": 2,
+      "current_first": "work",
+      "kure_first": "sib",
+      "gold": "work"
+    },
+    {
+      "case": "a_29",
+      "mention": "m1",
+      "candidate_count": 2,
+      "current_first": "reporter",
+      "kure_first": "editor",
+      "gold": "reporter"
+    }
+  ]
+}

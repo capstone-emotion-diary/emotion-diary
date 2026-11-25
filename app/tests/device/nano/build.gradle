@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' version '9.1.0' }
+
+android {
+    namespace 'org.emotiondiary.nanobench'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'org.emotiondiary.nanobench'
+        minSdk 31
+        targetSdk 36
+        versionCode 1
+        versionName '1'
+    }
+    sourceSets.main.java.srcDirs += ['../identity-judge/java']
+}
+dependencies { implementation 'com.google.mlkit:genai-prompt:1.0.0-beta5' }

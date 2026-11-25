@@ -1,0 +1,89 @@
+{
+  "raw_alignment_sha256": "d0f8c2029a6d17d5996048397b8def715bc823a4460603ca9facc1c426aa1999",
+  "measurements": "s26-shared-qwen4b.json",
+  "protocol": "Three warmed runs per fixture/mode. Medians from per-run aligned timers; do arithmetic before median. Cached mode uses 768 tokens. Phone phase build is a separate CI-instrumented APK; release totals below are uninstrumented. Model-only CUDA proxy subtracts sampler but retains bookkeeping. Phone modelDecodeUs only brackets llama_decode plus sync.",
+  "cases": {
+    "one": {
+      "input_tokens": 1412,
+      "output_tokens_excluding_eog": 56,
+      "identical_release_output_text_between_devices": true,
+      "public_cache_tokens": 768,
+      "cached_input_including_restore": {
+        "pc_median_ms": 153.032,
+        "s26_median_ms": 5314.429,
+        "s26_over_pc": 34.728
+      },
+      "uncached_input_top1": {
+        "pc_median_ms": 265.093,
+        "s26_median_ms": 8744.187,
+        "s26_over_pc": 32.985
+      },
+      "model_decode_pc_proxy": {
+        "pc_median_ms": 639.511,
+        "s26_median_ms": 4547.33,
+        "s26_over_pc": 7.111
+      },
+      "decode_loop_vs_phone_model_plus_sampler": {
+        "pc_median_ms": 681.924,
+        "s26_median_ms": 5043.603,
+        "s26_over_pc": 7.396
+      },
+      "sampler": {
+        "pc_median_ms": 42.413,
+        "s26_median_ms": 491.167,
+        "s26_over_pc": 11.581
+      },
+      "first_selected": {
+        "pc_median_ms": 166.032,
+        "s26_median_ms": 5382.231,
+        "s26_over_pc": 32.417
+      },
+      "total_pc_instrumented_phone_release": {
+        "pc_median_ms": 828.755,
+        "s26_median_ms": 10467.417,
+        "s26_over_pc": 12.63
+      }
+    },
+    "three": {
+      "input_tokens": 1799,
+      "output_tokens_excluding_eog": 158,
+      "identical_release_output_text_between_devices": true,
+      "public_cache_tokens": 768,
+      "cached_input_including_restore": {
+        "pc_median_ms": 224.354,
+        "s26_median_ms": 8545.47,
+        "s26_over_pc": 38.089
+      },
+      "uncached_input_top1": {
+        "pc_median_ms": 335.318,
+        "s26_median_ms": 11647.871,
+        "s26_over_pc": 34.737
+      },
+      "model_decode_pc_proxy": {
+        "pc_median_ms": 1837.123,
+        "s26_median_ms": 12571.04,
+        "s26_over_pc": 6.843
+      },
+      "decode_loop_vs_phone_model_plus_sampler": {
+        "pc_median_ms": 1995.961,
+        "s26_median_ms": 13248.029,
+        "s26_over_pc": 6.637
+      },
+      "sampler": {
+        "pc_median_ms": 150.627,
+        "s26_median_ms": 676.989,
+        "s26_over_pc": 4.494
+      },
+      "first_selected": {
+        "pc_median_ms": 233.037,
+        "s26_median_ms": 8627.44,
+        "s26_over_pc": 37.022
+      },
+      "total_pc_instrumented_phone_release": {
+        "pc_median_ms": 2238.383,
+        "s26_median_ms": 22339.429,
+        "s26_over_pc": 9.98
+      }
+    }
+  }
+}

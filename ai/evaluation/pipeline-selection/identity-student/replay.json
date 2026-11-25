@@ -1,0 +1,223 @@
+{
+  "scope": "Frozen 24 full-pipeline replay: actual combined NER, E5, registered candidates, student choice + unchanged validator and local finalization. For fallback, the matched previously measured staged 4B row is substituted after checking the candidate bundle hash. No speedup estimated; judge_calls counts logical calls, not Qwen calls.",
+  "baseline": {
+    "cases": 24,
+    "sent": 17,
+    "correct_sent": 12,
+    "exact": 16,
+    "judge_calls": 19,
+    "held": 7,
+    "unneeded_holds": 3,
+    "error_ids": {},
+    "exposed_documents": {
+      "blind24-19": [
+        "물결홈기록관"
+      ],
+      "blind24-23": [
+        "쑥잎길배움터"
+      ]
+    },
+    "wrong_existing_ids": [
+      "blind24-14"
+    ],
+    "false_merges": [
+      "blind24-14"
+    ],
+    "false_splits": [],
+    "roundtrip_ok": 17,
+    "early_skip_ids": [
+      "blind24-10"
+    ]
+  },
+  "arms": {
+    "gold_only_fp32": {
+      "routes": {
+        "not_called": 5,
+        "qwen": 13,
+        "student": 6
+      },
+      "by_case": {
+        "blind24-01": "not_called",
+        "blind24-02": "not_called",
+        "blind24-03": "not_called",
+        "blind24-04": "qwen",
+        "blind24-05": "qwen",
+        "blind24-06": "student",
+        "blind24-07": "qwen",
+        "blind24-08": "qwen",
+        "blind24-09": "qwen",
+        "blind24-10": "not_called",
+        "blind24-11": "student",
+        "blind24-12": "qwen",
+        "blind24-13": "student",
+        "blind24-14": "qwen",
+        "blind24-15": "qwen",
+        "blind24-16": "qwen",
+        "blind24-17": "qwen",
+        "blind24-18": "student",
+        "blind24-19": "not_called",
+        "blind24-20": "student",
+        "blind24-21": "student",
+        "blind24-22": "qwen",
+        "blind24-23": "qwen",
+        "blind24-24": "qwen"
+      },
+      "checked_final_quality": {
+        "cases": 24,
+        "sent": 17,
+        "correct_sent": 12,
+        "exact": 16,
+        "judge_calls": 19,
+        "held": 7,
+        "unneeded_holds": 3,
+        "error_ids": {},
+        "exposed_documents": {
+          "blind24-19": [
+            "물결홈기록관"
+          ],
+          "blind24-23": [
+            "쑥잎길배움터"
+          ]
+        },
+        "wrong_existing_ids": [
+          "blind24-14"
+        ],
+        "false_merges": [
+          "blind24-14"
+        ],
+        "false_splits": [],
+        "roundtrip_ok": 17,
+        "early_skip_ids": [
+          "blind24-10"
+        ]
+      },
+      "different_policy": []
+    },
+    "distilled_fp32": {
+      "routes": {
+        "not_called": 5,
+        "student": 7,
+        "qwen": 12
+      },
+      "by_case": {
+        "blind24-01": "not_called",
+        "blind24-02": "not_called",
+        "blind24-03": "not_called",
+        "blind24-04": "student",
+        "blind24-05": "student",
+        "blind24-06": "student",
+        "blind24-07": "qwen",
+        "blind24-08": "student",
+        "blind24-09": "qwen",
+        "blind24-10": "not_called",
+        "blind24-11": "qwen",
+        "blind24-12": "qwen",
+        "blind24-13": "student",
+        "blind24-14": "qwen",
+        "blind24-15": "qwen",
+        "blind24-16": "qwen",
+        "blind24-17": "qwen",
+        "blind24-18": "student",
+        "blind24-19": "not_called",
+        "blind24-20": "qwen",
+        "blind24-21": "student",
+        "blind24-22": "qwen",
+        "blind24-23": "qwen",
+        "blind24-24": "qwen"
+      },
+      "checked_final_quality": {
+        "cases": 24,
+        "sent": 17,
+        "correct_sent": 12,
+        "exact": 16,
+        "judge_calls": 19,
+        "held": 7,
+        "unneeded_holds": 3,
+        "error_ids": {},
+        "exposed_documents": {
+          "blind24-19": [
+            "물결홈기록관"
+          ],
+          "blind24-23": [
+            "쑥잎길배움터"
+          ]
+        },
+        "wrong_existing_ids": [
+          "blind24-14"
+        ],
+        "false_merges": [
+          "blind24-14"
+        ],
+        "false_splits": [],
+        "roundtrip_ok": 17,
+        "early_skip_ids": [
+          "blind24-10"
+        ]
+      },
+      "different_policy": []
+    },
+    "distilled_int8": {
+      "routes": {
+        "not_called": 5,
+        "student": 7,
+        "qwen": 12
+      },
+      "by_case": {
+        "blind24-01": "not_called",
+        "blind24-02": "not_called",
+        "blind24-03": "not_called",
+        "blind24-04": "student",
+        "blind24-05": "student",
+        "blind24-06": "student",
+        "blind24-07": "qwen",
+        "blind24-08": "student",
+        "blind24-09": "qwen",
+        "blind24-10": "not_called",
+        "blind24-11": "qwen",
+        "blind24-12": "qwen",
+        "blind24-13": "student",
+        "blind24-14": "qwen",
+        "blind24-15": "qwen",
+        "blind24-16": "qwen",
+        "blind24-17": "qwen",
+        "blind24-18": "student",
+        "blind24-19": "not_called",
+        "blind24-20": "qwen",
+        "blind24-21": "student",
+        "blind24-22": "qwen",
+        "blind24-23": "qwen",
+        "blind24-24": "qwen"
+      },
+      "checked_final_quality": {
+        "cases": 24,
+        "sent": 17,
+        "correct_sent": 12,
+        "exact": 16,
+        "judge_calls": 19,
+        "held": 7,
+        "unneeded_holds": 3,
+        "error_ids": {},
+        "exposed_documents": {
+          "blind24-19": [
+            "물결홈기록관"
+          ],
+          "blind24-23": [
+            "쑥잎길배움터"
+          ]
+        },
+        "wrong_existing_ids": [
+          "blind24-14"
+        ],
+        "false_merges": [
+          "blind24-14"
+        ],
+        "false_splits": [],
+        "roundtrip_ok": 17,
+        "early_skip_ids": [
+          "blind24-10"
+        ]
+      },
+      "different_policy": []
+    }
+  }
+}

@@ -1,0 +1,558 @@
+{
+  "protocol": "A foreground synthetic identity judgement on the same physical Samsung Remote Test Lab S26. No detector, E5, transport, restore or end-to-end times. All prompt files exclude answer keys.",
+  "device": {
+    "model": "SM-S942N",
+    "soc": "s5e9965",
+    "gpu": "Samsung Xclipse 960",
+    "apiLevel": 36,
+    "securityPatch": "2026-08-05",
+    "dateLocal": "2026-11-26",
+    "timeZone": "Asia/Seoul",
+    "verifiedBoot": "green",
+    "bootloader": "locked"
+  },
+  "inputs": {
+    "source": "native-timing-requests.json",
+    "sourceSha256": "e736526d9f19c29875cf68baab60412af231aa8d12aaa0306e8d42ff6c37dafd",
+    "androidGoldFreeAssetSha256": "ee57f2c8582ef819c8dfe7acb601a850976b253808175e569a1f129654530145",
+    "distinctTexts": 2,
+    "repetitionsPerText": 3,
+    "ordering": "one, three, three, one, one, three",
+    "quality": "Per reply, the repository ContextResolver validates the parsed evidence and candidates. Exact requires all actions, restored targets and final entity IDs to agree with the fixture."
+  },
+  "nano": {
+    "sdk": "com.google.mlkit:genai-prompt:1.0.0-beta5",
+    "aicoreVersion": "0.stub.oem.aicore_stub_for_android_B_RC02.728786427",
+    "versionCode": 151294,
+    "statusApkSha256": "b44ddf88ed10cf9ede104ef3b4c0d0318de7525abb61addad896adc87adb23cd",
+    "statusChecks": [
+      {
+        "model": "SM-S942N",
+        "sdk": 36,
+        "mlkitArtifact": "com.google.mlkit:genai-prompt:1.0.0-beta5",
+        "scope": "Device identity judge only; synthetic input, excluded detector, E5, SQLite, network and model setup.",
+        "state": "not_available",
+        "updatedEpochMs": 1795647352350,
+        "initialStatus": "UNAVAILABLE",
+        "statusMs": 15,
+        "finalStatus": "UNAVAILABLE"
+      },
+      {
+        "model": "SM-S942N",
+        "sdk": 36,
+        "mlkitArtifact": "com.google.mlkit:genai-prompt:1.0.0-beta5",
+        "scope": "Device identity judge only; synthetic input, excluded detector, E5, SQLite, network and model setup.",
+        "state": "not_available",
+        "updatedEpochMs": 1795648596605,
+        "initialStatus": "UNAVAILABLE",
+        "statusMs": 7,
+        "finalStatus": "UNAVAILABLE"
+      }
+    ],
+    "usableReplies": 0,
+    "timeToFirstTextMs": null,
+    "latencyMs": null,
+    "goldExact": null
+  },
+  "gemma": {
+    "sdk": "com.google.ai.edge.litertlm:litertlm-android:0.20.0",
+    "model": "gemma-4-E2B-it.litertlm",
+    "revision": "2e12bfd869b2962984f97a1f2a26807316d534cc",
+    "weightBytes": 2588147712,
+    "sha256": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
+    "context": 4096,
+    "maxJudgeOutputTokens": 768,
+    "sampling": {
+      "topK": 1,
+      "topP": 1.0,
+      "temperature": 0.0,
+      "seed": 0,
+      "thinking": false
+    },
+    "backendEvidence": [
+      "[gpu_registry.cc:148] Dynamically loaded GPU accelerator(libLiteRtClGlAccelerator.so) registered.",
+      "Version (25.2.13 git hash: 4d70502cade5), Renderer ((Samsung Xclipse 960) on Vulkan 1.4.304)",
+      "[gpu_environment.cc:297] Created OpenCL device from provided device id and platform id.",
+      "Replacing 2068 out of 2068 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 0 (decode).",
+      "Replacing 1107 out of 1107 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 1 (prefill_1024).",
+      "Replacing 2243 out of 2243 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 3 (verify)."
+    ],
+    "modelSetup": {
+      "noCompiledCacheEngineInitMs": 4871,
+      "noCompiledCacheFirstArithmeticMs": 1588,
+      "diagnostic": "SDK rejected initial JSON schema trial before generation because enableResponseFormat was missing. The completed schema measurements below use the repaired ConversationConfig. The rejected trials are excluded from quality and inference times."
+    },
+    "variants": {
+      "plain": {
+        "apkSha256": "085cc7f0b3727f4245c7fd666f7e22f81121969bfae779a91d678d66c24c255c",
+        "rawSha256": "0bcea56ee112e10ea4eea945ab366ed42eb9b5f1d5c406dc7909ac3fd2b2ac22",
+        "engineInitMs": 1646,
+        "arithmeticWarmup": {
+          "durationMs": 427,
+          "firstTextMs": 427,
+          "text": "4"
+        },
+        "summary": {
+          "one": {
+            "exact": 3,
+            "trials": 3,
+            "medianJudgeMs": 7998,
+            "medianFirstTextMs": 1255
+          },
+          "three": {
+            "exact": 0,
+            "trials": 3,
+            "medianJudgeMs": 18038,
+            "medianFirstTextMs": 1748
+          }
+        },
+        "trials": [
+          {
+            "case": "one",
+            "repetition": 0,
+            "thermalStatus": 0,
+            "mode": "original",
+            "firstTextMs": 2759,
+            "totalJudgeMs": 9446,
+            "stages": [
+              {
+                "durationMs": 4683,
+                "firstTextMs": 2759,
+                "text": "```json\n{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}\n```",
+                "valid": false
+              },
+              {
+                "durationMs": 4720,
+                "firstTextMs": 1440,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "validated": true,
+            "goldExact": true
+          },
+          {
+            "case": "three",
+            "repetition": 0,
+            "thermalStatus": 0,
+            "mode": "original",
+            "firstTextMs": 1748,
+            "totalJudgeMs": 18037,
+            "stages": [
+              {
+                "durationMs": 6478,
+                "firstTextMs": 1748,
+                "text": "```json\n{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}\n```",
+                "valid": false
+              },
+              {
+                "durationMs": 11515,
+                "firstTextMs": 1754,
+                "text": "```json\n{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}\n```",
+                "valid": false
+              }
+            ],
+            "validated": false,
+            "goldExact": false
+          },
+          {
+            "case": "three",
+            "repetition": 1,
+            "thermalStatus": 0,
+            "mode": "original",
+            "firstTextMs": 1737,
+            "totalJudgeMs": 18038,
+            "stages": [
+              {
+                "durationMs": 6467,
+                "firstTextMs": 1737,
+                "text": "```json\n{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}\n```",
+                "valid": false
+              },
+              {
+                "durationMs": 11527,
+                "firstTextMs": 1758,
+                "text": "```json\n{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}\n```",
+                "valid": false
+              }
+            ],
+            "validated": false,
+            "goldExact": false
+          },
+          {
+            "case": "one",
+            "repetition": 1,
+            "thermalStatus": 1,
+            "mode": "original",
+            "firstTextMs": 1250,
+            "totalJudgeMs": 7920,
+            "stages": [
+              {
+                "durationMs": 3170,
+                "firstTextMs": 1250,
+                "text": "```json\n{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}\n```",
+                "valid": false
+              },
+              {
+                "durationMs": 4703,
+                "firstTextMs": 1421,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "validated": true,
+            "goldExact": true
+          },
+          {
+            "case": "one",
+            "repetition": 2,
+            "thermalStatus": 1,
+            "mode": "original",
+            "firstTextMs": 1255,
+            "totalJudgeMs": 7998,
+            "stages": [
+              {
+                "durationMs": 3199,
+                "firstTextMs": 1255,
+                "text": "```json\n{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}\n```",
+                "valid": false
+              },
+              {
+                "durationMs": 4754,
+                "firstTextMs": 1463,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "validated": true,
+            "goldExact": true
+          },
+          {
+            "case": "three",
+            "repetition": 2,
+            "thermalStatus": 1,
+            "mode": "original",
+            "firstTextMs": 1753,
+            "totalJudgeMs": 18161,
+            "stages": [
+              {
+                "durationMs": 6487,
+                "firstTextMs": 1753,
+                "text": "```json\n{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}\n```",
+                "valid": false
+              },
+              {
+                "durationMs": 11628,
+                "firstTextMs": 1789,
+                "text": "```json\n{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오세린\"}]}\n```",
+                "valid": false
+              }
+            ],
+            "validated": false,
+            "goldExact": false
+          }
+        ]
+      },
+      "schema": {
+        "apkSha256": "c4d8e64478820d44da510843cf7b93b9be622df2450b133f380d28ebb0676682",
+        "rawSha256": "f434b251e67e06ed51bc83141449122398df9d2f331c0168a3d086d0783f016a",
+        "engineInitMs": 1624,
+        "arithmeticWarmup": {
+          "durationMs": 413,
+          "firstTextMs": 413,
+          "text": "4"
+        },
+        "summary": {
+          "one": {
+            "exact": 3,
+            "trials": 3,
+            "medianJudgeMs": 3753,
+            "medianFirstTextMs": 2035
+          },
+          "three": {
+            "exact": 3,
+            "trials": 3,
+            "medianJudgeMs": 7131,
+            "medianFirstTextMs": 2511
+          }
+        },
+        "trials": [
+          {
+            "case": "one",
+            "repetition": 0,
+            "thermalStatus": 1,
+            "mode": "short",
+            "firstTextMs": 2069,
+            "totalJudgeMs": 3779,
+            "stages": [
+              {
+                "durationMs": 3752,
+                "firstTextMs": 2069,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "validated": true,
+            "goldExact": true
+          },
+          {
+            "case": "three",
+            "repetition": 0,
+            "thermalStatus": 1,
+            "mode": "short",
+            "firstTextMs": 2505,
+            "totalJudgeMs": 7083,
+            "stages": [
+              {
+                "durationMs": 7058,
+                "firstTextMs": 2505,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "validated": true,
+            "goldExact": true
+          },
+          {
+            "case": "three",
+            "repetition": 1,
+            "thermalStatus": 1,
+            "mode": "short",
+            "firstTextMs": 2511,
+            "totalJudgeMs": 7131,
+            "stages": [
+              {
+                "durationMs": 7106,
+                "firstTextMs": 2511,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "validated": true,
+            "goldExact": true
+          },
+          {
+            "case": "one",
+            "repetition": 1,
+            "thermalStatus": 1,
+            "mode": "short",
+            "firstTextMs": 2035,
+            "totalJudgeMs": 3753,
+            "stages": [
+              {
+                "durationMs": 3731,
+                "firstTextMs": 2035,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "validated": true,
+            "goldExact": true
+          },
+          {
+            "case": "one",
+            "repetition": 2,
+            "thermalStatus": 1,
+            "mode": "short",
+            "firstTextMs": 2020,
+            "totalJudgeMs": 3720,
+            "stages": [
+              {
+                "durationMs": 3694,
+                "firstTextMs": 2020,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "validated": true,
+            "goldExact": true
+          },
+          {
+            "case": "three",
+            "repetition": 2,
+            "thermalStatus": 1,
+            "mode": "short",
+            "firstTextMs": 2552,
+            "totalJudgeMs": 7168,
+            "stages": [
+              {
+                "durationMs": 7142,
+                "firstTextMs": 2552,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "validated": true,
+            "goldExact": true
+          }
+        ]
+      },
+      "schema_speculative": {
+        "apkSha256": "0dd2f96b67dc20d4f8935b50d14dd8fbcf71c57b8c0918c60fea116002dcec44",
+        "rawSha256": "8ae8aeb03b46963741802dd861776e32970e4e8a6b5df661f7bfa1b55195f2d4",
+        "engineInitMs": 2587,
+        "arithmeticWarmup": {
+          "durationMs": 1629,
+          "firstTextMs": 1629,
+          "text": "4"
+        },
+        "summary": {
+          "one": {
+            "exact": 3,
+            "trials": 3,
+            "medianJudgeMs": 3521,
+            "medianFirstTextMs": 2637
+          },
+          "three": {
+            "exact": 3,
+            "trials": 3,
+            "medianJudgeMs": 5042,
+            "medianFirstTextMs": 2977
+          }
+        },
+        "trials": [
+          {
+            "case": "one",
+            "repetition": 0,
+            "stages": [
+              {
+                "durationMs": 3018,
+                "firstTextMs": 2386,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "thermalStatus": 2,
+            "format": "short",
+            "ok": true,
+            "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}",
+            "totalJudgeMs": 3045,
+            "goldExact": true,
+            "validated": true
+          },
+          {
+            "case": "three",
+            "repetition": 0,
+            "stages": [
+              {
+                "durationMs": 4885,
+                "firstTextMs": 2874,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "thermalStatus": 2,
+            "format": "short",
+            "ok": true,
+            "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}",
+            "totalJudgeMs": 4913,
+            "goldExact": true,
+            "validated": true
+          },
+          {
+            "case": "three",
+            "repetition": 1,
+            "stages": [
+              {
+                "durationMs": 5012,
+                "firstTextMs": 2977,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "thermalStatus": 2,
+            "format": "short",
+            "ok": true,
+            "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}",
+            "totalJudgeMs": 5042,
+            "goldExact": true,
+            "validated": true
+          },
+          {
+            "case": "one",
+            "repetition": 1,
+            "stages": [
+              {
+                "durationMs": 3487,
+                "firstTextMs": 2637,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "thermalStatus": 2,
+            "format": "short",
+            "ok": true,
+            "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}",
+            "totalJudgeMs": 3521,
+            "goldExact": true,
+            "validated": true
+          },
+          {
+            "case": "one",
+            "repetition": 2,
+            "stages": [
+              {
+                "durationMs": 3511,
+                "firstTextMs": 2832,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "thermalStatus": 2,
+            "format": "short",
+            "ok": true,
+            "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"}]}",
+            "totalJudgeMs": 3541,
+            "goldExact": true,
+            "validated": true
+          },
+          {
+            "case": "three",
+            "repetition": 2,
+            "stages": [
+              {
+                "durationMs": 5259,
+                "firstTextMs": 3218,
+                "text": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}",
+                "unresolved": false,
+                "valid": true
+              }
+            ],
+            "thermalStatus": 2,
+            "format": "short",
+            "ok": true,
+            "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"e1\",\"evidence\":\"최은채\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"e3\",\"evidence\":\"강지후\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"e2\",\"evidence\":\"오세린\"}]}",
+            "totalJudgeMs": 5290,
+            "goldExact": true,
+            "validated": true
+          }
+        ],
+        "offProof": "Native llm_litert_compiled_model_executor.cc:2024 reported speculative_decoding_off=true on the schema baseline.",
+        "onProof": [
+          "[magic_number_utils.cc:110]   signature=mtp_drafter, subgraph_index=0, num_tensors=275, num_inputs=8, num_outputs=2, num_ops=198",
+          "I0000 00:00:1795648609.640882    8387 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=true, decode_takes_tokens=false, speculative_decoding_off=false, local_mask_ok=true)",
+          "I0000 00:00:1795648636.281975    8336 llm_litert_mtp_drafter.cc:174] MTP Drafter - Success rate: 0.835165"
+        ],
+        "source": "https://arxiv.org/abs/2611.25813",
+        "qualification": "Two distinct examples measured three times each. Time to first text increased on both. Independent holdout ran with default, non-speculative decoding."
+      }
+    },
+    "comparisonScope": "Qwen uses per-row constrained grammar including allowable IDs and evidence. Gemma native JSON schema constrains field names and types; source evidence and target membership are checked afterward.",
+    "schemaFollowup": "Qwen native grammar forces exactly one decision per mention, eligible targets/actions and source evidence in each position. Gemma initial native schema fixed the JSON fields but permitted variable array length and arbitrary strings; its runtime validator then excluded incorrect lengths or IDs. Follow-up is a request-derived exact-cardinality, position-specific allowlist schema, evaluated on untouched inputs; this strategy was not tested on the 19 held-out requests."
+  },
+  "qwen": "s26-qwen-staged-paired.json"
+}
