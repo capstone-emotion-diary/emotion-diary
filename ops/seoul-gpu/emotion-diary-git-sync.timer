@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync Emotion Diary code while the GPU server is running
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
