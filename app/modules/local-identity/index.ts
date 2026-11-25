@@ -65,7 +65,12 @@ export type { Confirmation, Payload, Prepared, Span } from './pipeline-types';
 /** Uses the same native SQLite scope as masking; no UI or account token is persisted. */
 export function openBackgroundConversation(
   pipeline: BackgroundPipeline,
-  options: { scope: string; server: string; token: string },
+  options: {
+    scope: string;
+    server: string;
+    token: string;
+    maxMessageChars?: number;
+  },
 ) {
   const native = runtime();
   const server = new URL(options.server).origin;
@@ -82,6 +87,7 @@ export function openBackgroundConversation(
       classify: (text) => generalizationRuntime().classifyGeneralization(text),
       clean: (text) => generalizationRuntime().cleanGeneralization(text),
     }),
+    options.maxMessageChars,
   );
 }
 export { BackgroundConversation } from './conversation';

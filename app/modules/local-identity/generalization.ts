@@ -16,7 +16,11 @@ const bracket = /\[[^\]\r\n]*\]/g;
 
 /** Structural checks only; this does not assess the meaning of the generated text. */
 export function validateGeneralization(input: string, output: string): void {
-  if (!output.trim() || output.length > 20000 || /<\||<\/?think>/.test(output))
+  if (
+    !output.trim() ||
+    Array.from(output).length > 20000 ||
+    /<\||<\/?think>/.test(output)
+  )
     throw new Error('invalid_generalization_output');
   if (
     stableJson(input.match(tokens) ?? []) !==
