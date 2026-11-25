@@ -86,13 +86,13 @@ jobs:
       run:
         working-directory: ai
     steps:
+      - uses: actions/checkout@v4
       - name: Require AWS configuration
         run: |
           if [ -z "$AWS_ROLE_ARN" ] || [ -z "$BEDROCK_PROMPT_ID" ]; then
             echo 'Configure the branch-specific AWS role ARN and Bedrock prompt ID repository variables.' >&2
             exit 1
           fi
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'

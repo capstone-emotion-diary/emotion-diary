@@ -1,0 +1,11 @@
+[Unit]
+Description=Update the verified Emotion Diary develop checkout
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RuntimeDirectory=emotion-diary-git
+RuntimeDirectoryMode=0711
+ExecStart=/usr/local/sbin/emotion-diary-git-sync
+TimeoutStartSec=120

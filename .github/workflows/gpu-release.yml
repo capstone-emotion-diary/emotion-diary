@@ -1,0 +1,58 @@
+name: Publish GPU server checkout
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seoul-gpu-develop-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
+      RELEASE_BUCKET: ${{ vars.GPU_RELEASE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bundle the tested develop commit
+        id: bundle
+        run: |
+          if [ "$(git rev-parse refs/heads/develop)" = "$EXPECTED_SHA" ]; then
+            git bundle create "$RUNNER_TEMP/develop.bundle" refs/heads/develop
+            git bundle verify "$RUNNER_TEMP/develop.bundle"
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.bundle.outputs.publish == 'true'
+        with:
+          role-to-assume: ${{ vars.GPU_RELEASE_ROLE_ARN }}
+          aws-region: ap-southeast-2
+          allowed-account-ids: '516387401043'
+          role-session-name: gpu-release-${{ github.run_id }}
+      - name: Publish the private bundle
+        if: steps.bundle.outputs.publish == 'true'
+        run: |
+          aws s3api put-object --bucket "$RELEASE_BUCKET" --key develop.bundle \
+            --body "$RUNNER_TEMP/develop.bundle" --metadata "commit=$EXPECTED_SHA" \
+            --expected-bucket-owner 516387401043 --server-side-encryption AES256 \
+            --checksum-algorithm SHA256
