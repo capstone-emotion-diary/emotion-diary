@@ -51,11 +51,12 @@ export function storage(path) {
   };
   return { db, storage: nativeStorage(native) };
 }
-export function pipeline(store) {
+export function pipeline(store, detectEntities) {
   return new BackgroundPipeline(
     store,
     {
       encoderIdentity: 'scripted-not-e5',
+      detectEntities,
       modelIdentity: 'scripted-not-qwen',
       uuid: randomUUID,
       hash: async (s) => createHash('sha256').update(s).digest('hex'),

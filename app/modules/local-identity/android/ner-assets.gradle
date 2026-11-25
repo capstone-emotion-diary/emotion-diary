@@ -1,0 +1,51 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+// Packaging keeps raw diary text and runtime model acquisition entirely offline.
+def specFile = file('src/main/assets/ner-assets.json')
+def spec = new JsonSlurper().parse(specFile)
+def overrideDir = providers.gradleProperty('localIdentityNerDir').orNull
+def assetRoot = layout.buildDirectory.dir('generated/nerAssets')
+def prepareNer = tasks.register('prepareIdentityNerAssets') {
+    inputs.file(specFile)
+    if (overrideDir) {
+        inputs.files(spec.files.values().collect { new File(overrideDir, it.source.tokenize('/').last()) })
+    }
+    outputs.dir(assetRoot)
+    doLast {
+        def out = new File(assetRoot.get().asFile, 'identity-ner')
+        out.mkdirs()
+        spec.files.each { name, entry ->
+            File dest = new File(out, name)
+            File pending = File.createTempFile('.ner-', '.tmp', out)
+            try {
+                InputStream source
+                if (overrideDir) {
+                    source = new File(overrideDir, entry.source.tokenize('/').last()).newInputStream()
+                } else {
+                    if (gradle.startParameter.offline) {
+                        throw new GradleException('Offline NER build requires -PlocalIdentityNerDir=<verified model directory>')
+                    }
+                    def url = new URI("https://huggingface.co/${spec.repository}/resolve/${spec.revision}/${entry.source}").toURL().openConnection()
+                    url.connectTimeout = 30000
+                    url.readTimeout = 90000
+                    source = url.inputStream
+                }
+                def hash = MessageDigest.getInstance('SHA-256')
+                new java.security.DigestInputStream(source, hash).withCloseable { stream ->
+                    pending.withOutputStream { sink -> sink << stream }
+                }
+                if (hash.digest().encodeHex().toString() != entry.sha256) {
+                    throw new GradleException("Invalid pinned NER asset: ${name}")
+                }
+                Files.move(pending.toPath(), dest.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                pending.delete()
+            }
+        }
+    }
+}
+android.sourceSets.main.assets.srcDir(assetRoot)
+tasks.named('preBuild').configure { dependsOn(prepareNer) }

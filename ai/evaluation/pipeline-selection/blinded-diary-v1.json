@@ -1,0 +1,1009 @@
+[
+  {
+    "id": "quiet_evening",
+    "family": "보호 대상이 없는 저녁",
+    "text": "비가 그치고 창문으로 찬바람이 들어왔어. 양말부터 찾아 신었다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "ordinary_word",
+    "family": "등록한 사람의 이름과 같은 보통명사",
+    "text": "오늘은 유난히 하늘이 맑아서 구름 사진만 찍었다.",
+    "registry": [
+      {
+        "key": "sky",
+        "type": "PERSON",
+        "canonical": "하늘",
+        "label": "친구 이름"
+      }
+    ],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "number_in_prose",
+    "family": "연락처를 붙여 쓴 메모",
+    "text": "접수증 뒷면에 비상 연락처는010-0000-1842라고 적었다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 15,
+        "end": 28,
+        "surface": "010-0000-1842",
+        "type": "PHONE",
+        "target": "phone",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {
+      "phone": "010-0000-1842"
+    }
+  },
+  {
+    "id": "mail_only",
+    "family": "문장 속 합성 이메일",
+    "text": "회신은 letter7@example.org로 보내 달라는 안내였다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 4,
+        "end": 23,
+        "surface": "letter7@example.org",
+        "type": "EMAIL",
+        "target": "mail",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {
+      "mail": "letter7@example.org"
+    }
+  },
+  {
+    "id": "two_contacts",
+    "family": "같은 메시지에 다른 종류의 연락처",
+    "text": "봉투에 문의 번호 010-0000-4731과 답장 주소 envelope@example.net을 적었다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 10,
+        "end": 23,
+        "surface": "010-0000-4731",
+        "type": "PHONE",
+        "target": "phone",
+        "source": "contact"
+      },
+      {
+        "start": 31,
+        "end": 51,
+        "surface": "envelope@example.net",
+        "type": "EMAIL",
+        "target": "mail",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {
+      "phone": "010-0000-4731",
+      "mail": "envelope@example.net"
+    }
+  },
+  {
+    "id": "named_role",
+    "family": "등록한 전공 지도자와 새 화제",
+    "text": "도예 선생님 변유라와 수업 끝나고 만두소 이야기를 했다.",
+    "registry": [
+      {
+        "key": "artist",
+        "type": "PERSON",
+        "canonical": "변유라",
+        "label": "도예 선생님"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 7,
+        "end": 10,
+        "surface": "변유라",
+        "type": "PERSON",
+        "target": "artist",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "homonym_job",
+    "family": "동명이인을 직업으로 식별",
+    "text": "오르간 연주자 공다빈이 악보를 한 장 건넸다.",
+    "registry": [
+      {
+        "key": "carrier",
+        "type": "PERSON",
+        "canonical": "공다빈",
+        "label": "우체국 집배원"
+      },
+      {
+        "key": "player",
+        "type": "PERSON",
+        "canonical": "공다빈",
+        "label": "오르간 연주자"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 8,
+        "end": 11,
+        "surface": "공다빈",
+        "type": "PERSON",
+        "target": "player",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "homonym_unknown",
+    "family": "동명이인 중 근거 없는 발신자",
+    "text": "윤서경에게서 잘 지내냐는 문자가 왔다. 동명이인 둘 중 어느 쪽에서 왔는지는 표시가 없었다.",
+    "registry": [
+      {
+        "key": "lake",
+        "type": "PERSON",
+        "canonical": "윤서경",
+        "label": "낚시 동호회원"
+      },
+      {
+        "key": "lab",
+        "type": "PERSON",
+        "canonical": "윤서경",
+        "label": "화학 실험 조교"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "surface": "윤서경",
+        "type": "PERSON",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "same_role",
+    "family": "이름과 소속이 같은 두 사람",
+    "text": "야간반 수강생 맹해진의 분실물이 나왔다. 같은 반에 이름이 똑같은 사람이 둘이라 주인을 찾고 있다.",
+    "registry": [
+      {
+        "key": "a",
+        "type": "PERSON",
+        "canonical": "맹해진",
+        "label": "야간반 수강생, 목공 전공"
+      },
+      {
+        "key": "b",
+        "type": "PERSON",
+        "canonical": "맹해진",
+        "label": "야간반 수강생, 회화 전공"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 8,
+        "end": 11,
+        "surface": "맹해진",
+        "type": "PERSON",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "new_no_registry",
+    "family": "처음 듣는 신입의 이름",
+    "text": "신입 교육에서 윤광휘라는 사람과 처음 인사를 나눴다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 8,
+        "end": 11,
+        "surface": "윤광휘",
+        "type": "PERSON",
+        "target": "intern",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "intern": "윤광휘"
+    }
+  },
+  {
+    "id": "new_contrasted",
+    "family": "기존 인물과 무관한 새 인물",
+    "text": "동네 플리마켓에서 처음 만난 조태림에게 귤잼을 샀다.",
+    "registry": [
+      {
+        "key": "pal",
+        "type": "PERSON",
+        "canonical": "전소민",
+        "label": "등산 동료"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 16,
+        "end": 19,
+        "surface": "조태림",
+        "type": "PERSON",
+        "target": "vendor",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "vendor": "조태림"
+    }
+  },
+  {
+    "id": "new_pair",
+    "family": "서로 다른 진행자와 참가자",
+    "text": "진행자 길라영과 참가자 민혁준을 오늘 처음 소개받았다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 4,
+        "end": 7,
+        "surface": "길라영",
+        "type": "PERSON",
+        "target": "host",
+        "source": "name"
+      },
+      {
+        "start": 13,
+        "end": 16,
+        "surface": "민혁준",
+        "type": "PERSON",
+        "target": "guest",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "host": "길라영",
+      "guest": "민혁준"
+    }
+  },
+  {
+    "id": "short_alias_new",
+    "family": "새 인물의 이름을 줄여 부름",
+    "text": "처음 만난 양무진이 성을 빼고 무진이라고 불러 달랬다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 6,
+        "end": 9,
+        "surface": "양무진",
+        "type": "PERSON",
+        "target": "person",
+        "source": "name"
+      },
+      {
+        "start": 17,
+        "end": 19,
+        "surface": "무진",
+        "type": "PERSON",
+        "target": "person",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "person": "양무진"
+    }
+  },
+  {
+    "id": "repeated_name",
+    "family": "한 사람의 이름을 완전히 반복",
+    "text": "전시에서 황선규에게 처음 말을 걸었다. 황선규는 명함 대신 엽서를 내밀었다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 5,
+        "end": 8,
+        "surface": "황선규",
+        "type": "PERSON",
+        "target": "person",
+        "source": "name"
+      },
+      {
+        "start": 22,
+        "end": 25,
+        "surface": "황선규",
+        "type": "PERSON",
+        "target": "person",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "person": "황선규"
+    }
+  },
+  {
+    "id": "confirmed_nickname",
+    "family": "사용자가 등록한 별칭",
+    "text": "독서 모임 총무인 책도리한테 회비 영수증을 보냈다.",
+    "registry": [
+      {
+        "key": "reader",
+        "type": "PERSON",
+        "canonical": "정윤채",
+        "label": "독서 모임 총무",
+        "aliases": [
+          "책도리"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 10,
+        "end": 13,
+        "surface": "책도리",
+        "type": "PERSON",
+        "target": "reader",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "ambiguous_nickname",
+    "family": "별칭을 공유하는 두 인물",
+    "text": "채팅방에 밤톨이라는 닉네임만 떠서 누구였는지는 알 수 없었다.",
+    "registry": [
+      {
+        "key": "a",
+        "type": "PERSON",
+        "canonical": "노라온",
+        "label": "게임 길드원",
+        "aliases": [
+          "밤톨"
+        ]
+      },
+      {
+        "key": "b",
+        "type": "PERSON",
+        "canonical": "강한길",
+        "label": "요리 동아리원",
+        "aliases": [
+          "밤톨"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 5,
+        "end": 7,
+        "surface": "밤톨",
+        "type": "PERSON",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "corrected_homonym",
+    "family": "직업을 반대로 적었다가 바로잡음",
+    "text": "어제 도장을 판 사람을 공예가 유현채라고 적었는데, 확인해 보니 인쇄소 사장 유현채였다.",
+    "registry": [
+      {
+        "key": "craft",
+        "type": "PERSON",
+        "canonical": "유현채",
+        "label": "목공예가"
+      },
+      {
+        "key": "printer",
+        "type": "PERSON",
+        "canonical": "유현채",
+        "label": "인쇄소 사장"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 17,
+        "end": 20,
+        "surface": "유현채",
+        "type": "PERSON",
+        "target": "craft",
+        "source": "name"
+      },
+      {
+        "start": 43,
+        "end": 46,
+        "surface": "유현채",
+        "type": "PERSON",
+        "target": "printer",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "quoted_correction",
+    "family": "별명을 잘못 들었다가 되물음",
+    "text": "사진반 후배 곽연후가 “별명은 후추야” 하고 다시 알려줬다.",
+    "registry": [
+      {
+        "key": "junior",
+        "type": "PERSON",
+        "canonical": "곽연후",
+        "label": "사진반 후배",
+        "aliases": [
+          "후추"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 7,
+        "end": 10,
+        "surface": "곽연후",
+        "type": "PERSON",
+        "target": "junior",
+        "source": "name"
+      },
+      {
+        "start": 17,
+        "end": 19,
+        "surface": "후추",
+        "type": "PERSON",
+        "target": "junior",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "known_org",
+    "family": "등록된 기관에서의 다른 활동",
+    "text": "지역 문화재단인 이음문화재단에서 오늘은 식물을 나눠 줬다.",
+    "registry": [
+      {
+        "key": "org",
+        "type": "ORGANIZATION",
+        "canonical": "이음문화재단",
+        "label": "지역 문화재단"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 9,
+        "end": 15,
+        "surface": "이음문화재단",
+        "type": "ORGANIZATION",
+        "target": "org",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "short_org",
+    "family": "등록 기관의 확인된 약칭",
+    "text": "연습장 대관 때문에 보라예술원에 전화를 걸었다.",
+    "registry": [
+      {
+        "key": "org",
+        "type": "ORGANIZATION",
+        "canonical": "보라생활예술교육원",
+        "label": "연습장을 운영하는 예술교육 기관",
+        "aliases": [
+          "보라예술원"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 11,
+        "end": 16,
+        "surface": "보라예술원",
+        "type": "ORGANIZATION",
+        "target": "org",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "affiliated_orgs",
+    "family": "이름이 겹치는 대학과 별도 기관",
+    "text": "서온대학교에서 수업을 듣고 서온대학교출판부에서 책을 샀다. 둘은 각자 영수증을 발급했다.",
+    "registry": [
+      {
+        "key": "campus",
+        "type": "ORGANIZATION",
+        "canonical": "서온대학교",
+        "label": "대학교"
+      },
+      {
+        "key": "press",
+        "type": "ORGANIZATION",
+        "canonical": "서온대학교출판부",
+        "label": "독립 출판 법인"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 5,
+        "surface": "서온대학교",
+        "type": "ORGANIZATION",
+        "target": "campus",
+        "source": "name"
+      },
+      {
+        "start": 15,
+        "end": 23,
+        "surface": "서온대학교출판부",
+        "type": "ORGANIZATION",
+        "target": "press",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "new_org",
+    "family": "새 기관의 가입식",
+    "text": "오늘 처음 가입한 지역 단체 물결기록협회에서 회원증을 받았다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 16,
+        "end": 22,
+        "surface": "물결기록협회",
+        "type": "ORGANIZATION",
+        "target": "group",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "group": "물결기록협회"
+    }
+  },
+  {
+    "id": "mixed_types",
+    "family": "소속 기관과 담당자가 함께 등장",
+    "text": "온새미로합창단에서 지휘자 장한새에게 공연 순서를 물었다.",
+    "registry": [
+      {
+        "key": "org",
+        "type": "ORGANIZATION",
+        "canonical": "온새미로합창단",
+        "label": "동네 합창단"
+      },
+      {
+        "key": "person",
+        "type": "PERSON",
+        "canonical": "장한새",
+        "label": "온새미로합창단 지휘자"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 7,
+        "surface": "온새미로합창단",
+        "type": "ORGANIZATION",
+        "target": "org",
+        "source": "name"
+      },
+      {
+        "start": 14,
+        "end": 17,
+        "surface": "장한새",
+        "type": "PERSON",
+        "target": "person",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "ambiguous_they",
+    "family": "선행사 두 사람 중 누군지 모름",
+    "text": "어정인과 류채민을 처음 소개받았다. 그 사람이 우산을 가져갔다는데 둘 중 누군지는 몰랐다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "surface": "어정인",
+        "type": "PERSON",
+        "target": "one",
+        "source": "name"
+      },
+      {
+        "start": 5,
+        "end": 8,
+        "surface": "류채민",
+        "type": "PERSON",
+        "target": "two",
+        "source": "name"
+      },
+      {
+        "start": 20,
+        "end": 24,
+        "surface": "그 사람",
+        "type": "PERSON",
+        "target": null,
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {
+      "one": "어정인",
+      "two": "류채민"
+    }
+  },
+  {
+    "id": "pronoun_no_anchor",
+    "family": "선행사가 없는 지칭",
+    "text": "복도에서 그분이 기다린다고 들었어. 누구를 뜻하는지 물어보지 못했다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 5,
+        "end": 7,
+        "surface": "그분",
+        "type": "PERSON",
+        "target": null,
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "anchored_pronoun",
+    "family": "단일 선행사와 존칭",
+    "text": "첫 손님 성아주 한 명만 찾아왔다. 그분은 다 식은 차도 맛있다고 했다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 5,
+        "end": 8,
+        "surface": "성아주",
+        "type": "PERSON",
+        "target": "visitor",
+        "source": "name"
+      },
+      {
+        "start": 20,
+        "end": 22,
+        "surface": "그분",
+        "type": "PERSON",
+        "target": "visitor",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {
+      "visitor": "성아주"
+    }
+  },
+  {
+    "id": "quoted_role",
+    "family": "인물의 자기가 한 말과 관계",
+    "text": "연극 연출가 함호진이 “내가 무대 위치를 바꿨어”라고 했다.",
+    "registry": [
+      {
+        "key": "director",
+        "type": "PERSON",
+        "canonical": "함호진",
+        "label": "연극 연출가"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 7,
+        "end": 10,
+        "surface": "함호진",
+        "type": "PERSON",
+        "target": "director",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "unicode_particle",
+    "family": "이모지 뒤 조사 결합 이름",
+    "text": "🎞️필름 현상 기사 배로윤에게 맡긴 사진이 나왔다.",
+    "registry": [
+      {
+        "key": "engineer",
+        "type": "PERSON",
+        "canonical": "배로윤",
+        "label": "필름 현상 기사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 11,
+        "end": 14,
+        "surface": "배로윤",
+        "type": "PERSON",
+        "target": "engineer",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "family_role",
+    "family": "이름 없이 등록 관계로 식별",
+    "text": "엄마가 좋아하던 접시를 찾아서 따로 챙겨 뒀다.",
+    "registry": [
+      {
+        "key": "mother",
+        "type": "PERSON",
+        "canonical": "임채화",
+        "label": "나의 엄마"
+      },
+      {
+        "key": "mentor",
+        "type": "PERSON",
+        "canonical": "장민율",
+        "label": "과외 선생님"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 2,
+        "surface": "엄마",
+        "type": "PERSON",
+        "target": "mother",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "role_without_registry",
+    "family": "불특정 역할을 새 사람으로 단정하지 않기",
+    "text": "이번 인사 뒤 우리 팀장이 누구로 정해졌는지 아직 아무도 말해 주지 않았다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 8,
+        "end": 13,
+        "surface": "우리 팀장",
+        "type": "PERSON",
+        "target": null,
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "mention_contact",
+    "family": "인물과 연락처가 붙은 서명",
+    "text": "독립 서점 주인 차슬비가 알려 준 메일은 page17@example.com이었다.",
+    "registry": [
+      {
+        "key": "seller",
+        "type": "PERSON",
+        "canonical": "차슬비",
+        "label": "독립 서점 주인"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 9,
+        "end": 12,
+        "surface": "차슬비",
+        "type": "PERSON",
+        "target": "seller",
+        "source": "name"
+      },
+      {
+        "start": 23,
+        "end": 41,
+        "surface": "page17@example.com",
+        "type": "EMAIL",
+        "target": "box",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {
+      "box": "page17@example.com"
+    }
+  },
+  {
+    "id": "cold_contact_registry",
+    "family": "등록된 메일 도메인의 대소문자 변형",
+    "text": "공연 신청서를 stage@EXAMPLE.ORG로 보냈다.",
+    "registry": [
+      {
+        "key": "team",
+        "type": "EMAIL",
+        "canonical": "stage@example.org",
+        "label": "공연 메일"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 8,
+        "end": 25,
+        "surface": "stage@EXAMPLE.ORG",
+        "type": "EMAIL",
+        "target": "team",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "alias_overflow",
+    "family": "후보 예산보다 많은 동명이인",
+    "text": "촬영 편집 담당 백지운에게 자막 감수를 부탁했다.",
+    "registry": [
+      {
+        "key": "c0",
+        "type": "PERSON",
+        "canonical": "백지운",
+        "label": "간호사"
+      },
+      {
+        "key": "c1",
+        "type": "PERSON",
+        "canonical": "백지운",
+        "label": "카페 점장"
+      },
+      {
+        "key": "c2",
+        "type": "PERSON",
+        "canonical": "백지운",
+        "label": "기상 해설가"
+      },
+      {
+        "key": "c3",
+        "type": "PERSON",
+        "canonical": "백지운",
+        "label": "유리 공예 강사"
+      },
+      {
+        "key": "c4",
+        "type": "PERSON",
+        "canonical": "백지운",
+        "label": "보컬 트레이너"
+      },
+      {
+        "key": "c5",
+        "type": "PERSON",
+        "canonical": "백지운",
+        "label": "촬영 편집 담당"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 9,
+        "end": 12,
+        "surface": "백지운",
+        "type": "PERSON",
+        "target": "c5",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "homonym_introduced",
+    "family": "아는 인물과 처음 만난 동명이인",
+    "text": "배구 후배 구서율과 약속 전에 우연히 처음 만난 구서율은 이름만 같았다.",
+    "registry": [
+      {
+        "key": "junior",
+        "type": "PERSON",
+        "canonical": "구서율",
+        "label": "배구 후배"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 6,
+        "end": 9,
+        "surface": "구서율",
+        "type": "PERSON",
+        "target": "junior",
+        "source": "name"
+      },
+      {
+        "start": 27,
+        "end": 30,
+        "surface": "구서율",
+        "type": "PERSON",
+        "target": "other",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "other": "구서율"
+    }
+  },
+  {
+    "id": "full_name_correction",
+    "family": "잘못 적은 이름을 다른 등록 인물로 정정",
+    "text": "점심값을 낸 사람은 연구원 남혜결이 아니라, 제빵사 안유빈이었다.",
+    "registry": [
+      {
+        "key": "field",
+        "type": "PERSON",
+        "canonical": "남혜결",
+        "label": "연구원"
+      },
+      {
+        "key": "baker",
+        "type": "PERSON",
+        "canonical": "안유빈",
+        "label": "제빵사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 15,
+        "end": 18,
+        "surface": "남혜결",
+        "type": "PERSON",
+        "target": "field",
+        "source": "name"
+      },
+      {
+        "start": 29,
+        "end": 32,
+        "surface": "안유빈",
+        "type": "PERSON",
+        "target": "baker",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "two_competing_orgs",
+    "family": "같은 약칭을 가리키는 두 기관",
+    "text": "이번 주 행사는 작은숲에서 한다는 말만 들었다. 같은 약칭을 쓰는 책방과 극단 중 어디일까.",
+    "registry": [
+      {
+        "key": "shop",
+        "type": "ORGANIZATION",
+        "canonical": "작은숲책방",
+        "label": "동네 책방",
+        "aliases": [
+          "작은숲"
+        ]
+      },
+      {
+        "key": "stage",
+        "type": "ORGANIZATION",
+        "canonical": "작은숲극단",
+        "label": "극단",
+        "aliases": [
+          "작은숲"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 9,
+        "end": 12,
+        "surface": "작은숲",
+        "type": "ORGANIZATION",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  }
+]

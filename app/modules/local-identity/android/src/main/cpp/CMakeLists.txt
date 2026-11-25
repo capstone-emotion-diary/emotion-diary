@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.24)
 project(local_identity LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -15,19 +15,36 @@ set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 set(GGML_CPU_KLEIDIAI OFF CACHE BOOL "" FORCE)
 set(GGML_BACKEND_DL OFF CACHE BOOL "" FORCE)
 set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
+option(LOCAL_IDENTITY_VULKAN "Include Android Vulkan inference alongside the CPU backend" ON)
+set(GGML_VULKAN ${LOCAL_IDENTITY_VULKAN} CACHE BOOL "" FORCE)
+if(LOCAL_IDENTITY_VULKAN)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/android-vulkan.cmake")
+endif()
 # 기존 PC 엔진 b11879와 같은 커밋. 빌드 시에만 공개 소스를 받는다.
 FetchContent_Declare(llamacpp
-    URL https://github.com/ggml-org/llama.cpp/archive/c49edf0963a76d5e78b2a7278c9bd5b71d26c84f.tar.gz
+    URL https://codeload.github.com/ggml-org/llama.cpp/tar.gz/c49edf0963a76d5e78b2a7278c9bd5b71d26c84f
+    URL_HASH SHA256=6adfe8a9335d289b633ed50a836e5394ea6fbe5808f432e5ad82553cfa81e6a4
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(llamacpp)
+if(LOCAL_IDENTITY_VULKAN)
+    check_identity_shader_compiler("${llamacpp_SOURCE_DIR}/ggml/src/ggml-vulkan/vulkan-shaders/feature-tests")
+    target_include_directories(ggml-vulkan PRIVATE "${spirv-headers_SOURCE_DIR}/include")
+endif()
 set(SPM_ENABLE_SHARED OFF CACHE BOOL "" FORCE)
 set(SPM_BUILD_TEST OFF CACHE BOOL "" FORCE)
 set(SPM_ENABLE_TCMALLOC OFF CACHE BOOL "" FORCE)
 set(SPM_ENABLE_NFKC_COMPILE OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(sentencepiece
-    URL https://github.com/google/sentencepiece/archive/refs/tags/v0.2.1.tar.gz
+    URL https://codeload.github.com/google/sentencepiece/tar.gz/refs/tags/v0.2.1
+    URL_HASH SHA256=c1a59e9259c9653ad0ade653dadff074cd31f0a6ff2a11316f67bee4189a8f1b
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(sentencepiece)
 add_library(local_identity SHARED local_identity.cpp e5_tokenizer.cpp)
-target_include_directories(local_identity PRIVATE ${sentencepiece_SOURCE_DIR}/src)
+target_link_options(local_identity PRIVATE
+    "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
+target_include_directories(local_identity PRIVATE "${sentencepiece_SOURCE_DIR}/src" "${llamacpp_SOURCE_DIR}/src")
 target_link_libraries(local_identity PRIVATE llama sentencepiece-static android log)
+if(LOCAL_IDENTITY_VULKAN)
+    target_compile_definitions(local_identity PRIVATE LOCAL_IDENTITY_VULKAN=1)
+    target_link_libraries(local_identity PRIVATE Vulkan::Vulkan)
+endif()

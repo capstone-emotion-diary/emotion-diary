@@ -6,12 +6,15 @@ import math
 import statistics
 import tempfile
 import time
+import uuid
 from copy import copy
 from pathlib import Path
+from unittest.mock import patch
 
 from privacy_memory.semantic import E5Embedder
 from privmask.cli import output
-from privmask.linking import ContextResolver, LocalLinkJudge
+from privmask.link_wire import FORMATS
+from privmask.linking import DEFAULT_LINK_FORMAT, ContextResolver, LocalLinkJudge
 from privmask.local import LocalStore, MaskingEngine
 from privmask.ner import explicit_mentions
 from privmask.protocol import PrivacyError
@@ -87,13 +90,19 @@ def evaluate(cases, resolver, *, include_traces=False):
             try:
                 ids = {}
                 for entity in case["entities"]:
-                    row = store.register(
-                        "evaluation",
-                        entity["type"],
-                        entity["canonical"],
-                        entity.get("label", ""),
-                        entity.get("aliases", []),
+                    # Hold opaque IDs and tie ordering fixed when comparing prompts.
+                    fixture_id = uuid.uuid5(
+                        uuid.NAMESPACE_URL,
+                        f"link-evaluation/{case['id']}/{entity['key']}",
                     )
+                    with patch("privmask.local.uuid.uuid4", return_value=fixture_id):
+                        row = store.register(
+                            "evaluation",
+                            entity["type"],
+                            entity["canonical"],
+                            entity.get("label", ""),
+                            entity.get("aliases", []),
+                        )
                     ids[entity["key"]] = row["entity_id"]
                 engine = MaskingEngine(store, "evaluation")
                 started = time.perf_counter()
@@ -188,6 +197,7 @@ def main():
     parser.add_argument("--model-url", default="http://127.0.0.1:8081/v1")
     parser.add_argument("--model", default="Qwen3-1.7B-Q4_K_M")
     parser.add_argument("--model-revision", required=True)
+    parser.add_argument("--wire-format", choices=FORMATS, default=DEFAULT_LINK_FORMAT)
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--out", required=True, help="원문 포함: 로컬 전용 출력 경로")
     parser.add_argument(
@@ -200,7 +210,12 @@ def main():
     embedder = E5Embedder(args.e5_dir, model_file=args.e5_file)
     resolver = ContextResolver(
         CandidateRetriever(embedder, args.top_k),
-        LocalLinkJudge(args.model_url, args.model, model_revision=args.model_revision),
+        LocalLinkJudge(
+            args.model_url,
+            args.model,
+            model_revision=args.model_revision,
+            wire_format=args.wire_format,
+        ),
     )
     report = evaluate(
         json.loads(Path(args.cases).read_text(encoding="utf-8")),
@@ -210,6 +225,9 @@ def main():
     report["total_with_embedding_load_seconds"] = round(
         time.perf_counter() - started, 4
     )
+    report["wire_format"] = args.wire_format
+    report["model_revision"] = args.model_revision
+    report["encoder_identity"] = embedder.identity
     output(report, args.out)
 
 

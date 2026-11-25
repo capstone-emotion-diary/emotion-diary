@@ -127,7 +127,13 @@ def instrument(trace, store, encoder, retriever, resolver, judge, engine, detect
             (resolver, "resolve", "resolver_prompt_python"),
             (resolver, "_validate", "decision_validation"),
             (engine, "_known_alias_review", "known_alias_review"),
-            (detector, "detect", "provided_span_alignment"),
+            (
+                detector,
+                "detect",
+                "ner_detection"
+                if detector.source == "local_ner_model"
+                else "provided_span_alignment",
+            ),
             (engine, "prepare", "prepare_python"),
             (engine, "finalize", "finalize_tokens_payload_python"),
             (engine, "roundtrip", "roundtrip_python"),
@@ -187,15 +193,27 @@ def breakdown(events, server_timings):
 
 
 def profile_request(
-    store, encoder, retriever, resolver, judge, engine, detector, text, request_id
+    store,
+    encoder,
+    retriever,
+    resolver,
+    judge,
+    engine,
+    detector,
+    text,
+    request_id,
+    *,
+    expected_ids=None,
 ):
     trace = Trace()
     prepared = payload = None
     blocked = None
+    restored = None
     with instrument(
         trace, store, encoder, retriever, resolver, judge, engine, detector
     ):
         with trace.span("pipeline_python_other"):
+            started = time.perf_counter()
             prepared = engine.prepare(
                 request_id, text, detector, resolver=resolver, session_id="benchmark"
             )
@@ -205,10 +223,11 @@ def profile_request(
                 if error.code != "confirmation_required":
                     raise
                 blocked = error.code
+            ready_ms = (time.perf_counter() - started) * 1000
             if payload is not None:
                 if engine.roundtrip(request_id) != text:
                     raise ValueError("profile_roundtrip_mismatch")
-                engine.restore(
+                restored = engine.restore(
                     request_id,
                     {
                         "request_id": request_id,
@@ -224,7 +243,20 @@ def profile_request(
         pending_mentions=len(prepared["pending"]),
         finalized=payload is not None,
         blocked=blocked,
+        ready_ms=ready_ms if payload is not None else None,
+        held_ms=ready_ms if blocked else None,
     )
+    if expected_ids is not None:
+        found = [(m["surface"], m.get("entity_id")) for m in prepared["mentions"]]
+        result["correct_links"] = found == expected_ids
+        result["echo_matches_input"] = (
+            restored["restored_text"] == text if restored else None
+        )
+        result["clear_names_in_payload"] = (
+            sum(name in payload["masked_text"] for name, _ in expected_ids)
+            if payload is not None
+            else None
+        )
     result["prepare_ms"] = next(
         event["inclusive_ms"]
         for event in trace.events

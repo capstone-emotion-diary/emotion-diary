@@ -10,7 +10,7 @@ from pathlib import Path
 from conversation.client import ConversationClient
 from conversation.prompts import STYLES
 from privmask.cli import output
-from privmask.detection import LocalModelDetector
+from privmask.detectors import build_detector
 from privmask.link_options import add_link_options, context_resolver
 from privmask.local import LocalStore, MaskingEngine
 from privmask.protocol import PrivacyError, canonical_json
@@ -50,13 +50,20 @@ def talk(args, engine, client):
         output({"request_id": request_id, "text": text}, input_path)
         try:
             if detector is None:
-                if args.ner_dir:
-                    from privmask.ner import NERDetector
-
-                    detector = NERDetector(args.ner_dir, args.ner_int8)
+                if args.combined:
+                    detector = build_detector(
+                        "combined", ner_directory=args.ner_dir, quantized=args.ner_int8
+                    )
+                elif args.ner_dir:
+                    detector = build_detector(
+                        "ner", directory=args.ner_dir, quantized=args.ner_int8
+                    )
                 else:
-                    detector = LocalModelDetector(
-                        args.detector_url, args.detector_model, strategy=args.strategy
+                    detector = build_detector(
+                        "llm",
+                        base_url=args.detector_url,
+                        model=args.detector_model,
+                        strategy=args.strategy,
                     )
             prepared = engine.prepare(
                 request_id, text, detector, resolver=resolver, session_id=session_id
@@ -131,6 +138,9 @@ def main(argv=None):
     interactive.add_argument("--session-id")
     interactive.add_argument(
         "--style", choices=STYLES, help="새 세션의 대화 방식(기본 guided)"
+    )
+    interactive.add_argument(
+        "--combined", action="store_true", help="한국어 사람·기관 및 연락처 결합 탐지"
     )
     interactive.add_argument("--ner-dir")
     interactive.add_argument("--ner-int8", action="store_true")

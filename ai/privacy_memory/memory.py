@@ -65,7 +65,7 @@ def validate_generated(text, allowed):
         raise
     if actual - allowed:
         raise PrivacyError("generated_token_not_allowed", stage="generation")
-    if rule_mentions(text):
+    if rule_mentions(text, extended=True):
         raise PrivacyError("generated_unmasked_contact", stage="generation")
 
 
@@ -158,8 +158,6 @@ class MemoryService:
         validate_payload(payload)
         text = payload["masked_text"]
         # 지원 형식의 연락처를 검사한다. 미탐지 이름 전체를 찾는 검사는 아니다.
-        if rule_mentions(text):
-            raise PrivacyError("unmasked_contact")
         request_id = payload["request_id"]
         payload_hash = fingerprint(payload)
         with self.connect() as db:

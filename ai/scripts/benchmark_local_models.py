@@ -11,18 +11,27 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+import uuid
 from contextlib import nullcontext
 from pathlib import Path
+from unittest.mock import patch
 
 from privacy_memory.semantic import E5Embedder
-from privmask.link_grammar import decision_grammar
-from privmask.linking import SYSTEM, ContextResolver, LocalLinkJudge
+from privmask import link_wire
+from privmask.link_wire import FORMATS, decode, encode
+from privmask.linking import DEFAULT_LINK_FORMAT, ContextResolver, LocalLinkJudge
 from privmask.local import LocalStore, MaskingEngine
+from privmask.ner import NERDetector
 from privmask.observations import observation_context
-from privmask.protocol import PrivacyError, canonical_json, fingerprint
+from privmask.protocol import PrivacyError, fingerprint
 from privmask.retrieval import CandidateRetriever
 from privmask.transport import post_json
 from scripts.evaluate_linking import AnnotatedDetector
+from scripts.gpu_pacing import (
+    PACING_PERIOD_SECONDS,
+    cuda_offload_evidence,
+    request_pacing,
+)
 from scripts.model_profile import profile_request
 
 
@@ -69,6 +78,7 @@ class TimedJudge(LocalLinkJudge):
         super().__init__(*args, **kwargs)
         self.last_metrics = {}
         self.request_timeout = request_timeout
+        self.request_scope = nullcontext
 
     def decide(self, bundle):
         trace = getattr(self, "trace", None)
@@ -76,14 +86,14 @@ class TimedJudge(LocalLinkJudge):
         def span(name):
             return trace.span(name) if trace else nullcontext()
 
-        with span("gbnf_build"):
-            grammar = decision_grammar(bundle)
+        with span("model_input_and_grammar"):
+            system, prompt, grammar = encode(bundle, self.wire_format)
         with span("prompt_build"):
             body = {
                 "model": self.model,
                 "messages": [
-                    {"role": "system", "content": SYSTEM},
-                    {"role": "user", "content": canonical_json(bundle)},
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": prompt},
                 ],
                 "temperature": 0,
                 "max_tokens": self.max_tokens,
@@ -92,7 +102,7 @@ class TimedJudge(LocalLinkJudge):
                 "cache_prompt": False,
                 "grammar": grammar,
             }
-        with span("qwen_http"):
+        with span("qwen_http"), self.request_scope():
             response = post_json(
                 self.base_url + "/chat/completions",
                 body,
@@ -107,24 +117,37 @@ class TimedJudge(LocalLinkJudge):
                 "usage": response.get("usage", {}),
                 "server_timings": response.get("timings", {}),
             }
-            return json.loads(choice["message"]["content"])
+            return decode(
+                json.loads(choice["message"]["content"]), bundle, self.wire_format
+            )
 
 
 def run(args):
     report = {
-        "version": 2,
+        "version": 3,
         "status": "running",
         "system": system_info(),
         "source_revision": args.source_revision,
         "iterations": args.iterations,
         "warmups": args.warmups,
-        "scope": "Linux CPU model timings; not measured Android performance",
+        "scope": f"Linux {args.device.upper()} model timings; not measured Android performance",
         "configuration": {
-            "threads": 2,
+            "threads": args.threads,
+            "device": args.device,
+            "gpu_layers_requested": 999 if args.device == "cuda" else 0,
+            "ubatch": args.ubatch,
+            "gpu_request_pacing": {
+                "duty_percent": args.gpu_duty_percent,
+                "period_ms": int(PACING_PERIOD_SECONDS * 1000),
+                "scope": "Every Qwen HTTP request, including first calls and warmups. Server startup is unpaced.",
+                "method": "SIGSTOP/SIGCONT of child server below 100%. Kernels already submitted can finish; this is not a GPU utilization limit.",
+            },
             "context": 4096,
             "batch": 256,
             "max_output_tokens": 768,
             "top_k": 5,
+            "wire_format": args.wire_format,
+            "detector": "provided_spans" if args.ner_dir is None else "ner_int8",
             "thinking": False,
             "prompt_cache": False,
             "benchmark_request_timeout_seconds": args.request_timeout,
@@ -133,7 +156,7 @@ def run(args):
         "notes": [
             "First load/call in a fresh process; OS file cache is not cleared.",
             "E5 init includes file verification; server startup includes model/context/HTTP setup.",
-            "Profiles time prepare/finalize/roundtrip/restore with supplied spans; NER/RN/JNI/remote service are excluded.",
+            "Profiles time prepare/finalize/roundtrip/restore; detector mode is in configuration. RN/JNI and remote service are excluded.",
             "Profiles use fresh database copies outside the timer so finalized observations do not change later trials.",
             "Restore uses a synthetic echoed masked payload, not a generated remote server response.",
             "query_miss evicts query vectors before timing; existing candidate passage vectors remain cached.",
@@ -151,6 +174,9 @@ def run(args):
         args.out.write_text(
             json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+
+    def paced_request():
+        return request_pacing(process, args.gpu_duty_percent)
 
     def measure(stage, action, model_metrics=False):
         started = time.perf_counter()
@@ -185,8 +211,15 @@ def run(args):
         report["encoder_identity"] = encoder.identity
         base = f"http://127.0.0.1:{args.port}/v1"
         judge = TimedJudge(
-            base, model_revision=actual, request_timeout=args.request_timeout
+            base,
+            model_revision=actual,
+            request_timeout=args.request_timeout,
+            wire_format=args.wire_format,
         )
+        report["judge_identity"] = judge.identity
+        report["link_wire_sha256"] = hashlib.sha256(
+            Path(link_wire.__file__).read_bytes()
+        ).hexdigest()
         command = [
             str(args.server.resolve()),
             "-m",
@@ -198,19 +231,19 @@ def run(args):
             "--port",
             str(args.port),
             "-t",
-            "2",
+            str(args.threads),
             "-tb",
-            "2",
+            str(args.threads),
             "-c",
             "4096",
             "-b",
             "256",
             "-ub",
-            "256",
+            str(args.ubatch),
             "-np",
             "1",
             "-ngl",
-            "0",
+            str(report["configuration"]["gpu_layers_requested"]),
             "--no-warmup",
             "--no-cache-prompt",
             "--cache-ram",
@@ -218,6 +251,9 @@ def run(args):
             "--no-webui",
             "--jinja",
         ]
+        if args.device == "cuda":
+            # This build omits device allocation details at the default log level.
+            command.extend(["--device", "CUDA0", "--log-verbosity", "4"])
         report["server_command"] = command
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         # Refuse a pre-existing listener so the hash identifies the measured process.
@@ -228,7 +264,8 @@ def run(args):
         else:
             raise ValueError("benchmark_port_in_use")
         startup = time.perf_counter()
-        with args.out.with_suffix(".server.log").open("w") as log:
+        log_path = args.out.with_suffix(".server.log")
+        with log_path.open("w") as log:
             process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
             deadline = time.monotonic() + 120
             while True:
@@ -245,6 +282,12 @@ def run(args):
                 if time.monotonic() > deadline:
                     raise TimeoutError("benchmark_server_start_timeout")
                 time.sleep(0.1)
+            if args.device == "cuda":
+                report["cuda_offload"] = cuda_offload_evidence(
+                    log_path.read_text(encoding="utf-8", errors="replace")
+                )
+                judge.request_scope = paced_request
+                save()
             report["samples"].append(
                 {
                     "stage": "qwen_server_startup",
@@ -272,13 +315,28 @@ def run(args):
             ]
             retriever = CandidateRetriever(encoder, top_k=5)
             resolver = ContextResolver(retriever, judge)
+            ner = (
+                measure(
+                    "ner_initialization",
+                    lambda: NERDetector(args.ner_dir, quantized=True),
+                )
+                if args.ner_dir
+                else None
+            )
             first = True
-            for count in (1, 3):
+            counts = (0, 1, 3) if args.profile_only else (1, 3)
+            for count in counts:
                 with tempfile.TemporaryDirectory() as temporary:
                     store = LocalStore(str(Path(temporary) / "benchmark.sqlite3"))
                     try:
                         for name, label in people:
-                            store.register("benchmark", "PERSON", name, label)
+                            stable_id = uuid.uuid5(
+                                uuid.NAMESPACE_URL, "identity-benchmark/" + name
+                            )
+                            with patch(
+                                "privmask.local.uuid.uuid4", return_value=stable_id
+                            ):
+                                store.register("benchmark", "PERSON", name, label)
                         text = (
                             "오늘 "
                             + ", ".join(
@@ -286,11 +344,13 @@ def run(args):
                             )
                             + "와 점심을 먹었다"
                         )
+                        if not count:
+                            text = "오늘은 비가 와서 집에서 책을 읽었다."
                         supplied = [
                             {"type": "PERSON", "surface": name}
                             for name, _ in people[:count]
                         ]
-                        detector = AnnotatedDetector(supplied)
+                        detector = ner or AnnotatedDetector(supplied)
                         mentions = detector.detect(text)
                         bundle = {"text": text, "mentions": []}
                         for mention in mentions:
@@ -352,6 +412,7 @@ def run(args):
                                             ("benchmark", key),
                                         )
                                 trial_engine = MaskingEngine(trial, "benchmark")
+                                judge.last_metrics = {}
                                 profile = profile_request(
                                     trial,
                                     encoder,
@@ -362,6 +423,16 @@ def run(args):
                                     detector,
                                     text,
                                     f"profile-{iteration}",
+                                    expected_ids=[
+                                        (
+                                            name,
+                                            uuid.uuid5(
+                                                uuid.NAMESPACE_URL,
+                                                "identity-benchmark/" + name,
+                                            ).hex,
+                                        )
+                                        for name, _ in people[:count]
+                                    ],
                                 )
                                 profile.update(
                                     mention_count=count,
@@ -396,11 +467,18 @@ def run(args):
             for stage in sorted(stages)
         }
         report["profile_timings"] = {}
-        for count in (1, 3):
+        for count in counts:
             profiles = [p for p in report["profiles"] if p["mention_count"] == count]
             names = {row["name"] for p in profiles for row in p["components"]}
             report["profile_timings"][str(count)] = {
                 "total": timing_summary([p["total_ms"] for p in profiles]),
+                "ready": timing_summary(
+                    [p["ready_ms"] for p in profiles if p["ready_ms"] is not None]
+                ),
+                "held": timing_summary(
+                    [p["held_ms"] for p in profiles if p["held_ms"] is not None]
+                ),
+                "correct_links": sum(p["correct_links"] for p in profiles),
                 "components": {
                     name: timing_summary(
                         [
@@ -415,6 +493,9 @@ def run(args):
                 "finalized_count": sum(p["finalized"] for p in profiles),
                 "note": "Per-component medians are independent and need not sum to median total. Use a per-request components ledger for additive percentages.",
             }
+        peak = Path("/sys/fs/cgroup/memory.peak")
+        if peak.is_file():
+            report["cgroup_peak_bytes"] = int(peak.read_text().strip())
         report["status"] = "completed"
     except Exception as error:
         report.update(status="failed", error=str(error))
@@ -441,11 +522,26 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument("--threads", type=int, default=2)
+    parser.add_argument("--ubatch", type=int, default=256)
+    parser.add_argument(
+        "--gpu-duty-percent",
+        type=int,
+        default=100,
+        help="Allow the child to submit work for this percent of each 100 ms window on all CUDA inference requests (Linux).",
+    )
+    parser.add_argument("--wire-format", choices=FORMATS, default=DEFAULT_LINK_FORMAT)
     parser.add_argument(
         "--server", type=Path, default=Path("/opt/llama/bin/llama-server")
     )
     parser.add_argument("--gguf", type=Path, required=True)
     parser.add_argument("--e5-dir", type=Path, required=True)
+    parser.add_argument(
+        "--ner-dir",
+        type=Path,
+        help="Use the verified Korean INT8 NER and include detection in request latency.",
+    )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--iterations", type=int, choices=range(1, 11), default=5)
     parser.add_argument("--warmups", type=int, choices=range(1, 4), default=1)
@@ -466,6 +562,12 @@ def main():
         help="Benchmark HTTP deadline in seconds; production/native deadlines are unchanged",
     )
     args = parser.parse_args()
+    if args.threads < 1 or not 1 <= args.ubatch <= 256:
+        parser.error("threads must be positive and ubatch must be 1..256")
+    if not 1 <= args.gpu_duty_percent <= 100:
+        parser.error("GPU duty percent must be 1..100")
+    if args.gpu_duty_percent != 100 and (args.device != "cuda" or os.name != "posix"):
+        parser.error("paced GPU requests require --device cuda on POSIX")
     if not 1024 <= args.port <= 65535:
         parser.error("port must be 1024..65535")
     if not 30 <= args.request_timeout <= 600:

@@ -3,7 +3,6 @@
 import json
 
 from privacy_memory.memory import validate_generated
-from privmask.detection import rule_mentions
 from privmask.protocol import PrivacyError, refs_for, valid_id, validate_payload
 
 from .prompts import STYLES
@@ -80,8 +79,6 @@ def turn_request(value, max_message_chars):
         raise PrivacyError("conversation_message_too_long", stage="request_validation")
     if not message["masked_text"].strip():
         raise PrivacyError("invalid_text", stage="request_validation")
-    if rule_mentions(message["masked_text"]):
-        raise PrivacyError("unmasked_contact", stage="request_validation")
     return value
 
 

@@ -1,5 +1,5 @@
 /** Headless adapter: raw names and recovery snapshots stay in local SQLite. */
-import { contactSpans, stableJson } from './pipeline.ts';
+import { assertMaskedContacts, contactSpans, stableJson } from './pipeline.ts';
 import type { BackgroundPipeline } from './pipeline.ts';
 import type {
   Confirmation,
@@ -137,7 +137,9 @@ export class BackgroundConversation {
     if (url.origin !== server || !['https:', 'http:'].includes(url.protocol))
       throw new Error('invalid_conversation_server');
   }
-  private async change<T>(operation: (state: MemoryState) => T): Promise<T> {
+  private async change<T>(
+    operation: (state: MemoryState) => T | Promise<T>,
+  ): Promise<T> {
     for (let attempt = 0; attempt < 8; attempt++) {
       const { revision, state } = await this.storage.read(this.scope);
       state.conversation ??= { registryId: this.uuid(), servers: {} };
@@ -146,7 +148,7 @@ export class BackgroundConversation {
         creations: {},
         sessions: {},
       };
-      const result = operation(state);
+      const result = await operation(state);
       if (await this.storage.compareAndSwap(this.scope, revision, state))
         return result;
     }
@@ -220,7 +222,7 @@ export class BackgroundConversation {
       return sid;
     });
   }
-  async prepare(sid: string, requestId: string, text: string, spans: Span[]) {
+  async prepare(sid: string, requestId: string, text: string, spans?: Span[]) {
     await this.change((state) => this.session(state, sid));
     return this.pipeline.prepare(this.scope, requestId, sid, text, spans);
   }
@@ -239,6 +241,13 @@ export class BackgroundConversation {
     await this.pipeline.finalize(this.scope, requestId, confirmations);
     return this.send(sid, requestId, useMemory);
   }
+  private async checkedMessage(state: MemoryState, requestId: string) {
+    const row = state.requests.find((r) => r.prepared.requestId === requestId);
+    if (!row?.finalized) throw new Error('request_not_finalized');
+    assertMaskedContacts(row.finalized.payload.masked_text);
+    await this.pipeline.checkLegacyPreparation(row.prepared, state.entities);
+    return row.finalized.payload;
+  }
   async send(
     sid: string,
     requestId: string,
@@ -252,12 +261,9 @@ export class BackgroundConversation {
     )
       throw new Error('invalid_regeneration_attempt');
     id(requestId);
-    const outbox = await this.change((state): Outbox => {
+    const outbox = await this.change(async (state): Promise<Outbox> => {
       const session = this.session(state, sid);
-      const payload = state.requests.find(
-        (r) => r.prepared.requestId === requestId,
-      )?.finalized?.payload;
-      if (!payload) throw new Error('request_not_finalized');
+      const payload = await this.checkedMessage(state, requestId);
       if (
         state.requests.find((r) => r.prepared.requestId === requestId)!.prepared
           .sessionId !== sid
@@ -516,11 +522,7 @@ export class BackgroundConversation {
     const message = await this.change((state) => {
       this.session(state, sid);
       if (remove) return undefined;
-      const payload = state.requests.find(
-        (r) => r.prepared.requestId === requestId,
-      )?.finalized?.payload;
-      if (!payload) throw new Error('request_not_finalized');
-      return payload;
+      return this.checkedMessage(state, requestId);
     });
     return this.request('POST', `/v1/conversations/${sid}/memory/amendments`, {
       request_id: requestId,
@@ -559,11 +561,7 @@ export class BackgroundConversation {
     revision(expectedRevision);
     const message = await this.change((state) => {
       this.session(state, sid);
-      const payload = state.requests.find(
-        (r) => r.prepared.requestId === requestId,
-      )?.finalized?.payload;
-      if (!payload) throw new Error('request_not_finalized');
-      return payload;
+      return this.checkedMessage(state, requestId);
     });
     return this.diaryRequest(
       sid,

@@ -7,12 +7,17 @@ from pathlib import Path
 
 def main():
     path = Path(sys.argv[1])
-    print("## E5 / Qwen cloud CPU speed\n")
-    print("Linux CPU quota 2, memory 4 GiB. These are not measured Android times.\n")
+    print("## E5 / Qwen container timings\n")
     if not path.is_file():
         print("No timing report was produced. See the failed setup/build step.")
         return
     report = json.loads(path.read_text(encoding="utf-8"))
+    system = report.get("system", {})
+    device = report.get("configuration", {}).get("device", "cpu")
+    print(
+        f"Qwen backend: {device}. CPU quota/period: {system.get('cpu_quota', 'unknown')}. "
+        f"Memory limit in bytes: {system.get('memory_limit_bytes', 'unknown')}.\n"
+    )
     print(f"Status: **{report['status']}**\n")
     model = report.get("qwen_manifest", {})
     print(f"Qwen SHA-256: `{model.get('sha256', 'unavailable')}`\n")
@@ -40,6 +45,15 @@ def main():
         print(
             f"Cache: `{report.get('profile_cache')}`; finalized: {stats['finalized_count']}/{len(profiles)}.\n"
         )
+        if "ready" in stats:
+            ready = stats["ready"]
+            if ready["count"]:
+                print(
+                    f"Ready-to-send median: {ready['p50_ms']:.3f} ms ({ready['count']} requests)."
+                )
+            print(
+                f"Expected links matched: {stats['correct_links']}/{len(profiles)}. Held: {stats['held']['count']}."
+            )
         over_budget = sum(
             p.get(
                 "over_120s_reference",

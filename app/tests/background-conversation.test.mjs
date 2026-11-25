@@ -107,13 +107,13 @@ function fakeServer() {
     },
   };
 }
-function setup(t) {
+function setup(t, detectEntities) {
   const dir = mkdtempSync(join(tmpdir(), 'chat-integration-'));
   const path = join(dir, 'phone.sqlite3');
   let opened = storage(path);
   const remote = fakeServer();
   const open = () => {
-    const mask = pipeline(opened.storage);
+    const mask = pipeline(opened.storage, detectEntities);
     const chat = new BackgroundConversation(
       opened.storage,
       mask,
@@ -131,6 +131,7 @@ function setup(t) {
   return {
     ...open(),
     remote,
+    storage: opened.storage,
     reopen() {
       opened.db.close();
       opened = storage(path);
@@ -140,6 +141,97 @@ function setup(t) {
   };
 }
 const spans = [{ type: 'PERSON', surface: '합성민수', start: 0, end: 4 }];
+
+test('raw Android turn detects names and organizations, masks contacts and sends only tokens', async (t) => {
+  let calls = 0;
+  const f = setup(t, async (view) => {
+    calls++;
+    assert.ok(!view.includes('02.1234.5678'));
+    return [
+      { type: 'PERSON', surface: '김민아', start: 1, end: 4 },
+      { type: 'ORGANIZATION', surface: '단풍공방', start: 6, end: 10 },
+    ];
+  });
+  const sid = await f.chat.create('create');
+  const text = '🎵김민아가 단풍공방에 02.1234.5678로 전화했다.';
+  await f.chat.prepare(sid, 'raw', text);
+  await f.chat.prepare(sid, 'raw', text, []);
+  assert.equal(calls, 1);
+  await f.chat.finalizeAndSend(sid, 'raw');
+  assert.equal(
+    f.remote.wires.at(-1).message.masked_text,
+    '🎵[PERSON_001]가 [ORG_001]에 [PHONE_001]로 전화했다.',
+  );
+  assert.equal(await f.mask.roundtrip('user-a', 'raw'), text);
+  await assert.rejects(
+    f.mask.restore('user-a', '전화 02.1234.5678', []),
+    /generated_unmasked_contact/,
+  );
+  const saved = await f.read();
+  const payload = saved.state.requests[0].finalized.payload;
+  payload.masked_text += ' 02.1234.5678';
+  await f.storage.compareAndSwap('user-a', saved.revision, saved.state);
+  const sent = f.remote.wires.length;
+  for (const run of [
+    () => f.mask.finalize('user-a', 'raw'),
+    () => f.chat.send(sid, 'raw'),
+    () => f.chat.amendMemory(sid, 'previous', 'raw'),
+    () => f.chat.diaryEdit(sid, 'draft', 1, 'raw'),
+  ])
+    await assert.rejects(run(), /unmasked_contact/);
+  assert.equal(f.remote.wires.length, sent);
+});
+
+test('an unavailable or invalid detector cannot create a sendable turn even with an empty span list', async (t) => {
+  let broken = true;
+  const f = setup(t, async () => {
+    if (broken) throw new Error('ner_model_missing');
+    return [{ type: 'PERSON', start: 0, end: 1, surface: '기' }];
+  });
+  const sid = await f.chat.create('create');
+  const wires = f.remote.wires.length;
+  await assert.rejects(
+    f.chat.prepare(sid, 'raw', '김민아를 만났다', []),
+    /ner_model_missing/,
+  );
+  broken = false;
+  await assert.rejects(
+    f.chat.prepare(sid, 'raw', '김민아를 만났다'),
+    /invalid_pipeline_span/,
+  );
+  assert.equal((await f.read()).state.requests.length, 0);
+  await assert.rejects(f.chat.send(sid, 'raw'), /request_not_finalized/);
+  assert.equal(f.remote.wires.length, wires);
+});
+
+test('old finalized records with a missed name are held before a pending turn, memory change or diary edit can send them', async (t) => {
+  const f = setup(t, async () => [
+    { type: 'PERSON', surface: '김민아', start: 0, end: 3 },
+  ]);
+  const sid = await f.chat.create('create');
+  const text = '김민아는 단풍공방에 갔다.';
+  await f.chat.prepare(sid, 'legacy', text, [
+    { type: 'ORGANIZATION', surface: '단풍공방', start: 5, end: 9 },
+  ]);
+  await f.mask.finalize('user-a', 'legacy');
+  const saved = await f.read();
+  delete saved.state.requests[0].prepared.spanSource;
+  await f.storage.compareAndSwap('user-a', saved.revision, saved.state);
+  const count = f.remote.wires.length;
+  for (const call of [
+    () => f.mask.finalize('user-a', 'legacy'),
+    () => f.chat.send(sid, 'legacy'),
+    () => f.chat.amendMemory(sid, 'old', 'legacy'),
+    () => f.chat.diaryEdit(sid, 'draft', 1, 'legacy'),
+  ])
+    await assert.rejects(call(), /legacy_masking_requires_new_request/);
+  assert.equal(f.remote.wires.length, count);
+  assert.deepEqual(
+    (await f.read()).state.conversation.servers['https://conversation.example']
+      .sessions[sid].outbox,
+    {},
+  );
+});
 
 test('SQLite restart, registry stability, session recall, local history and token-only transport', async (t) => {
   const f = setup(t);

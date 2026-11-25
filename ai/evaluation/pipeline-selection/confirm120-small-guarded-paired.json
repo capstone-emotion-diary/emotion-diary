@@ -1,0 +1,3251 @@
+{
+  "corpus_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+  "weights_sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+  "offload": {
+    "device_log": "0.02.816.088 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+    "offloaded_layers": 29,
+    "total_layers": 29,
+    "cuda0_model_buffer_mib": 1050.43,
+    "layers_log": "offloaded 29/29 layers to GPU",
+    "buffer_log": "CUDA0 model buffer size =  1050.43 MiB"
+  },
+  "command": [
+    "/cuda/llama-b11879/llama-server",
+    "-m",
+    "/models/Qwen3-1.7B-Q4_K_M.gguf",
+    "--alias",
+    "Qwen3-1.7B-Q4_K_M",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8081",
+    "--device",
+    "CUDA0",
+    "-ngl",
+    "999",
+    "-t",
+    "2",
+    "-tb",
+    "2",
+    "-c",
+    "4096",
+    "-b",
+    "256",
+    "-ub",
+    "256",
+    "-np",
+    "1",
+    "-lv",
+    "5",
+    "--no-warmup",
+    "--no-cache-prompt",
+    "--cache-ram",
+    "0",
+    "--no-webui",
+    "--jinja"
+  ],
+  "initialization": {
+    "e5_ms": 8444.682,
+    "qwen_ms": 23641.075,
+    "ner_ms": 1412.574
+  },
+  "judges": {
+    "input": "1bfb244ccb058187c4d8e807303a62efd73c0b5698a2c7e49cfc485c0dc8760e"
+  },
+  "encoder": "e5-onnx:16a9511a294a488f8c44431227875e1cc730f11f6601e1880b06b152ce027830",
+  "duty_percent": 100,
+  "model": "Qwen3-1.7B-Q4_K_M",
+  "runtime_settings": {
+    "threads": 2,
+    "ubatch": 256,
+    "cpu_quota": "200000 100000",
+    "memory_limit_bytes": "4294967296"
+  },
+  "frontend": "combined-fp32",
+  "ner_identity": "0bbf9066ea969e6f28bf64ac7823f00db8f9ca5e98c5fc99e365c57995d68ec0",
+  "collision_review": true,
+  "collision_policy_sha256": "d060ad7b98cf1f3000d71367d786daf4c5ff67ae2bc704d20dd612c9e6a2f427",
+  "corpus": "confirmation-diary-120-v1",
+  "raw_sha256": {
+    "ner": "66b1c8c5f5536822a4e3caee353a16a65bcff20cd7ed72c7e7d28e6d9f0b8c5f"
+  },
+  "rows": {
+    "ner": {
+      "input": [
+        {
+          "id": "a_02",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 19.654,
+          "finalize_ms": 6.789,
+          "ready_ms": 26.5,
+          "judge_ms": 0,
+          "restore_ms": 0.349,
+          "total_ms": 26.868
+        },
+        {
+          "id": "a_01",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 22.729,
+          "finalize_ms": 4.527,
+          "ready_ms": 27.295,
+          "judge_ms": 0,
+          "restore_ms": 0.293,
+          "total_ms": 27.601
+        },
+        {
+          "id": "b_keys",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1371.783,
+          "held_ms": 1371.783,
+          "judge_ms": 1276.861,
+          "total_ms": 1371.845
+        },
+        {
+          "id": "c_pair",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]",
+            "new/[PERSON_002]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 2018.654,
+          "finalize_ms": 12.218,
+          "ready_ms": 2030.915,
+          "judge_ms": 1964.358,
+          "restore_ms": 0.494,
+          "total_ms": 2031.445
+        },
+        {
+          "id": "a_38",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 2219.403,
+          "held_ms": 2219.403,
+          "judge_ms": 2064.515,
+          "total_ms": 2219.475
+        },
+        {
+          "id": "b_instrument",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/sis",
+            "registered/kid"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 6465.959,
+          "finalize_ms": 5.788,
+          "ready_ms": 6471.782,
+          "judge_ms": 6287.581,
+          "restore_ms": 0.455,
+          "total_ms": 6472.264
+        },
+        {
+          "id": "c_dotted",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PHONE_001]"
+          ],
+          "issued_tokens": [
+            "[PHONE_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 19.952,
+          "finalize_ms": 5.292,
+          "ready_ms": 25.281,
+          "judge_ms": 0,
+          "restore_ms": 0.231,
+          "total_ms": 25.53
+        },
+        {
+          "id": "c_nickname",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/pal",
+            "registered/pal"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 4957.327,
+          "finalize_ms": 7.033,
+          "ready_ms": 4964.401,
+          "judge_ms": 4849.019,
+          "restore_ms": 0.461,
+          "total_ms": 4964.894
+        },
+        {
+          "id": "b_unidentified",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 936.87,
+          "held_ms": 936.87,
+          "judge_ms": 916.555,
+          "total_ms": 936.907
+        },
+        {
+          "id": "c_timer",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 24.057,
+          "finalize_ms": 3.92,
+          "ready_ms": 28.0,
+          "judge_ms": 0,
+          "restore_ms": 0.241,
+          "total_ms": 28.252
+        },
+        {
+          "id": "a_32",
+          "exact": false,
+          "sent": false,
+          "error": "alias_overlap_requires_review",
+          "judge_calls": 0,
+          "judge_ms": 0,
+          "total_ms": 17.197
+        },
+        {
+          "id": "b_relabel",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1",
+              "m2"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null,
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 3270.65,
+          "held_ms": 3270.65,
+          "judge_ms": 3139.759,
+          "total_ms": 3270.726
+        },
+        {
+          "id": "c_dropoff",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/old",
+            "registered/old"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": true,
+          "false_merge": true,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3445.563,
+          "finalize_ms": 6.052,
+          "ready_ms": 3451.663,
+          "judge_ms": 3302.409,
+          "restore_ms": 0.417,
+          "total_ms": 3452.11
+        },
+        {
+          "id": "c_choir",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/singer",
+            "registered/wrong",
+            "registered/right"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[ORG_001]",
+            "[ORG_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 10744.255,
+          "finalize_ms": 6.218,
+          "ready_ms": 10750.502,
+          "judge_ms": 10456.922,
+          "restore_ms": 0.354,
+          "total_ms": 10750.883
+        },
+        {
+          "id": "b_bookclub",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/shop",
+            "registered/pal"
+          ],
+          "issued_tokens": [
+            "[ORG_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3428.423,
+          "finalize_ms": 15.461,
+          "ready_ms": 3443.951,
+          "judge_ms": 3287.229,
+          "restore_ms": 0.472,
+          "total_ms": 3444.455
+        },
+        {
+          "id": "a_19",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1280.847,
+          "finalize_ms": 4.979,
+          "ready_ms": 1285.858,
+          "judge_ms": 1120.375,
+          "restore_ms": 0.42,
+          "total_ms": 1286.306
+        },
+        {
+          "id": "c_swapped",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/a",
+            "registered/b",
+            "new/[PERSON_003]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]",
+            "[PERSON_003]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": true,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3816.237,
+          "finalize_ms": 8.618,
+          "ready_ms": 3824.91,
+          "judge_ms": 3658.921,
+          "restore_ms": 0.644,
+          "total_ms": 3825.61
+        },
+        {
+          "id": "b_kin",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 2081.161,
+          "held_ms": 2081.161,
+          "judge_ms": 1858.434,
+          "total_ms": 2081.208
+        },
+        {
+          "id": "b_captain",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/lead"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 2706.41,
+          "finalize_ms": 7.437,
+          "ready_ms": 2713.887,
+          "judge_ms": 2554.107,
+          "restore_ms": 0.354,
+          "total_ms": 2714.261
+        },
+        {
+          "id": "a_13",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3163.372,
+          "finalize_ms": 18.037,
+          "ready_ms": 3181.436,
+          "judge_ms": 3127.683,
+          "restore_ms": 1.155,
+          "total_ms": 3182.62
+        },
+        {
+          "id": "c_potluck",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/known",
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 3175.137,
+          "held_ms": 3175.137,
+          "judge_ms": 3027.779,
+          "total_ms": 3175.207
+        },
+        {
+          "id": "c_landline",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PHONE_001]"
+          ],
+          "issued_tokens": [
+            "[PHONE_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 20.124,
+          "finalize_ms": 10.804,
+          "ready_ms": 30.972,
+          "judge_ms": 0,
+          "restore_ms": 0.474,
+          "total_ms": 31.48
+        },
+        {
+          "id": "c_clay",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[ORG_001]",
+            "registered/teacher"
+          ],
+          "issued_tokens": [
+            "[ORG_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 2624.919,
+          "finalize_ms": 9.217,
+          "ready_ms": 2634.176,
+          "judge_ms": 2468.575,
+          "restore_ms": 0.381,
+          "total_ms": 2634.589
+        },
+        {
+          "id": "a_40",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1906.378,
+          "held_ms": 1906.378,
+          "judge_ms": 1724.052,
+          "total_ms": 1906.435
+        },
+        {
+          "id": "b_credit",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/editor",
+            "registered/music"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3550.77,
+          "finalize_ms": 5.707,
+          "ready_ms": 3556.52,
+          "judge_ms": 3353.554,
+          "restore_ms": 0.59,
+          "total_ms": 3557.145
+        },
+        {
+          "id": "c_basket",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/mother"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1667.815,
+          "finalize_ms": 6.466,
+          "ready_ms": 1674.308,
+          "judge_ms": 1533.152,
+          "restore_ms": 0.334,
+          "total_ms": 1674.662
+        },
+        {
+          "id": "b_birthday",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/mom"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3801.445,
+          "finalize_ms": 15.797,
+          "ready_ms": 3817.285,
+          "judge_ms": 3659.05,
+          "restore_ms": 0.459,
+          "total_ms": 3817.768
+        },
+        {
+          "id": "c_mailphone",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[EMAIL_001]",
+            "new/[PHONE_001]"
+          ],
+          "issued_tokens": [
+            "[EMAIL_001]",
+            "[PHONE_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 41.756,
+          "finalize_ms": 8.761,
+          "ready_ms": 50.562,
+          "judge_ms": 0,
+          "restore_ms": 0.475,
+          "total_ms": 51.075
+        },
+        {
+          "id": "a_30",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/hall"
+          ],
+          "issued_tokens": [
+            "[ORG_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1536.247,
+          "finalize_ms": 6.39,
+          "ready_ms": 1542.666,
+          "judge_ms": 1429.528,
+          "restore_ms": 0.449,
+          "total_ms": 1543.144
+        },
+        {
+          "id": "b_kiln",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1906.938,
+          "held_ms": 1906.938,
+          "judge_ms": 1761.91,
+          "total_ms": 1906.984
+        },
+        {
+          "id": "a_35",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1",
+              "m2"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null,
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 3465.046,
+          "held_ms": 3465.046,
+          "judge_ms": 3317.725,
+          "total_ms": 3465.083
+        },
+        {
+          "id": "a_26",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/neighbor",
+            "registered/family"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]",
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 4853.992,
+          "finalize_ms": 7.954,
+          "ready_ms": 4861.988,
+          "judge_ms": 4680.1,
+          "restore_ms": 0.33,
+          "total_ms": 4862.339
+        },
+        {
+          "id": "b_parcel",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 2138.863,
+          "held_ms": 2138.863,
+          "judge_ms": 2024.716,
+          "total_ms": 2138.917
+        },
+        {
+          "id": "b_new_flute",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/m1",
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1364.477,
+          "held_ms": 1364.477,
+          "judge_ms": 1336.583,
+          "total_ms": 1364.538
+        },
+        {
+          "id": "a_24",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/writer",
+            "registered/writer"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3321.905,
+          "finalize_ms": 7.444,
+          "ready_ms": 3329.391,
+          "judge_ms": 3165.988,
+          "restore_ms": 0.588,
+          "total_ms": 3330.013
+        },
+        {
+          "id": "a_28",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/teacher",
+            "registered/teacher"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": true,
+          "false_merge": true,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3173.165,
+          "finalize_ms": 5.713,
+          "ready_ms": 3178.921,
+          "judge_ms": 3052.379,
+          "restore_ms": 0.416,
+          "total_ms": 3179.37
+        },
+        {
+          "id": "a_21",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/farmer"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 2163.532,
+          "finalize_ms": 7.148,
+          "ready_ms": 2170.722,
+          "judge_ms": 2018.522,
+          "restore_ms": 0.272,
+          "total_ms": 2171.013
+        },
+        {
+          "id": "b_photo",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1786.27,
+          "held_ms": 1786.27,
+          "judge_ms": 1653.295,
+          "total_ms": 1786.329
+        },
+        {
+          "id": "c_voice",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/left",
+            "registered/right",
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 4068.093,
+          "held_ms": 4068.093,
+          "judge_ms": 3854.683,
+          "total_ms": 4068.173
+        },
+        {
+          "id": "c_repair",
+          "exact": false,
+          "sent": false,
+          "error": "alias_overlap_requires_review",
+          "judge_calls": 0,
+          "judge_ms": 0,
+          "total_ms": 36.739
+        },
+        {
+          "id": "b_ticket",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[EMAIL_001]"
+          ],
+          "issued_tokens": [
+            "[EMAIL_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 20.79,
+          "finalize_ms": 6.726,
+          "ready_ms": 27.557,
+          "judge_ms": 0,
+          "restore_ms": 0.342,
+          "total_ms": 27.927
+        },
+        {
+          "id": "a_15",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "missing"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [
+            "강보하"
+          ],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1588.493,
+          "finalize_ms": 14.634,
+          "ready_ms": 1603.173,
+          "judge_ms": 1441.823,
+          "restore_ms": 0.51,
+          "total_ms": 1603.718
+        },
+        {
+          "id": "a_07",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PHONE_001]"
+          ],
+          "issued_tokens": [
+            "[PHONE_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 33.378,
+          "finalize_ms": 17.057,
+          "ready_ms": 50.48,
+          "judge_ms": 0,
+          "restore_ms": 0.504,
+          "total_ms": 51.018
+        },
+        {
+          "id": "b_new_different",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/old",
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 2352.924,
+          "held_ms": 2352.924,
+          "judge_ms": 2242.896,
+          "total_ms": 2352.996
+        },
+        {
+          "id": "b_guestlist",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 2132.255,
+          "held_ms": 2132.255,
+          "judge_ms": 2001.003,
+          "total_ms": 2132.311
+        },
+        {
+          "id": "a_05",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 71.129,
+          "finalize_ms": 12.651,
+          "ready_ms": 83.843,
+          "judge_ms": 0,
+          "restore_ms": 0.398,
+          "total_ms": 84.255
+        },
+        {
+          "id": "c_book",
+          "exact": false,
+          "sent": false,
+          "error": "alias_overlap_requires_review",
+          "judge_calls": 0,
+          "judge_ms": 0,
+          "total_ms": 67.167
+        },
+        {
+          "id": "b_new_zine",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "missing",
+            "missing"
+          ],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [
+            "논둑영상모임",
+            "논영상"
+          ],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 59.601,
+          "finalize_ms": 10.82,
+          "ready_ms": 70.46,
+          "judge_ms": 0,
+          "restore_ms": 0.345,
+          "total_ms": 70.837
+        },
+        {
+          "id": "c_assoc",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/group",
+            "registered/group"
+          ],
+          "issued_tokens": [
+            "[ORG_001]",
+            "[ORG_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3307.323,
+          "finalize_ms": 6.964,
+          "ready_ms": 3314.328,
+          "judge_ms": 3155.029,
+          "restore_ms": 0.504,
+          "total_ms": 3314.869
+        },
+        {
+          "id": "c_glass",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 935.869,
+          "held_ms": 935.869,
+          "judge_ms": 902.33,
+          "total_ms": 935.915
+        },
+        {
+          "id": "b_artist_or_team",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "missing"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 2943.439,
+          "finalize_ms": 6.874,
+          "ready_ms": 2950.349,
+          "judge_ms": 2829.763,
+          "restore_ms": 0.37,
+          "total_ms": 2950.743
+        },
+        {
+          "id": "b_consent",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/tailor",
+            "new/[PHONE_001]",
+            "new/[EMAIL_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PHONE_001]",
+            "[EMAIL_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1929.37,
+          "finalize_ms": 5.253,
+          "ready_ms": 1934.662,
+          "judge_ms": 1852.271,
+          "restore_ms": 0.356,
+          "total_ms": 1935.048
+        },
+        {
+          "id": "a_12",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/neighbor"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1967.183,
+          "finalize_ms": 5.776,
+          "ready_ms": 1972.997,
+          "judge_ms": 1877.147,
+          "restore_ms": 0.295,
+          "total_ms": 1973.312
+        },
+        {
+          "id": "c_relay",
+          "exact": false,
+          "sent": false,
+          "error": "alias_overlap_requires_review",
+          "judge_calls": 0,
+          "judge_ms": 0,
+          "total_ms": 23.168
+        },
+        {
+          "id": "b_bag",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]",
+            "new/[PERSON_002]",
+            "new/[PERSON_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 2544.487,
+          "finalize_ms": 6.277,
+          "ready_ms": 2550.809,
+          "judge_ms": 2516.514,
+          "restore_ms": 0.468,
+          "total_ms": 2551.307
+        },
+        {
+          "id": "a_11",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[EMAIL_001]",
+            "new/[EMAIL_001]"
+          ],
+          "issued_tokens": [
+            "[EMAIL_001]",
+            "[EMAIL_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 37.599,
+          "finalize_ms": 38.32,
+          "ready_ms": 75.963,
+          "judge_ms": 0,
+          "restore_ms": 0.384,
+          "total_ms": 76.383
+        },
+        {
+          "id": "c_team",
+          "exact": false,
+          "sent": false,
+          "error": "alias_overlap_requires_review",
+          "judge_calls": 0,
+          "judge_ms": 0,
+          "total_ms": 26.236
+        },
+        {
+          "id": "a_06",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 30.299,
+          "finalize_ms": 4.134,
+          "ready_ms": 34.468,
+          "judge_ms": 0,
+          "restore_ms": 0.271,
+          "total_ms": 34.751
+        },
+        {
+          "id": "b_negative",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/guard",
+            "registered/coach"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3022.718,
+          "finalize_ms": 7.942,
+          "ready_ms": 3030.7,
+          "judge_ms": 2858.479,
+          "restore_ms": 0.436,
+          "total_ms": 3031.165
+        },
+        {
+          "id": "c_recipe",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3098.503,
+          "finalize_ms": 6.007,
+          "ready_ms": 3104.549,
+          "judge_ms": 3009.225,
+          "restore_ms": 0.379,
+          "total_ms": 3104.944
+        },
+        {
+          "id": "c_key",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]",
+            "new/[PERSON_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1804.115,
+          "finalize_ms": 8.337,
+          "ready_ms": 1812.481,
+          "judge_ms": 1770.477,
+          "restore_ms": 0.456,
+          "total_ms": 1812.964
+        },
+        {
+          "id": "b_shift",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1883.316,
+          "held_ms": 1883.316,
+          "judge_ms": 1775.088,
+          "total_ms": 1883.367
+        },
+        {
+          "id": "a_20",
+          "exact": false,
+          "sent": false,
+          "error": "alias_overlap_requires_review",
+          "judge_calls": 0,
+          "judge_ms": 0,
+          "total_ms": 16.383
+        },
+        {
+          "id": "c_seal",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1981.048,
+          "held_ms": 1981.048,
+          "judge_ms": 1866.094,
+          "total_ms": 1981.078
+        },
+        {
+          "id": "c_press",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "missing",
+            "new/[PERSON_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [
+            "달가지인쇄소"
+          ],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3223.018,
+          "finalize_ms": 12.424,
+          "ready_ms": 3235.485,
+          "judge_ms": 3191.832,
+          "restore_ms": 0.367,
+          "total_ms": 3235.883
+        },
+        {
+          "id": "a_09",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/scores",
+            "new/[EMAIL_001]"
+          ],
+          "issued_tokens": [
+            "[ORG_001]",
+            "[PERSON_001]",
+            "[EMAIL_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 2625.866,
+          "finalize_ms": 6.73,
+          "ready_ms": 2632.634,
+          "judge_ms": 2491.576,
+          "restore_ms": 0.504,
+          "total_ms": 2633.167
+        },
+        {
+          "id": "a_34",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m2"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 2394.111,
+          "held_ms": 2394.111,
+          "judge_ms": 2259.782,
+          "total_ms": 2394.198
+        },
+        {
+          "id": "c_concert",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 809.411,
+          "finalize_ms": 13.589,
+          "ready_ms": 823.041,
+          "judge_ms": 749.616,
+          "restore_ms": 0.425,
+          "total_ms": 823.497
+        },
+        {
+          "id": "c_syllable",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 33.998,
+          "finalize_ms": 17.566,
+          "ready_ms": 51.604,
+          "judge_ms": 0,
+          "restore_ms": 5.041,
+          "total_ms": 56.67
+        },
+        {
+          "id": "c_shelter",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/library",
+            "registered/theater"
+          ],
+          "issued_tokens": [
+            "[ORG_001]",
+            "[ORG_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3728.359,
+          "finalize_ms": 4.138,
+          "ready_ms": 3732.523,
+          "judge_ms": 3446.623,
+          "restore_ms": 0.336,
+          "total_ms": 3732.88
+        },
+        {
+          "id": "a_08",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[EMAIL_001]"
+          ],
+          "issued_tokens": [
+            "[EMAIL_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 23.206,
+          "finalize_ms": 5.047,
+          "ready_ms": 28.28,
+          "judge_ms": 0,
+          "restore_ms": 0.284,
+          "total_ms": 28.589
+        },
+        {
+          "id": "b_sharedhandle",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1535.016,
+          "held_ms": 1535.016,
+          "judge_ms": 1411.369,
+          "total_ms": 1535.077
+        },
+        {
+          "id": "b_issuer",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/museum",
+            "registered/fund"
+          ],
+          "issued_tokens": [
+            "[ORG_001]",
+            "[ORG_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3570.308,
+          "finalize_ms": 8.343,
+          "ready_ms": 3578.688,
+          "judge_ms": 3272.276,
+          "restore_ms": 0.448,
+          "total_ms": 3579.168
+        },
+        {
+          "id": "a_10",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "missing",
+            "new/[PHONE_001]",
+            "new/[EMAIL_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PHONE_001]",
+            "[EMAIL_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 919.625,
+          "finalize_ms": 7.396,
+          "ready_ms": 927.069,
+          "judge_ms": 886.994,
+          "restore_ms": 0.376,
+          "total_ms": 927.477
+        },
+        {
+          "id": "a_03",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 981.587,
+          "finalize_ms": 57.833,
+          "ready_ms": 1039.464,
+          "judge_ms": 806.981,
+          "restore_ms": 0.474,
+          "total_ms": 1039.96
+        },
+        {
+          "id": "c_stub",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/ticket",
+            "registered/ticket"
+          ],
+          "issued_tokens": [
+            "[PHONE_001]",
+            "[PHONE_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 34.522,
+          "finalize_ms": 7.493,
+          "ready_ms": 42.054,
+          "judge_ms": 0,
+          "restore_ms": 0.5,
+          "total_ms": 42.586
+        },
+        {
+          "id": "b_unlabelled",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 29.566,
+          "finalize_ms": 4.348,
+          "ready_ms": 33.946,
+          "judge_ms": 0,
+          "restore_ms": 0.215,
+          "total_ms": 34.171
+        },
+        {
+          "id": "c_typeset",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/editor",
+            "registered/editor"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3082.825,
+          "finalize_ms": 5.279,
+          "ready_ms": 3088.141,
+          "judge_ms": 2956.256,
+          "restore_ms": 0.382,
+          "total_ms": 3088.55
+        },
+        {
+          "id": "b_radar",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1943.912,
+          "held_ms": 1943.912,
+          "judge_ms": 1833.553,
+          "total_ms": 1943.951
+        },
+        {
+          "id": "a_23",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/coach",
+            "registered/member"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": true,
+          "false_merge": false,
+          "false_split": true,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3329.563,
+          "finalize_ms": 5.976,
+          "ready_ms": 3335.571,
+          "judge_ms": 3134.24,
+          "restore_ms": 0.423,
+          "total_ms": 3336.023
+        },
+        {
+          "id": "c_band",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "missing",
+            "registered/friend"
+          ],
+          "issued_tokens": [
+            "[ORG_001]",
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 7378.729,
+          "finalize_ms": 6.599,
+          "ready_ms": 7385.374,
+          "judge_ms": 7169.194,
+          "restore_ms": 0.509,
+          "total_ms": 7385.912
+        },
+        {
+          "id": "c_mailcase",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/mail"
+          ],
+          "issued_tokens": [
+            "[EMAIL_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 29.019,
+          "finalize_ms": 4.476,
+          "ready_ms": 33.52,
+          "judge_ms": 0,
+          "restore_ms": 0.234,
+          "total_ms": 33.774
+        },
+        {
+          "id": "b_brush",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1730.74,
+          "held_ms": 1730.74,
+          "judge_ms": 1621.261,
+          "total_ms": 1730.79
+        },
+        {
+          "id": "c_chalk",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/cousin",
+            "registered/cousin"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[ORG_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3643.527,
+          "finalize_ms": 4.596,
+          "ready_ms": 3648.152,
+          "judge_ms": 3450.437,
+          "restore_ms": 0.345,
+          "total_ms": 3648.516
+        },
+        {
+          "id": "b_cushion",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/pal",
+            "registered/pal"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 2816.516,
+          "finalize_ms": 4.57,
+          "ready_ms": 2821.127,
+          "judge_ms": 2615.95,
+          "restore_ms": 0.428,
+          "total_ms": 2821.581
+        },
+        {
+          "id": "a_17",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 850.832,
+          "finalize_ms": 7.714,
+          "ready_ms": 858.734,
+          "judge_ms": 828.898,
+          "restore_ms": 0.653,
+          "total_ms": 859.423
+        },
+        {
+          "id": "c_parcel",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 3398.359,
+          "held_ms": 3398.359,
+          "judge_ms": 3211.248,
+          "total_ms": 3398.427
+        },
+        {
+          "id": "c_box",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 55.713,
+          "finalize_ms": 10.428,
+          "ready_ms": 66.18,
+          "judge_ms": 0,
+          "restore_ms": 0.333,
+          "total_ms": 66.528
+        },
+        {
+          "id": "a_04",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 29.377,
+          "finalize_ms": 4.21,
+          "ready_ms": 33.614,
+          "judge_ms": 0,
+          "restore_ms": 0.224,
+          "total_ms": 33.849
+        },
+        {
+          "id": "b_ribbon",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1659.986,
+          "held_ms": 1659.986,
+          "judge_ms": 1557.516,
+          "total_ms": 1660.042
+        },
+        {
+          "id": "b_office",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/lab",
+            "registered/company"
+          ],
+          "issued_tokens": [
+            "[ORG_002]",
+            "[ORG_001]"
+          ],
+          "wrong_registered_id": true,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 5793.543,
+          "finalize_ms": 5.326,
+          "ready_ms": 5798.892,
+          "judge_ms": 5552.844,
+          "restore_ms": 0.495,
+          "total_ms": 5799.414
+        },
+        {
+          "id": "a_39",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1804.53,
+          "held_ms": 1804.53,
+          "judge_ms": 1712.121,
+          "total_ms": 1804.56
+        },
+        {
+          "id": "b_two_teams",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 2231.733,
+          "held_ms": 2231.733,
+          "judge_ms": 2128.692,
+          "total_ms": 2231.763
+        },
+        {
+          "id": "a_27",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_002]",
+            "new/[PERSON_003]",
+            "new/[PERSON_004]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]",
+            "[PERSON_003]",
+            "[PERSON_004]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 2957.73,
+          "finalize_ms": 7.326,
+          "ready_ms": 2965.092,
+          "judge_ms": 2918.245,
+          "restore_ms": 0.386,
+          "total_ms": 2965.502
+        },
+        {
+          "id": "a_22",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/bass",
+            "registered/bass"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3282.407,
+          "finalize_ms": 4.444,
+          "ready_ms": 3286.885,
+          "judge_ms": 3161.107,
+          "restore_ms": 0.457,
+          "total_ms": 3287.376
+        },
+        {
+          "id": "c_radio",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1964.645,
+          "held_ms": 1964.645,
+          "judge_ms": 1855.419,
+          "total_ms": 1964.766
+        },
+        {
+          "id": "b_handwritten",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 3584.676,
+          "held_ms": 3584.676,
+          "judge_ms": 3470.717,
+          "total_ms": 3584.71
+        },
+        {
+          "id": "b_new_stage",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]",
+            "new/[PERSON_002]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": true,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1772.417,
+          "finalize_ms": 7.378,
+          "ready_ms": 1779.839,
+          "judge_ms": 1745.593,
+          "restore_ms": 0.387,
+          "total_ms": 1780.255
+        },
+        {
+          "id": "a_18",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/teacher"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1657.313,
+          "finalize_ms": 4.906,
+          "ready_ms": 1662.255,
+          "judge_ms": 1515.484,
+          "restore_ms": 0.246,
+          "total_ms": 1662.519
+        },
+        {
+          "id": "a_31",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "missing"
+          ],
+          "issued_tokens": [],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [
+            "오롯순환공방"
+          ],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 0,
+          "prepare_ms": 19.341,
+          "finalize_ms": 6.2,
+          "ready_ms": 25.577,
+          "judge_ms": 0,
+          "restore_ms": 0.341,
+          "total_ms": 25.964
+        },
+        {
+          "id": "c_braille",
+          "exact": false,
+          "sent": false,
+          "error": "alias_overlap_requires_review",
+          "judge_calls": 0,
+          "judge_ms": 0,
+          "total_ms": 32.907
+        },
+        {
+          "id": "a_25",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/sib",
+            "registered/work"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3321.597,
+          "finalize_ms": 5.083,
+          "ready_ms": 3326.711,
+          "judge_ms": 3165.48,
+          "restore_ms": 0.315,
+          "total_ms": 3327.047
+        },
+        {
+          "id": "b_new_clay",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]",
+            "missing"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [
+            "홍시"
+          ],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1526.84,
+          "finalize_ms": 5.563,
+          "ready_ms": 1532.444,
+          "judge_ms": 1503.162,
+          "restore_ms": 0.471,
+          "total_ms": 1532.949
+        },
+        {
+          "id": "b_flower",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]",
+            "new/[PERSON_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1742.549,
+          "finalize_ms": 14.053,
+          "ready_ms": 1756.643,
+          "judge_ms": 1697.475,
+          "restore_ms": 0.541,
+          "total_ms": 1757.216
+        },
+        {
+          "id": "b_bus",
+          "exact": false,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "missing"
+          ],
+          "issued_tokens": [
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1657.828,
+          "finalize_ms": 4.464,
+          "ready_ms": 1662.325,
+          "judge_ms": 1548.27,
+          "restore_ms": 0.233,
+          "total_ms": 1662.573
+        },
+        {
+          "id": "a_14",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/guard"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1814.867,
+          "finalize_ms": 4.815,
+          "ready_ms": 1819.723,
+          "judge_ms": 1603.849,
+          "restore_ms": 0.305,
+          "total_ms": 1820.049
+        },
+        {
+          "id": "a_33",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/archive",
+            "registered/archive"
+          ],
+          "issued_tokens": [
+            "[ORG_001]",
+            "[ORG_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3968.986,
+          "finalize_ms": 6.062,
+          "ready_ms": 3975.087,
+          "judge_ms": 3788.278,
+          "restore_ms": 0.366,
+          "total_ms": 3975.499
+        },
+        {
+          "id": "b_twoshadows",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1947.498,
+          "held_ms": 1947.498,
+          "judge_ms": 1801.997,
+          "total_ms": 1947.556
+        },
+        {
+          "id": "a_36",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1894.367,
+          "held_ms": 1894.367,
+          "judge_ms": 1750.802,
+          "total_ms": 1894.425
+        },
+        {
+          "id": "c_nickname_unknown",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 2505.136,
+          "held_ms": 2505.136,
+          "judge_ms": 2359.928,
+          "total_ms": 2505.196
+        },
+        {
+          "id": "a_37",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 3903.918,
+          "held_ms": 3903.918,
+          "judge_ms": 3702.408,
+          "total_ms": 3903.959
+        },
+        {
+          "id": "c_lantern",
+          "exact": false,
+          "sent": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 932.491,
+          "held_ms": 932.491,
+          "judge_ms": 878.27,
+          "total_ms": 932.583
+        },
+        {
+          "id": "b_sign",
+          "exact": true,
+          "sent": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "answers": [
+            null
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "judge_calls": 1,
+          "prepare_ms": 1763.906,
+          "held_ms": 1763.906,
+          "judge_ms": 1657.986,
+          "total_ms": 1763.94
+        },
+        {
+          "id": "c_garden",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/keeper",
+            "registered/keeper"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 2647.898,
+          "finalize_ms": 7.797,
+          "ready_ms": 2655.743,
+          "judge_ms": 2413.68,
+          "restore_ms": 0.583,
+          "total_ms": 2656.358
+        },
+        {
+          "id": "a_29",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/reporter",
+            "registered/editor"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3208.87,
+          "finalize_ms": 8.297,
+          "ready_ms": 3217.213,
+          "judge_ms": 3040.997,
+          "restore_ms": 2.909,
+          "total_ms": 3220.452
+        },
+        {
+          "id": "b_interview",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/maker",
+            "registered/maker"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 3847.09,
+          "finalize_ms": 6.742,
+          "ready_ms": 3853.865,
+          "judge_ms": 3534.644,
+          "restore_ms": 0.38,
+          "total_ms": 3854.274
+        },
+        {
+          "id": "b_theater",
+          "exact": false,
+          "sent": false,
+          "error": "alias_overlap_requires_review",
+          "judge_calls": 0,
+          "judge_ms": 0,
+          "total_ms": 16.735
+        },
+        {
+          "id": "a_16",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/sew"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1968.136,
+          "finalize_ms": 3.883,
+          "ready_ms": 1972.046,
+          "judge_ms": 1844.528,
+          "restore_ms": 0.317,
+          "total_ms": 1972.385
+        },
+        {
+          "id": "c_spacing",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "registered/screen"
+          ],
+          "issued_tokens": [
+            "[ORG_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1607.231,
+          "finalize_ms": 11.171,
+          "ready_ms": 1618.448,
+          "judge_ms": 1421.104,
+          "restore_ms": 0.523,
+          "total_ms": 1619.018
+        },
+        {
+          "id": "c_pot",
+          "exact": true,
+          "sent": true,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "answers": [
+            "new/[PERSON_001]"
+          ],
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "exposed_spans": [],
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "roundtrip_ok": true,
+          "judge_calls": 1,
+          "prepare_ms": 1392.935,
+          "finalize_ms": 9.46,
+          "ready_ms": 1402.441,
+          "judge_ms": 1358.253,
+          "restore_ms": 0.493,
+          "total_ms": 1402.97
+        }
+      ]
+    }
+  },
+  "changes": {
+    "ner": {
+      "input": []
+    }
+  },
+  "ner": {
+    "input": {
+      "cases": 120,
+      "exact": 69,
+      "errors": 8,
+      "auto": 78,
+      "wrong_auto": 23,
+      "unnecessary_holds": 18,
+      "unsafe_ambiguous_auto": 1,
+      "wrong_existing_auto": 4,
+      "false_merge_auto": 2,
+      "false_split_auto": 3,
+      "raw_leak_cases": 5,
+      "raw_leaked_mentions": 6,
+      "roundtrip_ok": 78,
+      "gold_restore_compared": 66,
+      "gold_restore_ok": 47,
+      "judge_calls": 92,
+      "ready_ms": {
+        "p50": 1972.5215,
+        "p95": 5798.892
+      },
+      "held_ms": {
+        "p50": 1956.0715,
+        "p95": 3903.918
+      },
+      "judge_ms": {
+        "p50": 2185.794,
+        "p95": 4849.019
+      },
+      "restore_ms": {
+        "p50": 0.40700000000000003,
+        "p95": 0.653
+      },
+      "total_ms": {
+        "p50": 1921.016,
+        "p95": 4068.173
+      }
+    }
+  },
+  "ner_pareto": [
+    "input"
+  ]
+}

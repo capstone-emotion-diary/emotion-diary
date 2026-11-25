@@ -1,0 +1,3118 @@
+{
+  "experiment": "offline replay; original model calls, results and timings unchanged",
+  "policy": "hold each exact typed name shared by >=2 distinct confirmed registry identities; withhold document on any held span",
+  "policy_sha256": "d060ad7b98cf1f3000d71367d786daf4c5ff67ae2bc704d20dd612c9e6a2f427",
+  "corpus_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+  "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "format": "input",
+  "lanes": {
+    "ner": {
+      "before": {
+        "cases": 120,
+        "exact": 76,
+        "automatic": 93,
+        "coverage": 0.775,
+        "incorrect_automatic": 24,
+        "conditional_auto_error": 0.25806451612903225,
+        "unnecessary_holds": 10,
+        "held_on_truly_ambiguous_cases": 9,
+        "exact_held_cases": 7,
+        "ambiguous_sent": 8,
+        "sent_wrong_preexisting_identity": 9,
+        "errors": 8
+      },
+      "after": {
+        "cases": 120,
+        "exact": 73,
+        "automatic": 73,
+        "coverage": 0.6083333333333333,
+        "incorrect_automatic": 14,
+        "conditional_auto_error": 0.1917808219178082,
+        "unnecessary_holds": 22,
+        "held_on_truly_ambiguous_cases": 17,
+        "exact_held_cases": 14,
+        "ambiguous_sent": 0,
+        "sent_wrong_preexisting_identity": 1,
+        "errors": 8
+      },
+      "coverage_floor": 70,
+      "meets_relative_coverage_floor": true,
+      "newly_held_previously_incorrect": [
+        "b_parcel",
+        "b_shift",
+        "c_seal",
+        "a_34",
+        "b_sharedhandle",
+        "c_parcel",
+        "b_ribbon",
+        "a_39",
+        "b_handwritten",
+        "b_sign"
+      ],
+      "newly_held_previously_correct": [
+        "b_relabel",
+        "b_kin",
+        "b_kiln",
+        "a_35",
+        "b_radar",
+        "b_brush",
+        "c_radio",
+        "b_twoshadows",
+        "a_36",
+        "a_37"
+      ],
+      "remaining_incorrect_sent": [
+        "a_13",
+        "a_26",
+        "a_28",
+        "a_15",
+        "b_new_zine",
+        "b_artist_or_team",
+        "c_recipe",
+        "a_09",
+        "c_band",
+        "a_27",
+        "b_new_stage",
+        "a_31",
+        "b_new_clay",
+        "b_bus"
+      ],
+      "rows": [
+        {
+          "id": "a_02",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_01",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_keys",
+          "affected_spans": [
+            [
+              20,
+              23,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_pair",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_38",
+          "affected_spans": [
+            [
+              8,
+              11,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_instrument",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_dotted",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_nickname",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_unidentified",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_timer",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_32",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          }
+        },
+        {
+          "id": "b_relabel",
+          "affected_spans": [
+            [
+              25,
+              28,
+              "PERSON"
+            ],
+            [
+              55,
+              58,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_dropoff",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_choir",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_bookclub",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_19",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_swapped",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_kin",
+          "affected_spans": [
+            [
+              22,
+              25,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_captain",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_13",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_potluck",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_landline",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_clay",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_40",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_credit",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_basket",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_birthday",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_mailphone",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_30",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_kiln",
+          "affected_spans": [
+            [
+              18,
+              21,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_35",
+          "affected_spans": [
+            [
+              21,
+              24,
+              "PERSON"
+            ],
+            [
+              47,
+              50,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_26",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_parcel",
+          "affected_spans": [
+            [
+              7,
+              10,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_new_flute",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_24",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_28",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": true,
+            "false_merge": true,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": true,
+            "false_merge": true,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_21",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_photo",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_voice",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_repair",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          }
+        },
+        {
+          "id": "b_ticket",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_15",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_07",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_new_different",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_guestlist",
+          "affected_spans": [
+            [
+              21,
+              24,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_05",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_book",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          }
+        },
+        {
+          "id": "b_new_zine",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_assoc",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_glass",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_artist_or_team",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_consent",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_12",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_relay",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          }
+        },
+        {
+          "id": "b_bag",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_11",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_team",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          }
+        },
+        {
+          "id": "a_06",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_negative",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_recipe",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_key",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_shift",
+          "affected_spans": [
+            [
+              11,
+              14,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_20",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          }
+        },
+        {
+          "id": "c_seal",
+          "affected_spans": [
+            [
+              10,
+              13,
+              "ORGANIZATION"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_press",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_09",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_34",
+          "affected_spans": [
+            [
+              21,
+              24,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_concert",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_syllable",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_shelter",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_08",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_sharedhandle",
+          "affected_spans": [
+            [
+              6,
+              8,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_issuer",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_10",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_03",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_stub",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_unlabelled",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_typeset",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_radar",
+          "affected_spans": [
+            [
+              11,
+              14,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_23",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_band",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_mailcase",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_brush",
+          "affected_spans": [
+            [
+              33,
+              36,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_chalk",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_cushion",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_17",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_parcel",
+          "affected_spans": [
+            [
+              10,
+              13,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_box",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_04",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_ribbon",
+          "affected_spans": [
+            [
+              9,
+              12,
+              "ORGANIZATION"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_office",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_39",
+          "affected_spans": [
+            [
+              14,
+              16,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_two_teams",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_27",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_22",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_radio",
+          "affected_spans": [
+            [
+              21,
+              24,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_handwritten",
+          "affected_spans": [
+            [
+              10,
+              13,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_new_stage",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": true,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": true,
+            "error": null
+          }
+        },
+        {
+          "id": "a_18",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_31",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_braille",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          }
+        },
+        {
+          "id": "a_25",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_new_clay",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_flower",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_bus",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_14",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_33",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_twoshadows",
+          "affected_spans": [
+            [
+              16,
+              19,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_36",
+          "affected_spans": [
+            [
+              40,
+              43,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_nickname_unknown",
+          "affected_spans": [
+            [
+              6,
+              9,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_37",
+          "affected_spans": [
+            [
+              16,
+              19,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_lantern",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_sign",
+          "affected_spans": [
+            [
+              18,
+              21,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_garden",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "a_29",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_interview",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "b_theater",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": "alias_overlap_requires_review"
+          }
+        },
+        {
+          "id": "a_16",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_spacing",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "c_pot",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        }
+      ]
+    }
+  }
+}

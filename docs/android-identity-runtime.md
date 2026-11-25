@@ -1,12 +1,20 @@
 # Android 백그라운드 대상 연결 런타임
 
 전체 호출 방법은 [백그라운드 파이프라인](background-pipeline.md)을 참고한다.
-화면·파일 선택기는 구현 범위에서 제외하며, 모델 배치와 앞단의 검증된 span 공급은 호출자가 담당한다.
+호출자는 원문을 넘긴다. 백그라운드 모듈이 사람·기관과 연락처를 찾고 동일인 판정과 치환을 수행한다.
 
 ## 구현
 
-- Qwen3: llama.cpp b11879 고정 커밋 `c49edf0963a76d5e78b2a7278c9bd5b71d26c84f`, ARM64 CPU,
-  2개 스레드, context 4096, 출력 768 토큰, thinking 비활성화.
+- 이름·기관 탐지는 기기의 ONNX Runtime에서 한국어 KoELECTRA FP32로 실행한다.
+  WordPiece 위치를 원문의 유니코드 코드 포인트에 대응시키고 긴 입력은 겹치는 창으로 나눈다.
+  연락처는 규칙으로 별도 처리한다. 모델 준비나 탐지 실패는 호출자에게 전달한다.
+
+- ARM64의 Qwen3는 llama.cpp b11879 고정 커밋 `c49edf0963a76d5e78b2a7278c9bd5b71d26c84f`를
+  사용한다. 기본 빌드는 지원되는 물리 Vulkan GPU를 먼저 선택한다. 선택한 장치의
+  모델 가중치 버퍼 할당을 확인한 뒤 GPU 로드 성공을 반환한다. 지원 장치가 없으면
+  CPU에서 실행한다. 선택한 GPU의 모델·컨텍스트 초기화 실패, 파일 검증 오류,
+  취소는 호출자에게 전달한다. 추론 스레드는 2개, 문맥은 4,096토큰, 최대 출력은
+  768토큰이며 thinking은 비활성화한다.
 - E5: ONNX Runtime Android 1.23.2 CPU, SentencePiece 0.2.1, HF Unigram ID·점수 및
   Precompiled 문자 정규화 보존, query/passage 접두사, mask mean pooling + L2.
   >=512 토큰은 자르지 않고 거부한다. ARM 전용 파일이 없는 고정 revision에서는 범용
@@ -17,7 +25,8 @@
   미확정 보류, 사용자 확인 API, 치환·왕복 복원·허용 토큰에 한정한 응답 복원.
 - 추론은 DB 잠금 밖에서 실행하고 CAS 트랜잭션으로 확정한다. 다른 확정이 먼저 이루어지면
   오래된 계획은 거부한다. 같은 요청 ID의 재전송은 기존 결과를 반환한다.
-- 모든 모델 파일은 앱 내부 `files/identity-models/`에 배치하고 로딩 전에 SHA-256을 검증한다.
+- E5와 Qwen은 앱 내부 `files/identity-models/`에 배치하고 로딩 전에 SHA-256을 검증한다.
+  NER은 APK에 포함하고 최초 사용 시 검증된 파일을 앱의 백업 제외 디렉터리에 준비한다.
   원문은 기기 밖 추론 서버로 전송하지 않는다. DB는 `noBackupFilesDir`에 저장한다.
 - Qwen 취소·120초 제한·해제, E5 직렬 실행·해제와 모듈 종료 정리를 제공한다.
   모델을 교체하면 이전 파이프라인 인스턴스는 추론을 계속할 수 없다.
@@ -27,8 +36,24 @@
 
 `app/`에서 `npm ci`, `npx expo prebuild --platform android --no-install`,
 `npx expo run:android`로 개발 빌드를 만든다. Expo Go에서는 사용할 수 없다.
-모델 가중치는 저장소/APK에 넣지 않는다. 화면 구현은 필요하지 않으며
-`openBackgroundPipeline`을 호출하는 계층에서 기존 화면 또는 작업에 연결할 수 있다.
+NER의 고정 버전·해시는 `app/modules/local-identity/android/src/main/assets/ner-assets.json`에 있다.
+Gradle은 빌드 시 검증된 자산을 APK에 포함한다. 오프라인 빌드에서는
+`-PlocalIdentityNerDir=/absolute/path/to/korean-pii-ner`로 파일을 제공한다.
+E5와 Qwen은 별도로 배치한다. 기존 앱 화면이나 작업은 `openBackgroundPipeline`으로 모듈을 연다.
+
+Vulkan 빌드에는 호스트 C++ 컴파일러와 셰이더 컴파일러 `glslc`가 필요하다.
+Ubuntu 24.04에서는 `g++`, `glslc`, `ninja-build`를 설치한다. Windows x64에서는
+Visual Studio C++ 개발자 명령 프롬프트에서 Vulkan SDK의 `glslc`를 사용한다.
+Android NDK와 프로젝트가 지정한 CMake도 필요하다. `glslc` 경로를 직접 지정하려면
+Gradle에 `-PlocalIdentityGlslc=/absolute/path/to/glslc`를 전달한다. 같은 기기의
+CPU 기준선은 Gradle에 `-PlocalIdentityVulkan=false`를 주어 별도 APK로 만든다.
+
+`localIdentity.loadModel()`의 반환값과 `localIdentity.getLoadedModelInfo()`에서
+`backend`, `device`, `gpuModelBytes`, `fallbackReason`을 확인할 수 있다.
+Vulkan이면 선택한 장치 이름과 해당 GPU의 모델 가중치 버퍼 크기(바이트)가 기록되고
+`fallbackReason`은 `null`이다. CPU면 해당 크기는 0이며, 이유는 기본 빌드에서
+지원 장치가 없는 경우 `no_supported_physical_vulkan_gpu`, CPU 전용 빌드는
+`vulkan_build_disabled`다. 이 크기는 GPU 전체 메모리 사용량과 구별한다.
 
 ## 검증 경계
 

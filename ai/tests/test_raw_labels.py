@@ -257,7 +257,7 @@ def test_privacy_filter_threshold_drops_are_not_discarded_labels():
 def test_privacy_filter_contact_supplement_keeps_raw_label(monkeypatch):
     # 규칙 탐지의 전화번호 누락을 재현해 Privacy Filter 보완 경로를 탄다.
     monkeypatch.setattr("privmask.privacy_filter.rule_mentions", lambda text: [])
-    monkeypatch.setattr("privmask.detection.rule_mentions", lambda text: [])
+    monkeypatch.setattr("privmask.detection.rule_mentions", lambda text, **kwargs: [])
     detector, result = pf_detect(contacts=True, keep_all_labels=True)
     assert [(m.type, m.raw_label) for m in result] == [
         ("PERSON", "private_person"),

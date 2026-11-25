@@ -1,0 +1,8 @@
+Korean PII NER model by atonlee
+Model and tokenizer: atonlee/koelectra-ko-pii-ner
+Revision: 1e75c01e707232401883cf364151bbe2e560c708
+Source and model card: https://huggingface.co/atonlee/koelectra-ko-pii-ner/tree/1e75c01e707232401883cf364151bbe2e560c708
+Base model: monologg/koelectra-small-v3-discriminator
+Model license: Apache License, Version 2.0 (included as LICENSE.txt).
+The packaged ONNX weights, tokenizer, and label configuration are unmodified
+upstream files distributed with application-specific filenames.

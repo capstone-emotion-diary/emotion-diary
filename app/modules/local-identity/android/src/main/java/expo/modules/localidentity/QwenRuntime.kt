@@ -1,12 +1,21 @@
 package expo.modules.localidentity
 
+import androidx.annotation.Keep
+
+/** Created by JNI only after successful model and context allocation. */
+@Keep
+class QwenPlacement(deviceUtf8: ByteArray, val gpuModelBytes: Long, val fallbackReason: String?) {
+    val device = deviceUtf8.toString(Charsets.UTF_8)
+    val backend = if (fallbackReason == null) "vulkan" else "cpu"
+}
+
 /** JNI boundary shared by the Expo module and device instrumentation. */
 class QwenRuntime {
     companion object {
         init { System.loadLibrary("local_identity") }
     }
 
-    external fun load(path: String)
+    external fun load(path: String): QwenPlacement
     private external fun nativeJudge(system: ByteArray, bundle: ByteArray, grammar: ByteArray): ByteArray
     external fun cancel()
     external fun unload()
