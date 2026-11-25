@@ -1,0 +1,529 @@
+{
+  "date_kst": "2026-11-26",
+  "device": "SM-S942N",
+  "android_sdk": 36,
+  "placement": {
+    "device": "Samsung Xclipse 960",
+    "backend": "vulkan",
+    "gpuModelBytes": 2491323904,
+    "fallbackReason": null
+  },
+  "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "asset_sha256": "148eebd4804de0bf4621ac5b42918bd60a54d44bf7c6cd20041a8da12cd00001",
+  "model": "Qwen3-4B-Q4_K_M",
+  "wire": "input",
+  "llama_cpp_commit": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+  "scope": "Device elapsed time inside the native identity judge. Excludes model load, NER, E5, SQLite, HTTP, diary/chat LLM. All names and registry candidates are synthetic. One warmup per fixture per mode, then three measured runs in rotating fixture order.",
+  "protocol": "Timed phase APK uses baseline grammar, then top-1 grammar, then top-1 plus public prefix, in that order on the same S26. Phase counts include EOS; output token count excludes EOS. Per-stage medians need not sum to median total. Final uninstrumented runs test prefix first, then fast, retaining the on-device GGUF. Temperature status is captured before each call. The two phone scenarios do not estimate population accuracy.",
+  "fixture_source": "ai/evaluation/pipeline-selection/native-timing-requests.json, input-format rows",
+  "phone": {
+    "profiled_control": {
+      "model_load_s": 3.091,
+      "native_sha256": "a3224b2e06a5bee767a3878f4a536ccdcf6da672ead0df7ea4b1031c5ad251f8",
+      "inputs": {
+        "one": {
+          "measured": 3,
+          "median_s": 22.141,
+          "all_measured_s": [
+            22.071,
+            22.186,
+            22.141
+          ],
+          "thermal_status_before": [
+            0,
+            0,
+            0
+          ],
+          "warmup_s": 25.842,
+          "stage_median_s": {
+            "setup": 0.045,
+            "prefill": 7.328,
+            "modelDecode": 3.343,
+            "sampler": 11.417,
+            "firstSelected": 7.574
+          },
+          "tokens_and_cache": {
+            "inputTokens": [
+              1412
+            ],
+            "outputTokens": [
+              56
+            ],
+            "samplerCalls": [
+              57
+            ],
+            "publicPrefixTokens": [
+              0
+            ],
+            "publicSnapshotBytes": [
+              0
+            ],
+            "fastAccepted": [
+              0
+            ]
+          }
+        },
+        "three": {
+          "measured": 3,
+          "median_s": 51.408,
+          "all_measured_s": [
+            51.449,
+            51.024,
+            51.408
+          ],
+          "thermal_status_before": [
+            0,
+            0,
+            0
+          ],
+          "warmup_s": 51.633,
+          "stage_median_s": {
+            "setup": 0.055,
+            "prefill": 9.623,
+            "modelDecode": 9.632,
+            "sampler": 32.079,
+            "firstSelected": 9.872
+          },
+          "tokens_and_cache": {
+            "inputTokens": [
+              1799
+            ],
+            "outputTokens": [
+              158
+            ],
+            "samplerCalls": [
+              159
+            ],
+            "publicPrefixTokens": [
+              0
+            ],
+            "publicSnapshotBytes": [
+              0
+            ],
+            "fastAccepted": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "profiled_fast": {
+      "model_load_s": 2.088,
+      "native_sha256": "a3224b2e06a5bee767a3878f4a536ccdcf6da672ead0df7ea4b1031c5ad251f8",
+      "inputs": {
+        "one": {
+          "measured": 3,
+          "median_s": 12.968,
+          "all_measured_s": [
+            12.077,
+            12.968,
+            14.568
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 10.317,
+          "stage_median_s": {
+            "setup": 0.067,
+            "prefill": 8.744,
+            "modelDecode": 3.892,
+            "sampler": 0.418,
+            "firstSelected": 8.803
+          },
+          "tokens_and_cache": {
+            "inputTokens": [
+              1412
+            ],
+            "outputTokens": [
+              56
+            ],
+            "samplerCalls": [
+              57
+            ],
+            "publicPrefixTokens": [
+              0
+            ],
+            "publicSnapshotBytes": [
+              0
+            ],
+            "fastAccepted": [
+              56
+            ]
+          }
+        },
+        "three": {
+          "measured": 3,
+          "median_s": 21.888,
+          "all_measured_s": [
+            19.108,
+            21.888,
+            23.92
+          ],
+          "thermal_status_before": [
+            1,
+            2,
+            2
+          ],
+          "warmup_s": 18.393,
+          "stage_median_s": {
+            "setup": 0.086,
+            "prefill": 11.648,
+            "modelDecode": 9.536,
+            "sampler": 0.548,
+            "firstSelected": 11.734
+          },
+          "tokens_and_cache": {
+            "inputTokens": [
+              1799
+            ],
+            "outputTokens": [
+              158
+            ],
+            "samplerCalls": [
+              159
+            ],
+            "publicPrefixTokens": [
+              0
+            ],
+            "publicSnapshotBytes": [
+              0
+            ],
+            "fastAccepted": [
+              158
+            ]
+          }
+        }
+      }
+    },
+    "profiled_prefix": {
+      "model_load_s": 2.208,
+      "native_sha256": "a3224b2e06a5bee767a3878f4a536ccdcf6da672ead0df7ea4b1031c5ad251f8",
+      "inputs": {
+        "one": {
+          "measured": 3,
+          "median_s": 10.406,
+          "all_measured_s": [
+            10.406,
+            10.401,
+            10.592
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 13.627,
+          "stage_median_s": {
+            "setup": 0.066,
+            "prefill": 5.314,
+            "modelDecode": 4.547,
+            "sampler": 0.491,
+            "firstSelected": 5.382
+          },
+          "tokens_and_cache": {
+            "inputTokens": [
+              1412
+            ],
+            "outputTokens": [
+              56
+            ],
+            "samplerCalls": [
+              57
+            ],
+            "publicPrefixTokens": [
+              768
+            ],
+            "publicSnapshotBytes": [
+              113256320
+            ],
+            "fastAccepted": [
+              56
+            ]
+          }
+        },
+        "three": {
+          "measured": 3,
+          "median_s": 21.897,
+          "all_measured_s": [
+            21.184,
+            21.897,
+            22.705
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 21.436,
+          "stage_median_s": {
+            "setup": 0.081,
+            "prefill": 8.545,
+            "modelDecode": 12.571,
+            "sampler": 0.677,
+            "firstSelected": 8.627
+          },
+          "tokens_and_cache": {
+            "inputTokens": [
+              1799
+            ],
+            "outputTokens": [
+              158
+            ],
+            "samplerCalls": [
+              159
+            ],
+            "publicPrefixTokens": [
+              768
+            ],
+            "publicSnapshotBytes": [
+              113256320
+            ],
+            "fastAccepted": [
+              158
+            ]
+          }
+        }
+      }
+    },
+    "final-fast": {
+      "model_load_s": 2.057,
+      "native_sha256": "3c28a13694fc2728434de04771efa8f04b9bfd8139c28bdf66514671c68e8397",
+      "inputs": {
+        "one": {
+          "measured": 3,
+          "median_s": 18.535,
+          "all_measured_s": [
+            18.535,
+            18.478,
+            18.934
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 17.63,
+          "response_sha256_matches_original_s26": "8fb75db774c5674531ba5d6158d97815591c44928798673dff9fe03cd6e1eb3b"
+        },
+        "three": {
+          "measured": 3,
+          "median_s": 32.259,
+          "all_measured_s": [
+            31.151,
+            32.259,
+            32.5
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 29.97,
+          "response_sha256_matches_original_s26": "1de68db0fa1fb277668a5679a4e9f6713ba0589671f2f2d76e165cff726b3a09"
+        }
+      }
+    },
+    "final-prefix": {
+      "model_load_s": 2.012,
+      "native_sha256": "d84ae5d06b6d3903e838390c406ea7bd31dda43898c23876a272f3f802b091a6",
+      "inputs": {
+        "one": {
+          "measured": 3,
+          "median_s": 11.266,
+          "all_measured_s": [
+            11.266,
+            11.227,
+            11.842
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 18.157,
+          "response_sha256_matches_original_s26": "8fb75db774c5674531ba5d6158d97815591c44928798673dff9fe03cd6e1eb3b"
+        },
+        "three": {
+          "measured": 3,
+          "median_s": 23.861,
+          "all_measured_s": [
+            23.527,
+            23.861,
+            24.018
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 22.794,
+          "response_sha256_matches_original_s26": "1de68db0fa1fb277668a5679a4e9f6713ba0589671f2f2d76e165cff726b3a09"
+        }
+      }
+    },
+    "release-fast": {
+      "model_load_s": 1.474,
+      "native_sha256": "190c0bf7dee06ab0f2052380f9237b99595e9043912d014d06773b564986e358",
+      "inputs": {
+        "one": {
+          "measured": 3,
+          "median_s": 16.299,
+          "all_measured_s": [
+            16.333,
+            16.174,
+            16.299
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 17.647,
+          "response_sha256_matches_original_s26": "8fb75db774c5674531ba5d6158d97815591c44928798673dff9fe03cd6e1eb3b"
+        },
+        "three": {
+          "measured": 3,
+          "median_s": 28.293,
+          "all_measured_s": [
+            27.486,
+            28.293,
+            28.438
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 27.889,
+          "response_sha256_matches_original_s26": "1de68db0fa1fb277668a5679a4e9f6713ba0589671f2f2d76e165cff726b3a09"
+        }
+      }
+    },
+    "release-prefix": {
+      "model_load_s": 1.498,
+      "native_sha256": "803583cff291899df9171fd515a47d7b225bf913f9e7c923b98afba0c2b91cb3",
+      "inputs": {
+        "one": {
+          "measured": 3,
+          "median_s": 10.467,
+          "all_measured_s": [
+            10.548,
+            10.46,
+            10.467
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 18.123,
+          "response_sha256_matches_original_s26": "8fb75db774c5674531ba5d6158d97815591c44928798673dff9fe03cd6e1eb3b"
+        },
+        "three": {
+          "measured": 3,
+          "median_s": 22.339,
+          "all_measured_s": [
+            22.107,
+            22.419,
+            22.339
+          ],
+          "thermal_status_before": [
+            2,
+            2,
+            2
+          ],
+          "warmup_s": 22.355,
+          "response_sha256_matches_original_s26": "1de68db0fa1fb277668a5679a4e9f6713ba0589671f2f2d76e165cff726b3a09"
+        }
+      }
+    }
+  },
+  "desktop_same_core": {
+    "device": "NVIDIA GeForce RTX 4070 SUPER",
+    "qwen_4b_full_vs_fast_warmed_ms": {
+      "one": {
+        "standard": {
+          "total_ms": 2001.6,
+          "first_token_ms": 281.178,
+          "prefill_ms": 255.625,
+          "decode_ms": 1734.641,
+          "sample_ms": 1117.875
+        },
+        "fast": {
+          "total_ms": 942.261,
+          "first_token_ms": 263.976,
+          "prefill_ms": 257.45,
+          "decode_ms": 666.15,
+          "sample_ms": 45.052
+        }
+      },
+      "three": {
+        "standard": {
+          "total_ms": 6146.227,
+          "first_token_ms": 411.24,
+          "prefill_ms": 373.422,
+          "decode_ms": 5697.218,
+          "sample_ms": 3601.965
+        },
+        "fast": {
+          "total_ms": 2292.291,
+          "first_token_ms": 368.998,
+          "prefill_ms": 359.029,
+          "decode_ms": 1924.549,
+          "sample_ms": 141.865
+        }
+      }
+    },
+    "qwen_4b_fast_vs_prefix_warmed_ms": {
+      "one": {
+        "uncached": {
+          "total_ms": 942.802,
+          "first_token_ms": 272.954,
+          "prefill_ms": 265.093,
+          "restore_ms": 0.0,
+          "decode_ms": 667.366,
+          "sample_ms": 42.066
+        },
+        "cached": {
+          "total_ms": 828.755,
+          "first_token_ms": 166.032,
+          "prefill_ms": 137.169,
+          "restore_ms": 19.035,
+          "decode_ms": 681.924,
+          "sample_ms": 42.413
+        }
+      },
+      "three": {
+        "uncached": {
+          "total_ms": 2317.52,
+          "first_token_ms": 343.422,
+          "prefill_ms": 335.318,
+          "restore_ms": 0.0,
+          "decode_ms": 1973.05,
+          "sample_ms": 153.225
+        },
+        "cached": {
+          "total_ms": 2238.383,
+          "first_token_ms": 233.037,
+          "prefill_ms": 204.202,
+          "restore_ms": 20.356,
+          "decode_ms": 1995.961,
+          "sample_ms": 150.627
+        }
+      }
+    },
+    "exact_eos_matches_vs_control": 92,
+    "compared": 92,
+    "cached_eos_matches_vs_fast_before_common_refactor": 92,
+    "core_sha256": {
+      "qwen-identity.hpp": "fe7178b7f00a12a0d99b5d7b3548bcc4d7f85d6d6e547b6b3995d6debfcd56f1",
+      "qwen-prompt.hpp": "2398662cd74e6da3e8f62b7ecfa111612d6c5e40155f99b6bc34b06ddc221ccc",
+      "qwen-memory.hpp": "9edaed5d3fa39cff4c2fa9b37af2ff04359d4589a73a4be8ae917e873e983e1d",
+      "public-prefix-cache.hpp": "d4d2f9fe15078fc1a4f8b037464d1b5dfb546ff68f233fb0943b01ae84c9c676",
+      "public-prefix-contract.hpp.in": "b15fed966f97ee294ba3d12d42131067a072d3844b240e8e77a30e63ca5ca06e",
+      "public-prefix-contract.cmake": "a8298c614b1a392432ce7f498a39da36b21be5efe083bfb10fd8a9c395d93286"
+    }
+  }
+}
