@@ -9,6 +9,10 @@ if (!(identityVulkan in ['true', 'false'])) {
     throw new GradleException('localIdentityVulkan must be true or false')
 }
 def identityGlslc = providers.gradleProperty('localIdentityGlslc').orNull
+def identityPublicPrefixCache = providers.gradleProperty('localIdentityPublicPrefixCache').getOrElse('false')
+if (!(identityPublicPrefixCache in ['true', 'false'])) {
+    throw new GradleException('localIdentityPublicPrefixCache must be true or false')
+}
 
 dependencies {
     implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.23.2'
@@ -33,6 +37,7 @@ android {
                 cppFlags '-std=c++17'
                 arguments '-DANDROID_STL=c++_shared', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 arguments "-DLOCAL_IDENTITY_VULKAN=${identityVulkan == 'true' ? 'ON' : 'OFF'}"
+                arguments "-DLOCAL_IDENTITY_PUBLIC_PREFIX_CACHE=${identityPublicPrefixCache == 'true' ? 'ON' : 'OFF'}"
                 if (identityGlslc) arguments "-DVulkan_GLSLC_EXECUTABLE=${identityGlslc}"
                 targets 'local_identity'
             }
