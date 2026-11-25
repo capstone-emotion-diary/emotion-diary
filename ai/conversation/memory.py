@@ -26,7 +26,7 @@ from .controls import (
     rule_for,
     wrapping_up,
 )
-from .evidence import asks_for_recall, correction_groups
+from .evidence import MEMORY_CHAR_BUDGET, asks_for_recall, correction_groups
 from .indexing import saved_chunk_ids
 from .store import ConversationStore
 
@@ -278,7 +278,10 @@ class ConversationMemory:
     def chunks(sources):
         # 임베딩은 토큰 창을 사용하되 모델에 전달할 사용자 근거는 통째로 보존한다.
         return {
-            fingerprint([s["source_id"], s["masked_text"]]): dict(s) for s in sources
+            fingerprint([s["source_id"], s["masked_text"]]): dict(s)
+            for s in sources
+            if s.get("source_kind") != "confirmed_diary"
+            or len(s["masked_text"]) <= MEMORY_CHAR_BUDGET
         }
 
     def retrieve(self, scope, registry_id, text, turns, permitted):
@@ -393,7 +396,7 @@ class ConversationMemory:
                 continue
             evidence = [by_source[k] for k in keys if k not in seen]
             length = sum(len(r["masked_text"]) for r in evidence)
-            if size + length > 6000:
+            if size + length > MEMORY_CHAR_BUDGET:
                 continue
             if (
                 selected

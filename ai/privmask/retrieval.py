@@ -63,7 +63,14 @@ class CandidateRetriever:
         return vector
 
     def search(self, store, scope, mention, context, session_id):
-        profiles = store.link_profiles(scope, mention.type, session_id)
+        from .linking import reference_surface
+
+        profiles = store.link_profiles(
+            scope,
+            mention.type,
+            session_id,
+            "" if reference_surface(mention.surface) else context,
+        )
         if not profiles:
             return {"candidates": [], "alias_overflow": False}
         query = f"이름: {mention.surface}. 문맥: {context}"
@@ -74,11 +81,15 @@ class CandidateRetriever:
             document = (
                 f"이름: {profile['canonical']}. 설명: {profile['label'][:80]}"
                 f". 별칭: {' / '.join(profile['aliases'][:4])}"
-                f". 최근 문맥: {' / '.join(profile['contexts'][:2])}"
             )
-            v = self._vector(store, scope, document)
-            if len(q) != len(v):
-                raise PrivacyError("link_embedding_dimension_changed", stage="identity")
+            similarities = []
+            for excerpt in profile["contexts"] or [""]:
+                v = self._vector(store, scope, f"{document}. 관찰 문맥: {excerpt}")
+                if len(q) != len(v):
+                    raise PrivacyError(
+                        "link_embedding_dimension_changed", stage="identity"
+                    )
+                similarities.append(sum(a * b for a, b in zip(q, v)))
             exact = alias_key(mention.surface) in {
                 alias_key(profile["canonical"]),
                 *(alias_key(a) for a in profile["aliases"]),
@@ -86,7 +97,7 @@ class CandidateRetriever:
             ranked.append(
                 {
                     **profile,
-                    "semantic_similarity": sum(a * b for a, b in zip(q, v)),
+                    "semantic_similarity": max(similarities),
                     "alias_match": exact,
                 }
             )

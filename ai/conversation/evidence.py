@@ -16,9 +16,18 @@ CORRECTION = re.compile(r"정정|아니라|잘못\s*말|실수로\s*말")
 RECONSIDER = re.compile(
     r"(?:다시\s*보|보니|확인해\s*보|알고\s*보)|^아[,， ]+.*(?:였|이었)(?:네|어|다)"
 )
+# These connectives qualify a previous assertion even without repeating its topic.
+QUALIFIER = re.compile(
+    r"^(?:하지만|그러나|다만|실은|사실은|아직\s*실제로|그건|그게|그것은)"
+)
+REFERENTIAL = re.compile(
+    r"^(?:방금|아까|앞에서?|그건|그게|그걸|그\s*(?:말|계획|일정|약속))"
+)
+CANCEL = re.compile(r"취소|철회|잘못\s*말")
 VALUE_KIND = re.compile(
     r"([월화수목금토일])요일|(?:\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(권|곡|개|명|장|시|분|번|년|월|일)"
 )
+MEMORY_CHAR_BUDGET = 6000
 
 
 def asks_for_recall(text):
@@ -34,6 +43,7 @@ def asks_for_recall(text):
 
 def correction_groups(sources):
     groups = {}
+    positions = {}
     by_session = defaultdict(list)
     prior_topics = defaultdict(list)
     ordered = sorted(
@@ -49,8 +59,14 @@ def correction_groups(sources):
             "요일" if match[1] else match[2] for match in VALUE_KIND.finditer(text)
         }
         refs = people(text)
+        dependent = QUALIFIER.search(text) or (
+            REFERENTIAL.search(text) and CANCEL.search(text)
+        )
         if row.get("source_kind") != "confirmed_diary" and (
-            CORRECTION.search(text) or RECONSIDER.search(text)
+            dependent
+            or CANCEL.search(text)
+            or CORRECTION.search(text)
+            or RECONSIDER.search(text)
         ):
             previous = by_session[sid]
             # Across sessions require explicit reference and distinctive shared content.
@@ -59,6 +75,13 @@ def correction_groups(sources):
                 candidates = list(
                     {r[0]: r for w in words for r in prior_topics[w]}.values()
                 )
+            adjacent = (
+                previous[-1]
+                if previous and positions[previous[-1][0]] + 1 == row["turn_index"]
+                else None
+            )
+            if adjacent and (QUALIFIER.search(text) or text.startswith("방금")):
+                candidates = [adjacent]
             matches = defaultdict(list)
             for old_key, old_words, old_refs, old_sid, old_kinds in candidates:
                 overlap = len(words & old_words)
@@ -67,9 +90,22 @@ def correction_groups(sources):
                 if old_sid != sid and overlap < 2:
                     continue
                 score = overlap * 2 + len(kinds & old_kinds)
+                if (
+                    dependent
+                    and re.search(r"일정|약속|계획", text)
+                    and "요일" in old_kinds
+                ):
+                    score += 1
                 if score:
                     matches[score].append(old_key)
             anchor = None
+            if (
+                dependent
+                and adjacent
+                and not matches
+                and not (refs and adjacent[2] and refs.isdisjoint(adjacent[2]))
+            ):
+                anchor = adjacent[0]
             if matches:
                 leaders = matches[max(matches)]
                 if len({tuple(groups.get(k, [k])) for k in leaders}) == 1:
@@ -86,13 +122,14 @@ def correction_groups(sources):
             for member in chain:
                 groups[member] = chain
         item = (key, words, refs, sid, kinds)
+        positions[key] = row["turn_index"]
         by_session[sid].append(item)
         for word in words:
             prior_topics[word].append(item)
     return groups
 
 
-def diary_excerpts(text):
+def diary_excerpts(text, *, long_diary=False):
     """Preserve exact spans, including qualifiers, quotations and decimal points."""
     view = QUOTES.sub(lambda m: " " * len(m[0]), text)
     ends = [
@@ -102,6 +139,21 @@ def diary_excerpts(text):
             view,
         )
     ]
+    if long_diary and len(text) > MEMORY_CHAR_BUDGET:
+        # A diary may omit punctuation between completed sentences. Accept an
+        # explicit new time frame, but never cut a word or a quoted passage to fit.
+        ends = sorted(
+            set(ends).union(
+                m.start(2)
+                for m in re.finditer(
+                    r"([가-힣])[다어](\s+)(?=(?:다음\s*날|그날\s*저녁|오늘\s*아침|저녁에는|오후에는)\s)",
+                    view,
+                )
+                # Jongseong ㅆ marks the past in 갔다, 마쳤다, 했다, etc.
+                if (ord(m[1]) - ord("가")) % 28 == 20
+                and text[m.start(2) : m.end(2)].isspace()
+            )
+        )
     start = 0
     last_start = 0
     spans = []
@@ -122,7 +174,7 @@ def diary_excerpts(text):
 
 
 def diary_units(parent, text):
-    excerpts = diary_excerpts(text)
+    excerpts = diary_excerpts(text, long_diary=True)
     for i, part in enumerate(excerpts):
         yield (parent if len(excerpts) == 1 else fingerprint([parent, i, part])), part
 

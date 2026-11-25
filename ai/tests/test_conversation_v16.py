@@ -7,7 +7,7 @@ from test_conversation_memory import TestEmbedder, payload
 
 from conversation.config import ConversationSettings
 from conversation.diary import DiaryService
-from conversation.evidence import correction_groups
+from conversation.evidence import correction_groups, diary_units
 from conversation.memory import ConversationMemory, SQLiteVectorIndex
 from conversation.responder import ConversationResponder
 from conversation.service import ConversationService
@@ -71,6 +71,79 @@ class MemoryRevisionsTest(unittest.TestCase):
             self.recall("지난번 도서관에서 시집을 빌린 요일은?"), [original, corrected]
         )
         self.assertEqual(self.recall("지난번 붕어빵은 몇 개였지?"), [separate])
+
+    def test_recall_keeps_following_qualifier_below_similarity_threshold(self):
+        original = "발표 때 자신감이 있었어."
+        qualifier = "아직 실제로 한 것은 아니고 리허설에서 느낀 거야."
+        self.session([original, qualifier])
+        self.assertEqual(self.recall("지난 발표를 기억해?"), [original, qualifier])
+        self.assertEqual(self.recall("지난 발표를 기억해?", registry="other"), [])
+
+    def test_schedule_cancellation_after_an_unrelated_event(self):
+        plan = "발표는 금요일에 하기로 했어."
+        cancel = "아까 말한 일정은 취소했어."
+        self.session([plan, "간식으로 사과를 먹었어.", cancel])
+        self.assertEqual(self.recall("지난 발표 일정을 기억해?"), [plan, cancel])
+
+    def test_unpermitted_qualifier_suppresses_original(self):
+        self.session(
+            ["발표 때 자신감이 있었어.", "다만 [PERSON_001] 앞에서 연습한 거야."]
+        )
+        self.assertEqual(self.recall("지난 발표를 기억해?"), [])
+
+    def test_indivisible_diary_unit_must_fit_in_full_before_indexing(self):
+        for size in [5999, 6000, 6001]:
+            text = "발표 " + "가" * (size - 3)
+            rows = [
+                {
+                    "source_kind": "confirmed_diary",
+                    "source_id": key,
+                    "masked_text": part,
+                }
+                for key, part in diary_units("original", text)
+            ]
+            self.assertEqual(rows[0]["masked_text"], text)
+            self.assertEqual(bool(ConversationMemory.chunks(rows)), size <= 6000)
+        quoted = (
+            "민수는 “" + "가" * 6000 + "라고 썼다 다음 날 발표를 연습했다”라고 말했다."
+        )
+        self.assertEqual(list(diary_units("original", quoted)), [("original", quoted)])
+
+    def test_long_edited_diary_retrieves_complete_evidence_only(self):
+        original = "발표 준비를 했다."
+        sid = self.session([original], close=False)
+        d = self.diary.execute(
+            "user", sid, "draft", {"request_id": "draft", "expected_revision": 1}
+        )
+        kept = "다음 날 발표를 연습했다. 하지만 아직 무대에 서지는 않았다."
+        # No sentence punctuation between the long first event and the next day.
+        edit = payload("가" * 6001 + "라고 썼다 " + kept)
+        e = self.diary.execute(
+            "user",
+            sid,
+            "edit_draft",
+            {
+                "request_id": edit["request_id"],
+                "draft_id": d["draft_id"],
+                "expected_draft_revision": d["draft_revision"],
+                "message": edit,
+            },
+        )
+        self.diary.execute(
+            "user",
+            sid,
+            "confirm_diary",
+            {
+                "request_id": "confirm",
+                "confirmed": True,
+                "draft_id": d["draft_id"],
+                "expected_draft_revision": e["draft_revision"],
+                "reviewed_source_ids": d["source_request_ids"],
+            },
+        )
+        self.chat.close("user", sid, {"request_id": "close", "expected_revision": 1})
+        self.restart()
+        self.assertEqual(self.recall("지난 발표를 기억해?"), [kept])
 
     def test_multiple_revisions_still_return_latest(self):
         rows = [

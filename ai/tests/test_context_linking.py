@@ -9,6 +9,7 @@ from privmask.detection import Mention
 from privmask.linking import ContextResolver, LocalLinkJudge, add_references
 from privmask.local import LocalStore, MaskingEngine
 from privmask.ner import explicit_mentions
+from privmask.observations import observation_context
 from privmask.protocol import PrivacyError
 from privmask.retrieval import CandidateRetriever
 
@@ -76,6 +77,78 @@ class ContextLinkingTest(unittest.TestCase):
         return ContextResolver(
             CandidateRetriever(self.encoder, top_k), ScriptedJudge(decisions)
         )
+
+    def test_observation_keeps_complete_correction_or_withholds_it(self):
+        head = "민수와 졸업작품을 만들었다."
+        correction = "다만 " + "자료를 찾아보니 " * 13 + "같은 조에 있었던 건 영수였다."
+        text = head + " " + correction + " 그때 발표는 영수가 했어."
+        self.assertEqual(observation_context(text, 0, 2), text)
+        current = text.index("영수")
+        self.assertEqual(observation_context(text, current, current + 2), text)
+        self.assertEqual(observation_context(text + " 다만 " + "가" * 100, 0, 2), "")
+
+    def test_old_observation_recovered_from_span_and_sent_to_judge(self):
+        peer = self.store.register("alice", "PERSON", "민수")
+        self.store.register("alice", "PERSON", "민수")
+        resolver = self.resolver(
+            [decision("m1", "link_existing", peer["entity_id"], "민수")]
+        )
+        clue = "😀 민수가 “졸업작품이야. 내가 만들었어”라고 말했다. 다만 실험실 발표는 다른 동창과 했다."
+        self.engine.prepare("old", clue, detector("민수"), resolver=resolver)
+        self.engine.finalize("old")
+        self.store.db.execute("UPDATE link_observations SET context='민수와 졸'")
+        self.store.db.execute("PRAGMA user_version=0")
+        self.store.close()
+        self.store = LocalStore(self.path)
+        self.engine = MaskingEngine(self.store, "alice")
+        self.store.db.executemany(
+            "INSERT INTO link_observations VALUES (?,?,?,?,?,?,?,?)",
+            [
+                (
+                    "alice",
+                    f"n{i}",
+                    "m1",
+                    peer["entity_id"],
+                    "work",
+                    "민수",
+                    "민수와 회식을 했다.",
+                    "{}",
+                )
+                for i in range(100)
+            ],
+        )
+        self.engine.prepare(
+            "again",
+            "졸업작품을 같이 만든 민수였어.",
+            detector("민수"),
+            resolver=resolver,
+        )
+        candidates = resolver.judge.bundle["mentions"][0]["candidates"]
+        selected = next(c for c in candidates if c["entity_id"] == peer["entity_id"])
+        self.assertEqual(selected["contexts"][0], clue)
+        self.assertEqual(len(candidates), 2)
+        self.assertFalse(
+            next(
+                c["contexts"] for c in candidates if c["entity_id"] != peer["entity_id"]
+            )
+        )
+        self.encoder.identity = "replacement-encoder"
+        before = self.encoder.calls
+        self.engine.prepare(
+            "after-model-change",
+            "졸업작품을 같이 만든 민수였어.",
+            detector("민수"),
+            resolver=self.resolver([decision("m1", "unresolved", evidence="")]),
+        )
+        self.assertGreater(self.encoder.calls, before)
+        self.store.db.execute("DELETE FROM link_observations WHERE request_id='old'")
+        self.engine.prepare(
+            "after-delete",
+            "졸업작품을 같이 만든 민수였어.",
+            detector("민수"),
+            resolver=resolver,
+        )
+        self.assertNotIn(clue, str(resolver.judge.bundle))
 
     def test_existing_reused_without_user_confirmation_and_survives_restart(self):
         entity = self.store.register("alice", "PERSON", "김민수", "회사 동료")

@@ -1,5 +1,6 @@
 import { BackgroundPipeline } from './pipeline.ts';
 import { emptyMemory } from './pipeline-types.ts';
+import { upgradeObservations } from './observations.ts';
 import type {
   BackgroundRuntime,
   MemoryState,
@@ -34,6 +35,7 @@ export function nativeStorage(native: NativeBackground): MemoryStorage {
         : emptyMemory();
       if (state.version !== 1)
         throw new Error('unsupported_identity_memory_version');
+      upgradeObservations(state);
       return { revision: row.revision, state };
     },
     compareAndSwap: (scope, revision, state) =>
