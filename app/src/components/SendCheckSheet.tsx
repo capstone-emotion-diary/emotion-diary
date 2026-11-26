@@ -1,0 +1,189 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import ShieldIcon from '../assets/icons/shield.svg';
+import {
+  quoted,
+  sameChoice,
+  type MaskedPart,
+  type MaskItem,
+  type WhoCheck,
+  type WhoChoice,
+} from '../conversation/sendCheck';
+import { keepAll } from '../theme/text';
+import { colors, radius, typography } from '../theme/tokens';
+import { BottomSheet } from './BottomSheet';
+import { Button } from './Button';
+import { ChoicePill } from './ChoicePill';
+import { MaskedText } from './MaskedText';
+import { MaskItemList } from './MaskItemList';
+
+type SendCheckSheetProps = {
+  visible: boolean;
+  parts: MaskedPart[];
+  items: MaskItem[];
+  // 같은 이름 후보가 있을 때만 "누구인지 확인" 블록이 보인다.
+  who?: WhoCheck;
+  whoChoice?: WhoChoice;
+  onWhoChoice: (choice: WhoChoice) => void;
+  // 가린 표시 풀기(사람·주소 등), 민감정보 표현 바꾸기
+  onRelease: (id: string) => void;
+  onChangeSensitive: (id: string) => void;
+  // 놓친 후보·단어를 가리기(02-2 종류 선택을 연다)
+  onMaskSuggestion: (id: string) => void;
+  onMaskWord: (word: string) => void;
+  onCancel: () => void;
+  onSend: () => void;
+};
+
+// 02-1 보내기 전 확인 (F2·F3). 가린 문장을 보여 주고, 사람이 고친 뒤 보낸다.
+// 마스킹 결과와 고른 값은 props로만 주고받고, 마스킹 모듈 연결은 다음 단계에서 한다.
+export function SendCheckSheet({
+  visible,
+  parts,
+  items,
+  who,
+  whoChoice,
+  onWhoChoice,
+  onRelease,
+  onChangeSensitive,
+  onMaskSuggestion,
+  onMaskWord,
+  onCancel,
+  onSend,
+}: SendCheckSheetProps) {
+  const suggestions = parts.flatMap((p) =>
+    p.kind === 'suggestion' ? [{ id: p.id, text: p.text }] : [],
+  );
+  const choices: { label: string; choice: WhoChoice }[] = who
+    ? [
+        ...who.candidates.map((c) => ({
+          label: c.name,
+          choice: { kind: 'existing', entityId: c.entityId } as WhoChoice,
+        })),
+        { label: '새 사람', choice: { kind: 'new' } },
+        { label: '이름 아님', choice: { kind: 'not_name' } },
+      ]
+    : [];
+
+  return (
+    <BottomSheet visible={visible} onClose={onCancel}>
+      <View style={styles.titleRow}>
+        <ShieldIcon width={22} height={22} color={colors.brandPrimary} />
+        <Text
+          accessibilityRole="header"
+          style={[typography.titleMedium, styles.primary]}
+        >
+          보내기 전에 확인해 주세요
+        </Text>
+      </View>
+      <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
+        이렇게 가려서 보낼게요. 놓친 단어는 길게 눌러 가리고, 잘못 가린 표시는
+        눌러서 풀어요. 보낸 뒤에는 되돌릴 수 없어요.
+      </Text>
+      <MaskedText
+        parts={parts}
+        onPressMask={onRelease}
+        onPressSuggestion={onMaskSuggestion}
+        onLongPressWord={onMaskWord}
+      />
+      {who && (
+        <View style={styles.who}>
+          <View style={styles.whoHead}>
+            <Text style={[typography.bodyStrong, styles.primary]}>
+              {quoted(who.surface, '은', '는')} 누구인가요?
+            </Text>
+            <Text style={[typography.caption, styles.tertiary]}>
+              같은 이름이 {who.candidates.length}명 있어요
+            </Text>
+          </View>
+          <View accessibilityRole="radiogroup" style={styles.choices}>
+            {choices.map(({ label, choice }) => (
+              <ChoicePill
+                key={label}
+                label={label}
+                selected={sameChoice(whoChoice, choice)}
+                onPress={() => onWhoChoice(choice)}
+              />
+            ))}
+          </View>
+        </View>
+      )}
+      <Text style={[typography.captionStrong, styles.secondary]}>
+        가릴 항목
+      </Text>
+      <MaskItemList
+        items={items}
+        action={{
+          label: (item) => (item.type === 'SENSITIVE' ? '바꾸기' : '풀기'),
+          onPress: (id) => {
+            const item = items.find((i) => i.id === id);
+            if (item?.type === 'SENSITIVE') onChangeSensitive(id);
+            else onRelease(id);
+          },
+        }}
+        suggestions={suggestions}
+        onMaskSuggestion={onMaskSuggestion}
+      />
+      <View style={styles.actions}>
+        <Button
+          variant="secondary"
+          label="취소"
+          onPress={onCancel}
+          style={styles.cancel}
+        />
+        <Button
+          label="이대로 보내기"
+          // 누구인지 확인이 있으면 고른 뒤에 보낼 수 있다.
+          disabled={!!who && !whoChoice}
+          onPress={onSend}
+          style={styles.send}
+        />
+      </View>
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  who: {
+    gap: 8,
+    padding: 12,
+    borderRadius: radius.r12,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+  },
+  whoHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  choices: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  cancel: {
+    width: 104,
+  },
+  send: {
+    flex: 1,
+  },
+  primary: {
+    color: colors.textPrimary,
+  },
+  secondary: {
+    color: colors.textSecondary,
+  },
+  tertiary: {
+    color: colors.textTertiary,
+  },
+});

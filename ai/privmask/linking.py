@@ -224,13 +224,17 @@ class ContextResolver:
         }
         if len(canonical_json(bundle)) > self.max_prompt_chars:
             raise PrivacyError("link_prompt_budget_exceeded", stage="identity")
-        result = self.judge.decide(bundle)
-        plans = self._validate(result, targets, candidates, text)
+        plans, details = self._resolve_bundle(bundle, targets, candidates, store, scope)
         return plans, {
             "resolver": self.identity,
             "session_id": session_id,
             "candidates": candidates,
+            **details,
         }
+
+    def _resolve_bundle(self, bundle, targets, candidates, store, scope):
+        result = self.judge.decide(bundle)
+        return self._validate(result, targets, candidates, bundle["text"]), {}
 
     @staticmethod
     def _validate(result, mentions, candidates, text):

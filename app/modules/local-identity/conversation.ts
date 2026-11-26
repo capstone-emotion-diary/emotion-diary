@@ -8,7 +8,13 @@ import type {
   Payload,
   Span,
 } from './pipeline-types.ts';
-import type { Binding, ChatSession, Outbox } from './conversation-types.ts';
+import { CONVERSATION_STYLES } from './conversation-types.ts';
+import type {
+  Binding,
+  ChatSession,
+  ConversationStyle,
+  Outbox,
+} from './conversation-types.ts';
 import {
   unavailableGeneralizer,
   validateGeneralization,
@@ -211,13 +217,18 @@ export class BackgroundConversation {
       session_id: sessionId,
       revision: session.revision,
       status: session.status,
+      style: session.style ?? 'guided',
       pending_request_ids: Object.entries(session.outbox)
         .filter(([, outbox]) => !outbox.response)
         .map(([rid]) => rid),
     }));
   }
-  async create(requestId: string) {
+  /** style을 주지 않으면 요청 본문이 이전과 같고 서버는 guided로 만든다. */
+  async create(requestId: string, style?: ConversationStyle) {
     id(requestId);
+    if (style !== undefined && !CONVERSATION_STYLES.includes(style))
+      throw new Error('invalid_conversation_style');
+    const wanted = style ?? 'guided';
     if (this.generalizer === unavailableGeneralizer)
       throw new Error('generalization_not_configured');
     const prepared = await this.change((state) => {
@@ -227,7 +238,8 @@ export class BackgroundConversation {
         this.generalizer.identity
       ] ??= this.uuid());
       const sid = server.creations[requestId];
-      if (sid) this.session(state, sid);
+      if (sid && (this.session(state, sid).style ?? 'guided') !== wanted)
+        throw new Error('request_id_conflict');
       return { registry, sid };
     });
     if (prepared.sid) return prepared.sid;
@@ -235,6 +247,7 @@ export class BackgroundConversation {
       await this.request('POST', '/v1/conversations', {
         request_id: requestId,
         registry_id: prepared.registry,
+        ...(style === undefined ? {} : { style }),
       }),
       ['session_id', 'status', 'revision'],
     );
@@ -257,6 +270,7 @@ export class BackgroundConversation {
         status: 'active',
         bindings: {},
         outbox: {},
+        ...(wanted === 'guided' ? {} : { style: wanted }),
       };
       return sid;
     });

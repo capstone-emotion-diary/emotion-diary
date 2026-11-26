@@ -1,0 +1,716 @@
+[
+  {
+    "id": "blind24-01",
+    "family": "일상 색과 재질",
+    "text": "반투명 실리콘 뚜껑을 뒤집어 씻었다. 말리고 나서야 유리 병 안쪽에도 물방울이 남았다는 걸 알아챘다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-02",
+    "family": "일상 방향 표지",
+    "text": "지하 통로에서 화살표가 두 갈래로 갈라졌다. 걸어온 쪽으로 돌아가 보니 바닥 안내판을 거꾸로 보고 있었다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-03",
+    "family": "기록된 이름이 없는 메모",
+    "text": "전기 요금 고지서 봉투를 뒤집어 장 볼 목록을 적었다. 집에 와 보니 깨만 두 번 샀다.",
+    "registry": [
+      {
+        "key": "other",
+        "type": "PERSON",
+        "canonical": "장두림",
+        "label": "옆 건물의 목공 강사"
+      }
+    ],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-04",
+    "family": "처음 만난 사람 한 명",
+    "text": "집 앞 수선집에서 처음 만난 봉예찬에게 끊어진 가방끈을 보여 줬다. 안쪽에 검은 천을 덧대면 된단다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 16,
+        "end": 19,
+        "type": "PERSON",
+        "surface": "봉예찬",
+        "target": "tailor",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "tailor": "봉예찬"
+    }
+  },
+  {
+    "id": "blind24-05",
+    "family": "처음 만난 둘과 다른 역할",
+    "text": "사진 암실 기초반에서 처음 인사했다. 심이솔은 필름을 감고 채무연은 불을 끄기 전에 타이머부터 맞췄다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 21,
+        "end": 24,
+        "type": "PERSON",
+        "surface": "심이솔",
+        "target": "roll",
+        "source": "name"
+      },
+      {
+        "start": 33,
+        "end": 36,
+        "type": "PERSON",
+        "surface": "채무연",
+        "target": "timer",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "roll": "심이솔",
+      "timer": "채무연"
+    }
+  },
+  {
+    "id": "blind24-06",
+    "family": "등록자 한 명",
+    "text": "연필 자국이 번진 경첩 도면을 엄태겸에게 다시 받았다. 집 열쇠 보관함을 만들어 준 바로 그 가구 수리사다.",
+    "registry": [
+      {
+        "key": "repair",
+        "type": "PERSON",
+        "canonical": "엄태겸",
+        "label": "열쇠 보관함을 만들어 준 가구 수리사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 17,
+        "end": 20,
+        "type": "PERSON",
+        "surface": "엄태겸",
+        "target": "repair",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-07",
+    "family": "등록된 전체 이름과 활동",
+    "text": "옥시원과 저녁 종소리를 녹음했다. 지난번에도 이 친구가 마이크를 들고 나는 헤드폰을 썼다.",
+    "registry": [
+      {
+        "key": "bell",
+        "type": "PERSON",
+        "canonical": "옥시원",
+        "label": "함께 거리의 소리를 채집하는 친구"
+      },
+      {
+        "key": "flower",
+        "type": "PERSON",
+        "canonical": "하결온",
+        "label": "압화를 만드는 공방 이웃"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "type": "PERSON",
+        "surface": "옥시원",
+        "target": "bell",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-08",
+    "family": "확인한 별명만 나타남",
+    "text": "인쇄실에서 활자새가 맨 끝의 글자를 바꾸자고 했다. 학교 신문을 함께 찍을 때부터 쓰던 별명이라 목소리보다 먼저 알아챘다.",
+    "registry": [
+      {
+        "key": "press",
+        "type": "PERSON",
+        "canonical": "석해담",
+        "label": "학교 신문 인쇄실 조판 담당",
+        "aliases": [
+          "활자새"
+        ]
+      },
+      {
+        "key": "tile",
+        "type": "PERSON",
+        "canonical": "허단율",
+        "label": "집 현관 타일을 붙여 준 사람"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 6,
+        "end": 9,
+        "type": "PERSON",
+        "surface": "활자새",
+        "target": "press",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-09",
+    "family": "전체 이름 안에 별도 등록 이름",
+    "text": "남은설이 만든 조명이 켜졌다. 뒤이어 무대 감독 은설이 암전 신호를 보냈다. 두 사람의 이름이 겹쳐 큐시트에는 직책까지 적었다.",
+    "registry": [
+      {
+        "key": "stage",
+        "type": "PERSON",
+        "canonical": "남은설",
+        "label": "공연 조명 설계자"
+      },
+      {
+        "key": "director",
+        "type": "PERSON",
+        "canonical": "은설",
+        "label": "두 글자 이름을 쓰는 무대 감독"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "type": "PERSON",
+        "surface": "남은설",
+        "target": "stage",
+        "source": "name"
+      },
+      {
+        "start": 27,
+        "end": 29,
+        "type": "PERSON",
+        "surface": "은설",
+        "target": "director",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-10",
+    "family": "동명이인의 역할이 명시됨",
+    "text": "곽해빈이 신발 밑창 아래에 한 겹 더 붙여 줬다. 등산화만 가져가는 구두 수선집 주인과 오늘은 날씨 얘기도 했다.",
+    "registry": [
+      {
+        "key": "radio",
+        "type": "PERSON",
+        "canonical": "곽해빈",
+        "label": "심야 방송 음악 선곡자"
+      },
+      {
+        "key": "shoe",
+        "type": "PERSON",
+        "canonical": "곽해빈",
+        "label": "등산화를 고치는 구두 수선집 주인"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "type": "PERSON",
+        "surface": "곽해빈",
+        "target": "shoe",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-11",
+    "family": "연락처 검색에 동명이인 둘",
+    "text": "문자 초안 맨 위에 변도하라고만 떴다. 독립 출판 강좌에서 본 쪽인지 옛날 탁구 짝인지 알 수 없어 보내지 않았다.",
+    "registry": [
+      {
+        "key": "editor",
+        "type": "PERSON",
+        "canonical": "변도하",
+        "label": "독립 출판 강좌 동료"
+      },
+      {
+        "key": "table",
+        "type": "PERSON",
+        "canonical": "변도하",
+        "label": "옛날 탁구 복식 짝"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 11,
+        "end": 14,
+        "type": "PERSON",
+        "surface": "변도하",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-12",
+    "family": "같은 별칭으로 등록된 서로 다른 사람",
+    "text": "공용 우산에 솔콩이라고 쓰여 있었다. 공방에서 그 별명을 둘이 같이 써서 어느 보관함에 꽂을지 정하지 못했다.",
+    "registry": [
+      {
+        "key": "mug",
+        "type": "PERSON",
+        "canonical": "이새림",
+        "label": "머그잔 유약을 맡은 공방 회원",
+        "aliases": [
+          "솔콩"
+        ]
+      },
+      {
+        "key": "silk",
+        "type": "PERSON",
+        "canonical": "이유설",
+        "label": "천 염색을 맡은 공방 회원",
+        "aliases": [
+          "솔콩"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 7,
+        "end": 9,
+        "type": "PERSON",
+        "surface": "솔콩",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-13",
+    "family": "서로 다른 두 등록 인물에 대한 정정",
+    "text": "공채린이 스캐너를 껐다고 메모했는데 착각이었다. 기록을 넘겨 보니 전원을 내린 건 최산결이고 앞사람은 전시물 사진만 찍었다.",
+    "registry": [
+      {
+        "key": "scanner",
+        "type": "PERSON",
+        "canonical": "공채린",
+        "label": "전시물 사진 기록자"
+      },
+      {
+        "key": "guard",
+        "type": "PERSON",
+        "canonical": "최산결",
+        "label": "전시장 야간 당직자"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "type": "PERSON",
+        "surface": "공채린",
+        "target": "scanner",
+        "source": "name"
+      },
+      {
+        "start": 46,
+        "end": 49,
+        "type": "PERSON",
+        "surface": "최산결",
+        "target": "guard",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-14",
+    "family": "등록인과 새 방문객, 비슷한 이름",
+    "text": "접수대에 처음 온 유정늬가 서명했다. 자주 들르는 유정희의 회원증을 줄 뻔해서 철자를 다시 읽었다.",
+    "registry": [
+      {
+        "key": "member",
+        "type": "PERSON",
+        "canonical": "유정희",
+        "label": "공유 작업실 기존 회원"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 10,
+        "end": 13,
+        "type": "PERSON",
+        "surface": "유정늬",
+        "target": "visitor",
+        "source": "name"
+      },
+      {
+        "start": 28,
+        "end": 31,
+        "type": "PERSON",
+        "surface": "유정희",
+        "target": "member",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "visitor": "유정늬"
+    }
+  },
+  {
+    "id": "blind24-15",
+    "family": "한 사람과 다음 문장의 지칭",
+    "text": "나결빈과 둘이서 밤길 반사띠를 달았다. 내가 종이 받침을 떼는 동안 그분이 끈을 팽팽하게 잡아 주었다.",
+    "registry": [
+      {
+        "key": "runner",
+        "type": "PERSON",
+        "canonical": "나결빈",
+        "label": "함께 야간 산책로 표지를 다는 이웃"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "type": "PERSON",
+        "surface": "나결빈",
+        "target": "runner",
+        "source": "name"
+      },
+      {
+        "start": 38,
+        "end": 40,
+        "type": "PERSON",
+        "surface": "그분",
+        "target": "runner",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-16",
+    "family": "지칭이 둘 중 누구인지 모름",
+    "text": "조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.",
+    "registry": [
+      {
+        "key": "binder",
+        "type": "PERSON",
+        "canonical": "조온찬",
+        "label": "제본 모임 회원"
+      },
+      {
+        "key": "folder",
+        "type": "PERSON",
+        "canonical": "목진솔",
+        "label": "종이접기 강좌 동료"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "type": "PERSON",
+        "surface": "조온찬",
+        "target": "binder",
+        "source": "name"
+      },
+      {
+        "start": 5,
+        "end": 8,
+        "type": "PERSON",
+        "surface": "목진솔",
+        "target": "folder",
+        "source": "name"
+      },
+      {
+        "start": 26,
+        "end": 30,
+        "type": "PERSON",
+        "surface": "그 사람",
+        "target": null,
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-17",
+    "family": "새 인물과 다시 부른 이름",
+    "text": "텃밭 첫날 처음 말을 건 사람은 선재아였다. 물뿌리개를 돌려줄 때 재아에게 발아한 씨앗도 보여 줬다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 18,
+        "end": 21,
+        "type": "PERSON",
+        "surface": "선재아",
+        "target": "neighbor",
+        "source": "name"
+      },
+      {
+        "start": 37,
+        "end": 39,
+        "type": "PERSON",
+        "surface": "재아",
+        "target": "neighbor",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "neighbor": "선재아"
+    }
+  },
+  {
+    "id": "blind24-18",
+    "family": "등록된 기관과 긴 기관 명칭",
+    "text": "고리빛공방에 액자를 맡기고, 제작비 지원 서류는 별개 기관인 고리빛공방협동조합에 냈다. 두 영수증을 따로 접었다.",
+    "registry": [
+      {
+        "key": "shop",
+        "type": "ORGANIZATION",
+        "canonical": "고리빛공방",
+        "label": "개인 액자 제작 공방"
+      },
+      {
+        "key": "coop",
+        "type": "ORGANIZATION",
+        "canonical": "고리빛공방협동조합",
+        "label": "지역 제작비 지원 협동조합"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 5,
+        "type": "ORGANIZATION",
+        "surface": "고리빛공방",
+        "target": "shop",
+        "source": "name"
+      },
+      {
+        "start": 34,
+        "end": 43,
+        "type": "ORGANIZATION",
+        "surface": "고리빛공방협동조합",
+        "target": "coop",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-19",
+    "family": "처음 찾은 기관",
+    "text": "처음 찾아간 물결홈기록관에서 오래된 포장지 도안을 열람했다. 종이에 생긴 접힌 자국까지 남아 있었다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 7,
+        "end": 13,
+        "type": "ORGANIZATION",
+        "surface": "물결홈기록관",
+        "target": "archive",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "archive": "물결홈기록관"
+    }
+  },
+  {
+    "id": "blind24-20",
+    "family": "기관 정정과 확인 별칭",
+    "text": "우편물을 느린돛센터 앞으로 썼다가 봉투를 바꿨다. 지원서 접수처는 달구름실이고 처음 적은 곳은 교육장이다.",
+    "registry": [
+      {
+        "key": "camp",
+        "type": "ORGANIZATION",
+        "canonical": "느린돛센터",
+        "label": "강습이 열리는 교육장"
+      },
+      {
+        "key": "desk",
+        "type": "ORGANIZATION",
+        "canonical": "달구름지원실",
+        "label": "체험 활동 지원서 접수처",
+        "aliases": [
+          "달구름실"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 5,
+        "end": 10,
+        "type": "ORGANIZATION",
+        "surface": "느린돛센터",
+        "target": "camp",
+        "source": "name"
+      },
+      {
+        "start": 37,
+        "end": 41,
+        "type": "ORGANIZATION",
+        "surface": "달구름실",
+        "target": "desk",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-21",
+    "family": "사람과 같은 단어가 들어간 기관",
+    "text": "유담결이 인쇄한 엽서를 담결인쇄소에서 받았다. 작가와 가게 이름이 비슷하지만 계산은 가게에 했다.",
+    "registry": [
+      {
+        "key": "maker",
+        "type": "PERSON",
+        "canonical": "유담결",
+        "label": "판화 엽서 작가"
+      },
+      {
+        "key": "print",
+        "type": "ORGANIZATION",
+        "canonical": "담결인쇄소",
+        "label": "동네 인쇄소"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "type": "PERSON",
+        "surface": "유담결",
+        "target": "maker",
+        "source": "name"
+      },
+      {
+        "start": 13,
+        "end": 18,
+        "type": "ORGANIZATION",
+        "surface": "담결인쇄소",
+        "target": "print",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-22",
+    "family": "문맥이 다른 동명이인 둘이 한 글에 등장",
+    "text": "장갑 치수를 재 준 재단사 배여울에게 감사 인사를 했다. 저녁에 만난 같은 이름의 수영 강사 배여울에게는 물안경을 돌려줬다.",
+    "registry": [
+      {
+        "key": "tail",
+        "type": "PERSON",
+        "canonical": "배여울",
+        "label": "장갑을 만들어 주는 재단사"
+      },
+      {
+        "key": "swim",
+        "type": "PERSON",
+        "canonical": "배여울",
+        "label": "주말 수영 강사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 15,
+        "end": 18,
+        "type": "PERSON",
+        "surface": "배여울",
+        "target": "tail",
+        "source": "name"
+      },
+      {
+        "start": 52,
+        "end": 55,
+        "type": "PERSON",
+        "surface": "배여울",
+        "target": "swim",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "blind24-23",
+    "family": "등록자와 새 기관에서 만남",
+    "text": "예전 지도 선생님 강별하와 처음 가 본 쑥잎길배움터에서 나란히 앉아 종이 지형도를 펼쳤다.",
+    "registry": [
+      {
+        "key": "teacher",
+        "type": "PERSON",
+        "canonical": "강별하",
+        "label": "예전 지도를 가르쳐 준 선생님"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 10,
+        "end": 13,
+        "type": "PERSON",
+        "surface": "강별하",
+        "target": "teacher",
+        "source": "name"
+      },
+      {
+        "start": 22,
+        "end": 28,
+        "type": "ORGANIZATION",
+        "surface": "쑥잎길배움터",
+        "target": "school",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "school": "쑥잎길배움터"
+    }
+  },
+  {
+    "id": "blind24-24",
+    "family": "지칭만 있고 선행 이름 없음",
+    "text": "복사해 둔 회의 메모에는 그분이 필름 통을 챙긴다고만 쓰여 있었다. 옆 장이 빠져서 누구 얘기인지 끝내 찾지 못했다.",
+    "registry": [
+      {
+        "key": "bag",
+        "type": "PERSON",
+        "canonical": "신산호",
+        "label": "회의 때 도화지를 정리한 사람"
+      },
+      {
+        "key": "meeting",
+        "type": "PERSON",
+        "canonical": "우결찬",
+        "label": "회의 때 의자 배치를 맡은 사람"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 14,
+        "end": 16,
+        "type": "PERSON",
+        "surface": "그분",
+        "target": null,
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  }
+]

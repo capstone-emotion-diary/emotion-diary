@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' version '9.1.0' }
+
+android {
+    namespace 'org.emotiondiary.gemmabench'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'org.emotiondiary.gemmabench'
+        minSdk 31
+        targetSdk 36
+        versionCode 1
+        versionName '1'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    sourceSets.main.java.srcDirs += ['../identity-judge/java']
+}
+dependencies { implementation 'com.google.ai.edge.litertlm:litertlm-android:0.20.0' }

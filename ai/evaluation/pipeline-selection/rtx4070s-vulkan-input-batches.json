@@ -1,0 +1,382 @@
+{
+  "scope": "RTX 4070 SUPER Windows Vulkan pure prefill; synthetic tokens, no masking, phone or prefix-restore measurement.",
+  "design": "Six permutations of 64/128/256, two measured draws per prompt per process. Includes first block.",
+  "prior_context": 768,
+  "logical_batch": 256,
+  "gpu_layers_requested": 99,
+  "weight_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "host": "Windows-10-10.0.19045-SP0",
+  "engine_build": "b11879-c49edf096",
+  "executable_sha256": "1cbfd64fac7ddcb40a5937b191d948aa0e8cdb156b857928426efd89911f1e30",
+  "device": "Vulkan0",
+  "results": [
+    {
+      "prompt_tokens": 768,
+      "physical_batch": 64,
+      "median_of_block_means_ms": 486.927,
+      "median_paired_difference_vs_256_ms": 261.082,
+      "blocks_faster_than_256": 0
+    },
+    {
+      "prompt_tokens": 768,
+      "physical_batch": 128,
+      "median_of_block_means_ms": 263.349,
+      "median_paired_difference_vs_256_ms": 35.577,
+      "blocks_faster_than_256": 0
+    },
+    {
+      "prompt_tokens": 768,
+      "physical_batch": 256,
+      "median_of_block_means_ms": 227.786,
+      "median_paired_difference_vs_256_ms": 0.0,
+      "blocks_faster_than_256": 0
+    },
+    {
+      "prompt_tokens": 1024,
+      "physical_batch": 64,
+      "median_of_block_means_ms": 643.627,
+      "median_paired_difference_vs_256_ms": 351.792,
+      "blocks_faster_than_256": 0
+    },
+    {
+      "prompt_tokens": 1024,
+      "physical_batch": 128,
+      "median_of_block_means_ms": 355.54,
+      "median_paired_difference_vs_256_ms": 61.74,
+      "blocks_faster_than_256": 0
+    },
+    {
+      "prompt_tokens": 1024,
+      "physical_batch": 256,
+      "median_of_block_means_ms": 293.164,
+      "median_paired_difference_vs_256_ms": 0.0,
+      "blocks_faster_than_256": 0
+    }
+  ],
+  "observations": [
+    {
+      "block": 1,
+      "batch": 64,
+      "prompt": 768,
+      "ms": [
+        486.9417,
+        492.1619
+      ]
+    },
+    {
+      "block": 1,
+      "batch": 64,
+      "prompt": 1024,
+      "ms": [
+        688.0036,
+        652.6694
+      ]
+    },
+    {
+      "block": 1,
+      "batch": 128,
+      "prompt": 768,
+      "ms": [
+        268.7814,
+        258.1381
+      ]
+    },
+    {
+      "block": 1,
+      "batch": 128,
+      "prompt": 1024,
+      "ms": [
+        347.9951,
+        346.1489
+      ]
+    },
+    {
+      "block": 1,
+      "batch": 256,
+      "prompt": 768,
+      "ms": [
+        231.9484,
+        237.4003
+      ]
+    },
+    {
+      "block": 1,
+      "batch": 256,
+      "prompt": 1024,
+      "ms": [
+        287.4765,
+        290.1802
+      ]
+    },
+    {
+      "block": 2,
+      "batch": 64,
+      "prompt": 768,
+      "ms": [
+        489.4615,
+        479.1441
+      ]
+    },
+    {
+      "block": 2,
+      "batch": 64,
+      "prompt": 1024,
+      "ms": [
+        690.4645,
+        648.6272
+      ]
+    },
+    {
+      "block": 2,
+      "batch": 256,
+      "prompt": 768,
+      "ms": [
+        226.2013,
+        207.8319
+      ]
+    },
+    {
+      "block": 2,
+      "batch": 256,
+      "prompt": 1024,
+      "ms": [
+        292.8717,
+        300.3426
+      ]
+    },
+    {
+      "block": 2,
+      "batch": 128,
+      "prompt": 768,
+      "ms": [
+        260.2436,
+        256.8784
+      ]
+    },
+    {
+      "block": 2,
+      "batch": 128,
+      "prompt": 1024,
+      "ms": [
+        363.4756,
+        354.86
+      ]
+    },
+    {
+      "block": 3,
+      "batch": 128,
+      "prompt": 768,
+      "ms": [
+        266.7746,
+        261.9363
+      ]
+    },
+    {
+      "block": 3,
+      "batch": 128,
+      "prompt": 1024,
+      "ms": [
+        302.8046,
+        304.0111
+      ]
+    },
+    {
+      "block": 3,
+      "batch": 64,
+      "prompt": 768,
+      "ms": [
+        425.2722,
+        415.8297
+      ]
+    },
+    {
+      "block": 3,
+      "batch": 64,
+      "prompt": 1024,
+      "ms": [
+        555.7734,
+        588.9201
+      ]
+    },
+    {
+      "block": 3,
+      "batch": 256,
+      "prompt": 768,
+      "ms": [
+        233.4642,
+        230.9924
+      ]
+    },
+    {
+      "block": 3,
+      "batch": 256,
+      "prompt": 1024,
+      "ms": [
+        291.9788,
+        295.3231
+      ]
+    },
+    {
+      "block": 4,
+      "batch": 128,
+      "prompt": 768,
+      "ms": [
+        265.0745,
+        261.4028
+      ]
+    },
+    {
+      "block": 4,
+      "batch": 128,
+      "prompt": 1024,
+      "ms": [
+        362.981,
+        366.1134
+      ]
+    },
+    {
+      "block": 4,
+      "batch": 256,
+      "prompt": 768,
+      "ms": [
+        220.3526,
+        217.2169
+      ]
+    },
+    {
+      "block": 4,
+      "batch": 256,
+      "prompt": 1024,
+      "ms": [
+        288.7155,
+        296.6401
+      ]
+    },
+    {
+      "block": 4,
+      "batch": 64,
+      "prompt": 768,
+      "ms": [
+        490.3735,
+        523.2501
+      ]
+    },
+    {
+      "block": 4,
+      "batch": 64,
+      "prompt": 1024,
+      "ms": [
+        646.029,
+        643.7574
+      ]
+    },
+    {
+      "block": 5,
+      "batch": 256,
+      "prompt": 768,
+      "ms": [
+        228.3942,
+        222.384
+      ]
+    },
+    {
+      "block": 5,
+      "batch": 256,
+      "prompt": 1024,
+      "ms": [
+        292.334,
+        299.6682
+      ]
+    },
+    {
+      "block": 5,
+      "batch": 64,
+      "prompt": 768,
+      "ms": [
+        502.0471,
+        484.9978
+      ]
+    },
+    {
+      "block": 5,
+      "batch": 64,
+      "prompt": 1024,
+      "ms": [
+        634.4768,
+        634.9817
+      ]
+    },
+    {
+      "block": 5,
+      "batch": 128,
+      "prompt": 768,
+      "ms": [
+        266.3549,
+        262.0574
+      ]
+    },
+    {
+      "block": 5,
+      "batch": 128,
+      "prompt": 1024,
+      "ms": [
+        363.3847,
+        368.9381
+      ]
+    },
+    {
+      "block": 6,
+      "batch": 256,
+      "prompt": 768,
+      "ms": [
+        234.3194,
+        226.0478
+      ]
+    },
+    {
+      "block": 6,
+      "batch": 256,
+      "prompt": 1024,
+      "ms": [
+        291.1288,
+        290.8584
+      ]
+    },
+    {
+      "block": 6,
+      "batch": 128,
+      "prompt": 768,
+      "ms": [
+        262.9006,
+        262.14
+      ]
+    },
+    {
+      "block": 6,
+      "batch": 128,
+      "prompt": 1024,
+      "ms": [
+        355.4667,
+        348.3584
+      ]
+    },
+    {
+      "block": 6,
+      "batch": 64,
+      "prompt": 768,
+      "ms": [
+        480.8097,
+        480.6037
+      ]
+    },
+    {
+      "block": 6,
+      "batch": 64,
+      "prompt": 1024,
+      "ms": [
+        644.4646,
+        640.258
+      ]
+    }
+  ]
+}

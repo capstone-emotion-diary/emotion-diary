@@ -1,0 +1,435 @@
+{
+  "teacher_sha": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "teacher_temperature": 2.0,
+  "teacher_protocol": "Single forced A/B/... token; uniform +64 bias; top_k disabled, top_p=1, min_p=0. Normalize after sampling over all allowed one-token choices. Distinct teacher prompt from the production full-JSON Qwen judge.",
+  "student": "Per-option MLP on retrieval, Korean string overlap, mention/candidate structure. It consumes precomputed E5 similarities; no text-generation loop.",
+  "training": "100 full-batch AdamW steps, seed 731, 24 hidden units, lr=.007, decay=.025; KD 50% set-valued gold loss and 50% teacher cross-entropy times T². Identical input and optimizer for hard-gold control.",
+  "calibration": "Lowest fixed threshold (0.5/0.6/0.7/0.8/0.9/0.95/0.98/0.99/0.999) with >=5 accepted non-hold choices and 0 wrong on dev, else reject all. Conditional mention-level results only; cannot send.",
+  "target": "Link to any exact same gold existing candidate or true antecedent; new only on first mention of new group. Ambiguous/off-span/target-absent must hold. Judged per mention, no downstream evidence/validator/finalization timing.",
+  "data_files_sha256": {
+    "candidate_bundles": "e4419af65495c209a3d95a59e00654a7a2fc4c4baf5eb0b9ba6337cb3bcdf499",
+    "soft_targets": "6f501c02decade2a7dfbe17f8fa743c95777bfd70e093a4603d10c0810411393"
+  },
+  "parts": {
+    "train": {
+      "diaries": 62,
+      "mentions": 108,
+      "labels": {
+        "known": 84,
+        "ambiguous": 10,
+        "off_span": 14
+      },
+      "diary_ids": [
+        "a_03",
+        "a_09",
+        "a_10",
+        "a_12",
+        "a_14",
+        "a_15",
+        "a_18",
+        "a_19",
+        "a_21",
+        "a_22",
+        "a_24",
+        "a_26",
+        "a_27",
+        "a_28",
+        "a_29",
+        "a_30",
+        "a_33",
+        "a_34",
+        "a_35",
+        "a_39",
+        "a_40",
+        "b_artist_or_team",
+        "b_bag",
+        "b_bookclub",
+        "b_bus",
+        "b_captain",
+        "b_consent",
+        "b_credit",
+        "b_cushion",
+        "b_flower",
+        "b_handwritten",
+        "b_instrument",
+        "b_interview",
+        "b_issuer",
+        "b_new_clay",
+        "b_new_different",
+        "b_new_flute",
+        "b_new_stage",
+        "b_photo",
+        "b_relabel",
+        "b_ribbon",
+        "b_two_teams",
+        "b_unidentified",
+        "c_assoc",
+        "c_chalk",
+        "c_choir",
+        "c_clay",
+        "c_concert",
+        "c_dropoff",
+        "c_garden",
+        "c_key",
+        "c_lantern",
+        "c_nickname_unknown",
+        "c_pair",
+        "c_pot",
+        "c_press",
+        "c_seal",
+        "c_shelter",
+        "c_spacing",
+        "c_swapped",
+        "c_typeset",
+        "c_voice"
+      ]
+    },
+    "dev": {
+      "diaries": 16,
+      "mentions": 26,
+      "labels": {
+        "known": 19,
+        "off_span": 6,
+        "ambiguous": 1
+      },
+      "diary_ids": [
+        "a_13",
+        "a_16",
+        "a_17",
+        "a_23",
+        "a_25",
+        "b_birthday",
+        "b_negative",
+        "b_office",
+        "b_twoshadows",
+        "c_band",
+        "c_basket",
+        "c_glass",
+        "c_nickname",
+        "c_parcel",
+        "c_potluck",
+        "c_recipe"
+      ]
+    },
+    "test": {
+      "diaries": 19,
+      "mentions": 33,
+      "labels": {
+        "known": 25,
+        "off_span": 4,
+        "ambiguous": 4
+      },
+      "diary_ids": [
+        "blind24-04",
+        "blind24-05",
+        "blind24-06",
+        "blind24-07",
+        "blind24-08",
+        "blind24-09",
+        "blind24-11",
+        "blind24-12",
+        "blind24-13",
+        "blind24-14",
+        "blind24-15",
+        "blind24-16",
+        "blind24-17",
+        "blind24-18",
+        "blind24-20",
+        "blind24-21",
+        "blind24-22",
+        "blind24-23",
+        "blind24-24"
+      ]
+    }
+  },
+  "teacher_full_argmax": {
+    "train": {
+      "mentions": 108,
+      "correct_choice": 80,
+      "teacher_agreement": 108,
+      "predicted_hold": 10,
+      "accepted": 98,
+      "wrong_accepted": 24,
+      "wrong_existing_accepted": 13,
+      "unsafe_ambiguous_or_unmatched": 18,
+      "wrong_accepted_examples": [
+        "b_relabel/1",
+        "b_relabel/2",
+        "a_40/1",
+        "a_35/2",
+        "a_26/2",
+        "b_photo/1",
+        "a_15/1",
+        "b_artist_or_team/1",
+        "b_bag/3",
+        "c_seal/1",
+        "c_press/1",
+        "a_09/1",
+        "c_shelter/2",
+        "b_issuer/1",
+        "a_10/1",
+        "c_chalk/2",
+        "b_ribbon/1",
+        "a_39/1",
+        "b_two_teams/1",
+        "b_handwritten/2",
+        "b_new_stage/2",
+        "b_new_clay/2",
+        "b_bus/1",
+        "c_nickname_unknown/1"
+      ]
+    },
+    "dev": {
+      "mentions": 26,
+      "correct_choice": 18,
+      "teacher_agreement": 26,
+      "predicted_hold": 3,
+      "accepted": 23,
+      "wrong_accepted": 7,
+      "wrong_existing_accepted": 3,
+      "unsafe_ambiguous_or_unmatched": 5,
+      "wrong_accepted_examples": [
+        "c_glass/1",
+        "c_recipe/1",
+        "c_band/1",
+        "c_band/2",
+        "c_parcel/1",
+        "b_office/2",
+        "a_25/2"
+      ]
+    },
+    "test": {
+      "mentions": 33,
+      "correct_choice": 21,
+      "teacher_agreement": 33,
+      "predicted_hold": 4,
+      "accepted": 29,
+      "wrong_accepted": 9,
+      "wrong_existing_accepted": 4,
+      "unsafe_ambiguous_or_unmatched": 7,
+      "wrong_accepted_examples": [
+        "blind24-07/1",
+        "blind24-09/3",
+        "blind24-11/1",
+        "blind24-12/1",
+        "blind24-14/2",
+        "blind24-17/2",
+        "blind24-22/2",
+        "blind24-23/1",
+        "blind24-24/1"
+      ]
+    }
+  },
+  "models": {
+    "gold_only": {
+      "fp32": {
+        "bytes": 7184,
+        "sha256": "b2e3a1d9be67b72ce8cceefdb3306ad9295632ce4a3959db338921a79438eb7b",
+        "threshold": 0.9,
+        "dev": {
+          "mentions": 26,
+          "correct_choice": 20,
+          "teacher_agreement": 15,
+          "predicted_hold": 7,
+          "accepted": 13,
+          "wrong_accepted": 0,
+          "wrong_existing_accepted": 0,
+          "unsafe_ambiguous_or_unmatched": 0,
+          "wrong_accepted_examples": []
+        },
+        "test_all": {
+          "mentions": 33,
+          "correct_choice": 31,
+          "teacher_agreement": 22,
+          "predicted_hold": 6,
+          "accepted": 27,
+          "wrong_accepted": 2,
+          "wrong_existing_accepted": 1,
+          "unsafe_ambiguous_or_unmatched": 2,
+          "wrong_accepted_examples": [
+            "blind24-11/1",
+            "blind24-17/2"
+          ]
+        },
+        "test_gate": {
+          "mentions": 33,
+          "correct_choice": 31,
+          "teacher_agreement": 22,
+          "predicted_hold": 6,
+          "accepted": 19,
+          "wrong_accepted": 2,
+          "wrong_existing_accepted": 1,
+          "unsafe_ambiguous_or_unmatched": 2,
+          "wrong_accepted_examples": [
+            "blind24-11/1",
+            "blind24-17/2"
+          ]
+        }
+      },
+      "int8": {
+        "bytes": 3992,
+        "sha256": "0aaa7c0f70b16ad14c69281230399b547a92621c97ce9228d0b26068467957e3",
+        "threshold": 0.9,
+        "dev": {
+          "mentions": 26,
+          "correct_choice": 20,
+          "teacher_agreement": 15,
+          "predicted_hold": 7,
+          "accepted": 13,
+          "wrong_accepted": 0,
+          "wrong_existing_accepted": 0,
+          "unsafe_ambiguous_or_unmatched": 0,
+          "wrong_accepted_examples": []
+        },
+        "test_all": {
+          "mentions": 33,
+          "correct_choice": 31,
+          "teacher_agreement": 22,
+          "predicted_hold": 6,
+          "accepted": 27,
+          "wrong_accepted": 2,
+          "wrong_existing_accepted": 1,
+          "unsafe_ambiguous_or_unmatched": 2,
+          "wrong_accepted_examples": [
+            "blind24-11/1",
+            "blind24-17/2"
+          ]
+        },
+        "test_gate": {
+          "mentions": 33,
+          "correct_choice": 31,
+          "teacher_agreement": 22,
+          "predicted_hold": 6,
+          "accepted": 19,
+          "wrong_accepted": 2,
+          "wrong_existing_accepted": 1,
+          "unsafe_ambiguous_or_unmatched": 2,
+          "wrong_accepted_examples": [
+            "blind24-11/1",
+            "blind24-17/2"
+          ]
+        }
+      },
+      "test_argmax_changed_by_int8": 0,
+      "latency_ms_by_doc": {
+        "fp32": {
+          "n": 190,
+          "p50": 0.6505,
+          "p95": 1.905
+        },
+        "int8": {
+          "n": 190,
+          "p50": 0.7368,
+          "p95": 2.3098
+        }
+      }
+    },
+    "distilled": {
+      "fp32": {
+        "bytes": 7184,
+        "sha256": "3fbb511cdf50665a16210f0a28b4531b5269c0e781de43273c740d92a781ae0d",
+        "threshold": 0.8,
+        "dev": {
+          "mentions": 26,
+          "correct_choice": 20,
+          "teacher_agreement": 18,
+          "predicted_hold": 1,
+          "accepted": 15,
+          "wrong_accepted": 0,
+          "wrong_existing_accepted": 0,
+          "unsafe_ambiguous_or_unmatched": 0,
+          "wrong_accepted_examples": []
+        },
+        "test_all": {
+          "mentions": 33,
+          "correct_choice": 27,
+          "teacher_agreement": 23,
+          "predicted_hold": 4,
+          "accepted": 29,
+          "wrong_accepted": 6,
+          "wrong_existing_accepted": 2,
+          "unsafe_ambiguous_or_unmatched": 4,
+          "wrong_accepted_examples": [
+            "blind24-09/2",
+            "blind24-09/3",
+            "blind24-11/1",
+            "blind24-17/2",
+            "blind24-22/2",
+            "blind24-23/1"
+          ]
+        },
+        "test_gate": {
+          "mentions": 33,
+          "correct_choice": 27,
+          "teacher_agreement": 23,
+          "predicted_hold": 4,
+          "accepted": 20,
+          "wrong_accepted": 0,
+          "wrong_existing_accepted": 0,
+          "unsafe_ambiguous_or_unmatched": 0,
+          "wrong_accepted_examples": []
+        }
+      },
+      "int8": {
+        "bytes": 3992,
+        "sha256": "66117a32a05055ab06ed080ed3de5af7f5cd4c154abf4158adb348c63da458cf",
+        "threshold": 0.8,
+        "dev": {
+          "mentions": 26,
+          "correct_choice": 20,
+          "teacher_agreement": 18,
+          "predicted_hold": 1,
+          "accepted": 15,
+          "wrong_accepted": 0,
+          "wrong_existing_accepted": 0,
+          "unsafe_ambiguous_or_unmatched": 0,
+          "wrong_accepted_examples": []
+        },
+        "test_all": {
+          "mentions": 33,
+          "correct_choice": 27,
+          "teacher_agreement": 23,
+          "predicted_hold": 4,
+          "accepted": 29,
+          "wrong_accepted": 6,
+          "wrong_existing_accepted": 2,
+          "unsafe_ambiguous_or_unmatched": 4,
+          "wrong_accepted_examples": [
+            "blind24-09/2",
+            "blind24-09/3",
+            "blind24-11/1",
+            "blind24-17/2",
+            "blind24-22/2",
+            "blind24-23/1"
+          ]
+        },
+        "test_gate": {
+          "mentions": 33,
+          "correct_choice": 27,
+          "teacher_agreement": 23,
+          "predicted_hold": 4,
+          "accepted": 20,
+          "wrong_accepted": 0,
+          "wrong_existing_accepted": 0,
+          "unsafe_ambiguous_or_unmatched": 0,
+          "wrong_accepted_examples": []
+        }
+      },
+      "test_argmax_changed_by_int8": 0,
+      "latency_ms_by_doc": {
+        "fp32": {
+          "n": 190,
+          "p50": 0.7193,
+          "p95": 1.9455
+        },
+        "int8": {
+          "n": 190,
+          "p50": 0.6576,
+          "p95": 1.9072
+        }
+      }
+    }
+  },
+  "parameter_count": 1657,
+  "latency_scope": "Windows CPU, ORT single thread, 10 warmed interleaved repetitions per test diary with at least one baseline Qwen call. Computes all option features + inference. Excludes NER, E5, fallback Qwen, storage, evidence validation; no Android or end-to-end prediction."
+}

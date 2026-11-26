@@ -47,6 +47,8 @@ ai/checkpoints/
 *.pth
 *.safetensors
 *.onnx
+!/ai/evaluation/pipeline-selection/identity-student/models/distilled-fp32.onnx
+!/ai/evaluation/pipeline-selection/identity-student/models/distilled-int8.onnx
 *.log
 
 # Privacy masking: 원문·대응표·실행 결과·모델과 실행 엔진

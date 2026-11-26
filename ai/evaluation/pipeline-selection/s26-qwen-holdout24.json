@@ -1,0 +1,3377 @@
+{
+  "raw_device": {
+    "status": "complete",
+    "manufacturer": "samsung",
+    "model": "SM-S942N",
+    "device": "m1s",
+    "soc": "s5e9965",
+    "sdk": 36,
+    "formatVersion": 1,
+    "repetitions": 1,
+    "scope": "native Qwen identity judgement with precomputed candidates and spans",
+    "samples": [
+      {
+        "case": "full-one",
+        "format": "input",
+        "pass": 0,
+        "warmup": true,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 15434.852852,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"최은채\"}]}"
+      },
+      {
+        "case": "full-blind24-04",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 4767.085078,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"봉예찬\"}]}"
+      },
+      {
+        "case": "staged-blind24-04",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 4018.678047,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"봉예찬\"}]}"
+      },
+      {
+        "case": "staged-blind24-05",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 5278.376914,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"심이솔\"},{\"mention_id\":\"m2\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"채무연\"}]}"
+      },
+      {
+        "case": "full-blind24-05",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 5702.610586,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"심이솔\"},{\"mention_id\":\"m2\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"채무연\"}]}"
+      },
+      {
+        "case": "full-blind24-06",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 6650.529219,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"0e96e00c1b515cceada42c1340175376\",\"evidence\":\"엄태겸\"}]}"
+      },
+      {
+        "case": "staged-blind24-06",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 4654.197968,
+        "judgeMs": 4654.228476,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"0e96e00c1b515cceada42c1340175376\",\"evidence\":\"엄태겸\"}]}"
+      },
+      {
+        "case": "staged-blind24-07",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 6807.611406,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"옥시원과 저녁 종소리를 녹음했다. 지난번에도 이 친구가 마이크를 들고 나는 헤드폰을 썼다.\"}]}"
+      },
+      {
+        "case": "full-blind24-07",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 6492.915703,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"옥시원과 저녁 종소리를 녹음했다. 지난번에도 이 친구가 마이크를 들고 나는 헤드폰을 썼다.\"}]}"
+      },
+      {
+        "case": "full-blind24-08",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 7860.018477,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"4e241cd5651951c183ba4c1d439d253d\",\"evidence\":\"활자새\"}]}"
+      },
+      {
+        "case": "staged-blind24-08",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 5379.30789,
+        "judgeMs": 5379.315586,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"4e241cd5651951c183ba4c1d439d253d\",\"evidence\":\"활자새\"}]}"
+      },
+      {
+        "case": "staged-blind24-09",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 9558.372929,
+        "judgeMs": 9558.381797,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"f52a9fac48d25f7faaae9faffa9dc5fd\",\"evidence\":\"남은설\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"b8fde13c02315235849647a044c5bafe\",\"evidence\":\"은설\"},{\"mention_id\":\"m3\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"큐시트\"}]}"
+      },
+      {
+        "case": "full-blind24-09",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 14432.751445,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"f52a9fac48d25f7faaae9faffa9dc5fd\",\"evidence\":\"남은설\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"b8fde13c02315235849647a044c5bafe\",\"evidence\":\"은설\"},{\"mention_id\":\"m3\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"큐시트\"}]}"
+      },
+      {
+        "case": "full-blind24-11",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 8014.885195,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"9534bd23f72e55958a138d9000532f42\",\"evidence\":\"변도하\"}]}"
+      },
+      {
+        "case": "staged-blind24-11",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 5517.188398,
+        "judgeMs": 5517.198047,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"9534bd23f72e55958a138d9000532f42\",\"evidence\":\"변도하\"}]}"
+      },
+      {
+        "case": "staged-blind24-12",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 5432.112265,
+        "judgeMs": 5432.122344,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"4bca71a1579c57ce83363e7e05d3c88d\",\"evidence\":\"솔콩\"}]}"
+      },
+      {
+        "case": "full-blind24-12",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 7922.600078,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"4bca71a1579c57ce83363e7e05d3c88d\",\"evidence\":\"솔콩\"}]}"
+      },
+      {
+        "case": "full-blind24-13",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 12479.55789,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"3aa1a7c9f1ef5e23bb9284f18f2c9ba9\",\"evidence\":\"공채린\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"fd9c26d9970a51648e4904ca8a5a11a0\",\"evidence\":\"최산결\"}]}"
+      },
+      {
+        "case": "staged-blind24-13",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 7827.711055,
+        "judgeMs": 7827.721602,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"3aa1a7c9f1ef5e23bb9284f18f2c9ba9\",\"evidence\":\"공채린\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"fd9c26d9970a51648e4904ca8a5a11a0\",\"evidence\":\"최산결\"}]}"
+      },
+      {
+        "case": "staged-blind24-14",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 7243.62586,
+        "judgeMs": 7243.636875,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"72d30b5e4a035707bccb763679e835b4\",\"evidence\":\"유정늬\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"72d30b5e4a035707bccb763679e835b4\",\"evidence\":\"유정희\"}]}"
+      },
+      {
+        "case": "full-blind24-14",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 11629.867305,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"72d30b5e4a035707bccb763679e835b4\",\"evidence\":\"유정늬\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"72d30b5e4a035707bccb763679e835b4\",\"evidence\":\"유정희\"}]}"
+      },
+      {
+        "case": "full-blind24-15",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 9718.322149,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"fd16ed30e98056ba9d3c7a9e4237ca74\",\"evidence\":\"나결빈\"},{\"mention_id\":\"m2\",\"action\":\"link_mention\",\"target\":\"m1\",\"evidence\":\"그분\"}]}"
+      },
+      {
+        "case": "staged-blind24-15",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 7579.893398,
+        "judgeMs": 7579.903086,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"fd16ed30e98056ba9d3c7a9e4237ca74\",\"evidence\":\"나결빈\"},{\"mention_id\":\"m2\",\"action\":\"link_mention\",\"target\":\"m1\",\"evidence\":\"그분\"}]}"
+      },
+      {
+        "case": "staged-blind24-16",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 11024.308828,
+        "judgeMs": 11024.319844,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"목진솔\"},{\"mention_id\":\"m3\",\"action\":\"link_mention\",\"target\":\"m2\",\"evidence\":\"그 사람\"}]}"
+      },
+      {
+        "case": "full-blind24-16",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 15043.604531,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"목진솔\"},{\"mention_id\":\"m3\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "full-blind24-17",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 6064.188946,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"선재아\"},{\"mention_id\":\"m2\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "staged-blind24-17",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 5962.018984,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"선재아\"},{\"mention_id\":\"m2\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "staged-blind24-18",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 9494.888671,
+        "judgeMs": 9494.900039,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"a2af017473525544b0471981e058c0c7\",\"evidence\":\"고리빛공방\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"ca50a7ce1b6f5f2cb04ce0c116629265\",\"evidence\":\"고리빛공방협동조합\"}]}"
+      },
+      {
+        "case": "full-blind24-18",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 14395.632071,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"a2af017473525544b0471981e058c0c7\",\"evidence\":\"고리빛공방\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"ca50a7ce1b6f5f2cb04ce0c116629265\",\"evidence\":\"고리빛공방협동조합\"}]}"
+      },
+      {
+        "case": "full-blind24-20",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 13347.406015,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"1dae5fc0e31a5862b56d18a84ef23fd9\",\"evidence\":\"느린돛센터\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"1196164abf4f519a9272bd6085504184\",\"evidence\":\"달구름실\"}]}"
+      },
+      {
+        "case": "staged-blind24-20",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 8881.118868,
+        "judgeMs": 8881.13414,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"1dae5fc0e31a5862b56d18a84ef23fd9\",\"evidence\":\"느린돛센터\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"1196164abf4f519a9272bd6085504184\",\"evidence\":\"달구름실\"}]}"
+      },
+      {
+        "case": "staged-blind24-21",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 7901.97625,
+        "judgeMs": 7901.986484,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"74c85cedfb1256b19e761841d47fd7ad\",\"evidence\":\"유담결\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"28d2d53deb59534e96447e764c4e3a9e\",\"evidence\":\"담결인쇄소\"}]}"
+      },
+      {
+        "case": "full-blind24-21",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 12772.334336,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"74c85cedfb1256b19e761841d47fd7ad\",\"evidence\":\"유담결\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"28d2d53deb59534e96447e764c4e3a9e\",\"evidence\":\"담결인쇄소\"}]}"
+      },
+      {
+        "case": "full-blind24-22",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 20735.808828,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"a0600d429e145eef942a71fa99beeede\",\"evidence\":\"장갑 치수를 재 준 재단사 배여울에게 감사 인사를 했다. 저녁에 만난 같은 이름의 수영 강사 배여울에게는 물안경을 돌려줬다.\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634571ca03805391bc4ff3699814bd3a\",\"evidence\":\"장갑 치수를 재 준 재단사 배여울에게 감사 인사를 했다. 저녁에 만난 같은 이름의 수영 강사 배여울에게는 물안경을 돌려줬다.\"}]}"
+      },
+      {
+        "case": "staged-blind24-22",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 16194.818437,
+        "judgeMs": 16194.830313,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"a0600d429e145eef942a71fa99beeede\",\"evidence\":\"장갑 치수를 재 준 재단사 배여울에게 감사 인사를 했다. 저녁에 만난 같은 이름의 수영 강사 배여울에게는 물안경을 돌려줬다.\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634571ca03805391bc4ff3699814bd3a\",\"evidence\":\"장갑 치수를 재 준 재단사 배여울에게 감사 인사를 했다. 저녁에 만난 같은 이름의 수영 강사 배여울에게는 물안경을 돌려줬다.\"}]}"
+      },
+      {
+        "case": "staged-blind24-23",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "short",
+        "shortMs": 7948.501328,
+        "judgeMs": 7948.511875,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"8e6a8337140a5f6497c40342ec0e8100\",\"evidence\":\"지도\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"8e6a8337140a5f6497c40342ec0e8100\",\"evidence\":\"강별하\"}]}"
+      },
+      {
+        "case": "full-blind24-23",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 12898.545781,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"8e6a8337140a5f6497c40342ec0e8100\",\"evidence\":\"지도\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"8e6a8337140a5f6497c40342ec0e8100\",\"evidence\":\"강별하\"}]}"
+      },
+      {
+        "case": "full-blind24-24",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "route": "original",
+        "judgeMs": 6415.760234,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      },
+      {
+        "case": "staged-blind24-24",
+        "format": "input",
+        "pass": 1,
+        "warmup": false,
+        "thermalStatusBefore": 2,
+        "shortMs": 5803.832265,
+        "route": "short_then_original",
+        "judgeMs": 11769.668633,
+        "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}"
+      }
+    ],
+    "nativeBuild": {
+      "variant": "release-shared-prefix",
+      "nativeSha256": "803583cff291899df9171fd515a47d7b225bf913f9e7c923b98afba0c2b91cb3",
+      "abi": "arm64-v8a",
+      "sourceSha256": "94f5236634500e3aa22664b394999fdddd24a1262d785796688dcecd7ab1716b",
+      "coreHeaders": {
+        "public-prefix-contract.hpp.in": "b15fed966f97ee294ba3d12d42131067a072d3844b240e8e77a30e63ca5ca06e",
+        "qwen-identity.hpp": "fe7178b7f00a12a0d99b5d7b3548bcc4d7f85d6d6e547b6b3995d6debfcd56f1",
+        "qwen-prompt.hpp": "2398662cd74e6da3e8f62b7ecfa111612d6c5e40155f99b6bc34b06ddc221ccc",
+        "public-prefix-contract.cmake": "a8298c614b1a392432ce7f498a39da36b21be5efe083bfb10fd8a9c395d93286",
+        "qwen-memory.hpp": "9edaed5d3fa39cff4c2fa9b37af2ff04359d4589a73a4be8ae917e873e983e1d",
+        "public-prefix-cache.hpp": "d4d2f9fe15078fc1a4f8b037464d1b5dfb546ff68f233fb0943b01ae84c9c676"
+      },
+      "sourceCommit": "85c913e23ce85d5e79913e59e72a8a13ed572ad5+local-shared-core",
+      "buildType": "Release",
+      "optimization": "-O2 -DNDEBUG on all ARM64 llama.cpp, ggml, Vulkan host, JNI; generated GLSLC shader sources reused",
+      "instrumented": false,
+      "prefixCache": true,
+      "modelSource": "external verified Qwen3 4B GGUF"
+    },
+    "fixtureSha256": "2f6cf0f0e55c7ad31cac3bf6bfa40673c88058b9ce7ddacabca3c38cccaa714f",
+    "modelSha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "modelVerificationMs": 2048.783868,
+    "modelLoadMs": 1846.909883,
+    "placement": {
+      "device": "Samsung Xclipse 960",
+      "backend": "vulkan",
+      "gpuModelBytes": 2491323904,
+      "fallbackReason": null
+    },
+    "generatedRequests": 38,
+    "measuredRequests": 38,
+    "errors": 0
+  },
+  "arms": {
+    "full": {
+      "scope": "S26 judge; detector, retrieval, validation, SQLite finalization and scoring replayed on PC; no Android full pipeline time",
+      "quality": {
+        "cases": 24,
+        "sent": 17,
+        "correct_sent": 12,
+        "exact": 16,
+        "judge_calls": 19,
+        "held": 7,
+        "unneeded_holds": 3,
+        "error_ids": {},
+        "exposed_documents": {
+          "blind24-19": [
+            "물결홈기록관"
+          ],
+          "blind24-23": [
+            "쑥잎길배움터"
+          ]
+        },
+        "wrong_existing_ids": [
+          "blind24-14"
+        ],
+        "false_merges": [
+          "blind24-14"
+        ],
+        "false_splits": [],
+        "roundtrip_ok": 17,
+        "early_skip_ids": [
+          "blind24-10"
+        ]
+      },
+      "judgeMedianMs": 9718.322149,
+      "cases": [
+        {
+          "id": "blind24-01",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 30.087,
+          "held": false,
+          "plans": [],
+          "finalize_ms": 0.187,
+          "ready_ms": 30.285,
+          "masked_text": "반투명 실리콘 뚜껑을 뒤집어 씻었다. 말리고 나서야 유리 병 안쪽에도 물방울이 남았다는 걸 알아챘다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [],
+          "restore_ms": 0.112,
+          "restored_probe": "확인했어.",
+          "comparable_restore": false,
+          "total_ms": 30.404,
+          "judge_ms": 0,
+          "judge_calls": 0,
+          "bundle_hash": null,
+          "detector_spans": [],
+          "detector_ms": 28.961
+        },
+        {
+          "id": "blind24-02",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 15.476,
+          "held": false,
+          "plans": [],
+          "finalize_ms": 0.225,
+          "ready_ms": 15.712,
+          "masked_text": "지하 통로에서 화살표가 두 갈래로 갈라졌다. 걸어온 쪽으로 돌아가 보니 바닥 안내판을 거꾸로 보고 있었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [],
+          "restore_ms": 0.162,
+          "restored_probe": "확인했어.",
+          "comparable_restore": false,
+          "total_ms": 15.884,
+          "judge_ms": 0,
+          "judge_calls": 0,
+          "bundle_hash": null,
+          "detector_spans": [],
+          "detector_ms": 14.924
+        },
+        {
+          "id": "blind24-03",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 13.849,
+          "held": false,
+          "plans": [],
+          "finalize_ms": 0.377,
+          "ready_ms": 14.238,
+          "masked_text": "전기 요금 고지서 봉투를 뒤집어 장 볼 목록을 적었다. 집에 와 보니 깨만 두 번 샀다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [],
+          "restore_ms": 0.233,
+          "restored_probe": "확인했어.",
+          "comparable_restore": false,
+          "total_ms": 14.483,
+          "judge_ms": 0,
+          "judge_calls": 0,
+          "bundle_hash": null,
+          "detector_spans": [],
+          "detector_ms": 12.807
+        },
+        {
+          "id": "blind24-04",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 22.556,
+          "held": false,
+          "plans": [
+            {
+              "start": 16,
+              "end": 19,
+              "type": "PERSON",
+              "surface": "봉예찬",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "finalize_ms": 0.504,
+          "ready_ms": 23.071,
+          "masked_text": "집 앞 수선집에서 처음 만난 [PERSON_001]에게 끊어진 가방끈을 보여 줬다. 안쪽에 검은 천을 덧대면 된단다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "new/[PERSON_001]"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.138,
+          "restored_probe": "봉예찬",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 23.221,
+          "judge_ms": 0.328,
+          "judge_calls": 1,
+          "bundle_hash": "9c7c5d552c52257abdbd612796a595048f09657477eae373b8f24087aee7e2f1",
+          "detector_spans": [
+            [
+              "PERSON",
+              16,
+              19
+            ]
+          ],
+          "detector_ms": 19.593
+        },
+        {
+          "id": "blind24-05",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 19.499,
+          "held": false,
+          "plans": [
+            {
+              "start": 21,
+              "end": 24,
+              "type": "PERSON",
+              "surface": "심이솔",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 33,
+              "end": 36,
+              "type": "PERSON",
+              "surface": "채무연",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.62,
+          "ready_ms": 20.131,
+          "masked_text": "사진 암실 기초반에서 처음 인사했다. [PERSON_001]은 필름을 감고 [PERSON_002]은 불을 끄기 전에 타이머부터 맞췄다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "new/[PERSON_001]",
+            "new/[PERSON_002]"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "restore_ms": 0.156,
+          "restored_probe": "심이솔 / 채무연",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 20.302,
+          "judge_ms": 0.159,
+          "judge_calls": 1,
+          "bundle_hash": "9650b667f5b731ff2071495e65c13e897c9b23ce87f7e1d8b0ef3516224b6360",
+          "detector_spans": [
+            [
+              "PERSON",
+              21,
+              24
+            ],
+            [
+              "PERSON",
+              33,
+              36
+            ]
+          ],
+          "detector_ms": 18.508
+        },
+        {
+          "id": "blind24-06",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 61.822,
+          "held": false,
+          "plans": [
+            {
+              "start": 17,
+              "end": 20,
+              "type": "PERSON",
+              "surface": "엄태겸",
+              "action": "select_existing",
+              "entity_id": "0e96e00c1b515cceada42c1340175376",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "finalize_ms": 0.402,
+          "ready_ms": 62.236,
+          "masked_text": "연필 자국이 번진 경첩 도면을 [PERSON_001]에게 다시 받았다. 집 열쇠 보관함을 만들어 준 바로 그 가구 수리사다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/repair"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.514,
+          "restored_probe": "엄태겸",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 62.767,
+          "judge_ms": 0.165,
+          "judge_calls": 1,
+          "bundle_hash": "d9ae6d6acc0474fb15a3bd804b21e18e70f2e79082d337fd7e40352807f3ab5f",
+          "detector_spans": [
+            [
+              "PERSON",
+              17,
+              20
+            ]
+          ],
+          "detector_ms": 14.767
+        },
+        {
+          "id": "blind24-07",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 16.513,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "ORGANIZATION",
+              "surface": "옥시원",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "finalize_ms": 0.424,
+          "ready_ms": 16.948,
+          "masked_text": "[ORG_001]과 저녁 종소리를 녹음했다. 지난번에도 이 친구가 마이크를 들고 나는 헤드폰을 썼다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "missing"
+          ],
+          "correct_spans": false,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[ORG_001]"
+          ],
+          "restore_ms": 0.173,
+          "restored_probe": "옥시원",
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "total_ms": 17.133,
+          "judge_ms": 0.139,
+          "judge_calls": 1,
+          "bundle_hash": "ad0443a32291ca6318d9f12eb81b6b905393cbb1c0bc23f16388b84e8926a6e8",
+          "detector_spans": [
+            [
+              "ORGANIZATION",
+              0,
+              3
+            ]
+          ],
+          "detector_ms": 14.896
+        },
+        {
+          "id": "blind24-08",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 106.501,
+          "held": false,
+          "plans": [
+            {
+              "start": 6,
+              "end": 9,
+              "type": "PERSON",
+              "surface": "활자새",
+              "action": "select_existing",
+              "entity_id": "4e241cd5651951c183ba4c1d439d253d",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "finalize_ms": 0.507,
+          "ready_ms": 107.039,
+          "masked_text": "인쇄실에서 [PERSON_001]가 맨 끝의 글자를 바꾸자고 했다. 학교 신문을 함께 찍을 때부터 쓰던 별명이라 목소리보다 먼저 알아챘다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/press"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.213,
+          "restored_probe": "석해담",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 107.27,
+          "judge_ms": 0.219,
+          "judge_calls": 1,
+          "bundle_hash": "20800e57a0e21e4e961089bb4e0125cdf067690b5b09866a3f1a24fe922df77f",
+          "detector_spans": [],
+          "detector_ms": 28.955
+        },
+        {
+          "id": "blind24-09",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 146.011,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "남은설",
+              "action": "select_existing",
+              "entity_id": "f52a9fac48d25f7faaae9faffa9dc5fd",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 27,
+              "end": 29,
+              "type": "PERSON",
+              "surface": "은설",
+              "action": "select_existing",
+              "entity_id": "b8fde13c02315235849647a044c5bafe",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            },
+            {
+              "start": 56,
+              "end": 59,
+              "type": "PERSON",
+              "surface": "큐시트",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m3"
+            }
+          ],
+          "finalize_ms": 0.686,
+          "ready_ms": 146.71,
+          "masked_text": "[PERSON_001]이 만든 조명이 켜졌다. 뒤이어 무대 감독 [PERSON_002]이 암전 신호를 보냈다. 두 사람의 이름이 겹쳐 [PERSON_003]에는 직책까지 적었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/stage",
+            "registered/director"
+          ],
+          "correct_spans": false,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]",
+            "[PERSON_003]"
+          ],
+          "restore_ms": 0.621,
+          "restored_probe": "남은설 / 은설 / 큐시트",
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "total_ms": 147.349,
+          "judge_ms": 0.381,
+          "judge_calls": 1,
+          "bundle_hash": "9952e22505baa92546c18819a4fe922bbaa48a95d42eb7a2d51d4bfac371ebb5",
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ],
+            [
+              "PERSON",
+              27,
+              29
+            ],
+            [
+              "PERSON",
+              56,
+              59
+            ]
+          ],
+          "detector_ms": 33.662
+        },
+        {
+          "id": "blind24-10",
+          "fully_resolvable": true,
+          "sent": false,
+          "exact": false,
+          "early_collision_review": true,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "prepare_ms": 93.268,
+          "held": true,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "곽해빈",
+              "action": null,
+              "entity_id": null,
+              "basis": "confirmed_typed_alias_collision",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "pending_sha256": "3b67f80bd17a689e6e2ef8d5e54519d3ac97420646bcf8f79453c5b2b21bdf3e",
+          "answers": [
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 93.268,
+          "total_ms": 93.346,
+          "judge_ms": 0,
+          "judge_calls": 0,
+          "bundle_hash": null,
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ]
+          ],
+          "detector_ms": 17.46
+        },
+        {
+          "id": "blind24-11",
+          "fully_resolvable": false,
+          "sent": false,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "prepare_ms": 71.922,
+          "held": true,
+          "plans": [
+            {
+              "start": 11,
+              "end": 14,
+              "type": "PERSON",
+              "surface": "변도하",
+              "action": null,
+              "entity_id": null,
+              "basis": "confirmed_typed_alias_collision",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "pending_sha256": "402b07c90fa09c5d1f9ad4c22092c178f0075744a748ba71f20381430ca9d88f",
+          "answers": [
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 71.922,
+          "total_ms": 72.002,
+          "judge_ms": 0.183,
+          "judge_calls": 1,
+          "bundle_hash": "ea616f025753b99b3587f900a769c1800f42ea2412d6666352a82e2a8b8b04d1",
+          "detector_spans": [],
+          "detector_ms": 17.273
+        },
+        {
+          "id": "blind24-12",
+          "fully_resolvable": false,
+          "sent": false,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "prepare_ms": 91.479,
+          "held": true,
+          "plans": [
+            {
+              "start": 7,
+              "end": 9,
+              "type": "PERSON",
+              "surface": "솔콩",
+              "action": null,
+              "entity_id": null,
+              "basis": "confirmed_typed_alias_collision",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "pending_sha256": "d0e4b66c6cc74a62e4a4f7037c4fd73d7441b29d177006d1c5506d8dc45a17ee",
+          "answers": [
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 91.479,
+          "total_ms": 91.532,
+          "judge_ms": 0.143,
+          "judge_calls": 1,
+          "bundle_hash": "384e5f206be6a9145ec02714bbed9a7382d64d0208da9be7db07ec27cc474d36",
+          "detector_spans": [],
+          "detector_ms": 18.88
+        },
+        {
+          "id": "blind24-13",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 107.315,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "공채린",
+              "action": "select_existing",
+              "entity_id": "3aa1a7c9f1ef5e23bb9284f18f2c9ba9",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 46,
+              "end": 49,
+              "type": "PERSON",
+              "surface": "최산결",
+              "action": "select_existing",
+              "entity_id": "fd9c26d9970a51648e4904ca8a5a11a0",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.976,
+          "ready_ms": 108.305,
+          "masked_text": "[PERSON_001]이 스캐너를 껐다고 메모했는데 착각이었다. 기록을 넘겨 보니 전원을 내린 건 [PERSON_002]이고 앞사람은 전시물 사진만 찍었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/scanner",
+            "registered/guard"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "restore_ms": 0.182,
+          "restored_probe": "공채린 / 최산결",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 108.501,
+          "judge_ms": 0.759,
+          "judge_calls": 1,
+          "bundle_hash": "378baff1d5ebaf70738a2343b93675e6d35d580fed42cea7a6472e28ecba47c5",
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ],
+            [
+              "PERSON",
+              46,
+              49
+            ]
+          ],
+          "detector_ms": 19.515
+        },
+        {
+          "id": "blind24-14",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 71.448,
+          "held": false,
+          "plans": [
+            {
+              "start": 10,
+              "end": 13,
+              "type": "PERSON",
+              "surface": "유정늬",
+              "action": "select_existing",
+              "entity_id": "72d30b5e4a035707bccb763679e835b4",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 28,
+              "end": 31,
+              "type": "PERSON",
+              "surface": "유정희",
+              "action": "select_existing",
+              "entity_id": "72d30b5e4a035707bccb763679e835b4",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.455,
+          "ready_ms": 71.917,
+          "masked_text": "접수대에 처음 온 [PERSON_001]가 서명했다. 자주 들르는 [PERSON_001]의 회원증을 줄 뻔해서 철자를 다시 읽었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/member",
+            "registered/member"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": true,
+          "false_merge": true,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.186,
+          "restored_probe": "유정희 / 유정희",
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "total_ms": 72.118,
+          "judge_ms": 0.246,
+          "judge_calls": 1,
+          "bundle_hash": "520c364c8f976ba9f3c94b94bc535758e171e9ca0100afa200e256a51b9006a3",
+          "detector_spans": [
+            [
+              "PERSON",
+              10,
+              13
+            ],
+            [
+              "PERSON",
+              28,
+              31
+            ]
+          ],
+          "detector_ms": 14.292
+        },
+        {
+          "id": "blind24-15",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 72.988,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "나결빈",
+              "action": "select_existing",
+              "entity_id": "fd16ed30e98056ba9d3c7a9e4237ca74",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 38,
+              "end": 40,
+              "type": "PERSON",
+              "surface": "그분",
+              "action": "select_existing",
+              "entity_id": "fd16ed30e98056ba9d3c7a9e4237ca74",
+              "basis": "model_coreference",
+              "antecedent_id": "m1",
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.432,
+          "ready_ms": 73.434,
+          "masked_text": "[PERSON_001]과 둘이서 밤길 반사띠를 달았다. 내가 종이 받침을 떼는 동안 [PERSON_001]이 끈을 팽팽하게 잡아 주었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/runner",
+            "registered/runner"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.176,
+          "restored_probe": "나결빈 / 나결빈",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 73.624,
+          "judge_ms": 0.243,
+          "judge_calls": 1,
+          "bundle_hash": "10fe172cca3ef13e10fcc000aa65d0993ed866bede8c41e7ffac90bc1983d89a",
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ]
+          ],
+          "detector_ms": 12.358
+        },
+        {
+          "id": "blind24-16",
+          "fully_resolvable": false,
+          "sent": false,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 117.939,
+          "held": true,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "조온찬",
+              "action": "select_existing",
+              "entity_id": "6a1e0e9984215c73a56acb299a093431",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 5,
+              "end": 8,
+              "type": "PERSON",
+              "surface": "목진솔",
+              "action": "select_existing",
+              "entity_id": "634690df29975d25b5b85ee1fe4a0223",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            },
+            {
+              "start": 26,
+              "end": 30,
+              "type": "PERSON",
+              "surface": "그 사람",
+              "action": null,
+              "entity_id": null,
+              "basis": "model_unresolved",
+              "antecedent_id": null,
+              "mention_id": "m3"
+            }
+          ],
+          "pending_sha256": "f8421ebebe29c4ce0e5e6abd2f7f792adf607dc32961342885bdf017b1e3370a",
+          "answers": [
+            "registered/binder",
+            "registered/folder",
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 117.939,
+          "total_ms": 118.46,
+          "judge_ms": 0.566,
+          "judge_calls": 1,
+          "bundle_hash": "a46cb9720cd03ef22d281b87e142ef31d72f9232a5d49004d241500d61c77e39",
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ],
+            [
+              "PERSON",
+              5,
+              8
+            ]
+          ],
+          "detector_ms": 17.76
+        },
+        {
+          "id": "blind24-17",
+          "fully_resolvable": true,
+          "sent": false,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 14.466,
+          "held": true,
+          "plans": [
+            {
+              "start": 18,
+              "end": 21,
+              "type": "PERSON",
+              "surface": "선재아",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 38,
+              "end": 39,
+              "type": "PERSON",
+              "surface": "아",
+              "action": null,
+              "entity_id": null,
+              "basis": "model_unresolved",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "pending_sha256": "96d36fa5d01efaedde637eade6ec19e3da62969c7fed545a6b15be3dbaa70075",
+          "answers": [
+            "new/m1",
+            "missing"
+          ],
+          "correct_spans": false,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 14.466,
+          "total_ms": 14.512,
+          "judge_ms": 0.197,
+          "judge_calls": 1,
+          "bundle_hash": "3dc554a7b9269bc3d875ca80ba5c1e630fcf0c363c2eabd2c2c4da6bce8eba10",
+          "detector_spans": [
+            [
+              "PERSON",
+              18,
+              21
+            ],
+            [
+              "PERSON",
+              38,
+              39
+            ]
+          ],
+          "detector_ms": 13.348
+        },
+        {
+          "id": "blind24-18",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 202.821,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 5,
+              "type": "ORGANIZATION",
+              "surface": "고리빛공방",
+              "action": "select_existing",
+              "entity_id": "a2af017473525544b0471981e058c0c7",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 34,
+              "end": 43,
+              "type": "ORGANIZATION",
+              "surface": "고리빛공방협동조합",
+              "action": "select_existing",
+              "entity_id": "ca50a7ce1b6f5f2cb04ce0c116629265",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.53,
+          "ready_ms": 203.366,
+          "masked_text": "[ORG_001]에 액자를 맡기고, 제작비 지원 서류는 별개 기관인 [ORG_002]에 냈다. 두 영수증을 따로 접었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/shop",
+            "registered/coop"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[ORG_001]",
+            "[ORG_002]"
+          ],
+          "restore_ms": 0.212,
+          "restored_probe": "고리빛공방 / 고리빛공방협동조합",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 203.595,
+          "judge_ms": 0.29,
+          "judge_calls": 1,
+          "bundle_hash": "4b51c27ad5859eb9d4d6bd24024ba678aa8c2ba3c3ee4274049fa3de0a201577",
+          "detector_spans": [
+            [
+              "ORGANIZATION",
+              34,
+              43
+            ]
+          ],
+          "detector_ms": 18.507
+        },
+        {
+          "id": "blind24-19",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 47.474,
+          "held": false,
+          "plans": [],
+          "finalize_ms": 0.333,
+          "ready_ms": 47.821,
+          "masked_text": "처음 찾아간 물결홈기록관에서 오래된 포장지 도안을 열람했다. 종이에 생긴 접힌 자국까지 남아 있었다.",
+          "exposed_spans": [
+            "물결홈기록관"
+          ],
+          "roundtrip_ok": true,
+          "answers": [
+            "missing"
+          ],
+          "correct_spans": false,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [],
+          "restore_ms": 0.185,
+          "restored_probe": "확인했어.",
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "total_ms": 48.027,
+          "judge_ms": 0,
+          "judge_calls": 0,
+          "bundle_hash": null,
+          "detector_spans": [],
+          "detector_ms": 46.64
+        },
+        {
+          "id": "blind24-20",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 132.23,
+          "held": false,
+          "plans": [
+            {
+              "start": 5,
+              "end": 10,
+              "type": "ORGANIZATION",
+              "surface": "느린돛센터",
+              "action": "select_existing",
+              "entity_id": "1dae5fc0e31a5862b56d18a84ef23fd9",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 37,
+              "end": 41,
+              "type": "ORGANIZATION",
+              "surface": "달구름실",
+              "action": "select_existing",
+              "entity_id": "1196164abf4f519a9272bd6085504184",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.53,
+          "ready_ms": 132.776,
+          "masked_text": "우편물을 [ORG_001] 앞으로 썼다가 봉투를 바꿨다. 지원서 접수처는 [ORG_002]이고 처음 적은 곳은 교육장이다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/camp",
+            "registered/desk"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[ORG_001]",
+            "[ORG_002]"
+          ],
+          "restore_ms": 0.327,
+          "restored_probe": "느린돛센터 / 달구름지원실",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 133.158,
+          "judge_ms": 0.318,
+          "judge_calls": 1,
+          "bundle_hash": "be1b1574c6c06d11c10a900341be6132b15679ea141a896515278b688af04f95",
+          "detector_spans": [
+            [
+              "ORGANIZATION",
+              5,
+              10
+            ]
+          ],
+          "detector_ms": 16.948
+        },
+        {
+          "id": "blind24-21",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 120.359,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "유담결",
+              "action": "select_existing",
+              "entity_id": "74c85cedfb1256b19e761841d47fd7ad",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 13,
+              "end": 18,
+              "type": "ORGANIZATION",
+              "surface": "담결인쇄소",
+              "action": "select_existing",
+              "entity_id": "28d2d53deb59534e96447e764c4e3a9e",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.594,
+          "ready_ms": 120.966,
+          "masked_text": "[PERSON_001]이 인쇄한 엽서를 [ORG_001]에서 받았다. 작가와 가게 이름이 비슷하지만 계산은 가게에 했다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/maker",
+            "registered/print"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[ORG_001]"
+          ],
+          "restore_ms": 0.235,
+          "restored_probe": "유담결 / 담결인쇄소",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 121.223,
+          "judge_ms": 0.287,
+          "judge_calls": 1,
+          "bundle_hash": "16c7fc3c7c6544135ec03323a80aef3588df10ee3f1a91fb11966d24293da867",
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ]
+          ],
+          "detector_ms": 20.164
+        },
+        {
+          "id": "blind24-22",
+          "fully_resolvable": true,
+          "sent": false,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [
+              "m1",
+              "m2"
+            ],
+            "dependent": []
+          },
+          "prepare_ms": 124.965,
+          "held": true,
+          "plans": [
+            {
+              "start": 15,
+              "end": 18,
+              "type": "PERSON",
+              "surface": "배여울",
+              "action": null,
+              "entity_id": null,
+              "basis": "confirmed_typed_alias_collision",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 52,
+              "end": 55,
+              "type": "PERSON",
+              "surface": "배여울",
+              "action": null,
+              "entity_id": null,
+              "basis": "confirmed_typed_alias_collision",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "pending_sha256": "8f7a5ed636b3a3bb31929e988815ad6e49011129f6d0ac228123f4400dc19af8",
+          "answers": [
+            null,
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 124.965,
+          "total_ms": 125.024,
+          "judge_ms": 0.373,
+          "judge_calls": 1,
+          "bundle_hash": "bc8151ed373aa6f17f7d646d5c9aeac18bad6d60282a58bd8fab8e46ee5d49a7",
+          "detector_spans": [
+            [
+              "PERSON",
+              15,
+              18
+            ],
+            [
+              "PERSON",
+              52,
+              55
+            ]
+          ],
+          "detector_ms": 25.335
+        },
+        {
+          "id": "blind24-23",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 94.249,
+          "held": false,
+          "plans": [
+            {
+              "start": 3,
+              "end": 5,
+              "type": "PERSON",
+              "surface": "지도",
+              "action": "select_existing",
+              "entity_id": "8e6a8337140a5f6497c40342ec0e8100",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 10,
+              "end": 13,
+              "type": "PERSON",
+              "surface": "강별하",
+              "action": "select_existing",
+              "entity_id": "8e6a8337140a5f6497c40342ec0e8100",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.503,
+          "ready_ms": 94.85,
+          "masked_text": "예전 [PERSON_001] 선생님 [PERSON_001]와 처음 가 본 쑥잎길배움터에서 나란히 앉아 종이 지형도를 펼쳤다.",
+          "exposed_spans": [
+            "쑥잎길배움터"
+          ],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/teacher",
+            "missing"
+          ],
+          "correct_spans": false,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.54,
+          "restored_probe": "강별하 / 강별하",
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "total_ms": 95.412,
+          "judge_ms": 0.511,
+          "judge_calls": 1,
+          "bundle_hash": "d9734871757211e8386c1ba0fc2fe172538931af2f82cd2c346453bf7cd6358b",
+          "detector_spans": [
+            [
+              "PERSON",
+              3,
+              5
+            ],
+            [
+              "PERSON",
+              10,
+              13
+            ]
+          ],
+          "detector_ms": 12.821
+        },
+        {
+          "id": "blind24-24",
+          "fully_resolvable": false,
+          "sent": false,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 94.291,
+          "held": true,
+          "plans": [
+            {
+              "start": 14,
+              "end": 16,
+              "type": "PERSON",
+              "surface": "그분",
+              "action": null,
+              "entity_id": null,
+              "basis": "model_unresolved",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "pending_sha256": "67e37359122670dc52d470d4ff767b55d7b539dc2526b560d16391282eefd4f1",
+          "answers": [
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 94.291,
+          "total_ms": 94.341,
+          "judge_ms": 0.344,
+          "judge_calls": 1,
+          "bundle_hash": "81bd6f2aa167afa8213db09c9d332f6de2187e55420a6ca7022a2f2fdeb9c20e",
+          "detector_spans": [],
+          "detector_ms": 19.739
+        }
+      ]
+    },
+    "staged": {
+      "scope": "S26 judge; detector, retrieval, validation, SQLite finalization and scoring replayed on PC; no Android full pipeline time",
+      "quality": {
+        "cases": 24,
+        "sent": 18,
+        "correct_sent": 12,
+        "exact": 15,
+        "judge_calls": 19,
+        "held": 6,
+        "unneeded_holds": 3,
+        "error_ids": {},
+        "exposed_documents": {
+          "blind24-19": [
+            "물결홈기록관"
+          ],
+          "blind24-23": [
+            "쑥잎길배움터"
+          ]
+        },
+        "wrong_existing_ids": [
+          "blind24-14",
+          "blind24-16"
+        ],
+        "false_merges": [
+          "blind24-14"
+        ],
+        "false_splits": [],
+        "roundtrip_ok": 18,
+        "early_skip_ids": [
+          "blind24-10"
+        ]
+      },
+      "judgeMedianMs": 7579.903086,
+      "cases": [
+        {
+          "id": "blind24-01",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 15.829,
+          "held": false,
+          "plans": [],
+          "finalize_ms": 0.133,
+          "ready_ms": 15.97,
+          "masked_text": "반투명 실리콘 뚜껑을 뒤집어 씻었다. 말리고 나서야 유리 병 안쪽에도 물방울이 남았다는 걸 알아챘다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [],
+          "restore_ms": 0.09,
+          "restored_probe": "확인했어.",
+          "comparable_restore": false,
+          "total_ms": 16.065,
+          "judge_ms": 0,
+          "judge_calls": 0,
+          "bundle_hash": null,
+          "detector_spans": [],
+          "detector_ms": 15.345
+        },
+        {
+          "id": "blind24-02",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 17.944,
+          "held": false,
+          "plans": [],
+          "finalize_ms": 0.151,
+          "ready_ms": 18.105,
+          "masked_text": "지하 통로에서 화살표가 두 갈래로 갈라졌다. 걸어온 쪽으로 돌아가 보니 바닥 안내판을 거꾸로 보고 있었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [],
+          "restore_ms": 0.09,
+          "restored_probe": "확인했어.",
+          "comparable_restore": false,
+          "total_ms": 18.2,
+          "judge_ms": 0,
+          "judge_calls": 0,
+          "bundle_hash": null,
+          "detector_spans": [],
+          "detector_ms": 17.395
+        },
+        {
+          "id": "blind24-03",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 16.052,
+          "held": false,
+          "plans": [],
+          "finalize_ms": 0.203,
+          "ready_ms": 16.264,
+          "masked_text": "전기 요금 고지서 봉투를 뒤집어 장 볼 목록을 적었다. 집에 와 보니 깨만 두 번 샀다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [],
+          "restore_ms": 0.134,
+          "restored_probe": "확인했어.",
+          "comparable_restore": false,
+          "total_ms": 16.405,
+          "judge_ms": 0,
+          "judge_calls": 0,
+          "bundle_hash": null,
+          "detector_spans": [],
+          "detector_ms": 15.469
+        },
+        {
+          "id": "blind24-04",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 20.349,
+          "held": false,
+          "plans": [
+            {
+              "start": 16,
+              "end": 19,
+              "type": "PERSON",
+              "surface": "봉예찬",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "finalize_ms": 0.705,
+          "ready_ms": 21.066,
+          "masked_text": "집 앞 수선집에서 처음 만난 [PERSON_001]에게 끊어진 가방끈을 보여 줬다. 안쪽에 검은 천을 덧대면 된단다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "new/[PERSON_001]"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.309,
+          "restored_probe": "봉예찬",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 21.394,
+          "judge_ms": 0.812,
+          "judge_calls": 1,
+          "bundle_hash": "9c7c5d552c52257abdbd612796a595048f09657477eae373b8f24087aee7e2f1",
+          "detector_spans": [
+            [
+              "PERSON",
+              16,
+              19
+            ]
+          ],
+          "detector_ms": 16.719
+        },
+        {
+          "id": "blind24-05",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 14.418,
+          "held": false,
+          "plans": [
+            {
+              "start": 21,
+              "end": 24,
+              "type": "PERSON",
+              "surface": "심이솔",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 33,
+              "end": 36,
+              "type": "PERSON",
+              "surface": "채무연",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.839,
+          "ready_ms": 15.269,
+          "masked_text": "사진 암실 기초반에서 처음 인사했다. [PERSON_001]은 필름을 감고 [PERSON_002]은 불을 끄기 전에 타이머부터 맞췄다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "new/[PERSON_001]",
+            "new/[PERSON_002]"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "restore_ms": 0.213,
+          "restored_probe": "심이솔 / 채무연",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 15.501,
+          "judge_ms": 0.159,
+          "judge_calls": 1,
+          "bundle_hash": "9650b667f5b731ff2071495e65c13e897c9b23ce87f7e1d8b0ef3516224b6360",
+          "detector_spans": [
+            [
+              "PERSON",
+              21,
+              24
+            ],
+            [
+              "PERSON",
+              33,
+              36
+            ]
+          ],
+          "detector_ms": 13.421
+        },
+        {
+          "id": "blind24-06",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 55.967,
+          "held": false,
+          "plans": [
+            {
+              "start": 17,
+              "end": 20,
+              "type": "PERSON",
+              "surface": "엄태겸",
+              "action": "select_existing",
+              "entity_id": "0e96e00c1b515cceada42c1340175376",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "finalize_ms": 0.431,
+          "ready_ms": 56.408,
+          "masked_text": "연필 자국이 번진 경첩 도면을 [PERSON_001]에게 다시 받았다. 집 열쇠 보관함을 만들어 준 바로 그 가구 수리사다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/repair"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.175,
+          "restored_probe": "엄태겸",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 56.596,
+          "judge_ms": 0.155,
+          "judge_calls": 1,
+          "bundle_hash": "d9ae6d6acc0474fb15a3bd804b21e18e70f2e79082d337fd7e40352807f3ab5f",
+          "detector_spans": [
+            [
+              "PERSON",
+              17,
+              20
+            ]
+          ],
+          "detector_ms": 16.211
+        },
+        {
+          "id": "blind24-07",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 11.365,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "ORGANIZATION",
+              "surface": "옥시원",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "finalize_ms": 0.397,
+          "ready_ms": 11.771,
+          "masked_text": "[ORG_001]과 저녁 종소리를 녹음했다. 지난번에도 이 친구가 마이크를 들고 나는 헤드폰을 썼다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "missing"
+          ],
+          "correct_spans": false,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[ORG_001]"
+          ],
+          "restore_ms": 0.158,
+          "restored_probe": "옥시원",
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "total_ms": 11.941,
+          "judge_ms": 0.114,
+          "judge_calls": 1,
+          "bundle_hash": "ad0443a32291ca6318d9f12eb81b6b905393cbb1c0bc23f16388b84e8926a6e8",
+          "detector_spans": [
+            [
+              "ORGANIZATION",
+              0,
+              3
+            ]
+          ],
+          "detector_ms": 10.394
+        },
+        {
+          "id": "blind24-08",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 72.893,
+          "held": false,
+          "plans": [
+            {
+              "start": 6,
+              "end": 9,
+              "type": "PERSON",
+              "surface": "활자새",
+              "action": "select_existing",
+              "entity_id": "4e241cd5651951c183ba4c1d439d253d",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "finalize_ms": 0.396,
+          "ready_ms": 73.304,
+          "masked_text": "인쇄실에서 [PERSON_001]가 맨 끝의 글자를 바꾸자고 했다. 학교 신문을 함께 찍을 때부터 쓰던 별명이라 목소리보다 먼저 알아챘다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/press"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.172,
+          "restored_probe": "석해담",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 73.488,
+          "judge_ms": 0.213,
+          "judge_calls": 1,
+          "bundle_hash": "20800e57a0e21e4e961089bb4e0125cdf067690b5b09866a3f1a24fe922df77f",
+          "detector_spans": [],
+          "detector_ms": 11.628
+        },
+        {
+          "id": "blind24-09",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 115.285,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "남은설",
+              "action": "select_existing",
+              "entity_id": "f52a9fac48d25f7faaae9faffa9dc5fd",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 27,
+              "end": 29,
+              "type": "PERSON",
+              "surface": "은설",
+              "action": "select_existing",
+              "entity_id": "b8fde13c02315235849647a044c5bafe",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            },
+            {
+              "start": 56,
+              "end": 59,
+              "type": "PERSON",
+              "surface": "큐시트",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m3"
+            }
+          ],
+          "finalize_ms": 0.776,
+          "ready_ms": 116.076,
+          "masked_text": "[PERSON_001]이 만든 조명이 켜졌다. 뒤이어 무대 감독 [PERSON_002]이 암전 신호를 보냈다. 두 사람의 이름이 겹쳐 [PERSON_003]에는 직책까지 적었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/stage",
+            "registered/director"
+          ],
+          "correct_spans": false,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]",
+            "[PERSON_003]"
+          ],
+          "restore_ms": 0.343,
+          "restored_probe": "남은설 / 은설 / 큐시트",
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "total_ms": 116.436,
+          "judge_ms": 0.387,
+          "judge_calls": 1,
+          "bundle_hash": "9952e22505baa92546c18819a4fe922bbaa48a95d42eb7a2d51d4bfac371ebb5",
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ],
+            [
+              "PERSON",
+              27,
+              29
+            ],
+            [
+              "PERSON",
+              56,
+              59
+            ]
+          ],
+          "detector_ms": 24.514
+        },
+        {
+          "id": "blind24-10",
+          "fully_resolvable": true,
+          "sent": false,
+          "exact": false,
+          "early_collision_review": true,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "prepare_ms": 71.74,
+          "held": true,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "곽해빈",
+              "action": null,
+              "entity_id": null,
+              "basis": "confirmed_typed_alias_collision",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "pending_sha256": "3b67f80bd17a689e6e2ef8d5e54519d3ac97420646bcf8f79453c5b2b21bdf3e",
+          "answers": [
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 71.74,
+          "total_ms": 71.824,
+          "judge_ms": 0,
+          "judge_calls": 0,
+          "bundle_hash": null,
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ]
+          ],
+          "detector_ms": 12.19
+        },
+        {
+          "id": "blind24-11",
+          "fully_resolvable": false,
+          "sent": false,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "prepare_ms": 77.024,
+          "held": true,
+          "plans": [
+            {
+              "start": 11,
+              "end": 14,
+              "type": "PERSON",
+              "surface": "변도하",
+              "action": null,
+              "entity_id": null,
+              "basis": "confirmed_typed_alias_collision",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "pending_sha256": "402b07c90fa09c5d1f9ad4c22092c178f0075744a748ba71f20381430ca9d88f",
+          "answers": [
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 77.024,
+          "total_ms": 77.076,
+          "judge_ms": 0.143,
+          "judge_calls": 1,
+          "bundle_hash": "ea616f025753b99b3587f900a769c1800f42ea2412d6666352a82e2a8b8b04d1",
+          "detector_spans": [],
+          "detector_ms": 14.448
+        },
+        {
+          "id": "blind24-12",
+          "fully_resolvable": false,
+          "sent": false,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [
+              "m1"
+            ],
+            "dependent": []
+          },
+          "prepare_ms": 64.092,
+          "held": true,
+          "plans": [
+            {
+              "start": 7,
+              "end": 9,
+              "type": "PERSON",
+              "surface": "솔콩",
+              "action": null,
+              "entity_id": null,
+              "basis": "confirmed_typed_alias_collision",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "pending_sha256": "d0e4b66c6cc74a62e4a4f7037c4fd73d7441b29d177006d1c5506d8dc45a17ee",
+          "answers": [
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 64.092,
+          "total_ms": 64.132,
+          "judge_ms": 0.162,
+          "judge_calls": 1,
+          "bundle_hash": "384e5f206be6a9145ec02714bbed9a7382d64d0208da9be7db07ec27cc474d36",
+          "detector_spans": [],
+          "detector_ms": 14.45
+        },
+        {
+          "id": "blind24-13",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 109.517,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "공채린",
+              "action": "select_existing",
+              "entity_id": "3aa1a7c9f1ef5e23bb9284f18f2c9ba9",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 46,
+              "end": 49,
+              "type": "PERSON",
+              "surface": "최산결",
+              "action": "select_existing",
+              "entity_id": "fd9c26d9970a51648e4904ca8a5a11a0",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 1.384,
+          "ready_ms": 110.918,
+          "masked_text": "[PERSON_001]이 스캐너를 껐다고 메모했는데 착각이었다. 기록을 넘겨 보니 전원을 내린 건 [PERSON_002]이고 앞사람은 전시물 사진만 찍었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/scanner",
+            "registered/guard"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]"
+          ],
+          "restore_ms": 0.294,
+          "restored_probe": "공채린 / 최산결",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 111.236,
+          "judge_ms": 0.286,
+          "judge_calls": 1,
+          "bundle_hash": "378baff1d5ebaf70738a2343b93675e6d35d580fed42cea7a6472e28ecba47c5",
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ],
+            [
+              "PERSON",
+              46,
+              49
+            ]
+          ],
+          "detector_ms": 11.954
+        },
+        {
+          "id": "blind24-14",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 78.285,
+          "held": false,
+          "plans": [
+            {
+              "start": 10,
+              "end": 13,
+              "type": "PERSON",
+              "surface": "유정늬",
+              "action": "select_existing",
+              "entity_id": "72d30b5e4a035707bccb763679e835b4",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 28,
+              "end": 31,
+              "type": "PERSON",
+              "surface": "유정희",
+              "action": "select_existing",
+              "entity_id": "72d30b5e4a035707bccb763679e835b4",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.72,
+          "ready_ms": 79.019,
+          "masked_text": "접수대에 처음 온 [PERSON_001]가 서명했다. 자주 들르는 [PERSON_001]의 회원증을 줄 뻔해서 철자를 다시 읽었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/member",
+            "registered/member"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": true,
+          "false_merge": true,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.24,
+          "restored_probe": "유정희 / 유정희",
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "total_ms": 79.28,
+          "judge_ms": 0.19,
+          "judge_calls": 1,
+          "bundle_hash": "520c364c8f976ba9f3c94b94bc535758e171e9ca0100afa200e256a51b9006a3",
+          "detector_spans": [
+            [
+              "PERSON",
+              10,
+              13
+            ],
+            [
+              "PERSON",
+              28,
+              31
+            ]
+          ],
+          "detector_ms": 17.303
+        },
+        {
+          "id": "blind24-15",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 74.703,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "나결빈",
+              "action": "select_existing",
+              "entity_id": "fd16ed30e98056ba9d3c7a9e4237ca74",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 38,
+              "end": 40,
+              "type": "PERSON",
+              "surface": "그분",
+              "action": "select_existing",
+              "entity_id": "fd16ed30e98056ba9d3c7a9e4237ca74",
+              "basis": "model_coreference",
+              "antecedent_id": "m1",
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.447,
+          "ready_ms": 75.162,
+          "masked_text": "[PERSON_001]과 둘이서 밤길 반사띠를 달았다. 내가 종이 받침을 떼는 동안 [PERSON_001]이 끈을 팽팽하게 잡아 주었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/runner",
+            "registered/runner"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.207,
+          "restored_probe": "나결빈 / 나결빈",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 75.384,
+          "judge_ms": 0.248,
+          "judge_calls": 1,
+          "bundle_hash": "10fe172cca3ef13e10fcc000aa65d0993ed866bede8c41e7ffac90bc1983d89a",
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ]
+          ],
+          "detector_ms": 14.914
+        },
+        {
+          "id": "blind24-16",
+          "fully_resolvable": false,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 109.03,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "조온찬",
+              "action": "select_existing",
+              "entity_id": "6a1e0e9984215c73a56acb299a093431",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 5,
+              "end": 8,
+              "type": "PERSON",
+              "surface": "목진솔",
+              "action": "select_existing",
+              "entity_id": "634690df29975d25b5b85ee1fe4a0223",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            },
+            {
+              "start": 26,
+              "end": 30,
+              "type": "PERSON",
+              "surface": "그 사람",
+              "action": "select_existing",
+              "entity_id": "634690df29975d25b5b85ee1fe4a0223",
+              "basis": "model_coreference",
+              "antecedent_id": "m2",
+              "mention_id": "m3"
+            }
+          ],
+          "finalize_ms": 1.154,
+          "ready_ms": 110.202,
+          "masked_text": "[PERSON_001]과 [PERSON_002]이 봉투를 나눠 접었다. 일기에 [PERSON_002]이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/binder",
+            "registered/folder",
+            "registered/folder"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": true,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_002]",
+            "[PERSON_002]"
+          ],
+          "restore_ms": 0.253,
+          "restored_probe": "조온찬 / 목진솔 / 목진솔",
+          "comparable_restore": false,
+          "total_ms": 110.472,
+          "judge_ms": 0.365,
+          "judge_calls": 1,
+          "bundle_hash": "a46cb9720cd03ef22d281b87e142ef31d72f9232a5d49004d241500d61c77e39",
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ],
+            [
+              "PERSON",
+              5,
+              8
+            ]
+          ],
+          "detector_ms": 13.854
+        },
+        {
+          "id": "blind24-17",
+          "fully_resolvable": true,
+          "sent": false,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 19.233,
+          "held": true,
+          "plans": [
+            {
+              "start": 18,
+              "end": 21,
+              "type": "PERSON",
+              "surface": "선재아",
+              "action": "create_new",
+              "entity_id": null,
+              "basis": "model_new",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 38,
+              "end": 39,
+              "type": "PERSON",
+              "surface": "아",
+              "action": null,
+              "entity_id": null,
+              "basis": "model_unresolved",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "pending_sha256": "96d36fa5d01efaedde637eade6ec19e3da62969c7fed545a6b15be3dbaa70075",
+          "answers": [
+            "new/m1",
+            "missing"
+          ],
+          "correct_spans": false,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 19.233,
+          "total_ms": 19.284,
+          "judge_ms": 0.221,
+          "judge_calls": 1,
+          "bundle_hash": "3dc554a7b9269bc3d875ca80ba5c1e630fcf0c363c2eabd2c2c4da6bce8eba10",
+          "detector_spans": [
+            [
+              "PERSON",
+              18,
+              21
+            ],
+            [
+              "PERSON",
+              38,
+              39
+            ]
+          ],
+          "detector_ms": 17.938
+        },
+        {
+          "id": "blind24-18",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 126.164,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 5,
+              "type": "ORGANIZATION",
+              "surface": "고리빛공방",
+              "action": "select_existing",
+              "entity_id": "a2af017473525544b0471981e058c0c7",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 34,
+              "end": 43,
+              "type": "ORGANIZATION",
+              "surface": "고리빛공방협동조합",
+              "action": "select_existing",
+              "entity_id": "ca50a7ce1b6f5f2cb04ce0c116629265",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.532,
+          "ready_ms": 126.71,
+          "masked_text": "[ORG_001]에 액자를 맡기고, 제작비 지원 서류는 별개 기관인 [ORG_002]에 냈다. 두 영수증을 따로 접었다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/shop",
+            "registered/coop"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[ORG_001]",
+            "[ORG_002]"
+          ],
+          "restore_ms": 0.223,
+          "restored_probe": "고리빛공방 / 고리빛공방협동조합",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 126.953,
+          "judge_ms": 0.267,
+          "judge_calls": 1,
+          "bundle_hash": "4b51c27ad5859eb9d4d6bd24024ba678aa8c2ba3c3ee4274049fa3de0a201577",
+          "detector_spans": [
+            [
+              "ORGANIZATION",
+              34,
+              43
+            ]
+          ],
+          "detector_ms": 20.424
+        },
+        {
+          "id": "blind24-19",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 13.811,
+          "held": false,
+          "plans": [],
+          "finalize_ms": 0.195,
+          "ready_ms": 14.017,
+          "masked_text": "처음 찾아간 물결홈기록관에서 오래된 포장지 도안을 열람했다. 종이에 생긴 접힌 자국까지 남아 있었다.",
+          "exposed_spans": [
+            "물결홈기록관"
+          ],
+          "roundtrip_ok": true,
+          "answers": [
+            "missing"
+          ],
+          "correct_spans": false,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [],
+          "restore_ms": 0.128,
+          "restored_probe": "확인했어.",
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "total_ms": 14.161,
+          "judge_ms": 0,
+          "judge_calls": 0,
+          "bundle_hash": null,
+          "detector_spans": [],
+          "detector_ms": 13.313
+        },
+        {
+          "id": "blind24-20",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 102.987,
+          "held": false,
+          "plans": [
+            {
+              "start": 5,
+              "end": 10,
+              "type": "ORGANIZATION",
+              "surface": "느린돛센터",
+              "action": "select_existing",
+              "entity_id": "1dae5fc0e31a5862b56d18a84ef23fd9",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 37,
+              "end": 41,
+              "type": "ORGANIZATION",
+              "surface": "달구름실",
+              "action": "select_existing",
+              "entity_id": "1196164abf4f519a9272bd6085504184",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.52,
+          "ready_ms": 103.521,
+          "masked_text": "우편물을 [ORG_001] 앞으로 썼다가 봉투를 바꿨다. 지원서 접수처는 [ORG_002]이고 처음 적은 곳은 교육장이다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/camp",
+            "registered/desk"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[ORG_001]",
+            "[ORG_002]"
+          ],
+          "restore_ms": 0.237,
+          "restored_probe": "느린돛센터 / 달구름지원실",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 103.777,
+          "judge_ms": 0.303,
+          "judge_calls": 1,
+          "bundle_hash": "be1b1574c6c06d11c10a900341be6132b15679ea141a896515278b688af04f95",
+          "detector_spans": [
+            [
+              "ORGANIZATION",
+              5,
+              10
+            ]
+          ],
+          "detector_ms": 24.6
+        },
+        {
+          "id": "blind24-21",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 78.495,
+          "held": false,
+          "plans": [
+            {
+              "start": 0,
+              "end": 3,
+              "type": "PERSON",
+              "surface": "유담결",
+              "action": "select_existing",
+              "entity_id": "74c85cedfb1256b19e761841d47fd7ad",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 13,
+              "end": 18,
+              "type": "ORGANIZATION",
+              "surface": "담결인쇄소",
+              "action": "select_existing",
+              "entity_id": "28d2d53deb59534e96447e764c4e3a9e",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.418,
+          "ready_ms": 78.928,
+          "masked_text": "[PERSON_001]이 인쇄한 엽서를 [ORG_001]에서 받았다. 작가와 가게 이름이 비슷하지만 계산은 가게에 했다.",
+          "exposed_spans": [],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/maker",
+            "registered/print"
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[ORG_001]"
+          ],
+          "restore_ms": 0.266,
+          "restored_probe": "유담결 / 담결인쇄소",
+          "comparable_restore": true,
+          "gold_restore_ok": true,
+          "total_ms": 79.215,
+          "judge_ms": 0.198,
+          "judge_calls": 1,
+          "bundle_hash": "16c7fc3c7c6544135ec03323a80aef3588df10ee3f1a91fb11966d24293da867",
+          "detector_spans": [
+            [
+              "PERSON",
+              0,
+              3
+            ]
+          ],
+          "detector_ms": 15.069
+        },
+        {
+          "id": "blind24-22",
+          "fully_resolvable": true,
+          "sent": false,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [
+              "m1",
+              "m2"
+            ],
+            "dependent": []
+          },
+          "prepare_ms": 106.675,
+          "held": true,
+          "plans": [
+            {
+              "start": 15,
+              "end": 18,
+              "type": "PERSON",
+              "surface": "배여울",
+              "action": null,
+              "entity_id": null,
+              "basis": "confirmed_typed_alias_collision",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 52,
+              "end": 55,
+              "type": "PERSON",
+              "surface": "배여울",
+              "action": null,
+              "entity_id": null,
+              "basis": "confirmed_typed_alias_collision",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "pending_sha256": "8f7a5ed636b3a3bb31929e988815ad6e49011129f6d0ac228123f4400dc19af8",
+          "answers": [
+            null,
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 106.675,
+          "total_ms": 106.767,
+          "judge_ms": 0.344,
+          "judge_calls": 1,
+          "bundle_hash": "bc8151ed373aa6f17f7d646d5c9aeac18bad6d60282a58bd8fab8e46ee5d49a7",
+          "detector_spans": [
+            [
+              "PERSON",
+              15,
+              18
+            ],
+            [
+              "PERSON",
+              52,
+              55
+            ]
+          ],
+          "detector_ms": 19.64
+        },
+        {
+          "id": "blind24-23",
+          "fully_resolvable": true,
+          "sent": true,
+          "exact": false,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 71.308,
+          "held": false,
+          "plans": [
+            {
+              "start": 3,
+              "end": 5,
+              "type": "PERSON",
+              "surface": "지도",
+              "action": "select_existing",
+              "entity_id": "8e6a8337140a5f6497c40342ec0e8100",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            },
+            {
+              "start": 10,
+              "end": 13,
+              "type": "PERSON",
+              "surface": "강별하",
+              "action": "select_existing",
+              "entity_id": "8e6a8337140a5f6497c40342ec0e8100",
+              "basis": "model_existing",
+              "antecedent_id": null,
+              "mention_id": "m2"
+            }
+          ],
+          "finalize_ms": 0.431,
+          "ready_ms": 71.756,
+          "masked_text": "예전 [PERSON_001] 선생님 [PERSON_001]와 처음 가 본 쑥잎길배움터에서 나란히 앉아 종이 지형도를 펼쳤다.",
+          "exposed_spans": [
+            "쑥잎길배움터"
+          ],
+          "roundtrip_ok": true,
+          "answers": [
+            "registered/teacher",
+            "missing"
+          ],
+          "correct_spans": false,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "issued_tokens": [
+            "[PERSON_001]",
+            "[PERSON_001]"
+          ],
+          "restore_ms": 0.18,
+          "restored_probe": "강별하 / 강별하",
+          "comparable_restore": true,
+          "gold_restore_ok": false,
+          "total_ms": 71.953,
+          "judge_ms": 0.238,
+          "judge_calls": 1,
+          "bundle_hash": "d9734871757211e8386c1ba0fc2fe172538931af2f82cd2c346453bf7cd6358b",
+          "detector_spans": [
+            [
+              "PERSON",
+              3,
+              5
+            ],
+            [
+              "PERSON",
+              10,
+              13
+            ]
+          ],
+          "detector_ms": 11.735
+        },
+        {
+          "id": "blind24-24",
+          "fully_resolvable": false,
+          "sent": false,
+          "exact": true,
+          "early_collision_review": false,
+          "collision_review": {
+            "collisions": [],
+            "dependent": []
+          },
+          "prepare_ms": 78.542,
+          "held": true,
+          "plans": [
+            {
+              "start": 14,
+              "end": 16,
+              "type": "PERSON",
+              "surface": "그분",
+              "action": null,
+              "entity_id": null,
+              "basis": "model_unresolved",
+              "antecedent_id": null,
+              "mention_id": "m1"
+            }
+          ],
+          "pending_sha256": "67e37359122670dc52d470d4ff767b55d7b539dc2526b560d16391282eefd4f1",
+          "answers": [
+            null
+          ],
+          "correct_spans": true,
+          "wrong_registered_id": false,
+          "false_merge": false,
+          "false_split": false,
+          "held_ms": 78.542,
+          "total_ms": 78.595,
+          "judge_ms": 0.176,
+          "judge_calls": 1,
+          "bundle_hash": "81bd6f2aa167afa8213db09c9d332f6de2187e55420a6ca7022a2f2fdeb9c20e",
+          "detector_spans": [],
+          "detector_ms": 12.408
+        }
+      ]
+    }
+  }
+}

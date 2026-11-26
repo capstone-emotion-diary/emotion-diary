@@ -3,7 +3,7 @@
 # b11879 CUDA 12.8 release. Mount the repository root when running in Docker.
 set -eu
 if [ "$#" -lt 5 ] || [ "$#" -gt 6 ]; then
-    echo "Usage: $0 PINNED_LLAMA_SOURCE RELEASE_ROOT QWEN_Q4_GGUF REQUEST_FIXTURE OUTPUT_DIR [timings|confirmation-pairs|s26-pairs|s26-cache-pairs]" >&2
+    echo "Usage: $0 PINNED_LLAMA_SOURCE RELEASE_ROOT QWEN_Q4_GGUF REQUEST_FIXTURE OUTPUT_DIR [timings|confirmation-pairs|confirmation-forced-pairs|s26-pairs|s26-cache-pairs|s26-forced-pairs|build-worker]" >&2
     exit 2
 fi
 src=$1
@@ -21,11 +21,11 @@ case "$mode" in
         model_sha=54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97
         fixture_sha=e736526d9f19c29875cf68baab60412af231aa8d12aaa0306e8d42ff6c37dafd
         ;;
-    confirmation-pairs)
+    confirmation-pairs|confirmation-forced-pairs|build-worker)
         model_sha=7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5
         fixture_sha=ddaa39142e7929b786f93f991726a2c909c7393d65e773c04f70aebad793e013
         ;;
-    s26-pairs|s26-cache-pairs)
+    s26-pairs|s26-cache-pairs|s26-forced-pairs)
         model_sha=7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5
         # The two "input" records in native-timing-requests.json are the S26 fixtures.
         fixture_sha=e736526d9f19c29875cf68baab60412af231aa8d12aaa0306e8d42ff6c37dafd
@@ -33,13 +33,16 @@ case "$mode" in
     *) echo "Unsupported experiment: $mode" >&2; exit 2 ;;
 esac
 echo "$model_sha  $model" | sha256sum -c -
-echo "$fixture_sha  $fixture" | sha256sum -c -
+if [ "$mode" != build-worker ]; then
+    echo "$fixture_sha  $fixture" | sha256sum -c -
+fi
 export LD_LIBRARY_PATH="$lib:$release/cudart-llama-b11879-bin-ubuntu-cuda-12.8-x64:$release/openmp/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
 export OMP_NUM_THREADS=2
 (cd "$out" && cmake -P "$native/public-prefix-contract.cmake")
 g++ -std=c++17 -O2 -I"$src/include" -I"$src/src" -I"$src/ggml/include" -I"$src/vendor" -I"$native" -I"$out" \
     "$here/identity_prefix_grammar.cpp" -L"$lib" -Wl,--allow-shlib-undefined \
     -l:libllama.so.0.7.0 -l:libggml-base.so.0.27.0 -l:libggml.so.0.27.0 -o "$out/native-identity"
+if [ "$mode" = build-worker ]; then exit 0; fi
 if [ "$mode" != timings ]; then
     "$out/native-identity" "$lib" "$model" "$fixture" "$out/native.jsonl" "$mode" 2>"$out/engine.log"
     exit 0

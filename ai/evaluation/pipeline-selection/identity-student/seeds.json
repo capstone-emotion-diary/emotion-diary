@@ -1,0 +1,75 @@
+{
+  "scope": "Post-hoc robustness check, no seed selected; fixed initial split, 100 steps, same teacher and dev threshold rule. Five paired initializations including the originally chosen model. PyTorch float scoring.",
+  "seeds": {
+    "731": {
+      "gold_only": {
+        "threshold": 0.9,
+        "correct_top": 31,
+        "accepted": 19,
+        "wrong_accepted": 2
+      },
+      "distilled": {
+        "threshold": 0.8,
+        "correct_top": 27,
+        "accepted": 20,
+        "wrong_accepted": 0
+      }
+    },
+    "213": {
+      "gold_only": {
+        "threshold": 0.8,
+        "correct_top": 29,
+        "accepted": 18,
+        "wrong_accepted": 1
+      },
+      "distilled": {
+        "threshold": 0.9,
+        "correct_top": 26,
+        "accepted": 12,
+        "wrong_accepted": 0
+      }
+    },
+    "482": {
+      "gold_only": {
+        "threshold": 0.9,
+        "correct_top": 29,
+        "accepted": 18,
+        "wrong_accepted": 1
+      },
+      "distilled": {
+        "threshold": 0.8,
+        "correct_top": 27,
+        "accepted": 20,
+        "wrong_accepted": 0
+      }
+    },
+    "1577": {
+      "gold_only": {
+        "threshold": 0.8,
+        "correct_top": 30,
+        "accepted": 18,
+        "wrong_accepted": 2
+      },
+      "distilled": {
+        "threshold": 0.8,
+        "correct_top": 28,
+        "accepted": 19,
+        "wrong_accepted": 0
+      }
+    },
+    "4201": {
+      "gold_only": {
+        "threshold": 0.9,
+        "correct_top": 30,
+        "accepted": 17,
+        "wrong_accepted": 1
+      },
+      "distilled": {
+        "threshold": 0.8,
+        "correct_top": 27,
+        "accepted": 19,
+        "wrong_accepted": 0
+      }
+    }
+  }
+}

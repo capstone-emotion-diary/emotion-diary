@@ -5,6 +5,7 @@
 #include "ggml-backend.h"
 #include "nlohmann/json.hpp"
 #include "qwen-identity.hpp"
+#include "qwen-forced-run.hpp"
 #include "public-prefix-cache.hpp"
 #include <algorithm>
 #include <chrono>
@@ -67,14 +68,19 @@ static bool correct_target(const json & request, const std::string & text) {
 }
 
 static json run(llama_context * ctx, const llama_vocab * vocab, const json & request,
-                PublicPrefixCache & cache, bool cache_on, bool greedy_first) try {
+                PublicPrefixCache & cache, bool cache_on, bool greedy_first,
+                const identity::ForcedRunVocabulary * forced = nullptr) try {
     const auto start = Clock::now();
     const auto & system = request.at("system").get_ref<const std::string &>();
+    const auto & rules = request.at("grammar").get_ref<const std::string &>();
+    // llama.cpp treats an empty C string as an unconstrained sampler.
+    require(!rules.empty() && rules.find('\0') == std::string::npos, "identity_grammar_failed");
     auto input = identity::tokenize(vocab, identity::input_prompt(system, request.at("prompt").get_ref<const std::string &>()));
     const int max_output = request.value("max_tokens", identity::max_output_tokens);
     identity::validate_budget(ctx, input.size(), max_output);
     require(llama_memory_seq_pos_max(llama_get_memory(ctx), 0) < 0, "private suffix was retained");
     SamplingTimings timing{ctx, start};
+    identity::ForcedRunStats stats;
     std::string text;
     const size_t snapshot_before = cache.snapshot_size();
     int public_tokens = 0;
@@ -82,7 +88,7 @@ static json run(llama_context * ctx, const llama_vocab * vocab, const json & req
     {
         ClearRequestKv clear_on_exit(ctx);
         const auto grammar_start = Clock::now();
-        identity::GrammarSampler grammar(vocab, request.at("grammar").get_ref<const std::string &>());
+        identity::GrammarSampler grammar(vocab, rules);
         grammar_init_ms = elapsed(grammar_start);
         const auto restore_start = Clock::now();
         if (cache_on) {
@@ -95,12 +101,21 @@ static json run(llama_context * ctx, const llama_vocab * vocab, const json & req
         llama_synchronize(ctx);
         prefill_ms = elapsed(prefill_start);
         const auto decode_start = Clock::now();
-        text = identity::decode(ctx, vocab, grammar, greedy_first, max_output, no_abort, timing);
+        if (forced) {
+            text = identity::decode_forced_runs(ctx, vocab, grammar, *forced, greedy_first,
+                                               max_output, no_abort, timing, stats);
+        } else {
+            text = identity::decode(ctx, vocab, grammar, greedy_first, max_output, no_abort, timing);
+            stats.decode_calls = static_cast<int>(timing.output.size()) - 1; // Excludes EOG.
+        }
         decode_ms = elapsed(decode_start);
     }
     const double total_ms = elapsed(start);
     json result = {{"case", request.at("case")},{"format",request.at("format")},{"cache",cache_on},
-            {"greedy_first",greedy_first},{"input_tokens",input.size()},
+            {"greedy_first",greedy_first},{"forced",forced != nullptr},{"input_tokens",input.size()},
+            {"forced_batches",stats.forced_batches},{"drafted_tokens",stats.drafted_tokens},
+            {"verified_draft_tokens",stats.verified_draft_tokens},{"rejected_batches",stats.rejected_batches},
+            {"decode_calls",stats.decode_calls},
             {"public_tokens",public_tokens},{"cached_tokens",snapshot_before ? public_tokens : 0},
             {"snapshot_bytes_before",snapshot_before},{"snapshot_bytes_after",cache.snapshot_size()},
             {"output_tokens_with_eog",timing.output},{"response",text},
@@ -119,7 +134,8 @@ static json run(llama_context * ctx, const llama_vocab * vocab, const json & req
 // Parity compares the two samplers' actual outputs, without presuming gold correctness.
 static void parity_run(llama_context * ctx, const llama_vocab * vocab,
                        const std::vector<json> & requests, std::ostream & out,
-                       PublicPrefixCache & cache, bool compare_cache, int pass = -1) {
+                       PublicPrefixCache & cache, bool compare_cache, int pass = -1,
+                       const identity::ForcedRunVocabulary * forced = nullptr) {
     require(!requests.empty(), "confirmation fixture has no real judge calls");
     for (size_t i=0; i<requests.size(); ++i) {
         const bool reverse_order = pass >= 0 && pass % 2 == 1;
@@ -127,10 +143,10 @@ static void parity_run(llama_context * ctx, const llama_vocab * vocab,
         json pair[2];
         for (int order = 0; order < 2; ++order) {
             const int arm = (i + order) % 2;
-            const bool cache_enabled = compare_cache && arm == 1;
-            const bool fast_sampler = compare_cache || arm == 1;
+            const bool cache_enabled = forced || (compare_cache && arm == 1);
+            const bool fast_sampler = forced || compare_cache || arm == 1;
             try {
-                pair[arm] = run(ctx, vocab, request, cache, cache_enabled, fast_sampler);
+                pair[arm] = run(ctx, vocab, request, cache, cache_enabled, fast_sampler, arm ? forced : nullptr);
                 pair[arm]["parsed"] = json::parse(pair[arm].at("response").get<std::string>());
             } catch (const std::exception & error) {
                 pair[arm] = {{"error", error.what()}};
@@ -138,17 +154,20 @@ static void parity_run(llama_context * ctx, const llama_vocab * vocab,
         }
         const bool both_emitted = pair[0].contains("parsed") && pair[1].contains("parsed");
         json row = {
-            {"event",compare_cache ? "cache_pair" : "confirmation_pair"},{"case",request.at("case")},{"format",request.at("format")},
-            {compare_cache ? "cache_first" : "fast_first",i % 2 == 1},{"both_emitted",both_emitted},
+            {"event",forced ? "forced_pair" : compare_cache ? "cache_pair" : "confirmation_pair"},{"case",request.at("case")},{"format",request.at("format")},
+            {forced ? "forced_first" : compare_cache ? "cache_first" : "fast_first",i % 2 == 1},{"both_emitted",both_emitted},
             {"same_tokens",both_emitted && pair[0]["output_tokens_with_eog"] == pair[1]["output_tokens_with_eog"]},
             {"same_json",both_emitted && pair[0]["parsed"] == pair[1]["parsed"]},
-            {compare_cache ? "uncached" : "standard",pair[0]},{compare_cache ? "cached" : "fast",pair[1]},
+            {forced ? "serial" : compare_cache ? "uncached" : "standard",pair[0]},
+            {forced ? "forced" : compare_cache ? "cached" : "fast",pair[1]},
         };
         if (pass >= 0) {
             row["pass"] = pass;
             row["warmup"] = pass == 0;
         }
         out << row.dump() << std::endl;
+        if (forced && pass < 0)
+            require(row.at("same_tokens").get<bool>() && row.at("same_json").get<bool>(), "forced run diverged");
         if (pass >= 0) {
             require(row.at("same_tokens").get<bool>() && row.at("same_json").get<bool>() &&
                     pair[0].value("correct", false), "S26 fixture did not match its expected decision");
@@ -164,29 +183,36 @@ static void parity_run(llama_context * ctx, const llama_vocab * vocab,
 int main(int argc, char ** argv) try {
     require(argc==6,"expected backend-dir, GGUF, requests, JSONL output, repetitions");
     const std::string mode = argv[5];
-    const bool confirmation = mode == "confirmation-pairs";
+    const bool cpu_test = mode == "--stdio-cpu";
+    const bool server = mode == "--stdio" || cpu_test;
+    const bool forced_pairs = mode == "s26-forced-pairs" || mode == "confirmation-forced-pairs";
+    const bool confirmation = mode == "confirmation-pairs" || mode == "confirmation-forced-pairs";
     const bool compare_cache = mode == "s26-cache-pairs";
-    const bool s26 = mode == "s26-pairs" || compare_cache;
-    const int reps = confirmation ? 1 : (s26 ? 3 : std::stoi(mode));
+    const bool s26 = mode == "s26-pairs" || mode == "s26-forced-pairs" || compare_cache;
+    const int reps = (server || confirmation) ? 1 : (s26 ? 3 : std::stoi(mode));
     require(reps>=1 && reps<=100,"invalid repetitions");
-    std::ifstream input(argv[3]);
-    json all = json::parse(input);
     std::vector<json> requests;
-    for (auto & row : all) {
-        const auto & format = row.at("format");
-        if (confirmation || format == "input" || (!s26 && format == "legacy")) requests.push_back(row);
+    std::ofstream report;
+    if (!server) {
+        std::ifstream input(argv[3]);
+        json all = json::parse(input);
+        for (auto & row : all) {
+            const auto & format = row.at("format");
+            if (confirmation || format == "input" || (!s26 && format == "legacy")) requests.push_back(row);
+        }
+        if (s26) require(requests.size()==2 && requests[0].at("case")=="one" && requests[1].at("case")=="three", "expected S26 cases one and three");
+        if (!confirmation && !s26) require(requests.size()==4,"expected 2 cases x legacy/input");
+        report.open(argv[4]); require(report.good(),"cannot create raw output");
     }
-    if (s26) require(requests.size()==2 && requests[0].at("case")=="one" && requests[1].at("case")=="three", "expected S26 cases one and three");
-    if (!confirmation && !s26) require(requests.size()==4,"expected 2 cases x legacy/input");
-    std::ofstream out(argv[4]); require(out.good(),"cannot create raw output");
+    std::ostream & out = server ? std::cout : report;
     ggml_backend_load_all_from_path(argv[1]);
     llama_backend_init();
-    auto reg=ggml_backend_reg_by_name("CUDA");
-    require(reg && ggml_backend_reg_dev_count(reg)>=1,"CUDA device unavailable");
-    auto gpu=ggml_backend_reg_dev_get(reg,0);
-    ggml_backend_dev_t devices[]={gpu,nullptr};
+    auto reg=ggml_backend_reg_by_name(cpu_test ? "CPU" : "CUDA");
+    require(reg && ggml_backend_reg_dev_count(reg)>=1,"requested backend unavailable");
+    auto device=ggml_backend_reg_dev_get(reg,0);
+    ggml_backend_dev_t devices[]={device,nullptr};
     auto mp=llama_model_default_params();
-    mp.devices=devices; mp.n_gpu_layers=-1; mp.split_mode=LLAMA_SPLIT_MODE_NONE;
+    mp.devices=devices; mp.n_gpu_layers=cpu_test ? 0 : -1; mp.split_mode=LLAMA_SPLIT_MODE_NONE;
     std::unique_ptr<llama_model, decltype(&llama_model_free)> model(llama_model_load_from_file(argv[2],mp),llama_model_free);
     require(bool(model),"model load failed");
     char architecture[64] = {};
@@ -200,19 +226,39 @@ int main(int argc, char ** argv) try {
     auto * ctx=context.get();
     const auto * vocab=llama_model_get_vocab(model.get());
     auto info=llama_get_memory_breakdown(ctx);
-    auto bytes=info.at(ggml_backend_dev_buffer_type(gpu)).model;
-    require(bytes>0,"no GPU weights");
-    out << json{{"event","environment"},{"device",ggml_backend_dev_description(gpu)},{"gpu_model_bytes",bytes},
+    auto bytes=cpu_test ? 0 : info.at(ggml_backend_dev_buffer_type(device)).model;
+    require(cpu_test || bytes>0,"no GPU weights");
+    std::unique_ptr<identity::ForcedRunVocabulary> planner;
+    if (server || forced_pairs) planner = std::make_unique<identity::ForcedRunVocabulary>(vocab);
+    out << json{{"event","environment"},{"device",ggml_backend_dev_description(device)},{"gpu_model_bytes",bytes},
                 {"n_ctx",cp.n_ctx},{"n_batch",cp.n_batch},{"n_ubatch",cp.n_ubatch},{"threads",cp.n_threads},
                 {"repetitions",reps},{"seed",27481},{"revision","c49edf0963a76d5e78b2a7278c9bd5b71d26c84f"}}.dump() << std::endl;
+    if (server) {
+        PublicPrefixCache cache;
+        std::string line;
+        while (std::getline(std::cin, line)) {
+            try {
+                auto request = json::parse(line);
+                auto result = run(ctx, vocab, request, cache, request.value("cache", true),
+                                  request.value("greedy_first", true), request.value("forced", false) ? planner.get() : nullptr);
+                out << result.dump() << std::endl;
+            } catch (const std::exception & error) {
+                // A failed request cannot poison the next request or its public snapshot.
+                cache.reset();
+                wipe_request_kv(ctx);
+                out << json{{"error",error.what()}}.dump() << std::endl;
+            }
+        }
+        return 0;
+    }
     if (s26) {
         PublicPrefixCache cache;
-        for (int pass = 0; pass <= reps; ++pass) parity_run(ctx, vocab, requests, out, cache, compare_cache, pass);
+        for (int pass = 0; pass <= reps; ++pass) parity_run(ctx, vocab, requests, out, cache, compare_cache, pass, planner.get());
         return 0;
     }
     if (confirmation) {
         PublicPrefixCache cache;
-        parity_run(ctx, vocab, requests, out, cache, false);
+        parity_run(ctx, vocab, requests, out, cache, false, -1, planner.get());
         return 0;
     }
     // The historical 2x2 timing design prewarms one public snapshot per format.

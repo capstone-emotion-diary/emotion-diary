@@ -315,7 +315,7 @@ export class BackgroundPipeline {
       throw new Error('invalid_detector_result');
     const combined = [...detected, ...contacts];
     includeKnownNames(text, combined, names);
-    return verifiedSpans(text, combined);
+    return { spans: verifiedSpans(text, combined), detected };
   }
 
   /** Recheck generated prose locally. The model only received placeholders. */
@@ -358,7 +358,7 @@ export class BackgroundPipeline {
 
   async checkLegacyPreparation(prepared: Prepared, entities: Entity[]) {
     if (prepared.spanSource) return;
-    const current = await this.automaticSpans(
+    const { spans: current } = await this.automaticSpans(
       prepared.text,
       confirmedNames(entities).names,
     );
@@ -409,8 +409,10 @@ export class BackgroundPipeline {
       return previous.prepared;
     }
     const registry = reviewedSpans ? undefined : confirmedNames(state.entities);
-    const spans =
-      reviewedSpans ?? (await this.automaticSpans(text, registry!.names));
+    const automatic = registry
+      ? await this.automaticSpans(text, registry.names)
+      : undefined;
+    const spans = reviewedSpans ?? automatic!.spans;
     const mentions: LinkMention[] = [];
     for (const s of spans) {
       if (s.type === 'PERSON' || s.type === 'ORGANIZATION')
@@ -425,17 +427,33 @@ export class BackgroundPipeline {
     }
     const bundle: LinkBundle = { text, mentions };
     validateBundle(bundle);
+    const collides = (m: LinkMention) =>
+      (registry?.byType.get(m.type + ':' + aliasKey(m.surface))?.size ?? 0) > 1;
+    const single = mentions.length === 1 ? mentions[0] : undefined;
+    const earlyCollision =
+      single &&
+      collides(single) &&
+      automatic?.detected.some(
+        (s) =>
+          s.type === single.type &&
+          s.start === single.start &&
+          s.end === single.end,
+      );
     // Inference never holds a SQLite write transaction.
-    const plans = mentions.length ? await this.runtime.decide(bundle) : [];
-    if (registry) {
+    let plans: LinkPlan[] = [];
+    if (earlyCollision) {
+      plans = [
+        { mentionId: single.mention_id, action: 'unresolved', evidence: '' },
+      ];
+    } else if (mentions.length) {
+      plans = await this.runtime.decide(bundle);
+    }
+    if (registry && !earlyCollision) {
       const held = new Set<string>();
       for (const [index, plan] of plans.entries()) {
         const mention = mentions[index];
-        const matches = registry.byType.get(
-          mention.type + ':' + aliasKey(mention.surface),
-        );
         if (
-          (matches?.size ?? 0) > 1 ||
+          collides(mention) ||
           (plan.antecedentId && held.has(plan.antecedentId))
         ) {
           held.add(mention.mention_id);
