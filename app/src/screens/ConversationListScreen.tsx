@@ -12,6 +12,7 @@ type ConversationListScreenProps = {
   conversations: LocalConversation[];
   onStartNew: () => void;
   onOpen: (id: string) => void;
+  onSettings: () => void;
 };
 
 // 10 대화 목록: 대화 탭 첫 화면. "새 대화 시작"은 01-0 방식 선택 시트를 연다.
@@ -20,10 +21,12 @@ export function ConversationListScreen({
   conversations,
   onStartNew,
   onOpen,
+  onSettings,
 }: ConversationListScreenProps) {
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <TopBar title="대화" />
+    // 아래쪽 안전 영역은 하단 탭 바가 맡는다.
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <TopBar title="대화" onSettings={onSettings} />
       <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
         {conversations.length === 0 ? (
           <View style={styles.empty}>

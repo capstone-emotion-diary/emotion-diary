@@ -21,6 +21,7 @@ type ConversationScreenProps = {
   conversation: LocalConversation;
   onBack: () => void;
   onSend: (text: string) => void;
+  onSettings: () => void;
 };
 
 // 01 대화: 날짜 옆 배지로 이 대화의 방식을 보여 준다.
@@ -29,13 +30,15 @@ export function ConversationScreen({
   conversation,
   onBack,
   onSend,
+  onSettings,
 }: ConversationScreenProps) {
   const scroll = useRef<ScrollView>(null);
   const info = styleInfo(conversation.style);
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <TopBar title="오늘의 대화" onBack={onBack} />
+    // 아래쪽 안전 영역은 하단 탭 바가 맡는다.
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <TopBar title="오늘의 대화" onBack={onBack} onSettings={onSettings} />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
