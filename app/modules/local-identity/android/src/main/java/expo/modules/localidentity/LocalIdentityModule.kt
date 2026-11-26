@@ -11,6 +11,8 @@ class LocalIdentityModule : Module() {
     private val closed = AtomicBoolean(false)
     private val embedding = E5Runtime()
     private val qwen = QwenRuntime()
+    private val nerGate = Any()
+    private var ner: NerRuntime? = null
     private val memoryGate = Any()
     private var memory: IdentityMemory? = null
 
@@ -44,6 +46,18 @@ class LocalIdentityModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("LocalIdentity")
 
+        AsyncFunction("detectEntities") { text: String ->
+            synchronized(nerGate) {
+                check(!closed.get()) { "identity_module_closed" }
+                val detector = ner ?: NerRuntime(NerAssets.directory(requireNotNull(appContext.reactContext))).also { ner = it }
+                val spans = detector.detect(text)
+                check(!closed.get()) { "identity_module_closed" }
+                spans
+            }
+        }
+        AsyncFunction("unloadEntityDetector") {
+            synchronized(nerGate) { ner?.close(); ner = null }
+        }
         AsyncFunction("loadEmbedding") { hashes: Map<String, String> ->
             check(!closed.get()) { "identity_module_closed" }
             require(hashes.keys == setOf("e5.onnx", "e5-normalizer.model", "e5-tokenizer.model")) { "invalid_embedding_manifest" }
@@ -85,13 +99,17 @@ class LocalIdentityModule : Module() {
             val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
             require(actual.equals(expectedSha256, ignoreCase = true)) { "identity_model_checksum_mismatch" }
             check(!closed.get()) { "identity_module_closed" }
-            qwen.load(file.absolutePath)
+            val placement = qwen.load(file.absolutePath)
             if (closed.get()) {
                 qwen.cancel()
                 qwen.unload()
                 error("identity_module_closed")
             }
-            mapOf("sha256" to actual, "runtime" to "llama.cpp-b11879", "abi" to "arm64-v8a")
+            mapOf(
+                "sha256" to actual, "runtime" to "llama.cpp-b11879", "abi" to "arm64-v8a",
+                "backend" to placement.backend, "device" to placement.device,
+                "gpuModelBytes" to placement.gpuModelBytes, "fallbackReason" to placement.fallbackReason
+            )
         }
 
         AsyncFunction("judge") { system: String, bundle: String, grammar: String ->
@@ -110,6 +128,7 @@ class LocalIdentityModule : Module() {
             Thread {
                 qwen.unload()
                 embedding.close()
+                synchronized(nerGate) { ner?.close(); ner = null }
                 synchronized(memoryGate) { memory?.close(); memory = null }
             }.start()
         }

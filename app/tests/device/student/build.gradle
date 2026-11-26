@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' version '9.1.0' }
+android {
+    namespace 'org.emotiondiary.studentbench'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'org.emotiondiary.studentbench'
+        minSdk 31
+        targetSdk 36
+        ndk { abiFilters 'arm64-v8a' }
+    }
+}
+dependencies { implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.23.2' }

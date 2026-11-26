@@ -5,26 +5,10 @@ import re
 from collections import Counter
 from dataclasses import MISSING, asdict, dataclass
 
+from .contacts import EMAIL, EXT_PHONE, PHONE, rule_mentions
 from .protocol import MARKER, TYPES, PrivacyError
 from .transport import chat, check_url
 
-EMAIL = re.compile(
-    r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}"
-)
-# 앞 경계는 숫자·영문·밑줄·+만 막는다. 파이썬 \w는 한글도 포함해 "번호는010-…"을 놓쳤다.
-PHONE = re.compile(
-    r"(?<![0-9A-Za-z_+])(?:\+82[ -]?10[ -]?[0-9]{4}[ -]?[0-9]{4}|01[016789][ -]?[0-9]{3,4}[ -]?[0-9]{4})(?![0-9])"
-)
-# 결합 탐지기(union_ext_regex)만 쓰는 확장 형식: 지역번호(02·0xx·070)와 점·공백 구분.
-# rule_mentions에는 쓰지 않으므로 기존 탐지 결과는 바뀌지 않는다.
-_SEP = r"(?: ?[-.] ?| )?"
-EXT_PHONE = re.compile(
-    r"(?<![0-9A-Za-z_+])0(?:2|[3-6][1-5]|70|1[016789])"
-    + _SEP
-    + r"[0-9]{3,4}"
-    + _SEP
-    + r"[0-9]{4}(?![0-9])"
-)
 DETECTION_SCHEMA = {
     "type": "object",
     "required": ["candidates"],
@@ -121,19 +105,6 @@ def sentences(text):
     return chunks
 
 
-def rule_mentions(text):
-    found = []
-    for kind, pattern in (("EMAIL", EMAIL), ("PHONE", PHONE)):
-        for match in pattern.finditer(text):
-            # 이메일 안의 전화번호 형태를 별도 구간으로 중복 생성하지 않는다.
-            if kind == "PHONE" and any(
-                a <= match.start() and match.end() <= b for _, a, b, _ in found
-            ):
-                continue
-            found.append((kind, match.start(), match.end(), "rule"))
-    return found
-
-
 def model_sentences(text):
     protected = rule_mentions(text)
     result = []
@@ -149,11 +120,11 @@ def model_sentences(text):
     return result
 
 
-def align(text, candidates, source="model", audit=None):
+def align(text, candidates, source="model", audit=None, *, extended_contacts=False):
     if not isinstance(candidates, list) or len(candidates) > 200:
         raise PrivacyError("invalid_candidates")
     by_id = {s["sentence_id"]: s for s in sentences(text)}
-    spans = rule_mentions(text)
+    spans = rule_mentions(text, extended=extended_contacts)
     protected = list(spans)
     counts = Counter(
         (c.get("sentence_id"), c.get("surface"), c.get("type"))
@@ -250,7 +221,7 @@ class ReviewedDetector:
         self.review_of_request_id = original_request_id
 
     def detect(self, text):
-        return align(text, self.candidates, self.source)
+        return align(text, self.candidates, self.source, extended_contacts=True)
 
 
 class LocalModelDetector:

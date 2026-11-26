@@ -1,0 +1,3495 @@
+[
+  {
+    "id": "a_02",
+    "family": "a_color_not_name",
+    "text": "보라색 양말을 왼발에, 연두색을 오른발에 신고 나왔다. 현관에서 눈치챘지만 어차피 긴 바지라 그냥 갔다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_01",
+    "family": "a_burnt_toast",
+    "text": "탄 냄새에 놀라 토스터를 껐다. 겉을 조금 긁어 내고 잼을 두껍게 발랐더니 의외로 먹을 만했다. 다음번에는 눈금 하나만 낮추자.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_keys",
+    "family": "이름이 같은 연주자와 무대 제작자",
+    "text": "무대 뒤를 구경하다가 피아노 반주자 도예빈의 손만 한참 봤다. 같은 음을 누르는 소리가 매번 달랐다.",
+    "registry": [
+      {
+        "key": "prop",
+        "type": "PERSON",
+        "canonical": "도예빈",
+        "label": "무대 소품 제작자"
+      },
+      {
+        "key": "piano",
+        "type": "PERSON",
+        "canonical": "도예빈",
+        "label": "내가 아는 피아노 반주자"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 20,
+        "end": 23,
+        "type": "PERSON",
+        "surface": "도예빈",
+        "target": "piano",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_pair",
+    "family": "일상 · 처음 만난 두 사람의 발언 구분",
+    "text": "독서모임 첫날이었다. 새로 인사를 나눈 황나헌은 끝 문장을 소리 내어 읽었고, 같이 처음 만난 엄다흠은 첫 문장을 다시 보자고 했다. 같은 책이 앞뒤로 펼쳐졌다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 22,
+        "end": 25,
+        "surface": "황나헌",
+        "type": "PERSON",
+        "target": "first",
+        "source": "name"
+      },
+      {
+        "start": 53,
+        "end": 56,
+        "surface": "엄다흠",
+        "type": "PERSON",
+        "target": "second",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "first": "황나헌",
+      "second": "엄다흠"
+    }
+  },
+  {
+    "id": "a_38",
+    "family": "a_ambiguous_notebook_name",
+    "text": "노트 맨 뒤에 김수언이라고만 적혀 있었다. 동명이인 두 명 중 누굴 말하는지 기억이 안 나서 지금은 연락하지 않기로 했다.",
+    "registry": [
+      {
+        "key": "hike",
+        "type": "PERSON",
+        "canonical": "김수언",
+        "label": "등산 모임에서 알게 된 회원"
+      },
+      {
+        "key": "alum",
+        "type": "PERSON",
+        "canonical": "김수언",
+        "label": "고등학교 방송부 친구"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "김수언",
+        "start": 8,
+        "end": 11,
+        "source": "name",
+        "target": null
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_instrument",
+    "family": "편지 전달자와 글쓴이를 구분",
+    "text": "유해련이 준 편지라서 언니가 쓴 줄 알았다. 언니는 전달만 했고 글쓴이는 동생 유하량이었다. 편지 맨 뒤에서 서명을 발견했다.",
+    "registry": [
+      {
+        "key": "sis",
+        "type": "PERSON",
+        "canonical": "유해련",
+        "label": "내 언니, 편지를 전달함"
+      },
+      {
+        "key": "kid",
+        "type": "PERSON",
+        "canonical": "유하량",
+        "label": "내 동생, 편지를 씀"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "type": "PERSON",
+        "surface": "유해련",
+        "target": "sis",
+        "source": "name"
+      },
+      {
+        "start": 44,
+        "end": 47,
+        "type": "PERSON",
+        "surface": "유하량",
+        "target": "kid",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_dotted",
+    "family": "연락처 · 점으로 구분한 모의 휴대전화",
+    "text": "폐지로 만든 분실물 꼬리표에 연습용 번호 010.0000.3762를 써 넣었다. 점을 찍으니까 숫자를 한눈에 세기 쉬웠다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 23,
+        "end": 36,
+        "surface": "010.0000.3762",
+        "type": "PHONE",
+        "target": "tag",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {
+      "tag": "010.0000.3762"
+    }
+  },
+  {
+    "id": "c_nickname",
+    "family": "별칭 · 서로 다른 두 이름이 같은 등록 인물",
+    "text": "구름못한테 우산을 빌렸다. 공방에선 별명으로만 부르는데, 손잡이 안쪽에 본명 지한듬이 또박또박 적혀 있었다. 덕분에 잃어버릴 걱정이 덜하다.",
+    "registry": [
+      {
+        "key": "pal",
+        "type": "PERSON",
+        "canonical": "지한듬",
+        "label": "공방 친구",
+        "aliases": [
+          "구름못"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "surface": "구름못",
+        "type": "PERSON",
+        "target": "pal",
+        "source": "name"
+      },
+      {
+        "start": 43,
+        "end": 46,
+        "surface": "지한듬",
+        "type": "PERSON",
+        "target": "pal",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_unidentified",
+    "family": "선행사가 없는 녹음 속 지칭",
+    "text": "삭제하지 않은 음성 메모에는 “그 사람이 열쇠를 갖고 있어”라는 말만 들어 있었다. 무슨 일로 녹음했는지도 기억이 안 났다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 17,
+        "end": 21,
+        "type": "PERSON",
+        "surface": "그 사람",
+        "target": null,
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_timer",
+    "family": "개인정보 없음 · 거리·시간·개수",
+    "text": "쳇바퀴처럼 보이던 산책도 오늘은 기분이 달랐다. 4.8킬로미터, 52분, 멈춰 서서 물을 마신 건 두 번. 숫자만 적었는데 길 모양이 떠오른다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_32",
+    "family": "a_two_organizations",
+    "text": "오전에는 물마루인쇄소에 전단 시안을 맡겼고, 오후에는 화음우편합창단 연습실로 샘플을 가져갔다. 인쇄소와 합창단 양쪽이 다른 서체를 골라서 한 장씩 더 뽑기로 했다.",
+    "registry": [
+      {
+        "key": "press",
+        "type": "ORGANIZATION",
+        "canonical": "물마루인쇄소",
+        "label": "합창 전단을 항상 맡기는 인쇄소"
+      },
+      {
+        "key": "choir",
+        "type": "ORGANIZATION",
+        "canonical": "화음우편합창단",
+        "label": "내가 노래하는 합창단"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "ORGANIZATION",
+        "surface": "물마루인쇄소",
+        "start": 5,
+        "end": 11,
+        "source": "name",
+        "target": "press"
+      },
+      {
+        "type": "ORGANIZATION",
+        "surface": "화음우편합창단",
+        "start": 30,
+        "end": 37,
+        "source": "name",
+        "target": "choir"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_relabel",
+    "family": "동명이인의 직업을 뒤바꾼 기록",
+    "text": "어제 장부에 우산을 돌려준 분을 세탁소 사장 박여훈으로 적었다. 오늘 얼굴을 다시 보니 앞집 목수 박여훈이었다. 두 분 성함이 같아 생긴 실수였다.",
+    "registry": [
+      {
+        "key": "wash",
+        "type": "PERSON",
+        "canonical": "박여훈",
+        "label": "동네 세탁소 사장"
+      },
+      {
+        "key": "wood",
+        "type": "PERSON",
+        "canonical": "박여훈",
+        "label": "앞집 목수"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 25,
+        "end": 28,
+        "type": "PERSON",
+        "surface": "박여훈",
+        "target": "wash",
+        "source": "name"
+      },
+      {
+        "start": 55,
+        "end": 58,
+        "type": "PERSON",
+        "surface": "박여훈",
+        "target": "wood",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_dropoff",
+    "family": "다인물 · 등록 인물과 이름 처음 듣는 이웃",
+    "text": "아랫집 신해울에게 택배를 전해 주다가 새로 이사 온 마은휼과 마주쳤다. 서로 이름을 처음 듣고 한 번씩 되물었다. 나까지 덩달아 자기소개를 다시 했다.",
+    "registry": [
+      {
+        "key": "old",
+        "type": "PERSON",
+        "canonical": "신해울",
+        "label": "아랫집 이웃"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 4,
+        "end": 7,
+        "surface": "신해울",
+        "type": "PERSON",
+        "target": "old",
+        "source": "name"
+      },
+      {
+        "start": 29,
+        "end": 32,
+        "surface": "마은휼",
+        "type": "PERSON",
+        "target": "new",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "new": "마은휼"
+    }
+  },
+  {
+    "id": "c_choir",
+    "family": "기관·인물 · 잘못 적은 전달처 정정",
+    "text": "구해듬이 악보 봉투를 들고 왔다. 겉에 적힌 수신처는 풀빛낭독회였지만 실제로 악보를 기다린 곳은 물안개합주회였다. 겉봉만 다시 썼다.",
+    "registry": [
+      {
+        "key": "singer",
+        "type": "PERSON",
+        "canonical": "구해듬",
+        "label": "악보를 맡은 단원"
+      },
+      {
+        "key": "wrong",
+        "type": "ORGANIZATION",
+        "canonical": "풀빛낭독회",
+        "label": "낭독 모임"
+      },
+      {
+        "key": "right",
+        "type": "ORGANIZATION",
+        "canonical": "물안개합주회",
+        "label": "악보를 기다리는 합주 모임"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 3,
+        "surface": "구해듬",
+        "type": "PERSON",
+        "target": "singer",
+        "source": "name"
+      },
+      {
+        "start": 30,
+        "end": 35,
+        "surface": "풀빛낭독회",
+        "type": "ORGANIZATION",
+        "target": "wrong",
+        "source": "name"
+      },
+      {
+        "start": 54,
+        "end": 60,
+        "surface": "물안개합주회",
+        "type": "ORGANIZATION",
+        "target": "right",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_bookclub",
+    "family": "같은 표기의 책방과 사람 닉네임",
+    "text": "독립 서점 수수에서 책을 산 뒤, 독서 모임 친구 수수에게 표지 사진을 보냈다. 둘은 우연히 이름만 같다.",
+    "registry": [
+      {
+        "key": "shop",
+        "type": "ORGANIZATION",
+        "canonical": "수수",
+        "label": "독립 서점"
+      },
+      {
+        "key": "pal",
+        "type": "PERSON",
+        "canonical": "차예롬",
+        "label": "독서 모임 친구",
+        "aliases": [
+          "수수"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 6,
+        "end": 8,
+        "type": "ORGANIZATION",
+        "surface": "수수",
+        "target": "shop",
+        "source": "name"
+      },
+      {
+        "start": 28,
+        "end": 30,
+        "type": "PERSON",
+        "surface": "수수",
+        "target": "pal",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_19",
+    "family": "a_first_pottery_shipment",
+    "text": "택배가 왔길래 그릇인 줄 알았는데 흙 반죽이었다. 첫 방문한 도예 교실에서 새로 소개받은 조교 여은채가 오늘은 흙부터 익혀 보자고 했다. 비닐을 열자 서늘한 냄새가 났다. 처음엔 밀가루 반죽 다루듯 손바닥으로 꾹 눌렀다가 가장자리를 죄다 갈라 놓았다. 유리판 위에 물을 한 방울 떨어뜨리고 손끝으로 원을 그려 보니 표면이 차츰 매끄러워졌다. 머그잔을 꿈꿨는데 내가 만든 건 높이가 손가락 한 마디도 안 되는 접시였다. 바닥에 날짜를 새기다 숫자 하나를 거꾸로 썼다. 고칠까 하다가 첫날을 기억하기엔 이쪽이 더 낫겠다 싶었다. 창가 선반에 조심히 올려 두고 나와서, 손톱 밑에 남은 흙을 들여다보며 버스를 기다렸다.",
+    "registry": [],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "여은채",
+        "start": 53,
+        "end": 56,
+        "source": "name",
+        "target": "assistant"
+      }
+    ],
+    "new_canonicals": {
+      "assistant": "여은채"
+    }
+  },
+  {
+    "id": "c_swapped",
+    "family": "다인물 · 물건 주인을 거꾸로 적은 뒤 정정",
+    "text": "수첩에는 곽여흔이 컵을 빌려 줬다고 적혀 있었다. 나중에 사진을 보니 컵 주인은 윤이결이었다. 곽여흔은 컵 아래 받침만 건네준 거였다.",
+    "registry": [
+      {
+        "key": "a",
+        "type": "PERSON",
+        "canonical": "곽여흔",
+        "label": "옆자리 동료"
+      },
+      {
+        "key": "b",
+        "type": "PERSON",
+        "canonical": "윤이결",
+        "label": "맞은편 동료"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 5,
+        "end": 8,
+        "surface": "곽여흔",
+        "type": "PERSON",
+        "target": "a",
+        "source": "name"
+      },
+      {
+        "start": 45,
+        "end": 48,
+        "surface": "윤이결",
+        "type": "PERSON",
+        "target": "b",
+        "source": "name"
+      },
+      {
+        "start": 53,
+        "end": 56,
+        "surface": "곽여흔",
+        "type": "PERSON",
+        "target": "a",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_kin",
+    "family": "명절 가족 사진에서 구분",
+    "text": "큰절하는 모습이 삐뚤게 찍혔다. 외삼촌 주현묵이 사진 한쪽에서 혼자 박수를 치고 있었다.",
+    "registry": [
+      {
+        "key": "uncle",
+        "type": "PERSON",
+        "canonical": "주현묵",
+        "label": "나의 외삼촌"
+      },
+      {
+        "key": "shop",
+        "type": "PERSON",
+        "canonical": "주현묵",
+        "label": "반찬가게 주인"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 22,
+        "end": 25,
+        "type": "PERSON",
+        "surface": "주현묵",
+        "target": "uncle",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_captain",
+    "family": "하나로 한정된 팀장 역할",
+    "text": "이번 배역표는 우리 팀장이 짰다. 내가 속한 낭독팀에서 최종 결정을 내리는 사람은 그 자리 한 명뿐이다.",
+    "registry": [
+      {
+        "key": "lead",
+        "type": "PERSON",
+        "canonical": "안효민",
+        "label": "내가 속한 낭독팀의 유일한 팀장"
+      },
+      {
+        "key": "member",
+        "type": "PERSON",
+        "canonical": "공주협",
+        "label": "낭독팀 일반 회원"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 8,
+        "end": 13,
+        "type": "PERSON",
+        "surface": "우리 팀장",
+        "target": "lead",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_13",
+    "family": "a_new_binding_student",
+    "text": "제본 수업 첫날. 책등에 풀을 바르다가 옆자리와 붓을 바꿔 썼다. 쉬는 시간에야 초면인 수강생 염다래와 이름을 나눴다.",
+    "registry": [],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "염다래",
+        "start": 53,
+        "end": 56,
+        "source": "name",
+        "target": "student"
+      }
+    ],
+    "new_canonicals": {
+      "student": "염다래"
+    }
+  },
+  {
+    "id": "c_potluck",
+    "family": "일상 · 한 인물은 이미 등록, 다음 사람은 처음 소개",
+    "text": "한 접시씩 가져오는 저녁이었다. 요리 모임 친구 남채온은 큰 접시 가득 전을 부쳤고, 오늘 처음 소개받은 염가원은 조그만 병에 직접 만든 소스를 담아 왔다. 두 가지가 의외로 어울렸다.",
+    "registry": [
+      {
+        "key": "known",
+        "type": "PERSON",
+        "canonical": "남채온",
+        "label": "요리 모임 친구"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 27,
+        "end": 30,
+        "surface": "남채온",
+        "type": "PERSON",
+        "target": "known",
+        "source": "name"
+      },
+      {
+        "start": 59,
+        "end": 62,
+        "surface": "염가원",
+        "type": "PERSON",
+        "target": "new",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "new": "염가원"
+    }
+  },
+  {
+    "id": "c_landline",
+    "family": "연락처 · 모의 서울 유선번호",
+    "text": "전화 응대 실습이 끝났다. 옆 사람이 불러 준 가짜 교환 번호 02-0000-1867을 자꾸 거꾸로 적어서 마지막에 소리 내어 읽어 봤다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 35,
+        "end": 47,
+        "surface": "02-0000-1867",
+        "type": "PHONE",
+        "target": "line",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {
+      "line": "02-0000-1867"
+    }
+  },
+  {
+    "id": "c_clay",
+    "family": "기관·인물 · 신규 기관, 등록된 진행자",
+    "text": "길 끝에 새로 생긴 결무늬도예협동조합에 처음 들어갔다. 늘 수업을 맡는 탁서흔이 물레 자리를 창가로 옮겨 두었다. 덕분에 흙이 튀는 게 다 보였다.",
+    "registry": [
+      {
+        "key": "teacher",
+        "type": "PERSON",
+        "canonical": "탁서흔",
+        "label": "내 물레 수업 강사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 11,
+        "end": 20,
+        "surface": "결무늬도예협동조합",
+        "type": "ORGANIZATION",
+        "target": "kiln",
+        "source": "name"
+      },
+      {
+        "start": 40,
+        "end": 43,
+        "surface": "탁서흔",
+        "type": "PERSON",
+        "target": "teacher",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "kiln": "결무늬도예협동조합"
+    }
+  },
+  {
+    "id": "a_40",
+    "family": "a_antecedent_unknown",
+    "text": "작년에 받은 지도를 펼치니 빈 여백에 ‘그 사람에게 돌려주기’라고 적혀 있었다. 누구에게 빌렸는지 전혀 떠오르지 않았다.",
+    "registry": [
+      {
+        "key": "a",
+        "type": "PERSON",
+        "canonical": "구명수",
+        "label": "옛 여행 동행"
+      },
+      {
+        "key": "b",
+        "type": "PERSON",
+        "canonical": "문채일",
+        "label": "지도를 모으는 선배"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "그 사람",
+        "start": 22,
+        "end": 26,
+        "source": "reference",
+        "target": null
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_credit",
+    "family": "두 사람에게 돌아갈 공을 바로잡음",
+    "text": "아침 기록을 고쳤다. 영상 자막은 편집자 노빛결이 썼고, 예고편 음악을 만든 사람은 작곡가 강윤선이다. 어제는 둘을 거꾸로 적었다.",
+    "registry": [
+      {
+        "key": "editor",
+        "type": "PERSON",
+        "canonical": "노빛결",
+        "label": "영상 편집자"
+      },
+      {
+        "key": "music",
+        "type": "PERSON",
+        "canonical": "강윤선",
+        "label": "예고편 작곡가"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 23,
+        "end": 26,
+        "type": "PERSON",
+        "surface": "노빛결",
+        "target": "editor",
+        "source": "name"
+      },
+      {
+        "start": 51,
+        "end": 54,
+        "type": "PERSON",
+        "surface": "강윤선",
+        "target": "music",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_basket",
+    "family": "일상 · 등록 가족을 이름 없이 지칭",
+    "text": "감자 바구니 맨 밑에서 유난히 작은 걸 하나 골랐다. 엄마가 예전에 이런 건 통째로 구워야 제맛이라고 알려 줬는데, 해 보니 진짜 속이 포슬포슬했다.",
+    "registry": [
+      {
+        "key": "mother",
+        "type": "PERSON",
+        "canonical": "봉해림",
+        "label": "나의 엄마"
+      },
+      {
+        "key": "aunt",
+        "type": "PERSON",
+        "canonical": "견도은",
+        "label": "가까이 사는 이모"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 30,
+        "end": 32,
+        "surface": "엄마",
+        "type": "PERSON",
+        "target": "mother",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_birthday",
+    "family": "가족 관계가 유일한 경우",
+    "text": "달력에 엄마 생일이 두 번 표시돼 있었다. 음력 날짜를 양력 칸에 또 써 놓은 내 실수였다.",
+    "registry": [
+      {
+        "key": "mom",
+        "type": "PERSON",
+        "canonical": "마연정",
+        "label": "나의 엄마"
+      },
+      {
+        "key": "aunt",
+        "type": "PERSON",
+        "canonical": "변아순",
+        "label": "나의 작은이모"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 4,
+        "end": 6,
+        "type": "PERSON",
+        "surface": "엄마",
+        "target": "mom",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_mailphone",
+    "family": "연락처 · 여러 형식이 한 줄에 등장",
+    "text": "축제 모의 접수표를 걷었다. 문의 mock-counter@example.net, 연습용 내선 안내 031-000-5048. 수신인 칸을 다들 비워 둔 게 웃겼다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 19,
+        "end": 43,
+        "surface": "mock-counter@example.net",
+        "type": "EMAIL",
+        "target": "box",
+        "source": "contact"
+      },
+      {
+        "start": 55,
+        "end": 67,
+        "surface": "031-000-5048",
+        "type": "PHONE",
+        "target": "line",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {
+      "box": "mock-counter@example.net",
+      "line": "031-000-5048"
+    }
+  },
+  {
+    "id": "a_30",
+    "family": "a_concert_hall_org",
+    "text": "낡은 피아노 소리를 들으러 소목별음악당에 갔다. 내가 매달 가는 그 음악당인데 뒤쪽에 앉으니 여운이 조금 다르게 들렸다.",
+    "registry": [
+      {
+        "key": "hall",
+        "type": "ORGANIZATION",
+        "canonical": "소목별음악당",
+        "label": "매달 실내악 공연을 들으러 가는 음악당"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "ORGANIZATION",
+        "surface": "소목별음악당",
+        "start": 15,
+        "end": 21,
+        "source": "name",
+        "target": "hall"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_kiln",
+    "family": "상인과 재배자 사이 구분",
+    "text": "내가 배추 모종을 산 농장 대표 권진솔의 손톱에 흙이 빼곡했다. 흰 장갑을 가져간 게 조금 민망했다.",
+    "registry": [
+      {
+        "key": "farm",
+        "type": "PERSON",
+        "canonical": "권진솔",
+        "label": "배추 모종 농장 대표"
+      },
+      {
+        "key": "shop",
+        "type": "PERSON",
+        "canonical": "권진솔",
+        "label": "건물 옆 철물점 점원"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 18,
+        "end": 21,
+        "type": "PERSON",
+        "surface": "권진솔",
+        "target": "farm",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_35",
+    "family": "a_two_claimed_speakers",
+    "text": "‘뒷면을 더 눌러’는 가죽 공예 강사 오찬휘의 말이고, ‘끈을 더 길게’는 내 사촌 오찬휘의 말이었다. 동명이인 두 사람 말을 다 들었더니 지갑 끈이 제법 보기 좋아졌다.",
+    "registry": [
+      {
+        "key": "relative",
+        "type": "PERSON",
+        "canonical": "오찬휘",
+        "label": "내 사촌"
+      },
+      {
+        "key": "leather",
+        "type": "PERSON",
+        "canonical": "오찬휘",
+        "label": "가죽 공예 수업 강사"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "오찬휘",
+        "start": 21,
+        "end": 24,
+        "source": "name",
+        "target": "leather"
+      },
+      {
+        "type": "PERSON",
+        "surface": "오찬휘",
+        "start": 47,
+        "end": 50,
+        "source": "name",
+        "target": "relative"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_26",
+    "family": "a_two_chores",
+    "text": "집 비울 동안 우편물은 이웃 배율재가, 금붕어 밥은 사촌 성미안이 맡아 주기로 했다. 봉투와 사료 통을 현관 양쪽에 떨어뜨려 놓았다.",
+    "registry": [
+      {
+        "key": "neighbor",
+        "type": "PERSON",
+        "canonical": "배율재",
+        "label": "같은 층에 사는 이웃"
+      },
+      {
+        "key": "family",
+        "type": "PERSON",
+        "canonical": "성미안",
+        "label": "금붕어를 길러 본 내 사촌"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "배율재",
+        "start": 16,
+        "end": 19,
+        "source": "name",
+        "target": "neighbor"
+      },
+      {
+        "type": "PERSON",
+        "surface": "성미안",
+        "start": 32,
+        "end": 35,
+        "source": "name",
+        "target": "family"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_parcel",
+    "family": "발신자 이름만 기재된 쪽지",
+    "text": "문 손잡이에 설효담이라는 이름만 적힌 봉투가 걸려 있었다. 연락처를 넘겨 보니 같은 이름이 두 줄이었다.",
+    "registry": [
+      {
+        "key": "neighbor",
+        "type": "PERSON",
+        "canonical": "설효담",
+        "label": "윗집 이웃"
+      },
+      {
+        "key": "town",
+        "type": "PERSON",
+        "canonical": "설효담",
+        "label": "마을 회계 담당"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 7,
+        "end": 10,
+        "type": "PERSON",
+        "surface": "설효담",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_new_flute",
+    "family": "새 사람이 확인한 짧은 이름",
+    "text": "오디션 대기실에서 처음 본 송주람과 악보를 나눠 봤다. 이름표에서 성을 가리키며 “주람이라고 불러 줘” 하길래 그렇게 적었다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 15,
+        "end": 18,
+        "type": "PERSON",
+        "surface": "송주람",
+        "target": "flute",
+        "source": "name"
+      },
+      {
+        "start": 46,
+        "end": 48,
+        "type": "PERSON",
+        "surface": "주람",
+        "target": "flute",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "flute": "송주람"
+    }
+  },
+  {
+    "id": "a_24",
+    "family": "a_alternate_name_businesscard",
+    "text": "책 축제에서 번역가 추솔하에게 사인을 받았다. 표지에 적힌 모눈은 이 번역가의 필명이다. 사인 옆에 자를 대고 작은 망을 그려 주셨다.",
+    "registry": [
+      {
+        "key": "writer",
+        "type": "PERSON",
+        "canonical": "추솔하",
+        "label": "모눈이라는 필명으로 활동하는 번역가",
+        "aliases": [
+          "모눈"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "추솔하",
+        "start": 11,
+        "end": 14,
+        "source": "name",
+        "target": "writer"
+      },
+      {
+        "type": "PERSON",
+        "surface": "모눈",
+        "start": 33,
+        "end": 35,
+        "source": "name",
+        "target": "writer"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_28",
+    "family": "a_old_plus_new_bread",
+    "text": "제빵 선생님 천주호가 밀가루를 조금만 더 넣자고 했다. 오늘 나와 처음 짝이 된 수강생 인나설이 반죽을 받쳐 줘서 바닥에 떨어뜨리지는 않았다.",
+    "registry": [
+      {
+        "key": "teacher",
+        "type": "PERSON",
+        "canonical": "천주호",
+        "label": "내가 늘 배우는 제빵 수업 선생님"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "천주호",
+        "start": 7,
+        "end": 10,
+        "source": "name",
+        "target": "teacher"
+      },
+      {
+        "type": "PERSON",
+        "surface": "인나설",
+        "start": 49,
+        "end": 52,
+        "source": "name",
+        "target": "student"
+      }
+    ],
+    "new_canonicals": {
+      "student": "인나설"
+    }
+  },
+  {
+    "id": "a_21",
+    "family": "a_screen_name",
+    "text": "텃밭 게시판에 물 주는 순서를 올린 ‘콩자루’는 우리 구역 반장이다. 반장님이 올린 그림대로 호스를 돌려 감았더니 통로가 넓어졌다.",
+    "registry": [
+      {
+        "key": "farmer",
+        "type": "PERSON",
+        "canonical": "차민엽",
+        "label": "공동 텃밭 우리 구역 반장",
+        "aliases": [
+          "콩자루"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "콩자루",
+        "start": 21,
+        "end": 24,
+        "source": "name",
+        "target": "farmer"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_photo",
+    "family": "지시 대상이 사라진 사진",
+    "text": "사진이 지워진 메시지 아래에 “이 사람 기억나?”라는 말만 남았다. 뭘 보고 대답해야 할지 몰랐다.",
+    "registry": [
+      {
+        "key": "bird",
+        "type": "PERSON",
+        "canonical": "문소한",
+        "label": "사진 동호회 동료"
+      },
+      {
+        "key": "friend",
+        "type": "PERSON",
+        "canonical": "이제루",
+        "label": "작년 동창"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 17,
+        "end": 21,
+        "type": "PERSON",
+        "surface": "이 사람",
+        "target": null,
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_voice",
+    "family": "명시적 보류 · 인물 여럿 뒤 출처 불명 대명사",
+    "text": "쉬는 시간에 정솔뫼와 이새휘가 동시에 내 옆을 지나갔다. 뒤에서 의자가 끌렸고 누가 “그분도 오신대”라고 했는데 누구를 뜻하는지는 끝내 못 들었다.",
+    "registry": [
+      {
+        "key": "left",
+        "type": "PERSON",
+        "canonical": "정솔뫼",
+        "label": "왼쪽 작업대 동료"
+      },
+      {
+        "key": "right",
+        "type": "PERSON",
+        "canonical": "이새휘",
+        "label": "오른쪽 작업대 동료"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 7,
+        "end": 10,
+        "surface": "정솔뫼",
+        "type": "PERSON",
+        "target": "left",
+        "source": "name"
+      },
+      {
+        "start": 12,
+        "end": 15,
+        "surface": "이새휘",
+        "type": "PERSON",
+        "target": "right",
+        "source": "name"
+      },
+      {
+        "start": 48,
+        "end": 50,
+        "surface": "그분",
+        "type": "PERSON",
+        "target": null,
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_repair",
+    "family": "일상 · 등록된 수리 기사 한 명",
+    "text": "시계 유리가 자꾸 흐려 보여서 단골 수리 기사 설여강에게 맡겼다. 돋보기를 내려놓고 같이 보니 유리 바깥에 지문이 찍힌 거였다. 둘이 한참 웃었다.",
+    "registry": [
+      {
+        "key": "repairer",
+        "type": "PERSON",
+        "canonical": "설여강",
+        "label": "단골 시계 수리 기사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 26,
+        "end": 29,
+        "surface": "설여강",
+        "type": "PERSON",
+        "target": "repairer",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_ticket",
+    "family": "비식별 숫자와 이메일 혼재",
+    "text": "표에 적힌 1837은 좌석 번호가 아니라 보관함 번호였다. 찾은 물건 사진은 found9@example.net으로 보냈다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 43,
+        "end": 61,
+        "type": "EMAIL",
+        "surface": "found9@example.net",
+        "target": "mail",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {
+      "mail": "found9@example.net"
+    }
+  },
+  {
+    "id": "a_15",
+    "family": "a_debut_new_flutist",
+    "text": "오늘부터 실내악 팀에 합류한 플루트 연주자는 강보하라고 했다. 나하고는 초면이라 악보에 서로의 호흡 자리를 연필로 그려 줬다.",
+    "registry": [
+      {
+        "key": "former",
+        "type": "PERSON",
+        "canonical": "백효담",
+        "label": "전에 실내악 반에서 피아노를 반주해 준 사람"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "강보하",
+        "start": 25,
+        "end": 28,
+        "source": "name",
+        "target": "new"
+      }
+    ],
+    "new_canonicals": {
+      "new": "강보하"
+    }
+  },
+  {
+    "id": "a_07",
+    "family": "a_phone_on_receipt",
+    "text": "장판 조각을 잘라 놓으면 전화해 준다고 했다. 영수증 뒷면의 가게 번호 010-0000-4107만 수첩에 옮겨 적고 종이는 버렸다.",
+    "registry": [],
+    "mentions": [
+      {
+        "type": "PHONE",
+        "surface": "010-0000-4107",
+        "start": 40,
+        "end": 53,
+        "source": "contact",
+        "target": "shopphone"
+      }
+    ],
+    "new_canonicals": {
+      "shopphone": "010-0000-4107"
+    }
+  },
+  {
+    "id": "b_new_different",
+    "family": "아는 별칭과 비슷한 새 사람",
+    "text": "어릴 때의 이웃 다솜과는 다른 사람이다. 행사장에서 처음 만난 신다솜은 이름표에 성까지 써 달라고 했다.",
+    "registry": [
+      {
+        "key": "old",
+        "type": "PERSON",
+        "canonical": "최다휘",
+        "label": "어릴 때 이웃",
+        "aliases": [
+          "다솜"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 9,
+        "end": 11,
+        "type": "PERSON",
+        "surface": "다솜",
+        "target": "old",
+        "source": "name"
+      },
+      {
+        "start": 35,
+        "end": 38,
+        "type": "PERSON",
+        "surface": "신다솜",
+        "target": "new",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "new": "신다솜"
+    }
+  },
+  {
+    "id": "b_guestlist",
+    "family": "가려진 접수 기록의 동명이인",
+    "text": "공방 방문 명단이 모서리부터 젖었다. 류온서라는 글씨는 읽히지만 소속이 지워져 두 동명이인 중 누가 왔는지 알 수 없었다.",
+    "registry": [
+      {
+        "key": "ex",
+        "type": "PERSON",
+        "canonical": "류온서",
+        "label": "직업 학교 강사"
+      },
+      {
+        "key": "vd",
+        "type": "PERSON",
+        "canonical": "류온서",
+        "label": "다큐멘터리 촬영 기사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 21,
+        "end": 24,
+        "type": "PERSON",
+        "surface": "류온서",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_05",
+    "family": "a_market_nouns",
+    "text": "시장 바구니를 뒤집으니 대파 한 줄기와 조그만 귤 하나가 굴러 나왔다. 귤 껍질로 싱크대 가장자리까지 문질렀다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_book",
+    "family": "명시적 보류 · 같은 이름의 등록 두 사람, 표지에 서명만",
+    "text": "헌책 표지에 모이선이라는 서명이 있었다. 같은 이름인 강사와 선배 중 누구 책인지 알 수 있는 메모는 끝까지 없었다. 주인을 찾아 주려다 일단 책갈피만 끼웠다.",
+    "registry": [
+      {
+        "key": "instructor",
+        "type": "PERSON",
+        "canonical": "모이선",
+        "label": "요가 강사"
+      },
+      {
+        "key": "senior",
+        "type": "PERSON",
+        "canonical": "모이선",
+        "label": "학교 선배"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 7,
+        "end": 10,
+        "surface": "모이선",
+        "type": "PERSON",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_new_zine",
+    "family": "새로운 단체와 정식 약칭",
+    "text": "오늘 문을 연 논둑영상모임에 구경 갔다. 현수막에는 같은 모임의 줄임말인 논영상이 더 크게 박혀 있었다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 8,
+        "end": 14,
+        "type": "ORGANIZATION",
+        "surface": "논둑영상모임",
+        "target": "group",
+        "source": "name"
+      },
+      {
+        "start": 41,
+        "end": 44,
+        "type": "ORGANIZATION",
+        "surface": "논영상",
+        "target": "group",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "group": "논둑영상모임"
+    }
+  },
+  {
+    "id": "c_assoc",
+    "family": "기관 · 긴 등록 명칭과 뒤이은 동일 약칭",
+    "text": "솔비늘산책기록회의 계단 조사표를 돌려받았다. 다들 솔기회라고 줄여 부르는 바로 그 모임이다. 손잡이 없는 계단에 빨간 동그라미를 쳤다.",
+    "registry": [
+      {
+        "key": "group",
+        "type": "ORGANIZATION",
+        "canonical": "솔비늘산책기록회",
+        "label": "동네 보행 조사 모임",
+        "aliases": [
+          "솔기회"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 8,
+        "surface": "솔비늘산책기록회",
+        "type": "ORGANIZATION",
+        "target": "group",
+        "source": "name"
+      },
+      {
+        "start": 28,
+        "end": 31,
+        "surface": "솔기회",
+        "type": "ORGANIZATION",
+        "target": "group",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_glass",
+    "family": "개인정보 없음 · 사물의 색과 빛",
+    "text": "오늘은 유리가 사람 얼굴보다 창밖을 더 잘 비췄다. 김을 닦을수록 노을이 방 안쪽으로 밀려오는 것 같아서 걸레를 내려놨다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_artist_or_team",
+    "family": "사람처럼 들리는 제작사 이름",
+    "text": "하린이 개인 이름인 줄 알고 감독님을 찾았다. 알고 보니 간판에 적힌 그 이름은 배경을 제작한 회사 이름이었다.",
+    "registry": [
+      {
+        "key": "studio",
+        "type": "ORGANIZATION",
+        "canonical": "하린",
+        "label": "배경 제작 회사"
+      },
+      {
+        "key": "rival",
+        "type": "PERSON",
+        "canonical": "단하원",
+        "label": "친구",
+        "aliases": [
+          "하린"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 2,
+        "type": "ORGANIZATION",
+        "surface": "하린",
+        "target": "studio",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_consent",
+    "family": "인물과 서로 다른 연락 수단",
+    "text": "수선 기사 장소리가 의뢰서에 연락처 010-0000-6924와 접수 메일 seam11@example.org을 적어 줬다.",
+    "registry": [
+      {
+        "key": "tailor",
+        "type": "PERSON",
+        "canonical": "장소리",
+        "label": "옷 수선 기사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 6,
+        "end": 9,
+        "type": "PERSON",
+        "surface": "장소리",
+        "target": "tailor",
+        "source": "name"
+      },
+      {
+        "start": 20,
+        "end": 33,
+        "type": "PHONE",
+        "surface": "010-0000-6924",
+        "target": "phone",
+        "source": "contact"
+      },
+      {
+        "start": 41,
+        "end": 59,
+        "type": "EMAIL",
+        "surface": "seam11@example.org",
+        "target": "mail",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {
+      "phone": "010-0000-6924",
+      "mail": "seam11@example.org"
+    }
+  },
+  {
+    "id": "a_12",
+    "family": "a_neighbor_water",
+    "text": "옆집에 화분 돌려주러 갔더니 이웃 빈해찬이 바질 잎을 한 줌 잘라 줬다. 저녁 달걀찜에서 낯선 향이 났다.",
+    "registry": [
+      {
+        "key": "neighbor",
+        "type": "PERSON",
+        "canonical": "빈해찬",
+        "label": "바로 옆집에 사는 이웃"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "빈해찬",
+        "start": 19,
+        "end": 22,
+        "source": "name",
+        "target": "neighbor"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_relay",
+    "family": "기관·인물 · 단체 사이에서 이동한 물건",
+    "text": "어제 빌린 녹음기를 바람골구술연구회로 반납하러 갔다. 장비 담당 경라휘가 오늘은 작은등불방송반에 먼저 갖다 줘야 한다고 해서 언덕을 한 번 더 넘었다.",
+    "registry": [
+      {
+        "key": "source",
+        "type": "ORGANIZATION",
+        "canonical": "바람골구술연구회",
+        "label": "어제 녹음기를 빌린 구술 단체"
+      },
+      {
+        "key": "staff",
+        "type": "PERSON",
+        "canonical": "경라휘",
+        "label": "녹음 장비 담당"
+      },
+      {
+        "key": "dest",
+        "type": "ORGANIZATION",
+        "canonical": "작은등불방송반",
+        "label": "동네 방송 모임"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 11,
+        "end": 19,
+        "surface": "바람골구술연구회",
+        "type": "ORGANIZATION",
+        "target": "source",
+        "source": "name"
+      },
+      {
+        "start": 36,
+        "end": 39,
+        "surface": "경라휘",
+        "type": "PERSON",
+        "target": "staff",
+        "source": "name"
+      },
+      {
+        "start": 45,
+        "end": 52,
+        "surface": "작은등불방송반",
+        "type": "ORGANIZATION",
+        "target": "dest",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_bag",
+    "family": "서로 다른 두 방문자 중 불확실한 지칭",
+    "text": "오늘 처음 만난 피재혁과 하비연이 잠시 왔다 갔다. 경비실에서 “그분이 가방을 두고 갔다”고 했지만 둘 중 어느 쪽인지 말해 주지 않았다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 9,
+        "end": 12,
+        "type": "PERSON",
+        "surface": "피재혁",
+        "target": "first",
+        "source": "name"
+      },
+      {
+        "start": 14,
+        "end": 17,
+        "type": "PERSON",
+        "surface": "하비연",
+        "target": "second",
+        "source": "name"
+      },
+      {
+        "start": 36,
+        "end": 38,
+        "type": "PERSON",
+        "surface": "그분",
+        "target": null,
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {
+      "first": "피재혁",
+      "second": "하비연"
+    }
+  },
+  {
+    "id": "a_11",
+    "family": "a_email_same_normalized",
+    "text": "동네 사진 달력 응모 주소를 종이에 calendar.box@example.net이라고 적었다. 화면에서는 도메인만 대문자인 calendar.box@EXAMPLE.NET으로 보여 한참 들여다봤다. 결국 같은 메일함이었다.",
+    "registry": [],
+    "mentions": [
+      {
+        "type": "EMAIL",
+        "surface": "calendar.box@example.net",
+        "start": 20,
+        "end": 44,
+        "source": "contact",
+        "target": "same"
+      },
+      {
+        "type": "EMAIL",
+        "surface": "calendar.box@EXAMPLE.NET",
+        "start": 69,
+        "end": 93,
+        "source": "contact",
+        "target": "same"
+      }
+    ],
+    "new_canonicals": {
+      "same": "calendar.box@example.net"
+    }
+  },
+  {
+    "id": "c_team",
+    "family": "별칭·두 인물 · 지도자와 기록원의 역할",
+    "text": "훈련 끝나고 기록 담당 송리후가 오늘 시간을 읽어 줬다. 코스 짜는 귤감독은 아예 시계를 안 찼다. 둘이 각자 잘하는 것만 맡아서 편해 보였다.",
+    "registry": [
+      {
+        "key": "timer",
+        "type": "PERSON",
+        "canonical": "송리후",
+        "label": "달리기 기록 담당"
+      },
+      {
+        "key": "coach",
+        "type": "PERSON",
+        "canonical": "두산율",
+        "label": "코스를 짜는 코치",
+        "aliases": [
+          "귤감독"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 13,
+        "end": 16,
+        "surface": "송리후",
+        "type": "PERSON",
+        "target": "timer",
+        "source": "name"
+      },
+      {
+        "start": 38,
+        "end": 41,
+        "surface": "귤감독",
+        "type": "PERSON",
+        "target": "coach",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_06",
+    "family": "a_petrol_bill",
+    "text": "주유 영수증에 찍힌 건 18.42리터. 이번 달에는 가까운 데를 걸어 다니기로 했으니 이걸로 얼마나 버티나 봐야겠다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_negative",
+    "family": "반납자를 부정하고 올바른 사람을 명시",
+    "text": "대여한 헬멧을 반납한 건 안전요원 허소림이 아니었다. 영수증을 직접 꺼내 보여 준 자전거 강사 민보희였다.",
+    "registry": [
+      {
+        "key": "guard",
+        "type": "PERSON",
+        "canonical": "허소림",
+        "label": "안전요원"
+      },
+      {
+        "key": "coach",
+        "type": "PERSON",
+        "canonical": "민보희",
+        "label": "자전거 강사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 19,
+        "end": 22,
+        "type": "PERSON",
+        "surface": "허소림",
+        "target": "guard",
+        "source": "name"
+      },
+      {
+        "start": 53,
+        "end": 56,
+        "type": "PERSON",
+        "surface": "민보희",
+        "target": "coach",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_recipe",
+    "family": "개인정보 없음 · 사람 이름과 동형인 과일·채소",
+    "text": "자두 두 알과 오이 반 개가 남았다. 따로 먹기 귀찮아서 한 접시에 담았더니 색이 예뻤다. 내일도 이 조합으로 먹고 싶다.",
+    "registry": [
+      {
+        "key": "neighbor",
+        "type": "PERSON",
+        "canonical": "임교담",
+        "label": "옆집 이웃",
+        "aliases": [
+          "자두"
+        ]
+      }
+    ],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_key",
+    "family": "일상 · 직접 제시된 단일 선행사",
+    "text": "분실물 창구에 처음 만난 추로현 한 명만 와 있었다. 그분은 열쇠고리의 흠집을 먼저 설명했다. 서랍 안의 것과 꼭 맞아서 금방 주인을 찾아줬다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 14,
+        "end": 17,
+        "surface": "추로현",
+        "type": "PERSON",
+        "target": "visitor",
+        "source": "name"
+      },
+      {
+        "start": 30,
+        "end": 32,
+        "surface": "그분",
+        "type": "PERSON",
+        "target": "visitor",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {
+      "visitor": "추로현"
+    }
+  },
+  {
+    "id": "b_shift",
+    "family": "같은 날 근무한 동명이인",
+    "text": "카페 메모에 “컵은 구서형에게”라고만 적혀 있었다. 교대표를 봤는데 이름이 같은 직원 두 명 모두 출근한 날이었다.",
+    "registry": [
+      {
+        "key": "front",
+        "type": "PERSON",
+        "canonical": "구서형",
+        "label": "카페 직원, 계산대 담당"
+      },
+      {
+        "key": "bar",
+        "type": "PERSON",
+        "canonical": "구서형",
+        "label": "카페 직원, 음료 담당"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 11,
+        "end": 14,
+        "type": "PERSON",
+        "surface": "구서형",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_20",
+    "family": "a_family_short_name",
+    "text": "사촌 누나 우나봄 집에 미역을 들고 갔다. 어릴 때 부르던 대로 ‘봄이 누나!’ 했더니 대문을 열면서 왜 이렇게 쩌렁쩌렁하냐며 웃었다.",
+    "registry": [
+      {
+        "key": "cousin",
+        "type": "PERSON",
+        "canonical": "우나봄",
+        "label": "미역국을 좋아하는 사촌 누나",
+        "aliases": [
+          "봄이"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "우나봄",
+        "start": 6,
+        "end": 9,
+        "source": "name",
+        "target": "cousin"
+      },
+      {
+        "type": "PERSON",
+        "surface": "봄이",
+        "start": 37,
+        "end": 39,
+        "source": "name",
+        "target": "cousin"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_seal",
+    "family": "명시적 보류 · 여러 단체가 공유한 약칭",
+    "text": "보관 상자 바닥에 물목회라는 도장이 찍혀 있었다. 이 약칭을 같이 쓰는 사진 모임과 독서 모임 중 어느 쪽에서 보낸 건지 봉투만으론 가늠이 안 됐다.",
+    "registry": [
+      {
+        "key": "photo",
+        "type": "ORGANIZATION",
+        "canonical": "물목사진감상회",
+        "label": "사진 모임",
+        "aliases": [
+          "물목회"
+        ]
+      },
+      {
+        "key": "read",
+        "type": "ORGANIZATION",
+        "canonical": "물목독서교류회",
+        "label": "독서 모임",
+        "aliases": [
+          "물목회"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 10,
+        "end": 13,
+        "surface": "물목회",
+        "type": "ORGANIZATION",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_press",
+    "family": "기관·인물 · 서로 처음 만난 거래처와 담당자",
+    "text": "독립출판물 견본을 들고 오늘 처음 달가지인쇄소를 찾아갔다. 현장에서 처음 인사를 나눈 조판 담당 음가륜은 내 표지 시안을 재단선에 맞춰 잘라 줬다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 19,
+        "end": 25,
+        "surface": "달가지인쇄소",
+        "type": "ORGANIZATION",
+        "target": "press",
+        "source": "name"
+      },
+      {
+        "start": 54,
+        "end": 57,
+        "surface": "음가륜",
+        "type": "PERSON",
+        "target": "worker",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "press": "달가지인쇄소",
+      "worker": "음가륜"
+    }
+  },
+  {
+    "id": "a_09",
+    "family": "a_person_mail_logistics",
+    "text": "우리 합주단 악보 담당 류경서가 스캔본 받을 주소를 알려 줬다. 집에서 sheetroom.409@example.net으로 보낸 다음에야 보면대에서 묵은 테이프를 떼어 냈다.",
+    "registry": [
+      {
+        "key": "scores",
+        "type": "PERSON",
+        "canonical": "류경서",
+        "label": "같이 연주하는 합주단의 악보 담당"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "류경서",
+        "start": 13,
+        "end": 16,
+        "source": "name",
+        "target": "scores"
+      },
+      {
+        "type": "EMAIL",
+        "surface": "sheetroom.409@example.net",
+        "start": 40,
+        "end": 65,
+        "source": "contact",
+        "target": "mail"
+      }
+    ],
+    "new_canonicals": {
+      "mail": "sheetroom.409@example.net"
+    }
+  },
+  {
+    "id": "a_34",
+    "family": "a_shared_name_two_jobs",
+    "text": "우표를 사러 갔다가 우체국 창구 직원 마지성과 잠깐 날씨 이야기를 했다. 이름이 같은 검도 사범은 오늘 도장 휴무라서 못 만났다.",
+    "registry": [
+      {
+        "key": "clerk",
+        "type": "PERSON",
+        "canonical": "마지성",
+        "label": "우리 동네 우체국 창구 직원"
+      },
+      {
+        "key": "mentor",
+        "type": "PERSON",
+        "canonical": "마지성",
+        "label": "내가 다니는 검도장의 사범"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "마지성",
+        "start": 21,
+        "end": 24,
+        "source": "name",
+        "target": "clerk"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_concert",
+    "family": "긴 일기 · 여러 장면 뒤에 새 인물 한 명",
+    "text": "좌석 번호를 손바닥에 적고 입구에서부터 오른쪽으로만 걸었다. 지나온 줄을 세다가 낮은 조명이 켜져서 그냥 가장 가까운 빈 의자에 앉았다. 연주가 시작되기 직전에 내 옆자리가 통로라는 걸 깨달았다. 코트 끝을 무릎 위로 잘 접고 나니 드디어 무대를 볼 수 있었다. 막이 내린 뒤 엘리베이터 앞에서 오늘 처음 만난 첼로 연주자 백여훤과 짧게 얘기했다. 떨려서 공연이 좋았다는 말만 세 번 한 것 같다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 181,
+        "end": 184,
+        "surface": "백여훤",
+        "type": "PERSON",
+        "target": "player",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "player": "백여훤"
+    }
+  },
+  {
+    "id": "c_syllable",
+    "family": "개인정보 없음 · 이름과 동형인 머무름·생각",
+    "text": "잠깐 머물다 가려던 공터에 오후 내내 있었다. 바람이 불 때마다 풀잎 가운데만 은빛으로 바뀌었다. 사진으로 남기지 않은 게 조금 아깝다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_shelter",
+    "family": "기관 · 비슷한 접두사, 서로 다른 시설",
+    "text": "버스에서 내리고 보니 또 한 정거장 일렀다. 갈모끝도서관에 돌려줄 책을 들고 갈모끝소극장 앞 공연 시간표만 한참 읽었다.",
+    "registry": [
+      {
+        "key": "library",
+        "type": "ORGANIZATION",
+        "canonical": "갈모끝도서관",
+        "label": "대출한 책을 반납할 곳"
+      },
+      {
+        "key": "theater",
+        "type": "ORGANIZATION",
+        "canonical": "갈모끝소극장",
+        "label": "공연장"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 25,
+        "end": 31,
+        "surface": "갈모끝도서관",
+        "type": "ORGANIZATION",
+        "target": "library",
+        "source": "name"
+      },
+      {
+        "start": 43,
+        "end": 49,
+        "surface": "갈모끝소극장",
+        "type": "ORGANIZATION",
+        "target": "theater",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_08",
+    "family": "a_mail_attachment",
+    "text": "엽서 도안은 다 그려 놓고 첨부를 빼먹었다. 조금 뒤 postcard.labs@example.org로 파일만 다시 보냈다. 편지 두 통이 나란히 있는 게 좀 웃기다.",
+    "registry": [],
+    "mentions": [
+      {
+        "type": "EMAIL",
+        "surface": "postcard.labs@example.org",
+        "start": 30,
+        "end": 55,
+        "source": "contact",
+        "target": "mail"
+      }
+    ],
+    "new_canonicals": {
+      "mail": "postcard.labs@example.org"
+    }
+  },
+  {
+    "id": "b_sharedhandle",
+    "family": "기억나지 않는 채팅방의 별칭",
+    "text": "스크린샷에 달콩이 보낸 축하 이모지만 남았다. 어느 채팅방이었는지 잘린 사진이라 두 사람 중 누구인지 짐작도 안 간다.",
+    "registry": [
+      {
+        "key": "cho",
+        "type": "PERSON",
+        "canonical": "복하율",
+        "label": "합주 동료",
+        "aliases": [
+          "달콩"
+        ]
+      },
+      {
+        "key": "club",
+        "type": "PERSON",
+        "canonical": "임규하",
+        "label": "옛 반 친구",
+        "aliases": [
+          "달콩"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 6,
+        "end": 8,
+        "type": "PERSON",
+        "surface": "달콩",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_issuer",
+    "family": "정정한 두 단체의 역할",
+    "text": "기부 영수증 발급처를 잔물결박물관으로 잘못 옮겨 적었다. 기부를 받은 곳은 잔물결장학회였고 박물관은 행사 장소만 빌려줬다.",
+    "registry": [
+      {
+        "key": "museum",
+        "type": "ORGANIZATION",
+        "canonical": "잔물결박물관",
+        "label": "행사 장소인 박물관"
+      },
+      {
+        "key": "fund",
+        "type": "ORGANIZATION",
+        "canonical": "잔물결장학회",
+        "label": "별도 장학 단체"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 12,
+        "end": 18,
+        "type": "ORGANIZATION",
+        "surface": "잔물결박물관",
+        "target": "museum",
+        "source": "name"
+      },
+      {
+        "start": 42,
+        "end": 48,
+        "type": "ORGANIZATION",
+        "surface": "잔물결장학회",
+        "target": "fund",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_10",
+    "family": "a_new_inspector_contact",
+    "text": "전에 못 뵌 보일러 점검 기사 길우백과 오늘 처음 인사했다. 이 집은 밸브가 안쪽에 있다고 메모해 가셨다. 연락할 번호는 010-0000-4110, 점검표 받을 주소는 heater.report@example.com.",
+    "registry": [],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "길우백",
+        "start": 17,
+        "end": 20,
+        "source": "name",
+        "target": "ins"
+      },
+      {
+        "type": "PHONE",
+        "surface": "010-0000-4110",
+        "start": 68,
+        "end": 81,
+        "source": "contact",
+        "target": "p"
+      },
+      {
+        "type": "EMAIL",
+        "surface": "heater.report@example.com",
+        "start": 94,
+        "end": 119,
+        "source": "contact",
+        "target": "m"
+      }
+    ],
+    "new_canonicals": {
+      "ins": "길우백",
+      "p": "010-0000-4110",
+      "m": "heater.report@example.com"
+    }
+  },
+  {
+    "id": "a_03",
+    "family": "a_labels_on_box",
+    "text": "‘가을’, ‘겨울’이라고 써 놓은 상자를 드디어 열었다. 목도리 밑에 작년에 잃어버린 장갑 한 짝이 있어서 혼자 박수를 쳤다. 작은 주머니까지 하나씩 뒤져 보면서 바구니 두 개를 나란히 놓았다. 한쪽에는 당장 입을 옷, 다른 쪽에는 단추를 달거나 보풀을 떼야 하는 옷을 담았다. 예전에 사 둔 실이 생각보다 밝아서 단추 한 개만 다른 색으로 달았더니 제법 귀여웠다. 저녁 무렵에는 상자가 하나 비어서 차곡차곡 접어 문 뒤에 세워 뒀다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_stub",
+    "family": "연락처 · 표기만 다른 같은 등록 전화",
+    "text": "필통에서 종이를 접었다 편 흔적이 나왔다. 연필로 적어 둔 010-0000-6071에 줄을 긋고, 바로 아래에 공백 없이 01000006071이라고 다시 적었다. 같은 티켓 문의 번호였다.",
+    "registry": [
+      {
+        "key": "ticket",
+        "type": "PHONE",
+        "canonical": "010-0000-6071",
+        "label": "연습 티켓 문의"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 33,
+        "end": 46,
+        "surface": "010-0000-6071",
+        "type": "PHONE",
+        "target": "ticket",
+        "source": "contact"
+      },
+      {
+        "start": 68,
+        "end": 79,
+        "surface": "01000006071",
+        "type": "PHONE",
+        "target": "ticket",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_unlabelled",
+    "family": "사람이 등장하지 않는 생활 기록",
+    "text": "베란다 창틀을 닦았다. 칫솔모가 닿지 않는 구석에 작년 은행잎 조각이 끼어 있었다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_typeset",
+    "family": "유니코드 · 스마트 인용부호·줄바꿈·이름 반복",
+    "text": "교정쇄에 “이 문장은 다음 쪽으로”라는 메모가 붙었다.\n책을 만드는 친구 채단결의 글씨다. 마지막 장을 펼치니 ‘고생했네, 채단결 씀’이라고도 적혀 있었다. 웃음이 나왔다.",
+    "registry": [
+      {
+        "key": "editor",
+        "type": "PERSON",
+        "canonical": "채단결",
+        "label": "책 만드는 친구"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 41,
+        "end": 44,
+        "surface": "채단결",
+        "type": "PERSON",
+        "target": "editor",
+        "source": "name"
+      },
+      {
+        "start": 69,
+        "end": 72,
+        "surface": "채단결",
+        "type": "PERSON",
+        "target": "editor",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_radar",
+    "family": "업무 소속을 직접 말한 사람",
+    "text": "천체 관측소 기술자 심소란이 흐린 날에도 장비 점검은 한다고 했다. 창밖으로 보이는 건 구름뿐이었다.",
+    "registry": [
+      {
+        "key": "tech",
+        "type": "PERSON",
+        "canonical": "심소란",
+        "label": "천체 관측소 기술자"
+      },
+      {
+        "key": "choir",
+        "type": "PERSON",
+        "canonical": "심소란",
+        "label": "어린이 합창단원"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 11,
+        "end": 14,
+        "type": "PERSON",
+        "surface": "심소란",
+        "target": "tech",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_23",
+    "family": "a_dropped_surname",
+    "text": "복싱 코치 신오담이 오늘은 발뒤꿈치 소리만 들어 보자고 했다. 운동을 마치고 오담 코치한테 줄이 덜 꼬였다고 자랑했다.",
+    "registry": [
+      {
+        "key": "coach",
+        "type": "PERSON",
+        "canonical": "신오담",
+        "label": "복싱 체육관에서 내 줄넘기를 봐 주는 코치",
+        "aliases": [
+          "오담"
+        ]
+      },
+      {
+        "key": "member",
+        "type": "PERSON",
+        "canonical": "손이서",
+        "label": "복싱 체육관의 다른 회원"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "신오담",
+        "start": 6,
+        "end": 9,
+        "source": "name",
+        "target": "coach"
+      },
+      {
+        "type": "PERSON",
+        "surface": "오담",
+        "start": 43,
+        "end": 45,
+        "source": "name",
+        "target": "coach"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_band",
+    "family": "별칭·기관 · 사람 별명과 모임의 약칭",
+    "text": "합주실 게시판엔 현연이라고만 적혀 있다. 나는 현악 동아리 이름을 이렇게 줄여 쓰는 게 아직 어색하다. 반면 친구 콩심의 별명은 입에 딱 붙어서 본명을 쓸 일이 거의 없다.",
+    "registry": [
+      {
+        "key": "band",
+        "type": "ORGANIZATION",
+        "canonical": "여울현악연습회",
+        "label": "현악 동아리",
+        "aliases": [
+          "현연"
+        ]
+      },
+      {
+        "key": "friend",
+        "type": "PERSON",
+        "canonical": "팽지후",
+        "label": "합주실 친구",
+        "aliases": [
+          "콩심"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 9,
+        "end": 11,
+        "surface": "현연",
+        "type": "ORGANIZATION",
+        "target": "band",
+        "source": "name"
+      },
+      {
+        "start": 64,
+        "end": 66,
+        "surface": "콩심",
+        "type": "PERSON",
+        "target": "friend",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_mailcase",
+    "family": "연락처 · 대소문자만 다른 도메인",
+    "text": "우편함 모형을 만들고 시험 편지 한 통을 paper.boat@EXAMPLE.ORG로 보냈다. 사진 첨부를 빼먹어서 두 번째는 제목을 바꿔 보냈다.",
+    "registry": [
+      {
+        "key": "mail",
+        "type": "EMAIL",
+        "canonical": "paper.boat@example.org",
+        "label": "모형 우편함 주소"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 23,
+        "end": 45,
+        "surface": "paper.boat@EXAMPLE.ORG",
+        "type": "EMAIL",
+        "target": "mail",
+        "source": "contact"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_brush",
+    "family": "같은 이름 중 미술 강사",
+    "text": "붓 끝이 두 갈래로 갈라져서 또 먹물이 번졌다. 서예 강사 표윤재가 붓 씻는 법부터 다시 보여 줬다.",
+    "registry": [
+      {
+        "key": "ink",
+        "type": "PERSON",
+        "canonical": "표윤재",
+        "label": "내 서예 강사"
+      },
+      {
+        "key": "bike",
+        "type": "PERSON",
+        "canonical": "표윤재",
+        "label": "자전거 정비사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 33,
+        "end": 36,
+        "type": "PERSON",
+        "surface": "표윤재",
+        "target": "ink",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_chalk",
+    "family": "가족 별명 · 이름과 별명을 쓴 사람은 한 명",
+    "text": "가족 채팅에선 사촌을 흰분필이라고 저장해 놨다. 우체국에서 본명을 쓰라는 말에 잠깐 멈칫했다가 맹가현이라고 적었다. 별명이 너무 익숙해진 모양이다.",
+    "registry": [
+      {
+        "key": "cousin",
+        "type": "PERSON",
+        "canonical": "맹가현",
+        "label": "사촌",
+        "aliases": [
+          "흰분필"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 12,
+        "end": 15,
+        "surface": "흰분필",
+        "type": "PERSON",
+        "target": "cousin",
+        "source": "name"
+      },
+      {
+        "start": 53,
+        "end": 56,
+        "surface": "맹가현",
+        "type": "PERSON",
+        "target": "cousin",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_cushion",
+    "family": "친구 한 명에 대한 대명사",
+    "text": "어릴 때부터 같이 지낸 친구 김도겸과 마주 앉았다. 걔가 맞은편 방석을 뒤집는 버릇은 그대로였다.",
+    "registry": [
+      {
+        "key": "pal",
+        "type": "PERSON",
+        "canonical": "김도겸",
+        "label": "내 어린 시절부터 함께 지낸 친구"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 16,
+        "end": 19,
+        "type": "PERSON",
+        "surface": "김도겸",
+        "target": "pal",
+        "source": "name"
+      },
+      {
+        "start": 29,
+        "end": 30,
+        "type": "PERSON",
+        "surface": "걔",
+        "target": "pal",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_17",
+    "family": "a_foreign_given_name",
+    "text": "그림 교환 행사에서 낯선 참가자 Léonie와 처음 인사를 나눴다. 종이 색을 고르는 취향이 같아서 그림보다 봉투 이야기를 오래 했다.",
+    "registry": [],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "Léonie",
+        "start": 18,
+        "end": 24,
+        "source": "name",
+        "target": "guest"
+      }
+    ],
+    "new_canonicals": {
+      "guest": "Léonie"
+    }
+  },
+  {
+    "id": "c_parcel",
+    "family": "명시적 보류 · 동명 두 명 같은 역할",
+    "text": "자원봉사자 명단에 장세듬이라고만 적힌 도시락 수령란이 남았다. 이름이 같은 배식 봉사자가 둘이라, 어느 쪽이 가져갔는지 체크를 보류했다.",
+    "registry": [
+      {
+        "key": "morning",
+        "type": "PERSON",
+        "canonical": "장세듬",
+        "label": "배식 봉사자 오전조"
+      },
+      {
+        "key": "noon",
+        "type": "PERSON",
+        "canonical": "장세듬",
+        "label": "배식 봉사자 오후조"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 10,
+        "end": 13,
+        "surface": "장세듬",
+        "type": "PERSON",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_box",
+    "family": "개인정보 없음 · 보통명사와 안내 문구",
+    "text": "선반에 적힌 “다 쓴 건전지”를 보고 가방을 뒤졌다. 겨우 찾아낸 두 개를 상자에 넣으니 바닥에서 탁탁 소리가 났다. 혼자 작은 일을 해낸 기분.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_04",
+    "family": "a_counted_seconds",
+    "text": "⏱️ 오늘 줄넘기는 딱 47초. 백 번을 채우지는 못했는데 저녁 공기를 실컷 마셔서 머리는 맑아졌다.",
+    "registry": [],
+    "mentions": [],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_ribbon",
+    "family": "같은 약칭으로 부르는 두 기관",
+    "text": "초대장 발행처는 흰종이라고만 돼 있었다. 그 약칭을 쓰는 사진관과 출판사 중 어디서 보냈는지 내일 물어봐야겠다.",
+    "registry": [
+      {
+        "key": "pic",
+        "type": "ORGANIZATION",
+        "canonical": "흰종이사진관",
+        "label": "사진관",
+        "aliases": [
+          "흰종이"
+        ]
+      },
+      {
+        "key": "press",
+        "type": "ORGANIZATION",
+        "canonical": "흰종이출판사",
+        "label": "독립 출판사",
+        "aliases": [
+          "흰종이"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 9,
+        "end": 12,
+        "type": "ORGANIZATION",
+        "surface": "흰종이",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_office",
+    "family": "연구소와 기업 본사의 별도 법인",
+    "text": "어울측량사 본사에 갔다가 자료는 다른 법인인 어울지형연구소로 보내 달라는 말을 들었다. 주소부터 다시 적었다.",
+    "registry": [
+      {
+        "key": "company",
+        "type": "ORGANIZATION",
+        "canonical": "어울측량사",
+        "label": "측량 업체"
+      },
+      {
+        "key": "lab",
+        "type": "ORGANIZATION",
+        "canonical": "어울지형연구소",
+        "label": "별도 법인인 지형 연구소"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 0,
+        "end": 5,
+        "type": "ORGANIZATION",
+        "surface": "어울측량사",
+        "target": "company",
+        "source": "name"
+      },
+      {
+        "start": 25,
+        "end": 32,
+        "type": "ORGANIZATION",
+        "surface": "어울지형연구소",
+        "target": "lab",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_39",
+    "family": "a_shared_handle_hold",
+    "text": "택배 상자에 보낸 이가 ‘종달’이라고만 적혀 있었다. 같은 별명을 쓰는 독서 친구도 바느질 친구도 보낼 만한 책이라 도무지 짐작이 안 갔다.",
+    "registry": [
+      {
+        "key": "a",
+        "type": "PERSON",
+        "canonical": "남사언",
+        "label": "독서 모임 친구",
+        "aliases": [
+          "종달"
+        ]
+      },
+      {
+        "key": "b",
+        "type": "PERSON",
+        "canonical": "손도린",
+        "label": "바느질 모임 친구",
+        "aliases": [
+          "종달"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "종달",
+        "start": 14,
+        "end": 16,
+        "source": "name",
+        "target": null
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_two_teams",
+    "family": "어느 팀인지 모르는 역할 지칭",
+    "text": "피아노 팀과 촬영 팀 일정이 겹쳤다. 알림에는 “우리 팀장이 시간을 바꿨다”는 문장만 남고 팀 이름은 없었다.",
+    "registry": [
+      {
+        "key": "piano",
+        "type": "PERSON",
+        "canonical": "추희재",
+        "label": "내 피아노 팀 팀장"
+      },
+      {
+        "key": "video",
+        "type": "PERSON",
+        "canonical": "한준명",
+        "label": "내 촬영 팀 팀장"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 27,
+        "end": 32,
+        "type": "PERSON",
+        "surface": "우리 팀장",
+        "target": null,
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_27",
+    "family": "a_third_name_rollcall",
+    "text": "신입 세 명이 돌아가며 자기소개를 했다. 목수 진의담, 조명 기사 홍채빈, 타일공 노연석. 세 분 모두 오늘 처음 뵀는데 내일은 이름을 보고 반갑게 인사할 수 있으면 좋겠다.",
+    "registry": [],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "진의담",
+        "start": 26,
+        "end": 29,
+        "source": "name",
+        "target": "first"
+      },
+      {
+        "type": "PERSON",
+        "surface": "홍채빈",
+        "start": 37,
+        "end": 40,
+        "source": "name",
+        "target": "second"
+      },
+      {
+        "type": "PERSON",
+        "surface": "노연석",
+        "start": 46,
+        "end": 49,
+        "source": "name",
+        "target": "third"
+      }
+    ],
+    "new_canonicals": {
+      "first": "진의담",
+      "second": "홍채빈",
+      "third": "노연석"
+    }
+  },
+  {
+    "id": "a_22",
+    "family": "a_signed_stage_alias",
+    "text": "재즈 바에서 오랜 친구 민대겸의 베이스 연주를 들었다. 포스터에 적힌 LowBean은 친구가 대학 때부터 쓰는 활동명이다. 끝나고 식은 감자튀김을 나눠 먹었다.",
+    "registry": [
+      {
+        "key": "bass",
+        "type": "PERSON",
+        "canonical": "민대겸",
+        "label": "대학 때부터 사귄 베이스 연주자 친구",
+        "aliases": [
+          "LowBean"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "민대겸",
+        "start": 13,
+        "end": 16,
+        "source": "name",
+        "target": "bass"
+      },
+      {
+        "type": "PERSON",
+        "surface": "LowBean",
+        "start": 39,
+        "end": 46,
+        "source": "name",
+        "target": "bass"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_radio",
+    "family": "일상 · 같은 이름의 두 사람, 직업으로 특정",
+    "text": "새벽 라디오 녹음을 마치고 음향 기사 안로휘와 낡은 헤드폰을 정리했다. 가죽이 다 벗겨진 것도 양쪽 소리는 멀쩡해서 버릴 걸 다시 서랍에 넣었다.",
+    "registry": [
+      {
+        "key": "sound",
+        "type": "PERSON",
+        "canonical": "안로휘",
+        "label": "라디오 녹음 음향 기사"
+      },
+      {
+        "key": "other",
+        "type": "PERSON",
+        "canonical": "안로휘",
+        "label": "요가 수련 친구"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 21,
+        "end": 24,
+        "surface": "안로휘",
+        "type": "PERSON",
+        "target": "sound",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_handwritten",
+    "family": "해당 사람을 가르친 관계로 특정",
+    "text": "내 논문 지도교수 홍단우가 여백에 글씨를 아주 작게 써 줬다. 집에 와서 확대경을 찾을 정도였다.",
+    "registry": [
+      {
+        "key": "dive",
+        "type": "PERSON",
+        "canonical": "홍단우",
+        "label": "잠수 동아리 총무"
+      },
+      {
+        "key": "prof",
+        "type": "PERSON",
+        "canonical": "홍단우",
+        "label": "내 논문 지도교수"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 10,
+        "end": 13,
+        "type": "PERSON",
+        "surface": "홍단우",
+        "target": "prof",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_new_stage",
+    "family": "활동명을 메모한 첫 만남",
+    "text": "공연 뒤 나선익이라는 연주자를 처음 만났다. 공연 포스터에 쓴 파란방이 본인의 활동명이라고 직접 알려 줬다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 5,
+        "end": 8,
+        "type": "PERSON",
+        "surface": "나선익",
+        "target": "performer",
+        "source": "name"
+      },
+      {
+        "start": 35,
+        "end": 38,
+        "type": "PERSON",
+        "surface": "파란방",
+        "target": "performer",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "performer": "나선익"
+    }
+  },
+  {
+    "id": "a_18",
+    "family": "a_mentor_in_another_setting",
+    "text": "수학 과외 선생님 양제헌을 공연장 매표 줄에서 봤다. 문제집 대신 같은 프로그램 북을 들고 있는 게 낯설었다.",
+    "registry": [
+      {
+        "key": "teacher",
+        "type": "PERSON",
+        "canonical": "양제헌",
+        "label": "중학교 때부터 나를 가르친 수학 과외 선생님"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "양제헌",
+        "start": 10,
+        "end": 13,
+        "source": "name",
+        "target": "teacher"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_31",
+    "family": "a_new_reuse_center",
+    "text": "폐현수막으로 가방을 만드는 오롯순환공방이 골목에 오늘 문을 열었다. 개업 첫날 처음 방문해서 손잡이가 꽈배기 모양인 가방을 샀다.",
+    "registry": [],
+    "mentions": [
+      {
+        "type": "ORGANIZATION",
+        "surface": "오롯순환공방",
+        "start": 15,
+        "end": 21,
+        "source": "name",
+        "target": "org"
+      }
+    ],
+    "new_canonicals": {
+      "org": "오롯순환공방"
+    }
+  },
+  {
+    "id": "c_braille",
+    "family": "기관 · 단체의 확인된 약칭",
+    "text": "봉사일지에는 해설단이라고만 쓴다. 촉각전시 설명을 함께 연습하는 모임이다. 오늘은 각자 손에 물건을 쥐고 눈을 감아 봤다.",
+    "registry": [
+      {
+        "key": "club",
+        "type": "ORGANIZATION",
+        "canonical": "조약돌촉각전시해설단",
+        "label": "촉각전시 자원봉사 모임",
+        "aliases": [
+          "해설단"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 7,
+        "end": 10,
+        "surface": "해설단",
+        "type": "ORGANIZATION",
+        "target": "club",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_25",
+    "family": "a_train_ticket_pair",
+    "text": "친동생 전해림이 표를 예매하고, 직장 동료 서재록이 어느 출구로 나와야 하는지 지도를 보냈다. 덕분에 길을 묻지 않고 맞은편 승강장까지 갔다.",
+    "registry": [
+      {
+        "key": "sib",
+        "type": "PERSON",
+        "canonical": "전해림",
+        "label": "내 친동생"
+      },
+      {
+        "key": "work",
+        "type": "PERSON",
+        "canonical": "서재록",
+        "label": "같은 부서 직장 동료"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "전해림",
+        "start": 4,
+        "end": 7,
+        "source": "name",
+        "target": "sib"
+      },
+      {
+        "type": "PERSON",
+        "surface": "서재록",
+        "start": 24,
+        "end": 27,
+        "source": "name",
+        "target": "work"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_new_clay",
+    "family": "새 사람에게서 직접 들은 별명",
+    "text": "흙을 반죽하던 원예륜과 오늘 처음 통성명했다. 본인은 다들 홍시라고 부른다며 앞치마에도 그 별명을 써 놨다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 8,
+        "end": 11,
+        "type": "PERSON",
+        "surface": "원예륜",
+        "target": "novice",
+        "source": "name"
+      },
+      {
+        "start": 33,
+        "end": 35,
+        "type": "PERSON",
+        "surface": "홍시",
+        "target": "novice",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "novice": "원예륜"
+    }
+  },
+  {
+    "id": "b_flower",
+    "family": "새 손님 한 명을 존칭으로 다시 지칭",
+    "text": "입원한 뒤 처음 찾아온 손님은 진나온 한 명이었다. 그분이 놓고 간 꽃은 화병 대신 물병에 꽂았다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 17,
+        "end": 20,
+        "type": "PERSON",
+        "surface": "진나온",
+        "target": "guest",
+        "source": "name"
+      },
+      {
+        "start": 29,
+        "end": 31,
+        "type": "PERSON",
+        "surface": "그분",
+        "target": "guest",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {
+      "guest": "진나온"
+    }
+  },
+  {
+    "id": "b_bus",
+    "family": "운전 중인 인물을 알아봄",
+    "text": "정류장을 하나 지나쳤는데 버스를 세운 기사 윤모아가 다음 정류장 골목으로 돌아가는 길을 알려 줬다.",
+    "registry": [
+      {
+        "key": "clerk",
+        "type": "PERSON",
+        "canonical": "윤모아",
+        "label": "동네 문방구 점원"
+      },
+      {
+        "key": "wheel",
+        "type": "PERSON",
+        "canonical": "윤모아",
+        "label": "내가 타는 마을버스 기사"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 24,
+        "end": 27,
+        "type": "PERSON",
+        "surface": "윤모아",
+        "target": "wheel",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_14",
+    "family": "a_known_sworn_guard",
+    "text": "또 우산을 놓고 올 뻔했다. 우리 아파트 야간 경비원 구현탁이 손잡이를 들어 보이며 불러 주신 덕에 비를 피했다.",
+    "registry": [
+      {
+        "key": "guard",
+        "type": "PERSON",
+        "canonical": "구현탁",
+        "label": "우리 아파트의 야간 경비원"
+      },
+      {
+        "key": "other",
+        "type": "PERSON",
+        "canonical": "도윤미",
+        "label": "카페에서 같이 일한 매니저"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "구현탁",
+        "start": 30,
+        "end": 33,
+        "source": "name",
+        "target": "guard"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_33",
+    "family": "a_archives_abbreviation",
+    "text": "서가 정리 봉사를 하는 잔물결생활기록관에 반나절 다녀왔다. 정리 일지 마지막 줄엔 우리가 이 기록관을 줄여 부르는 잔기록 도장이 찍혀 있었다.",
+    "registry": [
+      {
+        "key": "archive",
+        "type": "ORGANIZATION",
+        "canonical": "잔물결생활기록관",
+        "label": "내가 서가 정리 봉사를 하는 기록관",
+        "aliases": [
+          "잔기록"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "type": "ORGANIZATION",
+        "surface": "잔물결생활기록관",
+        "start": 13,
+        "end": 21,
+        "source": "name",
+        "target": "archive"
+      },
+      {
+        "type": "ORGANIZATION",
+        "surface": "잔기록",
+        "start": 64,
+        "end": 67,
+        "source": "name",
+        "target": "archive"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_twoshadows",
+    "family": "별칭이 같지만 달리기 모임으로 특정",
+    "text": "내 러닝 모임의 페이스메이커 솔바람이 반환점까지만 같이 달려 줬다. 덕분에 막판에 숨이 남았다.",
+    "registry": [
+      {
+        "key": "pace",
+        "type": "PERSON",
+        "canonical": "정은찬",
+        "label": "내 러닝 모임 페이스메이커",
+        "aliases": [
+          "솔바람"
+        ]
+      },
+      {
+        "key": "cartoon",
+        "type": "PERSON",
+        "canonical": "천미류",
+        "label": "만화 그리는 사촌",
+        "aliases": [
+          "솔바람"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 16,
+        "end": 19,
+        "type": "PERSON",
+        "surface": "솔바람",
+        "target": "pace",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_36",
+    "family": "a_negation_of_namesake",
+    "text": "차량 검사 안내 전화를 건 사람은 대학 후배가 아니라 정비소 접수 담당 장서림이었다. 휴대폰에서 동명이인인 둘을 헷갈리지 않게 직함을 덧붙여 놨다.",
+    "registry": [
+      {
+        "key": "alum",
+        "type": "PERSON",
+        "canonical": "장서림",
+        "label": "같은 과 대학 후배"
+      },
+      {
+        "key": "desk",
+        "type": "PERSON",
+        "canonical": "장서림",
+        "label": "차량 정비소 접수 담당"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "장서림",
+        "start": 40,
+        "end": 43,
+        "source": "name",
+        "target": "desk"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_nickname_unknown",
+    "family": "명시적 보류 · 같은 별명으로 불리는 두 사람",
+    "text": "분실함에 “톱밥별 장갑”이라는 쪽지가 있었다. 목공반에서 똑같은 별명을 쓰는 두 명 중 누구 것도 될 수 있어서 단체 대화방에 사진만 올렸다.",
+    "registry": [
+      {
+        "key": "one",
+        "type": "PERSON",
+        "canonical": "갈윤담",
+        "label": "목공반 회원",
+        "aliases": [
+          "톱밥별"
+        ]
+      },
+      {
+        "key": "two",
+        "type": "PERSON",
+        "canonical": "방리원",
+        "label": "목공반 회원",
+        "aliases": [
+          "톱밥별"
+        ]
+      }
+    ],
+    "mentions": [
+      {
+        "start": 6,
+        "end": 9,
+        "surface": "톱밥별",
+        "type": "PERSON",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_37",
+    "family": "a_cross_context_clear",
+    "text": "버섯 농사를 짓는 작은아버지 최우람을 오랜만에 뵀다. 옷에 흙 한 점 없이 단정한 양복을 입고 약속 장소에 나와 계셨다. 웨딩 사진 촬영이 있는 날이었다.",
+    "registry": [
+      {
+        "key": "uncle",
+        "type": "PERSON",
+        "canonical": "최우람",
+        "label": "버섯 농사를 짓는 내 작은아버지"
+      },
+      {
+        "key": "teacher",
+        "type": "PERSON",
+        "canonical": "최우람",
+        "label": "학원에서 만나는 영어 강사"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "최우람",
+        "start": 16,
+        "end": 19,
+        "source": "name",
+        "target": "uncle"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_lantern",
+    "family": "유니코드 · 이모지 뒤의 신규 인물",
+    "text": "🏮✨ 불을 다 끄고 종이등을 들었다. 오늘 처음 같은 조가 된 연나겸은 손잡이가 길면 흔들린다며 매듭을 한 칸 올렸다. 나중에 보니 정말 덜 흔들렸다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 35,
+        "end": 38,
+        "surface": "연나겸",
+        "type": "PERSON",
+        "target": "maker",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "maker": "연나겸"
+    }
+  },
+  {
+    "id": "b_sign",
+    "family": "서명이 같은 지인의 선물",
+    "text": "며칠 만에 책을 펼치니 속표지에 방율희라는 서명만 있었다. 그 이름을 쓰는 두 친구 모두에게서 책을 빌려서 구별할 길이 없었다.",
+    "registry": [
+      {
+        "key": "high",
+        "type": "PERSON",
+        "canonical": "방율희",
+        "label": "고교 졸업 동기"
+      },
+      {
+        "key": "uni",
+        "type": "PERSON",
+        "canonical": "방율희",
+        "label": "대학 동기"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 18,
+        "end": 21,
+        "type": "PERSON",
+        "surface": "방율희",
+        "target": null,
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_garden",
+    "family": "긴 일기 · 앞뒤로 떨어진 등록 인물과 대명사",
+    "text": "토요일마다 가는 텃밭에 물이 고여 있었다. 함께 밭을 돌보는 노이담 한 명만 먼저 와 있었다. 나는 고무장갑부터 끼고 바가지로 물을 퍼냈다. 길을 내면 고랑으로 빠질 줄 알았는데 어제 내려앉은 흙이 계속 무너져서 물이 제자리로 돌아왔다. 나뭇가지를 옆으로 눕혀 틀을 잡고 나서야 졸졸 소리가 났다. 삽자루에 기대서 잠깐 쉬는 동안 그분이 보온병 뚜껑에 차를 따라 주었다. 집에 돌아와 보니 소매 끝에 흙이 말라 붙어 있었다.",
+    "registry": [
+      {
+        "key": "keeper",
+        "type": "PERSON",
+        "canonical": "노이담",
+        "label": "함께 텃밭을 가꾸는 밭지기"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 34,
+        "end": 37,
+        "surface": "노이담",
+        "type": "PERSON",
+        "target": "keeper",
+        "source": "name"
+      },
+      {
+        "start": 185,
+        "end": 187,
+        "surface": "그분",
+        "type": "PERSON",
+        "target": "keeper",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_29",
+    "family": "a_name_in_quote",
+    "text": "동네 신문 기자 권단비한테서 ‘편집장 이새겸이 사진 한 장을 더 보고 싶대’라는 문자가 왔다. 마감 전에 골라 보내느라 저녁밥이 조금 불었다.",
+    "registry": [
+      {
+        "key": "reporter",
+        "type": "PERSON",
+        "canonical": "권단비",
+        "label": "동네 신문 취재 기자"
+      },
+      {
+        "key": "editor",
+        "type": "PERSON",
+        "canonical": "이새겸",
+        "label": "동네 신문 편집장"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "권단비",
+        "start": 9,
+        "end": 12,
+        "source": "name",
+        "target": "reporter"
+      },
+      {
+        "type": "PERSON",
+        "surface": "이새겸",
+        "start": 21,
+        "end": 24,
+        "source": "name",
+        "target": "editor"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_interview",
+    "family": "한 명과 진행한 인터뷰 안의 지칭",
+    "text": "오늘 인터뷰는 목조각가 사윤미 한 분과만 진행했다. 녹음을 끝내고 그 사람에게 다음 전시 일정도 물었다.",
+    "registry": [
+      {
+        "key": "maker",
+        "type": "PERSON",
+        "canonical": "사윤미",
+        "label": "인터뷰하기로 한 목조각가"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 13,
+        "end": 16,
+        "type": "PERSON",
+        "surface": "사윤미",
+        "target": "maker",
+        "source": "name"
+      },
+      {
+        "start": 37,
+        "end": 41,
+        "type": "PERSON",
+        "surface": "그 사람",
+        "target": "maker",
+        "source": "reference"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "b_theater",
+    "family": "법인 이름과 예명을 각각 구분",
+    "text": "소극장 마루온은 골목 끝에 있었다. 배우 설이진이 대기실 앞에서 관객에게 물을 나눠 줬다.",
+    "registry": [
+      {
+        "key": "hall",
+        "type": "ORGANIZATION",
+        "canonical": "마루온",
+        "label": "소극장 운영 법인"
+      },
+      {
+        "key": "actor",
+        "type": "PERSON",
+        "canonical": "설이진",
+        "label": "공연에 출연한 배우"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 4,
+        "end": 7,
+        "type": "ORGANIZATION",
+        "surface": "마루온",
+        "target": "hall",
+        "source": "name"
+      },
+      {
+        "start": 23,
+        "end": 26,
+        "type": "PERSON",
+        "surface": "설이진",
+        "target": "actor",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "a_16",
+    "family": "a_repair_feedback",
+    "text": "단골 재봉사 황초령에게 맡긴 코트를 찾아 입었다. 소매가 손목에 딱 맞아서 집까지 팔을 조금 과하게 흔들며 걸었다.",
+    "registry": [
+      {
+        "key": "sew",
+        "type": "PERSON",
+        "canonical": "황초령",
+        "label": "내 옷 수선을 여러 번 맡아 준 재봉사"
+      }
+    ],
+    "mentions": [
+      {
+        "type": "PERSON",
+        "surface": "황초령",
+        "start": 7,
+        "end": 10,
+        "source": "name",
+        "target": "sew"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_spacing",
+    "family": "유니코드 · 그림문자와 줄바꿈 뒤 단체명·초성 인용",
+    "text": "🎞️ 필름 끝의 흰 조각은 편집 실수가 아니었다.\n〈사라지는 장면〉 상영을 맡은 서릿결영상회 설명을 듣고서야 알았다. 끝난 뒤 노트엔 “ㅇㅎ!”라고만 적혀 있다.",
+    "registry": [
+      {
+        "key": "screen",
+        "type": "ORGANIZATION",
+        "canonical": "서릿결영상회",
+        "label": "동네 상영 모임"
+      }
+    ],
+    "mentions": [
+      {
+        "start": 45,
+        "end": 51,
+        "surface": "서릿결영상회",
+        "type": "ORGANIZATION",
+        "target": "screen",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {}
+  },
+  {
+    "id": "c_pot",
+    "family": "일상 · 신규로 알게 된 판매자",
+    "text": "도자기 장터에서 손바닥만 한 화분을 골랐다. 오늘 처음 인사를 나눈 판매자 오란휘는 받침을 고르느라 한참 서 있는 내게 화분을 살짝 기울여 보라고 했다.",
+    "registry": [],
+    "mentions": [
+      {
+        "start": 42,
+        "end": 45,
+        "surface": "오란휘",
+        "type": "PERSON",
+        "target": "seller",
+        "source": "name"
+      }
+    ],
+    "new_canonicals": {
+      "seller": "오란휘"
+    }
+  }
+]

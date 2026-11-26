@@ -218,7 +218,7 @@ def test_category_routing_uses_configured_sources_only():
     assert detector.uses() == {"ner"}
     found = [(m.type, m.surface) for m in detector.detect(TEXT)]
     assert found == [
-        ("PERSON", "가나다"),  # 설정 기본값으로 조사 떼기 켜짐
+        ("PERSON", "가나다랑"),
         ("ORGANIZATION", "라온전자"),
         ("PHONE", "010-0000-2222"),
     ]
@@ -427,3 +427,11 @@ def test_category_routing_ext_regex_uses_ner_and_extended_phone_without_pf():
     assert pf.calls == 0
     reference = {m.raw_label for m in detector.discarded_mentions}
     assert "regex_account" in reference  # 계좌는 마스킹하지 않고 참고로만
+
+
+def test_default_preserves_true_name_final_syllables():
+    text = "오늘 김민아 선생님과 담당자 김태이를 만났다."
+    names = ["김민아", "김태이"]
+    spans = [("NAME", text.index(n), text.index(n) + len(n)) for n in names]
+    detector = CombinedDetector(ner=FakeNER(spans))
+    assert [m.surface for m in detector.detect(text)] == names

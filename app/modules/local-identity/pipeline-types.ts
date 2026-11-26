@@ -39,6 +39,7 @@ export type Payload = {
   active_types: PrivacyType[];
 };
 export type Prepared = {
+  spanSource?: 'auto-v1' | 'reviewed-v1' | 'legacy-checked-v1';
   requestId: string;
   sessionId: string;
   scope: string;
@@ -93,6 +94,7 @@ export interface MemoryStorage {
 export interface BackgroundRuntime {
   encoderIdentity: string;
   modelIdentity: string;
+  detectEntities(text: string): Promise<Span[]>;
   hash(value: string): Promise<string>;
   uuid(): string;
   embed(text: string, query: boolean): Promise<number[]>;

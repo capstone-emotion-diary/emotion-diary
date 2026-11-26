@@ -6,8 +6,11 @@ PR #9의 후속 범위는 **백그라운드 로직과 파이프라인**이다. �
 
 ## 호출 경계
 
-검증된 PERSON/ORGANIZATION 코드 포인트 span을 받는다. 앞단의 탐지·조사 보정은 호출자
-책임이다. 전화·이메일 규칙 탐지와 제한된 대명사 보완은 파이프라인이 수행한다.
+원문을 넘기면 Android 기기에서 전화·이메일을 규칙으로 찾고, 해당 구간을 빈칸으로 둔 입력에서
+한국어 KoELECTRA가 사람·기관의 위치를 찾는다. 사용자가 확인한 이름·별칭과 제한된 지칭 표현도
+보완한다. 이름의 끝 글자는 탐지된 그대로 보존한다. 검토한 위치 목록을 직접 지정하는
+기존 API도 지원한다. 위치 인자를 생략하거나 빈 목록을 넘기면 자동 탐지를 수행한다.
+모델 자산이 없거나 탐지가 실패하면 전송문을 발급하지 않는다.
 
 1. 사용자 scope의 SQLite 메모리와 revision을 읽는다.
 2. E5 query/passage → mask mean pooling → L2 정규화로 같은 유형 후보를 검색한다.
@@ -39,7 +42,7 @@ const pipeline = await openBackgroundPipeline({
   topK: 5,
 });
 const prepared = await pipeline.prepare('local-user-1', 'request-1', 'session-1',
-  '김민수와 밥을 먹었다', [{ type: 'PERSON', surface: '김민수', start: 0, end: 3 }]);
+  '김민수와 밥을 먹었다');
 // unresolved 계획이 있으면 호출자에게 전달하고 confirmation을 받아 finalize한다.
 const payload = await pipeline.finalize('local-user-1', 'request-1');
 // 서버에 넘기는 것은 payload뿐이다. prepared에는 원문이 들어 있다.
@@ -49,15 +52,24 @@ const original = await pipeline.roundtrip('local-user-1', 'request-1');
 `register(scope,type,canonical,label,aliases)`는 명시적으로 확인된 기존 대상을 등록한다.
 동명이인에게 별도 ID를 부여한다. 모델 판단은 provisional이며 사용자가 확인한 것처럼
 승격하지 않는다. 대명사·관계 호칭은 관찰 기록에만 저장하고 영구 별칭에 넣지 않는다.
+자동 경로에서는 사용자 확인을 거친 같은 유형의 두 대상에 동일 이름·별칭이 있으면
+해당 표현과 그 표현을 참조한 후속 표현을 보류한다.
 
 추론은 SQLite 쓰기 잠금 밖에서 실행한다. 추론 또는 확정 전에 대상 메모리가 바뀌면
 `stale_registry_prepare_new_request`로 중단하고 새 요청 ID로 다시 준비한다. 같은 ID에
 다른 입력을 넣으면 충돌한다. 완료된 요청은 재시작·재호출에도 기존 payload를 반환한다.
+이전 앱에서 저장한 확정문을 보내거나 재사용할 때는 원문을 로컬 탐지기로 한 번 확인한다.
+새로 찾은 이름·기관의 일부가 가려지지 않았다면 원래 토큰을 바꾸지 않고 전송을 보류하며
+`legacy_masking_requires_new_request`를 반환한다. 새 요청 ID로 원문을 다시 준비한다.
+이미 해당 세션에 예전 미확정 전송이 남아 전송 결과를 알 수 없다면, 새 세션에서 다시 준비한다.
 
 ## 실제 모델 자산
 
-고정 공식 Qwen GGUF revision에는 Q8만 있고 Q4 파일이 없으며, E5 revision에는
-`model.onnx`와 PC 최적화 파일만 있다. 존재하지 않는 파일을 배포된 자산으로 표시하지 않는다.
+이름·기관용 KoELECTRA FP32와 토크나이저는 Android 빌드에 포함된다. 첫 자동 탐지에서
+기기 내부의 모델을 검증해 사용한다. E5·Qwen 모델은 별도로 설치한다. 1차 판정에 사용한
+가중치는 Qwen3-4B Q4_K_M이다. 모델 파일과 해시는 [검증 기록](../ai/evaluation/pipeline-selection/detector-judge-120-protocol.md)에 있다.
+아래는 기존 Qwen3-1.7B 경량 구성을 재현하는 예시다. 이 **1.7B**의 고정 공식 GGUF revision에는
+Q8만 있고 Q4 파일이 없으며, E5 revision에는 `model.onnx`와 PC 최적화 파일이 있다.
 
 `ai/`에서 범용 E5와 공식 Q8을 준비한다:
 
@@ -83,7 +95,25 @@ manifest에 원본 해시·엔진·양자화 경로·출력 해시를 기록한�
 이모지·공백을 포함한 16개 입력에서 PC 토큰 ID와 일치하지 않으면 내보내기를 중단한다.
 Android에는 SentencePiece 0.2.1과 ONNX Runtime 1.23.2를 사용한다. 앱 내부
 `files/identity-models/`에 자산을 배치하는 것은 호출자/배포 계층의 책임이다. 파일 가져오기
-UI나 원격 원문 전송은 구현하지 않는다. 로딩 전에 모든 자산의 SHA-256을 검사한다.
+UI나 원격 원문 전송은 구현하지 않는다. `openBackgroundPipeline`은 모델 설정과 해시 형식을 검증한다.
+E5는 캐시 밖의 벡터를 처음 만들 때, Qwen은 첫 동일인 판정 때 각 파일의 SHA-256을 검사한 뒤
+로드한다. 사람·기관 표현이 없는 턴은 두 모델의 가중치를 열지 않고 처리할 수 있다.
+Android에서 Qwen은 지원되는 물리 Vulkan GPU를 우선 사용하고 E5는 CPU에서 실행한다.
+`localIdentity.getLoadedModelInfo()`는 추가 로딩 없이 현재 Qwen 핸들의 실행 정보를 반환한다.
+새 파이프라인을 연 뒤 첫 Qwen 로드가 성공할 때까지, 또는 핸들을 해제하면 값은 `null`이다.
+로드 후에는 `backend`, `device`, `gpuModelBytes`, `fallbackReason`으로 실제 사용한 장치와
+CPU를 선택한 이유를 확인할 수 있다. [Android 런타임](android-identity-runtime.md)
+
+1차 PC·Android 동일인 판정은 `input` 형식을 사용한다. 중복된 후보 프로필·관찰을 입력에서
+묶고 모델은 후보 ID와 원문 인용을 출력한다. `legacy`를 명시하면 이전 입력을 재현한다.
+`compact`를 선택하면 출력도 압축한다.
+형식마다 판정기 식별자를 구분한다. Android는 세 형식 모두에서 같은 모델 지연 로딩과 판정 검증을 사용한다.
+
+개발 예시에서 숫자만 반환하던 압축 형식(v2)은 세 표현 중 두 곳에서 다른 후보를
+가리켰다. v3에서는 각 표현의 후보를 `이름#순번`으로 표시한다. 예를 들어
+`["existing","강하늘#2",2]`를 받으면 해당 표현의 허용된 표지와 정확히 일치할 때만
+로컬 후보 ID와 근거 구간을 복원한다. 표지는 정규화 없이 이름 앞 24개 유니코드
+코드 포인트와 후보 순번으로 만들며, 전체 이름과 관계는 공통 프로필에 보존된다.
 
 ## 한계와 검증
 

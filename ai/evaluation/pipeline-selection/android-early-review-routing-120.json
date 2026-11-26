@@ -1,0 +1,56 @@
+{
+  "cases": 120,
+  "scope": "Android TypeScript routing replay on a Node host. S26 recorded NER spans, original fixture registries, synthetic embeddings and unresolved responses for requested judge calls. No on-device timing or model decision accuracy is measured by this replay.",
+  "detectorDevice": "SM-S942N",
+  "androidVersion": "16",
+  "detectorSpanMatchesPC": {
+    "personAndOrganization": 120,
+    "includingContacts": 120
+  },
+  "earlyHoldIds": [
+    "b_keys",
+    "a_38",
+    "b_kin",
+    "b_kiln",
+    "b_parcel",
+    "b_guestlist",
+    "b_shift",
+    "b_sharedhandle",
+    "b_radar",
+    "b_brush",
+    "c_radio",
+    "a_36",
+    "a_37",
+    "b_sign"
+  ],
+  "earlyHoldCount": 14,
+  "judgeCalls": 78,
+  "errors": {
+    "a_32": "alias_overlap_requires_review",
+    "c_repair": "alias_overlap_requires_review",
+    "c_book": "alias_overlap_requires_review",
+    "c_relay": "alias_overlap_requires_review",
+    "c_team": "alias_overlap_requires_review",
+    "a_20": "alias_overlap_requires_review",
+    "c_braille": "alias_overlap_requires_review",
+    "b_theater": "alias_overlap_requires_review"
+  },
+  "inputs": [
+    {
+      "file": "confirmation-diary-120-v1.json",
+      "sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c"
+    },
+    {
+      "file": "cases-ner.json",
+      "sha256": "716b614b854e463a9763ab2c81414f612503735387d5a315db813c100b054719"
+    },
+    {
+      "file": "actual-s26.json",
+      "sha256": "c382ca3dba37c34ac7bca655c22f38779348705466ecb38359eb18481d2f5ee9"
+    },
+    {
+      "file": "report.json",
+      "sha256": "870a443275d4b4d4d9b3f24346986dfd339b22bc977e080ca7f7ff34913bd3b2"
+    }
+  ]
+}

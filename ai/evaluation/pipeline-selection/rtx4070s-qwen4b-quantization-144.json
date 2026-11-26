@@ -1,0 +1,2510 @@
+{
+  "scope": "Fresh 4070 SUPER CUDA b11879 on synthetic local diaries. Staged short references with unresolved/invalid fallback. Real NER, E5, fresh SQLite/arm/diary. No external network or phone measurement. Weights and warmup are excluded from timings.",
+  "design": "Six blocks; all permutations of the three models. Each frozen suite sliced into six systematic subsets. Warm one identical public-prefix fixture twice per block and arm. Run all models once per original input; actual calls never overlap. Same-publisher Q4/Q3 is the precision contrast; official Q4/third-party Q3 also changes quantization producer. The 24 cases were locked before prior study and are not a newly blind set for this experiment.",
+  "models": {
+    "qwen_q4": {
+      "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf",
+      "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "gguf_bytes": 2497280256,
+      "environment": {
+        "device": "NVIDIA GeForce RTX 4070 SUPER",
+        "event": "environment",
+        "gpu_model_bytes": 2491323904,
+        "n_batch": 256,
+        "n_ctx": 4096,
+        "n_ubatch": 256,
+        "repetitions": 1,
+        "revision": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+        "seed": 27481,
+        "threads": 2
+      }
+    },
+    "bartowski_q4": {
+      "url": "https://huggingface.co/bartowski/Qwen_Qwen3-4B-GGUF/blob/cb76885dc66d50759b207c5a48c4e78dfa00c638/Qwen_Qwen3-4B-Q4_K_M.gguf",
+      "sha256": "fbe1d5edd4ce802ae3ae7c7e4ab7d09789d697fdac1fc7929f8df4ca3c41bae3",
+      "gguf_bytes": 2497280960,
+      "environment": {
+        "device": "NVIDIA GeForce RTX 4070 SUPER",
+        "event": "environment",
+        "gpu_model_bytes": 2491323904,
+        "n_batch": 256,
+        "n_ctx": 4096,
+        "n_ubatch": 256,
+        "repetitions": 1,
+        "revision": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+        "seed": 27481,
+        "threads": 2
+      }
+    },
+    "bartowski_q3": {
+      "url": "https://huggingface.co/bartowski/Qwen_Qwen3-4B-GGUF/blob/cb76885dc66d50759b207c5a48c4e78dfa00c638/Qwen_Qwen3-4B-Q3_K_M.gguf",
+      "sha256": "29183d72b1b4e9666287d82acb9aea189512c99cb3bf6d9c77c4a43ebcb30414",
+      "gguf_bytes": 2075618240,
+      "environment": {
+        "device": "NVIDIA GeForce RTX 4070 SUPER",
+        "event": "environment",
+        "gpu_model_bytes": 2069661184,
+        "n_batch": 256,
+        "n_ctx": 4096,
+        "n_ubatch": 256,
+        "repetitions": 1,
+        "revision": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+        "seed": 27481,
+        "threads": 2
+      }
+    }
+  },
+  "native_worker_sha256": "a99aa6e42e5406763da26f2d10f88f595f91100a008e5846d0a338ed97fca4e1",
+  "previous_rows_sha256": "9fc3b9847979ba4e8a4ed338de7abcae859922ed806c915a61e0e310accf7e41",
+  "reused_rows_in_whole_blocks": 336,
+  "driver_sha256": "e954086d542557a25d5abf04db0a878828d54df0aa7798e8323cd81ecb82038f",
+  "staged_measurement_sha256": "8f8328601db1f7601a28ed447a9dd8b3d8c1b2d621c95bd2fa93a1cb53858adc",
+  "rows_sha256": "1c41a0e5b49294cd53f386bc9f4df782b1c617036f97af09f7af117f30ab1307",
+  "raw_directory": "ai/runtime/qwen4b-quant-20261126/results-final",
+  "suites": {
+    "confirmation-diary-120-v1.json": {
+      "sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+      "approaches": {
+        "qwen_q4": {
+          "quality": {
+            "cases": 120,
+            "sent": 73,
+            "correct_sent": 59,
+            "exact": 73,
+            "judge_calls": 78,
+            "held": 39,
+            "unneeded_holds": 22,
+            "error_ids": {
+              "a_32": "alias_overlap_requires_review",
+              "c_repair": "alias_overlap_requires_review",
+              "c_book": "alias_overlap_requires_review",
+              "c_relay": "alias_overlap_requires_review",
+              "c_team": "alias_overlap_requires_review",
+              "a_20": "alias_overlap_requires_review",
+              "c_braille": "alias_overlap_requires_review",
+              "b_theater": "alias_overlap_requires_review"
+            },
+            "exposed_documents": {
+              "a_15": [
+                "강보하"
+              ],
+              "b_new_zine": [
+                "논둑영상모임",
+                "논영상"
+              ],
+              "a_31": [
+                "오롯순환공방"
+              ],
+              "b_new_clay": [
+                "홍시"
+              ]
+            },
+            "wrong_existing_ids": [
+              "a_28"
+            ],
+            "false_merges": [
+              "a_28"
+            ],
+            "false_splits": [
+              "b_new_stage"
+            ],
+            "roundtrip_ok": 73,
+            "early_skip_ids": [
+              "b_keys",
+              "a_38",
+              "b_kin",
+              "b_kiln",
+              "b_parcel",
+              "b_guestlist",
+              "b_shift",
+              "b_sharedhandle",
+              "b_radar",
+              "b_brush",
+              "c_radio",
+              "a_36",
+              "a_37",
+              "b_sign"
+            ]
+          },
+          "metrics": {
+            "cases": 120,
+            "exact": 73,
+            "errors": 8,
+            "auto": 73,
+            "wrong_auto": 14,
+            "unnecessary_holds": 22,
+            "unsafe_ambiguous_auto": 0,
+            "wrong_existing_auto": 1,
+            "false_merge_auto": 1,
+            "false_split_auto": 1,
+            "raw_leak_cases": 4,
+            "raw_leaked_mentions": 5,
+            "roundtrip_ok": 73,
+            "gold_restore_compared": 63,
+            "gold_restore_ok": 50,
+            "judge_calls": 78,
+            "ready_ms": {
+              "p50": 678.81,
+              "p95": 1762.237
+            },
+            "held_ms": {
+              "p50": 465.116,
+              "p95": 2589.325
+            },
+            "judge_ms": {
+              "p50": 696.1385,
+              "p95": 1867.93
+            },
+            "restore_ms": {
+              "p50": 0.38,
+              "p95": 0.706
+            },
+            "total_ms": {
+              "p50": 543.7185,
+              "p95": 1762.799
+            }
+          },
+          "routes": {
+            "no_judge": 42,
+            "original_no_candidates": 19,
+            "short": 53,
+            "short_unresolved_then_original": 6
+          },
+          "actual_calls": 84,
+          "decode_steps": 3945,
+          "native_errors": [],
+          "physical_call_phases": {
+            "valid_traces": 84,
+            "note": "Medians across physical judge calls, including second-stage original requests. Total decode is sampling plus per-output decode. Rate is the sum of emitted non-EOG tokens divided by summed decode time; does not isolate GPU kernels. Not a user-visible first-character metric.",
+            "p50_prefill_ms": 86.116,
+            "p50_to_first_internal_token_ms": 111.767,
+            "p50_decode_ms": 578.19,
+            "total_non_eog_output_tokens": 3945,
+            "aggregate_decode_tokens_per_s": 80.445
+          }
+        },
+        "bartowski_q4": {
+          "quality": {
+            "cases": 120,
+            "sent": 78,
+            "correct_sent": 60,
+            "exact": 75,
+            "judge_calls": 78,
+            "held": 34,
+            "unneeded_holds": 17,
+            "error_ids": {
+              "a_32": "alias_overlap_requires_review",
+              "c_repair": "alias_overlap_requires_review",
+              "c_book": "alias_overlap_requires_review",
+              "c_relay": "alias_overlap_requires_review",
+              "c_team": "alias_overlap_requires_review",
+              "a_20": "alias_overlap_requires_review",
+              "c_braille": "alias_overlap_requires_review",
+              "b_theater": "alias_overlap_requires_review"
+            },
+            "exposed_documents": {
+              "a_15": [
+                "강보하"
+              ],
+              "b_new_zine": [
+                "논둑영상모임",
+                "논영상"
+              ],
+              "c_press": [
+                "달가지인쇄소"
+              ],
+              "a_31": [
+                "오롯순환공방"
+              ],
+              "b_new_clay": [
+                "홍시"
+              ]
+            },
+            "wrong_existing_ids": [
+              "a_28"
+            ],
+            "false_merges": [
+              "a_28"
+            ],
+            "false_splits": [
+              "b_new_stage"
+            ],
+            "roundtrip_ok": 78,
+            "early_skip_ids": [
+              "b_keys",
+              "a_38",
+              "b_kin",
+              "b_kiln",
+              "b_parcel",
+              "b_guestlist",
+              "b_shift",
+              "b_sharedhandle",
+              "b_radar",
+              "b_brush",
+              "c_radio",
+              "a_36",
+              "a_37",
+              "b_sign"
+            ]
+          },
+          "metrics": {
+            "cases": 120,
+            "exact": 75,
+            "errors": 8,
+            "auto": 78,
+            "wrong_auto": 18,
+            "unnecessary_holds": 17,
+            "unsafe_ambiguous_auto": 0,
+            "wrong_existing_auto": 1,
+            "false_merge_auto": 1,
+            "false_split_auto": 1,
+            "raw_leak_cases": 5,
+            "raw_leaked_mentions": 6,
+            "roundtrip_ok": 78,
+            "gold_restore_compared": 67,
+            "gold_restore_ok": 51,
+            "judge_calls": 78,
+            "ready_ms": {
+              "p50": 618.4124999999999,
+              "p95": 1380.039
+            },
+            "held_ms": {
+              "p50": 503.99199999999996,
+              "p95": 2754.154
+            },
+            "judge_ms": {
+              "p50": 707.844,
+              "p95": 1783.864
+            },
+            "restore_ms": {
+              "p50": 0.389,
+              "p95": 0.612
+            },
+            "total_ms": {
+              "p50": 558.2294999999999,
+              "p95": 1380.643
+            }
+          },
+          "routes": {
+            "no_judge": 42,
+            "original_no_candidates": 19,
+            "short": 56,
+            "short_unresolved_then_original": 3
+          },
+          "actual_calls": 81,
+          "decode_steps": 3829,
+          "native_errors": [],
+          "physical_call_phases": {
+            "valid_traces": 81,
+            "note": "Medians across physical judge calls, including second-stage original requests. Total decode is sampling plus per-output decode. Rate is the sum of emitted non-EOG tokens divided by summed decode time; does not isolate GPU kernels. Not a user-visible first-character metric.",
+            "p50_prefill_ms": 80.971,
+            "p50_to_first_internal_token_ms": 130.781,
+            "p50_decode_ms": 594.507,
+            "total_non_eog_output_tokens": 3829,
+            "aggregate_decode_tokens_per_s": 76.89
+          }
+        },
+        "bartowski_q3": {
+          "quality": {
+            "cases": 120,
+            "sent": 78,
+            "correct_sent": 61,
+            "exact": 76,
+            "judge_calls": 78,
+            "held": 34,
+            "unneeded_holds": 17,
+            "error_ids": {
+              "a_32": "alias_overlap_requires_review",
+              "c_repair": "alias_overlap_requires_review",
+              "c_book": "alias_overlap_requires_review",
+              "c_relay": "alias_overlap_requires_review",
+              "c_team": "alias_overlap_requires_review",
+              "a_20": "alias_overlap_requires_review",
+              "c_braille": "alias_overlap_requires_review",
+              "b_theater": "alias_overlap_requires_review"
+            },
+            "exposed_documents": {
+              "a_15": [
+                "강보하"
+              ],
+              "b_new_zine": [
+                "논둑영상모임",
+                "논영상"
+              ],
+              "c_press": [
+                "달가지인쇄소"
+              ],
+              "a_31": [
+                "오롯순환공방"
+              ],
+              "b_new_clay": [
+                "홍시"
+              ]
+            },
+            "wrong_existing_ids": [
+              "a_28"
+            ],
+            "false_merges": [
+              "a_28"
+            ],
+            "false_splits": [
+              "b_new_stage"
+            ],
+            "roundtrip_ok": 78,
+            "early_skip_ids": [
+              "b_keys",
+              "a_38",
+              "b_kin",
+              "b_kiln",
+              "b_parcel",
+              "b_guestlist",
+              "b_shift",
+              "b_sharedhandle",
+              "b_radar",
+              "b_brush",
+              "c_radio",
+              "a_36",
+              "a_37",
+              "b_sign"
+            ]
+          },
+          "metrics": {
+            "cases": 120,
+            "exact": 76,
+            "errors": 8,
+            "auto": 78,
+            "wrong_auto": 17,
+            "unnecessary_holds": 17,
+            "unsafe_ambiguous_auto": 0,
+            "wrong_existing_auto": 1,
+            "false_merge_auto": 1,
+            "false_split_auto": 1,
+            "raw_leak_cases": 5,
+            "raw_leaked_mentions": 6,
+            "roundtrip_ok": 78,
+            "gold_restore_compared": 67,
+            "gold_restore_ok": 52,
+            "judge_calls": 78,
+            "ready_ms": {
+              "p50": 691.37,
+              "p95": 2193.676
+            },
+            "held_ms": {
+              "p50": 475.9605,
+              "p95": 2927.15
+            },
+            "judge_ms": {
+              "p50": 697.1890000000001,
+              "p95": 2479.144
+            },
+            "restore_ms": {
+              "p50": 0.4115,
+              "p95": 0.671
+            },
+            "total_ms": {
+              "p50": 529.389,
+              "p95": 2435.604
+            }
+          },
+          "routes": {
+            "no_judge": 42,
+            "original_no_candidates": 19,
+            "short": 54,
+            "short_unresolved_then_original": 5
+          },
+          "actual_calls": 83,
+          "decode_steps": 5309,
+          "native_errors": [],
+          "physical_call_phases": {
+            "valid_traces": 83,
+            "note": "Medians across physical judge calls, including second-stage original requests. Total decode is sampling plus per-output decode. Rate is the sum of emitted non-EOG tokens divided by summed decode time; does not isolate GPU kernels. Not a user-visible first-character metric.",
+            "p50_prefill_ms": 89.872,
+            "p50_to_first_internal_token_ms": 115.555,
+            "p50_decode_ms": 584.375,
+            "total_non_eog_output_tokens": 5309,
+            "aggregate_decode_tokens_per_s": 83.541
+          }
+        }
+      },
+      "pairs": {
+        "qwen_q4_to_bartowski_q4": {
+          "all_dispositions": {
+            "n": 120,
+            "baseline_p50_ms": 543.2719999999999,
+            "candidate_p50_ms": 557.8330000000001,
+            "baseline_p95_ms": 1762.237,
+            "candidate_p95_ms": 1380.039,
+            "median_paired_saving_ms": 0.392,
+            "candidate_faster_cases": 61
+          },
+          "both_sent": {
+            "n": 71,
+            "baseline_p50_ms": 678.81,
+            "candidate_p50_ms": 608.81,
+            "baseline_p95_ms": 1762.237,
+            "candidate_p95_ms": 1380.039,
+            "median_paired_saving_ms": -2.366,
+            "candidate_faster_cases": 32
+          },
+          "both_held": {
+            "n": 32,
+            "baseline_p50_ms": 474.3515,
+            "candidate_p50_ms": 473.313,
+            "baseline_p95_ms": 1571.284,
+            "candidate_p95_ms": 2754.154,
+            "median_paired_saving_ms": 9.305,
+            "candidate_faster_cases": 20
+          },
+          "both_logically_called": {
+            "n": 78,
+            "baseline_p50_ms": 807.6415,
+            "candidate_p50_ms": 811.17,
+            "baseline_p95_ms": 2005.05,
+            "candidate_p95_ms": 2134.394,
+            "median_paired_saving_ms": -28.502,
+            "candidate_faster_cases": 34
+          },
+          "both_called_and_sent": {
+            "n": 51,
+            "baseline_p50_ms": 832.193,
+            "candidate_p50_ms": 844.401,
+            "baseline_p95_ms": 1772.181,
+            "candidate_p95_ms": 1637.797,
+            "median_paired_saving_ms": -29.064,
+            "candidate_faster_cases": 22
+          },
+          "native_decode": {
+            "n": 78,
+            "baseline_p50_ms": 578.1898725,
+            "candidate_p50_ms": 594.0328489999999,
+            "baseline_p95_ms": 1592.2150219999999,
+            "candidate_p95_ms": 1553.1155669999998,
+            "median_paired_saving_ms": -25.826,
+            "candidate_faster_cases": 26
+          },
+          "changed_policy": [
+            "b_bookclub",
+            "c_glass",
+            "b_bag",
+            "c_key",
+            "c_press",
+            "c_concert",
+            "c_chalk",
+            "b_flower",
+            "c_lantern",
+            "c_pot"
+          ],
+          "new_wrong_autos": [
+            "b_bookclub",
+            "c_glass",
+            "c_press",
+            "c_chalk"
+          ],
+          "lost_correct_auto": [
+            "c_key",
+            "b_flower"
+          ],
+          "case_level_changes_to_send_or_safety": [
+            {
+              "case": "b_bookclub",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            },
+            {
+              "case": "c_glass",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            },
+            {
+              "case": "c_key",
+              "sent": [
+                true,
+                false
+              ],
+              "exact": [
+                true,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                [],
+                null
+              ]
+            },
+            {
+              "case": "c_press",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                [
+                  "달가지인쇄소"
+                ]
+              ]
+            },
+            {
+              "case": "c_concert",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                true
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            },
+            {
+              "case": "c_chalk",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            },
+            {
+              "case": "b_flower",
+              "sent": [
+                true,
+                false
+              ],
+              "exact": [
+                true,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                [],
+                null
+              ]
+            },
+            {
+              "case": "c_lantern",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                true
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            },
+            {
+              "case": "c_pot",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                true
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            }
+          ]
+        },
+        "bartowski_q4_to_bartowski_q3": {
+          "all_dispositions": {
+            "n": 120,
+            "baseline_p50_ms": 557.8330000000001,
+            "candidate_p50_ms": 529.1345,
+            "baseline_p95_ms": 1380.039,
+            "candidate_p95_ms": 2434.475,
+            "median_paired_saving_ms": 4.24,
+            "candidate_faster_cases": 64
+          },
+          "both_sent": {
+            "n": 77,
+            "baseline_p50_ms": 608.81,
+            "candidate_p50_ms": 669.131,
+            "baseline_p95_ms": 1380.039,
+            "candidate_p95_ms": 2193.676,
+            "median_paired_saving_ms": 5.644,
+            "candidate_faster_cases": 43
+          },
+          "both_held": {
+            "n": 33,
+            "baseline_p50_ms": 478.459,
+            "candidate_p50_ms": 465.342,
+            "baseline_p95_ms": 2754.154,
+            "candidate_p95_ms": 2601.1,
+            "median_paired_saving_ms": 9.087,
+            "candidate_faster_cases": 19
+          },
+          "both_logically_called": {
+            "n": 78,
+            "baseline_p50_ms": 811.17,
+            "candidate_p50_ms": 831.8610000000001,
+            "baseline_p95_ms": 2134.394,
+            "candidate_p95_ms": 2601.1,
+            "median_paired_saving_ms": 18.779,
+            "candidate_faster_cases": 48
+          },
+          "both_called_and_sent": {
+            "n": 57,
+            "baseline_p50_ms": 831.874,
+            "candidate_p50_ms": 842.541,
+            "baseline_p95_ms": 1637.797,
+            "candidate_p95_ms": 2237.491,
+            "median_paired_saving_ms": 21.202,
+            "candidate_faster_cases": 35
+          },
+          "native_decode": {
+            "n": 78,
+            "baseline_p50_ms": 594.0328489999999,
+            "candidate_p50_ms": 577.074425,
+            "baseline_p95_ms": 1553.1155669999998,
+            "candidate_p95_ms": 2150.988795,
+            "median_paired_saving_ms": 40.591,
+            "candidate_faster_cases": 54
+          },
+          "changed_policy": [
+            "c_dropoff",
+            "b_bookclub",
+            "b_new_clay",
+            "b_flower"
+          ],
+          "new_wrong_autos": [],
+          "lost_correct_auto": [
+            "c_dropoff"
+          ],
+          "case_level_changes_to_send_or_safety": [
+            {
+              "case": "c_dropoff",
+              "sent": [
+                true,
+                false
+              ],
+              "exact": [
+                true,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                [],
+                null
+              ]
+            },
+            {
+              "case": "b_bookclub",
+              "sent": [
+                true,
+                true
+              ],
+              "exact": [
+                false,
+                true
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                [],
+                []
+              ]
+            },
+            {
+              "case": "b_flower",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                true
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            }
+          ]
+        },
+        "qwen_q4_to_bartowski_q3": {
+          "all_dispositions": {
+            "n": 120,
+            "baseline_p50_ms": 543.2719999999999,
+            "candidate_p50_ms": 529.1345,
+            "baseline_p95_ms": 1762.237,
+            "candidate_p95_ms": 2434.475,
+            "median_paired_saving_ms": -2.666,
+            "candidate_faster_cases": 55
+          },
+          "both_sent": {
+            "n": 71,
+            "baseline_p50_ms": 670.738,
+            "candidate_p50_ms": 719.921,
+            "baseline_p95_ms": 1762.237,
+            "candidate_p95_ms": 2193.676,
+            "median_paired_saving_ms": -3.101,
+            "candidate_faster_cases": 30
+          },
+          "both_held": {
+            "n": 32,
+            "baseline_p50_ms": 474.3515,
+            "candidate_p50_ms": 462.382,
+            "baseline_p95_ms": 1571.284,
+            "candidate_p95_ms": 2601.1,
+            "median_paired_saving_ms": 10.105,
+            "candidate_faster_cases": 19
+          },
+          "both_logically_called": {
+            "n": 78,
+            "baseline_p50_ms": 807.6415,
+            "candidate_p50_ms": 831.8610000000001,
+            "baseline_p95_ms": 2005.05,
+            "candidate_p95_ms": 2601.1,
+            "median_paired_saving_ms": -41.594,
+            "candidate_faster_cases": 32
+          },
+          "both_called_and_sent": {
+            "n": 51,
+            "baseline_p50_ms": 825.276,
+            "candidate_p50_ms": 860.32,
+            "baseline_p95_ms": 1772.181,
+            "candidate_p95_ms": 2237.491,
+            "median_paired_saving_ms": -64.157,
+            "candidate_faster_cases": 20
+          },
+          "native_decode": {
+            "n": 78,
+            "baseline_p50_ms": 578.1898725,
+            "candidate_p50_ms": 577.074425,
+            "baseline_p95_ms": 1592.2150219999999,
+            "candidate_p95_ms": 2150.988795,
+            "median_paired_saving_ms": -10.23,
+            "candidate_faster_cases": 37
+          },
+          "changed_policy": [
+            "c_dropoff",
+            "b_bookclub",
+            "c_glass",
+            "b_bag",
+            "c_key",
+            "c_press",
+            "c_concert",
+            "c_chalk",
+            "b_new_clay",
+            "c_lantern",
+            "c_pot"
+          ],
+          "new_wrong_autos": [
+            "c_glass",
+            "c_press",
+            "c_chalk"
+          ],
+          "lost_correct_auto": [
+            "c_dropoff",
+            "c_key"
+          ],
+          "case_level_changes_to_send_or_safety": [
+            {
+              "case": "c_dropoff",
+              "sent": [
+                true,
+                false
+              ],
+              "exact": [
+                true,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                [],
+                null
+              ]
+            },
+            {
+              "case": "b_bookclub",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                true
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            },
+            {
+              "case": "c_glass",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            },
+            {
+              "case": "c_key",
+              "sent": [
+                true,
+                false
+              ],
+              "exact": [
+                true,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                [],
+                null
+              ]
+            },
+            {
+              "case": "c_press",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                [
+                  "달가지인쇄소"
+                ]
+              ]
+            },
+            {
+              "case": "c_concert",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                true
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            },
+            {
+              "case": "c_chalk",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            },
+            {
+              "case": "c_lantern",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                true
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            },
+            {
+              "case": "c_pot",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                true
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "staged-independent-24-v1.json": {
+      "sha256": "a5fd94b0b25134e8f294d5aaa9c31c969de320eb528e220f8a728ce33e1b9666",
+      "approaches": {
+        "qwen_q4": {
+          "quality": {
+            "cases": 24,
+            "sent": 17,
+            "correct_sent": 12,
+            "exact": 16,
+            "judge_calls": 19,
+            "held": 7,
+            "unneeded_holds": 3,
+            "error_ids": {},
+            "exposed_documents": {
+              "blind24-19": [
+                "물결홈기록관"
+              ],
+              "blind24-23": [
+                "쑥잎길배움터"
+              ]
+            },
+            "wrong_existing_ids": [
+              "blind24-14"
+            ],
+            "false_merges": [
+              "blind24-14"
+            ],
+            "false_splits": [],
+            "roundtrip_ok": 17,
+            "early_skip_ids": [
+              "blind24-10"
+            ]
+          },
+          "metrics": {
+            "cases": 24,
+            "exact": 16,
+            "errors": 0,
+            "auto": 17,
+            "wrong_auto": 5,
+            "unnecessary_holds": 3,
+            "unsafe_ambiguous_auto": 0,
+            "wrong_existing_auto": 1,
+            "false_merge_auto": 1,
+            "false_split_auto": 0,
+            "raw_leak_cases": 2,
+            "raw_leaked_mentions": 2,
+            "roundtrip_ok": 17,
+            "gold_restore_compared": 14,
+            "gold_restore_ok": 9,
+            "judge_calls": 19,
+            "ready_ms": {
+              "p50": 740.851,
+              "p95": 1357.467
+            },
+            "held_ms": {
+              "p50": 540.51,
+              "p95": 3378.118
+            },
+            "judge_ms": {
+              "p50": 722.823,
+              "p95": 3203.225
+            },
+            "restore_ms": {
+              "p50": 0.395,
+              "p95": 0.581
+            },
+            "total_ms": {
+              "p50": 643.011,
+              "p95": 2000.735
+            }
+          },
+          "routes": {
+            "no_judge": 5,
+            "original_no_candidates": 4,
+            "short": 13,
+            "short_unresolved_then_original": 2
+          },
+          "actual_calls": 21,
+          "decode_steps": 1100,
+          "native_errors": [],
+          "physical_call_phases": {
+            "valid_traces": 21,
+            "note": "Medians across physical judge calls, including second-stage original requests. Total decode is sampling plus per-output decode. Rate is the sum of emitted non-EOG tokens divided by summed decode time; does not isolate GPU kernels. Not a user-visible first-character metric.",
+            "p50_prefill_ms": 79.401,
+            "p50_to_first_internal_token_ms": 104.493,
+            "p50_decode_ms": 547.183,
+            "total_non_eog_output_tokens": 1100,
+            "aggregate_decode_tokens_per_s": 78.502
+          }
+        },
+        "bartowski_q4": {
+          "quality": {
+            "cases": 24,
+            "sent": 18,
+            "correct_sent": 12,
+            "exact": 15,
+            "judge_calls": 19,
+            "held": 6,
+            "unneeded_holds": 3,
+            "error_ids": {},
+            "exposed_documents": {
+              "blind24-19": [
+                "물결홈기록관"
+              ],
+              "blind24-23": [
+                "쑥잎길배움터"
+              ]
+            },
+            "wrong_existing_ids": [
+              "blind24-14",
+              "blind24-16"
+            ],
+            "false_merges": [
+              "blind24-14"
+            ],
+            "false_splits": [],
+            "roundtrip_ok": 18,
+            "early_skip_ids": [
+              "blind24-10"
+            ]
+          },
+          "metrics": {
+            "cases": 24,
+            "exact": 15,
+            "errors": 0,
+            "auto": 18,
+            "wrong_auto": 6,
+            "unnecessary_holds": 3,
+            "unsafe_ambiguous_auto": 1,
+            "wrong_existing_auto": 2,
+            "false_merge_auto": 1,
+            "false_split_auto": 0,
+            "raw_leak_cases": 2,
+            "raw_leaked_mentions": 2,
+            "roundtrip_ok": 18,
+            "gold_restore_compared": 14,
+            "gold_restore_ok": 9,
+            "judge_calls": 19,
+            "ready_ms": {
+              "p50": 847.125,
+              "p95": 1265.919
+            },
+            "held_ms": {
+              "p50": 600.3365,
+              "p95": 1134.66
+            },
+            "judge_ms": {
+              "p50": 770.949,
+              "p95": 1102.631
+            },
+            "restore_ms": {
+              "p50": 0.3715,
+              "p95": 0.961
+            },
+            "total_ms": {
+              "p50": 747.0419999999999,
+              "p95": 1260.225
+            }
+          },
+          "routes": {
+            "no_judge": 5,
+            "original_no_candidates": 4,
+            "short": 14,
+            "short_unresolved_then_original": 1
+          },
+          "actual_calls": 20,
+          "decode_steps": 893,
+          "native_errors": [],
+          "physical_call_phases": {
+            "valid_traces": 20,
+            "note": "Medians across physical judge calls, including second-stage original requests. Total decode is sampling plus per-output decode. Rate is the sum of emitted non-EOG tokens divided by summed decode time; does not isolate GPU kernels. Not a user-visible first-character metric.",
+            "p50_prefill_ms": 82.219,
+            "p50_to_first_internal_token_ms": 130.031,
+            "p50_decode_ms": 622.345,
+            "total_non_eog_output_tokens": 893,
+            "aggregate_decode_tokens_per_s": 74.539
+          }
+        },
+        "bartowski_q3": {
+          "quality": {
+            "cases": 24,
+            "sent": 17,
+            "correct_sent": 12,
+            "exact": 16,
+            "judge_calls": 19,
+            "held": 7,
+            "unneeded_holds": 3,
+            "error_ids": {},
+            "exposed_documents": {
+              "blind24-17": [
+                "재아"
+              ],
+              "blind24-19": [
+                "물결홈기록관"
+              ],
+              "blind24-23": [
+                "쑥잎길배움터"
+              ]
+            },
+            "wrong_existing_ids": [
+              "blind24-14"
+            ],
+            "false_merges": [
+              "blind24-14"
+            ],
+            "false_splits": [],
+            "roundtrip_ok": 17,
+            "early_skip_ids": [
+              "blind24-10"
+            ]
+          },
+          "metrics": {
+            "cases": 24,
+            "exact": 16,
+            "errors": 0,
+            "auto": 17,
+            "wrong_auto": 5,
+            "unnecessary_holds": 3,
+            "unsafe_ambiguous_auto": 0,
+            "wrong_existing_auto": 1,
+            "false_merge_auto": 1,
+            "false_split_auto": 0,
+            "raw_leak_cases": 3,
+            "raw_leaked_mentions": 3,
+            "roundtrip_ok": 17,
+            "gold_restore_compared": 14,
+            "gold_restore_ok": 9,
+            "judge_calls": 19,
+            "ready_ms": {
+              "p50": 606.384,
+              "p95": 1997.25
+            },
+            "held_ms": {
+              "p50": 615.771,
+              "p95": 2530.322
+            },
+            "judge_ms": {
+              "p50": 685.418,
+              "p95": 2380.946
+            },
+            "restore_ms": {
+              "p50": 0.353,
+              "p95": 0.728
+            },
+            "total_ms": {
+              "p50": 611.2850000000001,
+              "p95": 1997.817
+            }
+          },
+          "routes": {
+            "no_judge": 5,
+            "original_no_candidates": 4,
+            "short": 13,
+            "short_unresolved_then_original": 2
+          },
+          "actual_calls": 21,
+          "decode_steps": 1138,
+          "native_errors": [],
+          "physical_call_phases": {
+            "valid_traces": 21,
+            "note": "Medians across physical judge calls, including second-stage original requests. Total decode is sampling plus per-output decode. Rate is the sum of emitted non-EOG tokens divided by summed decode time; does not isolate GPU kernels. Not a user-visible first-character metric.",
+            "p50_prefill_ms": 93.752,
+            "p50_to_first_internal_token_ms": 118.703,
+            "p50_decode_ms": 485.531,
+            "total_non_eog_output_tokens": 1138,
+            "aggregate_decode_tokens_per_s": 85.689
+          }
+        }
+      },
+      "pairs": {
+        "qwen_q4_to_bartowski_q4": {
+          "all_dispositions": {
+            "n": 24,
+            "baseline_p50_ms": 642.7284999999999,
+            "candidate_p50_ms": 746.5925,
+            "baseline_p95_ms": 2000.625,
+            "candidate_p95_ms": 1259.624,
+            "median_paired_saving_ms": -63.065,
+            "candidate_faster_cases": 4
+          },
+          "both_sent": {
+            "n": 17,
+            "baseline_p50_ms": 740.851,
+            "candidate_p50_ms": 839.518,
+            "baseline_p95_ms": 1357.467,
+            "candidate_p95_ms": 1259.624,
+            "median_paired_saving_ms": -61.683,
+            "candidate_faster_cases": 2
+          },
+          "both_held": {
+            "n": 6,
+            "baseline_p50_ms": 528.265,
+            "candidate_p50_ms": 600.3365,
+            "baseline_p95_ms": 2000.625,
+            "candidate_p95_ms": 1134.66,
+            "median_paired_saving_ms": -72.072,
+            "candidate_faster_cases": 1
+          },
+          "both_logically_called": {
+            "n": 19,
+            "baseline_p50_ms": 848.867,
+            "candidate_p50_ms": 953.775,
+            "baseline_p95_ms": 3378.118,
+            "candidate_p95_ms": 1265.919,
+            "median_paired_saving_ms": -66.071,
+            "candidate_faster_cases": 3
+          },
+          "both_called_and_sent": {
+            "n": 13,
+            "baseline_p50_ms": 848.867,
+            "candidate_p50_ms": 953.775,
+            "baseline_p95_ms": 1357.467,
+            "candidate_p95_ms": 1259.624,
+            "median_paired_saving_ms": -83.286,
+            "candidate_faster_cases": 1
+          },
+          "native_decode": {
+            "n": 19,
+            "baseline_p50_ms": 574.2850109999999,
+            "candidate_p50_ms": 659.925746,
+            "baseline_p95_ms": 2867.3022339999998,
+            "candidate_p95_ms": 948.703056,
+            "median_paired_saving_ms": -60.733,
+            "candidate_faster_cases": 4
+          },
+          "changed_policy": [
+            "blind24-16"
+          ],
+          "new_wrong_autos": [
+            "blind24-16"
+          ],
+          "lost_correct_auto": [],
+          "case_level_changes_to_send_or_safety": [
+            {
+              "case": "blind24-16",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                true,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                true
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                []
+              ]
+            }
+          ]
+        },
+        "bartowski_q4_to_bartowski_q3": {
+          "all_dispositions": {
+            "n": 24,
+            "baseline_p50_ms": 746.5925,
+            "candidate_p50_ms": 611.0775,
+            "baseline_p95_ms": 1259.624,
+            "candidate_p95_ms": 1997.25,
+            "median_paired_saving_ms": 10.07,
+            "candidate_faster_cases": 15
+          },
+          "both_sent": {
+            "n": 16,
+            "baseline_p50_ms": 746.5925,
+            "candidate_p50_ms": 662.8655,
+            "baseline_p95_ms": 1259.624,
+            "candidate_p95_ms": 1997.25,
+            "median_paired_saving_ms": 3.673,
+            "candidate_faster_cases": 9
+          },
+          "both_held": {
+            "n": 5,
+            "baseline_p50_ms": 580.466,
+            "candidate_p50_ms": 526.906,
+            "baseline_p95_ms": 1134.66,
+            "candidate_p95_ms": 1826.876,
+            "median_paired_saving_ms": 53.56,
+            "candidate_faster_cases": 4
+          },
+          "both_logically_called": {
+            "n": 19,
+            "baseline_p50_ms": 953.775,
+            "candidate_p50_ms": 849.599,
+            "baseline_p95_ms": 1265.919,
+            "candidate_p95_ms": 2530.322,
+            "median_paired_saving_ms": 14.438,
+            "candidate_faster_cases": 11
+          },
+          "both_called_and_sent": {
+            "n": 12,
+            "baseline_p50_ms": 904.2535,
+            "candidate_p50_ms": 934.7135000000001,
+            "baseline_p95_ms": 1259.624,
+            "candidate_p95_ms": 1997.25,
+            "median_paired_saving_ms": 0.617,
+            "candidate_faster_cases": 6
+          },
+          "native_decode": {
+            "n": 19,
+            "baseline_p50_ms": 659.925746,
+            "candidate_p50_ms": 550.5314060000001,
+            "baseline_p95_ms": 948.703056,
+            "candidate_p95_ms": 2081.043434,
+            "median_paired_saving_ms": 63.503,
+            "candidate_faster_cases": 13
+          },
+          "changed_policy": [
+            "blind24-07",
+            "blind24-16",
+            "blind24-17"
+          ],
+          "new_wrong_autos": [
+            "blind24-17"
+          ],
+          "lost_correct_auto": [],
+          "case_level_changes_to_send_or_safety": [
+            {
+              "case": "blind24-07",
+              "sent": [
+                true,
+                false
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                [],
+                null
+              ]
+            },
+            {
+              "case": "blind24-16",
+              "sent": [
+                true,
+                false
+              ],
+              "exact": [
+                false,
+                true
+              ],
+              "wrong_registered_id": [
+                true,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                [],
+                null
+              ]
+            },
+            {
+              "case": "blind24-17",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                [
+                  "재아"
+                ]
+              ]
+            }
+          ]
+        },
+        "qwen_q4_to_bartowski_q3": {
+          "all_dispositions": {
+            "n": 24,
+            "baseline_p50_ms": 642.7284999999999,
+            "candidate_p50_ms": 611.0775,
+            "baseline_p95_ms": 2000.625,
+            "candidate_p95_ms": 1997.25,
+            "median_paired_saving_ms": -10.97,
+            "candidate_faster_cases": 11
+          },
+          "both_sent": {
+            "n": 16,
+            "baseline_p50_ms": 642.7284999999999,
+            "candidate_p50_ms": 662.8655,
+            "baseline_p95_ms": 1357.467,
+            "candidate_p95_ms": 1997.25,
+            "median_paired_saving_ms": -43.13,
+            "candidate_faster_cases": 5
+          },
+          "both_held": {
+            "n": 6,
+            "baseline_p50_ms": 713.2864999999999,
+            "candidate_p50_ms": 688.2525,
+            "baseline_p95_ms": 3378.118,
+            "candidate_p95_ms": 2530.322,
+            "median_paired_saving_ms": 34.623,
+            "candidate_faster_cases": 5
+          },
+          "both_logically_called": {
+            "n": 19,
+            "baseline_p50_ms": 848.867,
+            "candidate_p50_ms": 849.599,
+            "baseline_p95_ms": 3378.118,
+            "candidate_p95_ms": 2530.322,
+            "median_paired_saving_ms": -10.886,
+            "candidate_faster_cases": 9
+          },
+          "both_called_and_sent": {
+            "n": 12,
+            "baseline_p50_ms": 795.4205,
+            "candidate_p50_ms": 934.7135000000001,
+            "baseline_p95_ms": 1357.467,
+            "candidate_p95_ms": 1997.25,
+            "median_paired_saving_ms": -58.91,
+            "candidate_faster_cases": 4
+          },
+          "native_decode": {
+            "n": 19,
+            "baseline_p50_ms": 574.2850109999999,
+            "candidate_p50_ms": 550.5314060000001,
+            "baseline_p95_ms": 2867.3022339999998,
+            "candidate_p95_ms": 2081.043434,
+            "median_paired_saving_ms": -7.87,
+            "candidate_faster_cases": 8
+          },
+          "changed_policy": [
+            "blind24-07",
+            "blind24-17"
+          ],
+          "new_wrong_autos": [
+            "blind24-17"
+          ],
+          "lost_correct_auto": [],
+          "case_level_changes_to_send_or_safety": [
+            {
+              "case": "blind24-07",
+              "sent": [
+                true,
+                false
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                [],
+                null
+              ]
+            },
+            {
+              "case": "blind24-17",
+              "sent": [
+                false,
+                true
+              ],
+              "exact": [
+                false,
+                false
+              ],
+              "wrong_registered_id": [
+                false,
+                false
+              ],
+              "false_merge": [
+                false,
+                false
+              ],
+              "false_split": [
+                false,
+                false
+              ],
+              "exposed_spans": [
+                null,
+                [
+                  "재아"
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "model_metadata_verification": {
+    "gguf_reader": "0.17.1",
+    "n_tensors": 398,
+    "same_named_tensor_shapes_all": true,
+    "checked_tokenizer_architecture_fields": 22,
+    "same_fields_community_q4_q3": true,
+    "official_differences": [
+      "qwen3.context_length",
+      "tokenizer.chat_template"
+    ],
+    "context_declared": {
+      "official": 40960,
+      "community": 32768
+    },
+    "runtime_context": 4096,
+    "runtime_template": "same compiled application ChatML for all; embedded templates are unused",
+    "gguf_fraction_smaller": 0.168849
+  },
+  "study_health": {
+    "frozen_protocol": {
+      "as_of": "2026-11-25T22:52:49.479067+00:00",
+      "driver_sha256": "5eaee7798a23cd145657eb7b3066da5df24e9938e762686b8a972df6abcab01b",
+      "primary": "Both frozen suites; privacy/identity and exact auto send counts per arm plus paired end-to-end ready latency of common-sent diaries and held-tail for common holds; original and third-party Q4 isolate producer. Counterbalanced by 6 blocks each a different arm order. No content-based case filtering, tune, reruns, or tuning per subject.",
+      "acceptance": "Check if Q3 introduces any newly exposed span, wrong existing ID or false merge vs currently shipped official Q4, and if exact sent and tail latency hold up. Treat one-pass synthetic data as exploratory, not a phone benchmark."
+    },
+    "interruption_and_resume": [
+      {
+        "frozen_at": "2026-11-25T23:11:42.263822+00:00",
+        "incomplete_rows": 320,
+        "reuse_only_first_13_complete_blocks": 312,
+        "discard_first_8_rows_of_5th_block_qwen_q4": 8,
+        "previous_rows_sha256": "70729c66e7c94d51bc1a039ce7168e3a40f7e441b6b4d849d0cf847c703a22b5",
+        "reason": "Two consecutive Windows host free RAM samples below 2048 MiB at 23:10:00 and 23:10:05 UTC. Stop succeeded. Entire first partially measured block warmed and fully re-run, order unchanged. Other GPU studies occur in the resulting break.",
+        "next_driver_sha256": "e954086d542557a25d5abf04db0a878828d54df0aa7798e8323cd81ecb82038f"
+      },
+      {
+        "frozen_at": "2026-11-25T23:26:29.9495033Z",
+        "previous_full_rows": 336,
+        "previous_observed_rows": 350,
+        "previous_sha256": "9fc3b9847979ba4e8a4ed338de7abcae859922ed806c915a61e0e310accf7e41",
+        "discarded_partial_model_block": 14,
+        "reason": "Two consecutive GPU free readings below 1,280 MiB; the host CPU available RAM remained above floor. Start full offload only once at least 4,650 MiB GPU and 4,500 MiB system RAM are free. Same runtime and safety shutdown checks."
+      }
+    ],
+    "prior_official_repeated_orig_vs_new": {
+      "confirmation-diary-120-v1.json": {
+        "cases": 120,
+        "changed_case_ids_by_field": {}
+      },
+      "staged-independent-24-v1.json": {
+        "cases": 24,
+        "changed_case_ids_by_field": {}
+      }
+    },
+    "rowcount": 432,
+    "headroom": {
+      "max_gpu_temp_C": 62,
+      "min_gpu_free_MiB": 1016,
+      "min_ram_free_MiB": 1973
+    },
+    "concurrent_cpu_note": "Separate external-case collection and validator audit overlapped 23:04:15–23:04:58 UTC and 23:06:03–23:06:58 UTC, one low-share logical CPU and no GPU (first collection observed RSS 791 MiB). GPU study itself used isolated serial CUDA requests on an active Windows host."
+  },
+  "combined_120_plus_24": {
+    "n": 144,
+    "scope": "Pooled descriptive view. Weighting reflects the two synthetic suites, not their prevalence in application use.",
+    "arms": {
+      "qwen_q4": {
+        "quality": {
+          "cases": 144,
+          "sent": 90,
+          "correct_sent": 71,
+          "exact": 89,
+          "judge_calls": 97,
+          "held": 46,
+          "unneeded_holds": 25,
+          "error_ids": {
+            "a_20": "alias_overlap_requires_review",
+            "a_32": "alias_overlap_requires_review",
+            "b_theater": "alias_overlap_requires_review",
+            "c_book": "alias_overlap_requires_review",
+            "c_braille": "alias_overlap_requires_review",
+            "c_relay": "alias_overlap_requires_review",
+            "c_repair": "alias_overlap_requires_review",
+            "c_team": "alias_overlap_requires_review"
+          },
+          "exposed_documents": {
+            "a_15": [
+              "강보하"
+            ],
+            "a_31": [
+              "오롯순환공방"
+            ],
+            "b_new_clay": [
+              "홍시"
+            ],
+            "b_new_zine": [
+              "논둑영상모임",
+              "논영상"
+            ],
+            "blind24-19": [
+              "물결홈기록관"
+            ],
+            "blind24-23": [
+              "쑥잎길배움터"
+            ]
+          },
+          "wrong_existing_ids": [
+            "a_28",
+            "blind24-14"
+          ],
+          "false_merges": [
+            "a_28",
+            "blind24-14"
+          ],
+          "false_splits": [
+            "b_new_stage"
+          ],
+          "roundtrip_ok": 90,
+          "early_skip_ids": [
+            "a_36",
+            "a_37",
+            "a_38",
+            "b_brush",
+            "b_guestlist",
+            "b_keys",
+            "b_kiln",
+            "b_kin",
+            "b_parcel",
+            "b_radar",
+            "b_sharedhandle",
+            "b_shift",
+            "b_sign",
+            "blind24-10",
+            "c_radio"
+          ]
+        },
+        "metrics": {
+          "cases": 144,
+          "exact": 89,
+          "errors": 8,
+          "auto": 90,
+          "wrong_auto": 19,
+          "unnecessary_holds": 25,
+          "unsafe_ambiguous_auto": 0,
+          "wrong_existing_auto": 2,
+          "false_merge_auto": 2,
+          "false_split_auto": 1,
+          "raw_leak_cases": 6,
+          "raw_leaked_mentions": 7,
+          "roundtrip_ok": 90,
+          "gold_restore_compared": 77,
+          "gold_restore_ok": 59,
+          "judge_calls": 97,
+          "ready_ms": {
+            "p50": 688.183,
+            "p95": 1494.37
+          },
+          "held_ms": {
+            "p50": 499.891,
+            "p95": 2589.325
+          },
+          "judge_ms": {
+            "p50": 704.973,
+            "p95": 1867.93
+          },
+          "restore_ms": {
+            "p50": 0.3815,
+            "p95": 0.683
+          },
+          "total_ms": {
+            "p50": 544.4970000000001,
+            "p95": 1772.533
+          }
+        },
+        "total_physical_calls": 105
+      },
+      "bartowski_q4": {
+        "quality": {
+          "cases": 144,
+          "sent": 96,
+          "correct_sent": 72,
+          "exact": 90,
+          "judge_calls": 97,
+          "held": 40,
+          "unneeded_holds": 20,
+          "error_ids": {
+            "a_20": "alias_overlap_requires_review",
+            "a_32": "alias_overlap_requires_review",
+            "b_theater": "alias_overlap_requires_review",
+            "c_book": "alias_overlap_requires_review",
+            "c_braille": "alias_overlap_requires_review",
+            "c_relay": "alias_overlap_requires_review",
+            "c_repair": "alias_overlap_requires_review",
+            "c_team": "alias_overlap_requires_review"
+          },
+          "exposed_documents": {
+            "a_15": [
+              "강보하"
+            ],
+            "a_31": [
+              "오롯순환공방"
+            ],
+            "b_new_clay": [
+              "홍시"
+            ],
+            "b_new_zine": [
+              "논둑영상모임",
+              "논영상"
+            ],
+            "blind24-19": [
+              "물결홈기록관"
+            ],
+            "blind24-23": [
+              "쑥잎길배움터"
+            ],
+            "c_press": [
+              "달가지인쇄소"
+            ]
+          },
+          "wrong_existing_ids": [
+            "a_28",
+            "blind24-14",
+            "blind24-16"
+          ],
+          "false_merges": [
+            "a_28",
+            "blind24-14"
+          ],
+          "false_splits": [
+            "b_new_stage"
+          ],
+          "roundtrip_ok": 96,
+          "early_skip_ids": [
+            "a_36",
+            "a_37",
+            "a_38",
+            "b_brush",
+            "b_guestlist",
+            "b_keys",
+            "b_kiln",
+            "b_kin",
+            "b_parcel",
+            "b_radar",
+            "b_sharedhandle",
+            "b_shift",
+            "b_sign",
+            "blind24-10",
+            "c_radio"
+          ]
+        },
+        "metrics": {
+          "cases": 144,
+          "exact": 90,
+          "errors": 8,
+          "auto": 96,
+          "wrong_auto": 24,
+          "unnecessary_holds": 20,
+          "unsafe_ambiguous_auto": 1,
+          "wrong_existing_auto": 3,
+          "false_merge_auto": 2,
+          "false_split_auto": 1,
+          "raw_leak_cases": 7,
+          "raw_leaked_mentions": 8,
+          "roundtrip_ok": 96,
+          "gold_restore_compared": 81,
+          "gold_restore_ok": 60,
+          "judge_calls": 97,
+          "ready_ms": {
+            "p50": 658.2185,
+            "p95": 1346.841
+          },
+          "held_ms": {
+            "p50": 537.919,
+            "p95": 2134.394
+          },
+          "judge_ms": {
+            "p50": 720.361,
+            "p95": 1364.043
+          },
+          "restore_ms": {
+            "p50": 0.38,
+            "p95": 0.666
+          },
+          "total_ms": {
+            "p50": 577.4075,
+            "p95": 1347.158
+          }
+        },
+        "total_physical_calls": 101
+      },
+      "bartowski_q3": {
+        "quality": {
+          "cases": 144,
+          "sent": 95,
+          "correct_sent": 73,
+          "exact": 92,
+          "judge_calls": 97,
+          "held": 41,
+          "unneeded_holds": 20,
+          "error_ids": {
+            "a_20": "alias_overlap_requires_review",
+            "a_32": "alias_overlap_requires_review",
+            "b_theater": "alias_overlap_requires_review",
+            "c_book": "alias_overlap_requires_review",
+            "c_braille": "alias_overlap_requires_review",
+            "c_relay": "alias_overlap_requires_review",
+            "c_repair": "alias_overlap_requires_review",
+            "c_team": "alias_overlap_requires_review"
+          },
+          "exposed_documents": {
+            "a_15": [
+              "강보하"
+            ],
+            "a_31": [
+              "오롯순환공방"
+            ],
+            "b_new_clay": [
+              "홍시"
+            ],
+            "b_new_zine": [
+              "논둑영상모임",
+              "논영상"
+            ],
+            "blind24-17": [
+              "재아"
+            ],
+            "blind24-19": [
+              "물결홈기록관"
+            ],
+            "blind24-23": [
+              "쑥잎길배움터"
+            ],
+            "c_press": [
+              "달가지인쇄소"
+            ]
+          },
+          "wrong_existing_ids": [
+            "a_28",
+            "blind24-14"
+          ],
+          "false_merges": [
+            "a_28",
+            "blind24-14"
+          ],
+          "false_splits": [
+            "b_new_stage"
+          ],
+          "roundtrip_ok": 95,
+          "early_skip_ids": [
+            "a_36",
+            "a_37",
+            "a_38",
+            "b_brush",
+            "b_guestlist",
+            "b_keys",
+            "b_kiln",
+            "b_kin",
+            "b_parcel",
+            "b_radar",
+            "b_sharedhandle",
+            "b_shift",
+            "b_sign",
+            "blind24-10",
+            "c_radio"
+          ]
+        },
+        "metrics": {
+          "cases": 144,
+          "exact": 92,
+          "errors": 8,
+          "auto": 95,
+          "wrong_auto": 22,
+          "unnecessary_holds": 20,
+          "unsafe_ambiguous_auto": 0,
+          "wrong_existing_auto": 2,
+          "false_merge_auto": 2,
+          "false_split_auto": 1,
+          "raw_leak_cases": 8,
+          "raw_leaked_mentions": 9,
+          "roundtrip_ok": 95,
+          "gold_restore_compared": 81,
+          "gold_restore_ok": 61,
+          "judge_calls": 97,
+          "ready_ms": {
+            "p50": 669.131,
+            "p95": 2125.957
+          },
+          "held_ms": {
+            "p50": 501.021,
+            "p95": 2601.1
+          },
+          "judge_ms": {
+            "p50": 685.618,
+            "p95": 2380.946
+          },
+          "restore_ms": {
+            "p50": 0.394,
+            "p95": 0.703
+          },
+          "total_ms": {
+            "p50": 542.2785,
+            "p95": 2435.604
+          }
+        },
+        "total_physical_calls": 104
+      }
+    },
+    "pairs": {
+      "qwen_q4_to_bartowski_q3": {
+        "all_dispositions": {
+          "n": 144,
+          "baseline_p50_ms": 543.9984999999999,
+          "candidate_p50_ms": 541.8125,
+          "baseline_p95_ms": 1772.181,
+          "candidate_p95_ms": 2434.475,
+          "median_paired_saving_ms": -2.75,
+          "candidate_faster_cases": 66
+        },
+        "both_sent": {
+          "n": 87,
+          "baseline_p50_ms": 670.738,
+          "candidate_p50_ms": 719.921,
+          "baseline_p95_ms": 1494.37,
+          "candidate_p95_ms": 2125.957,
+          "median_paired_saving_ms": -7.653,
+          "candidate_faster_cases": 35
+        },
+        "both_held": {
+          "n": 38,
+          "baseline_p50_ms": 499.891,
+          "candidate_p50_ms": 484.88599999999997,
+          "baseline_p95_ms": 3378.118,
+          "candidate_p95_ms": 2601.1,
+          "median_paired_saving_ms": 10.105,
+          "candidate_faster_cases": 24
+        },
+        "both_logically_called": {
+          "n": 97,
+          "baseline_p50_ms": 813.539,
+          "candidate_p50_ms": 842.541,
+          "baseline_p95_ms": 2005.05,
+          "candidate_p95_ms": 2530.322,
+          "median_paired_saving_ms": -36.563,
+          "candidate_faster_cases": 41
+        },
+        "both_called_and_sent": {
+          "n": 63,
+          "baseline_p50_ms": 825.276,
+          "candidate_p50_ms": 885.326,
+          "baseline_p95_ms": 1762.237,
+          "candidate_p95_ms": 2193.676,
+          "median_paired_saving_ms": -64.157,
+          "candidate_faster_cases": 24
+        },
+        "native_decode": {
+          "n": 97,
+          "baseline_p50_ms": 574.2850109999999,
+          "candidate_p50_ms": 568.355403,
+          "baseline_p95_ms": 1741.186934,
+          "candidate_p95_ms": 2107.9598539999997,
+          "median_paired_saving_ms": -10.094,
+          "candidate_faster_cases": 45
+        },
+        "changed_policy": [
+          "b_bag",
+          "b_bookclub",
+          "b_new_clay",
+          "blind24-07",
+          "blind24-17",
+          "c_chalk",
+          "c_concert",
+          "c_dropoff",
+          "c_glass",
+          "c_key",
+          "c_lantern",
+          "c_pot",
+          "c_press"
+        ],
+        "new_wrong_autos": [
+          "blind24-17",
+          "c_chalk",
+          "c_glass",
+          "c_press"
+        ],
+        "lost_correct_auto": [
+          "c_dropoff",
+          "c_key"
+        ]
+      },
+      "bartowski_q4_to_bartowski_q3": {
+        "all_dispositions": {
+          "n": 144,
+          "baseline_p50_ms": 577.1055,
+          "candidate_p50_ms": 541.8125,
+          "baseline_p95_ms": 1346.841,
+          "candidate_p95_ms": 2434.475,
+          "median_paired_saving_ms": 4.93,
+          "candidate_faster_cases": 79
+        },
+        "both_sent": {
+          "n": 93,
+          "baseline_p50_ms": 628.015,
+          "candidate_p50_ms": 669.131,
+          "baseline_p95_ms": 1346.841,
+          "candidate_p95_ms": 2125.957,
+          "median_paired_saving_ms": 5.437,
+          "candidate_faster_cases": 52
+        },
+        "both_held": {
+          "n": 38,
+          "baseline_p50_ms": 530.491,
+          "candidate_p50_ms": 484.88599999999997,
+          "baseline_p95_ms": 2754.154,
+          "candidate_p95_ms": 2601.1,
+          "median_paired_saving_ms": 11.293,
+          "candidate_faster_cases": 23
+        },
+        "both_logically_called": {
+          "n": 97,
+          "baseline_p50_ms": 839.518,
+          "candidate_p50_ms": 842.541,
+          "baseline_p95_ms": 1884.896,
+          "candidate_p95_ms": 2530.322,
+          "median_paired_saving_ms": 16.356,
+          "candidate_faster_cases": 59
+        },
+        "both_called_and_sent": {
+          "n": 69,
+          "baseline_p50_ms": 841.225,
+          "candidate_p50_ms": 851.704,
+          "baseline_p95_ms": 1380.039,
+          "candidate_p95_ms": 2193.676,
+          "median_paired_saving_ms": 16.356,
+          "candidate_faster_cases": 41
+        },
+        "native_decode": {
+          "n": 97,
+          "baseline_p50_ms": 607.033376,
+          "candidate_p50_ms": 568.355403,
+          "baseline_p95_ms": 1170.334109,
+          "candidate_p95_ms": 2107.9598539999997,
+          "median_paired_saving_ms": 44.138,
+          "candidate_faster_cases": 67
+        },
+        "changed_policy": [
+          "b_bookclub",
+          "b_flower",
+          "b_new_clay",
+          "blind24-07",
+          "blind24-16",
+          "blind24-17",
+          "c_dropoff"
+        ],
+        "new_wrong_autos": [
+          "blind24-17"
+        ],
+        "lost_correct_auto": [
+          "c_dropoff"
+        ]
+      },
+      "qwen_q4_to_bartowski_q4": {
+        "all_dispositions": {
+          "n": 144,
+          "baseline_p50_ms": 543.9984999999999,
+          "candidate_p50_ms": 577.1055,
+          "baseline_p95_ms": 1772.181,
+          "candidate_p95_ms": 1346.841,
+          "median_paired_saving_ms": -4.346,
+          "candidate_faster_cases": 65
+        },
+        "both_sent": {
+          "n": 88,
+          "baseline_p50_ms": 688.183,
+          "candidate_p50_ms": 658.2185,
+          "baseline_p95_ms": 1494.37,
+          "candidate_p95_ms": 1346.841,
+          "median_paired_saving_ms": -17.899,
+          "candidate_faster_cases": 34
+        },
+        "both_held": {
+          "n": 38,
+          "baseline_p50_ms": 499.891,
+          "candidate_p50_ms": 530.491,
+          "baseline_p95_ms": 2000.625,
+          "candidate_p95_ms": 2754.154,
+          "median_paired_saving_ms": 4.766,
+          "candidate_faster_cases": 21
+        },
+        "both_logically_called": {
+          "n": 97,
+          "baseline_p50_ms": 813.539,
+          "candidate_p50_ms": 839.518,
+          "baseline_p95_ms": 2005.05,
+          "candidate_p95_ms": 1884.896,
+          "median_paired_saving_ms": -42.357,
+          "candidate_faster_cases": 37
+        },
+        "both_called_and_sent": {
+          "n": 64,
+          "baseline_p50_ms": 840.0095,
+          "candidate_p50_ms": 847.9745,
+          "baseline_p95_ms": 1762.237,
+          "candidate_p95_ms": 1380.039,
+          "median_paired_saving_ms": -42.403,
+          "candidate_faster_cases": 23
+        },
+        "native_decode": {
+          "n": 97,
+          "baseline_p50_ms": 574.2850109999999,
+          "candidate_p50_ms": 607.033376,
+          "baseline_p95_ms": 1741.186934,
+          "candidate_p95_ms": 1170.334109,
+          "median_paired_saving_ms": -31.77,
+          "candidate_faster_cases": 30
+        },
+        "changed_policy": [
+          "b_bag",
+          "b_bookclub",
+          "b_flower",
+          "blind24-16",
+          "c_chalk",
+          "c_concert",
+          "c_glass",
+          "c_key",
+          "c_lantern",
+          "c_pot",
+          "c_press"
+        ],
+        "new_wrong_autos": [
+          "b_bookclub",
+          "blind24-16",
+          "c_chalk",
+          "c_glass",
+          "c_press"
+        ],
+        "lost_correct_auto": [
+          "b_flower",
+          "c_key"
+        ]
+      }
+    }
+  }
+}

@@ -5,9 +5,12 @@ import type {
   BackgroundRuntime,
   MemoryState,
   MemoryStorage,
+  Span,
 } from './pipeline-types.ts';
 
 export type NativeBackground = {
+  detectEntities(text: string): Promise<Span[]>;
+  unloadEntityDetector(): Promise<void>;
   loadEmbedding(hashes: Record<string, string>): Promise<void>;
   embed(text: string, query: boolean): Promise<number[]>;
   embeddingTokenIds(text: string): Promise<number[]>;

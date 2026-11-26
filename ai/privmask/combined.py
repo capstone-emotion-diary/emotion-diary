@@ -305,19 +305,16 @@ class CombinedDetector:
 
     def _contacts(self, text, pf_contacts, extended):
         found = [
-            Candidate(kind, start, end, {"regex"}, {"rule"}, contact=True)
-            for kind, start, end, _ in rule_mentions(text)
+            Candidate(
+                kind,
+                start,
+                end,
+                {"ext_regex" if source == "ext_regex" else "regex"},
+                {"ext_phone" if source == "ext_regex" else "rule"},
+                contact=True,
+            )
+            for kind, start, end, source in rule_mentions(text, extended=extended)
         ]
-        if extended:
-            for match in EXT_PHONE.finditer(text):
-                start, end = match.span()
-                if any(start < c.end and c.start < end for c in found):
-                    continue
-                found.append(
-                    Candidate(
-                        "PHONE", *match.span(), {"ext_regex"}, {"ext_phone"}, True
-                    )
-                )
         formats = {"PHONE": (PHONE, EXT_PHONE) if extended else (PHONE,)}
         formats["EMAIL"] = (EMAIL,)
         for kind, start, end, label in pf_contacts:

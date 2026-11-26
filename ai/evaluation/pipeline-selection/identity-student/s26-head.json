@@ -1,0 +1,178 @@
+{
+  "raw": {
+    "device": "SM-S942N",
+    "sdk": 36,
+    "onnxruntime": "1.23.2",
+    "mentions": 33,
+    "scope": "one ARM CPU thread, precomputed candidate features; includes tensor and result allocation",
+    "passes": [
+      {
+        "pass": 0,
+        "warmup": true,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 3.511602
+      },
+      {
+        "pass": 0,
+        "warmup": true,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.526836
+      },
+      {
+        "pass": 1,
+        "warmup": false,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.362149
+      },
+      {
+        "pass": 1,
+        "warmup": false,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.481679
+      },
+      {
+        "pass": 2,
+        "warmup": false,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.424883
+      },
+      {
+        "pass": 2,
+        "warmup": false,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.438868
+      },
+      {
+        "pass": 3,
+        "warmup": false,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.471563
+      },
+      {
+        "pass": 3,
+        "warmup": false,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.464375
+      },
+      {
+        "pass": 4,
+        "warmup": false,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.471406
+      },
+      {
+        "pass": 4,
+        "warmup": false,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.405429
+      },
+      {
+        "pass": 5,
+        "warmup": false,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.281915
+      },
+      {
+        "pass": 5,
+        "warmup": false,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.37457
+      },
+      {
+        "pass": 6,
+        "warmup": false,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.363242
+      },
+      {
+        "pass": 6,
+        "warmup": false,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.271718
+      },
+      {
+        "pass": 7,
+        "warmup": false,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.253125
+      },
+      {
+        "pass": 7,
+        "warmup": false,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.259805
+      },
+      {
+        "pass": 8,
+        "warmup": false,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.189453
+      },
+      {
+        "pass": 8,
+        "warmup": false,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.261915
+      },
+      {
+        "pass": 9,
+        "warmup": false,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.302422
+      },
+      {
+        "pass": 9,
+        "warmup": false,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.232188
+      },
+      {
+        "pass": 10,
+        "warmup": false,
+        "mode": "fp32",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.303398
+      },
+      {
+        "pass": 10,
+        "warmup": false,
+        "mode": "int8",
+        "pcAgreements": 33,
+        "millisecondsFor33": 1.304453
+      }
+    ],
+    "status": "complete"
+  },
+  "summary": {
+    "fp32": {
+      "millisecondsFor33Median": 1.368906,
+      "lowestAgreement": 33,
+      "modelSha256": "3fbb511cdf50665a16210f0a28b4531b5269c0e781de43273c740d92a781ae0d"
+    },
+    "int8": {
+      "millisecondsFor33Median": 1.3034375,
+      "lowestAgreement": 33,
+      "modelSha256": "66117a32a05055ab06ed080ed3de5af7f5cd4c154abf4158adb348c63da458cf"
+    }
+  }
+}

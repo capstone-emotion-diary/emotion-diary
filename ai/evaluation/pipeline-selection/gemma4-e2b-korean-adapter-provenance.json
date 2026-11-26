@@ -1,0 +1,434 @@
+{
+  "publisher": "hoin1218/gemma-4-e2b-korean-sft",
+  "revision": "fe2f9628b30120b8cfd32c034212276da947961e",
+  "base_model": "google/gemma-4-e2b-it",
+  "base_config_revision": "4adf15748de9e1a0097b6274cee9c15836c41c37",
+  "native_base_gguf": "gemma-4-E2B_q4_0-it.gguf",
+  "adapter_input_sha256": "440bfd04664d32c83ddfc91bdc61ca621e525372e1e55bca0fd57ece9e87d462",
+  "adapter_config_sha256": "a5eda2a7a1aaa28fa483e7a7fa9e9e57952d0bee6ef971aa6d97bea8c1175b63",
+  "converter_revision": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+  "converted_sha256": "2c1d63a1496669c9c903752c49381312185c9741defbf531c6d6ab53a8cd3dac",
+  "converted_bytes": 48347328,
+  "native_architecture": "gemma4",
+  "rank": 16,
+  "alpha": 32.0,
+  "input_tensor_count": 410,
+  "converted_tensor_count": 410,
+  "base_target_tensors": 205,
+  "unmatched_tensor_names": [],
+  "mismatched_shapes": [],
+  "status": "GGUF converted by unmodified upstream script. Actual runtime acceptance and quality require a separate measured run.",
+  "model_card": "https://huggingface.co/hoin1218/gemma-4-e2b-korean-sft/blob/fe2f9628b30120b8cfd32c034212276da947961e/README.md",
+  "base_gguf_sha256": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+  "original_adapter_bytes": 96693360,
+  "scope": "Korean SFT adapter; no task-specific gold training here. Rechecked base and adapter separately with their own publisher tokenizer and Jinja on the exact system/user messages of 19 invoked fixtures from the synthetic independent 24. Template escapes literal less-than in user JSON before rendering. This artifact verifies conversion, tensor compatibility and equivalent model-visible inputs for this scope; runtime inference is measured separately.",
+  "tokenizer_audit": {
+    "scope": "text-only two-role baseline (non-thinking); no claim on tool calls or multimodal prompts",
+    "differing_serialized_components": [
+      "truncation"
+    ],
+    "variants": {
+      "google": {
+        "raw_sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+        "keys": {
+          "version": "a51162aeeb057ca4e3df627977231de20b581f0d0d418ca3a111bc0e408ac6cc",
+          "truncation": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "padding": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "added_tokens": "d2197ea6f594928aa6479c7e27b5a1fd004710b8930784b0606d32966eebde94",
+          "normalizer": "bee32d134b0862217fbe58f6ab6ef6a6d89e0e0eb000a084f321aaca31c1929c",
+          "pre_tokenizer": "75caeae5a427c06d64010230e6a10b4f7a08253b5b5be3ab5ca4c15cdbf791f5",
+          "post_processor": "a443939c6288561c027ce2908243332dc594e122007588752fd052d928755b35",
+          "decoder": "78bc5c572c20213e27daca8fd5993992c1007941901a5fcceb5325362e21db23",
+          "model.type": "391745ebba2a5331d1da4f19593e93b3cff85017073abaf5538f4501bd019309",
+          "model.dropout": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "model.unk_token": "a46d12cf0f0a1c3886977a47f95c83d312fa0146489b1f71b5f77b1aefa6797b",
+          "model.continuing_subword_prefix": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "model.end_of_word_suffix": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "model.fuse_unk": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "model.byte_fallback": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "model.ignore_merges": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+          "model.vocab": "d78b3ddf966363e3cd1f7242f4ac5590a3f1bac57c7be03b199dbccc85426e42",
+          "model.merges": "2fb853b944f9cc036314428b7c8e1d4aa5ce1a63b7a69ba0be7e6958a721c494"
+        },
+        "template_sha256": "0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5",
+        "prompts": {
+          "blind24-04": {
+            "prompt_sha256": "be49f824301ac643255e6f5df8471413da8e852f0c273d01df3daa3706c26921",
+            "prompt_bytes": 3699,
+            "tokens": 963,
+            "token_ids_sha256": "db97c7e4e0510e8c60de2a277c8c6a5df420d7b735d86489fcba2fced1f57803",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-05": {
+            "prompt_sha256": "dc1fcba3189f0f27c9829ec780f16c9c35ee7a3e5884269ecc4edff72f9df550",
+            "prompt_bytes": 3841,
+            "tokens": 1001,
+            "token_ids_sha256": "7e1495e76fbaca534056aa08119b6fdd34e2e49c76ffbe82195be16f851d92ac",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-06": {
+            "prompt_sha256": "c80f0e7080bd641f520f3f739e0f75f2e4cad21fddec191438c787c81acc6c9a",
+            "prompt_bytes": 3930,
+            "tokens": 1053,
+            "token_ids_sha256": "dfc3490029a4eaee4a199d1934a73db3c63068f91fef0def69c83aff65d2bbf0",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-07": {
+            "prompt_sha256": "faaee21c737e1e38fe79c4c943b4c0fc2a6151babeec695c2de13103c4189e35",
+            "prompt_bytes": 3691,
+            "tokens": 957,
+            "token_ids_sha256": "894e196e6c237968178cdeeda0de254a9af001d6dece4312e3368d37afbafcee",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-08": {
+            "prompt_sha256": "025cac53e63e7a874530d3a0bce0baa53ad67a7ff4f8741bde4bd6f49e0821f0",
+            "prompt_bytes": 4147,
+            "tokens": 1144,
+            "token_ids_sha256": "efe57e71686e0aa292c316721935827d6d80683163579bb6db8c66fe2a315781",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-09": {
+            "prompt_sha256": "dfeb78cf7c06d4289c904cc2de1878a54a6a28f762f8dcdd69cbcb321bdf6d11",
+            "prompt_bytes": 4689,
+            "tokens": 1319,
+            "token_ids_sha256": "7567b414bac664e3240a18d3dc8d2c7884775b513611ac4c1508fe4775b37c7d",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-11": {
+            "prompt_sha256": "223fe6518a16c0677584de2bab226ed4c45018adb5e866797706d20bda7e3be5",
+            "prompt_bytes": 4071,
+            "tokens": 1132,
+            "token_ids_sha256": "613ecc597fa1e9101a33595079db14e47b8a2bd5819d0d474a4dec155ade5f6c",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-12": {
+            "prompt_sha256": "0a9b51ee4653628ad0b83538011aee3ec0e79ef41d88b1054b98365be0febcac",
+            "prompt_bytes": 4128,
+            "tokens": 1137,
+            "token_ids_sha256": "14b21ef198082cc24cd0daba0844325480daeccef5552f8c1c8ab9250cb5b834",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-13": {
+            "prompt_sha256": "f341605c2a50297f7338db050b4e0ce282c432196884a344ed2f5fbe5ebc9896",
+            "prompt_bytes": 4374,
+            "tokens": 1225,
+            "token_ids_sha256": "9ef5d10791d04d9c850a078eb71ef5185140fa3b007cd3adff66850db941a303",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-14": {
+            "prompt_sha256": "e21604b70ded18d55e0d61335c6e9d88c3f0cc64ac3305ef0b4385b451b3620a",
+            "prompt_bytes": 4097,
+            "tokens": 1107,
+            "token_ids_sha256": "498ce34ec7841bc809c9b3eaa19856c428c84bc30c8de1c37523bbdf29669786",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-15": {
+            "prompt_sha256": "15e402112cb6c032987c8f76b29493f3066209e0648f567247819a5e83e4485d",
+            "prompt_bytes": 4154,
+            "tokens": 1131,
+            "token_ids_sha256": "0fe9f942eb29b41df19bfa0db73947c9ebc3865a9ece6779763cf90d43136651",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-16": {
+            "prompt_sha256": "067254c3333302718b918e93fad1311c2e611f96b47cb9f5db7431ed34292ca5",
+            "prompt_bytes": 4637,
+            "tokens": 1326,
+            "token_ids_sha256": "6dd1664ddb9c94e96f49891786f6f66ce934cea9908bf1eabc7b966171e9cea9",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-17": {
+            "prompt_sha256": "eb3d9a37d4469e5c9f305c416bf084f64136918e2609aaf2b93cd004940801a5",
+            "prompt_bytes": 3830,
+            "tokens": 998,
+            "token_ids_sha256": "7957f7a9d3b5aed2ad38fbdbb3b7b4199391a3fe92cba80ab120f41b932409b7",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-18": {
+            "prompt_sha256": "004e88ce729cf31bec9be71188ab4cbb2fe78441dbec2228684c15223d82a8a1",
+            "prompt_bytes": 4528,
+            "tokens": 1278,
+            "token_ids_sha256": "3d9ceef99b5646e8f824a95030b35b9f697baec8bf49ceff857b616dc465f979",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-20": {
+            "prompt_sha256": "5236cb289befd939f54eeeb626daf72e5b14617c02f87b4331689ed580e742b1",
+            "prompt_bytes": 4481,
+            "tokens": 1251,
+            "token_ids_sha256": "063204db640c176c3f8848e36b38cfc479f5aa77ceb683da990c123e6bb3465b",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-21": {
+            "prompt_sha256": "b8814b70668f1a71c153951086b0ddaa47927ae779472d31582f369180e92b5b",
+            "prompt_bytes": 4190,
+            "tokens": 1166,
+            "token_ids_sha256": "e73e061701040b5fca7b803d3b19cb6b521159834190800833c9ba412647b9c9",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-22": {
+            "prompt_sha256": "4866a0c54b0804e9056b912abaea702ad4913ddba47d5fdbd4c7c3cb3f9ec019",
+            "prompt_bytes": 4381,
+            "tokens": 1230,
+            "token_ids_sha256": "7e416ef819727fa6eb6ea7d02cf5b1e101b41b4bc389b6a6e45c0811c63641f1",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-23": {
+            "prompt_sha256": "d7d32fe898784ed7667e686e60afc38d8c861ec5dfa08357d420996d5057650c",
+            "prompt_bytes": 4111,
+            "tokens": 1115,
+            "token_ids_sha256": "24ae7cc6b45be861d28962b7d7ba6a7f82fb51849ae577bcca52a8fa5599a539",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          },
+          "blind24-24": {
+            "prompt_sha256": "285614b18fbd157f8c60d51ea0b4ba6553b9d60c0dfa27e21619d43b0fa56cca",
+            "prompt_bytes": 4138,
+            "tokens": 1135,
+            "token_ids_sha256": "592659d9ca0043c4f286bfd3c4c3a97f40ba7f0e0c1c5bce6911dfe547781abf",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": true
+          }
+        }
+      },
+      "hoin": {
+        "raw_sha256": "88e7140798a237085e49912b68c73b1928d746c7d263133d61f7c3f39dca8431",
+        "keys": {
+          "version": "a51162aeeb057ca4e3df627977231de20b581f0d0d418ca3a111bc0e408ac6cc",
+          "truncation": "df70ab6943001cbd79f08821a1be4e0ca1414b44ad99466803e8be921c717afc",
+          "padding": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "added_tokens": "d2197ea6f594928aa6479c7e27b5a1fd004710b8930784b0606d32966eebde94",
+          "normalizer": "bee32d134b0862217fbe58f6ab6ef6a6d89e0e0eb000a084f321aaca31c1929c",
+          "pre_tokenizer": "75caeae5a427c06d64010230e6a10b4f7a08253b5b5be3ab5ca4c15cdbf791f5",
+          "post_processor": "a443939c6288561c027ce2908243332dc594e122007588752fd052d928755b35",
+          "decoder": "78bc5c572c20213e27daca8fd5993992c1007941901a5fcceb5325362e21db23",
+          "model.type": "391745ebba2a5331d1da4f19593e93b3cff85017073abaf5538f4501bd019309",
+          "model.dropout": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "model.unk_token": "a46d12cf0f0a1c3886977a47f95c83d312fa0146489b1f71b5f77b1aefa6797b",
+          "model.continuing_subword_prefix": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "model.end_of_word_suffix": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "model.fuse_unk": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "model.byte_fallback": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "model.ignore_merges": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+          "model.vocab": "d78b3ddf966363e3cd1f7242f4ac5590a3f1bac57c7be03b199dbccc85426e42",
+          "model.merges": "2fb853b944f9cc036314428b7c8e1d4aa5ce1a63b7a69ba0be7e6958a721c494"
+        },
+        "template_sha256": "33204f1acb5bd0002713e16a593847f24ceeafe711ed88bda2a352dc996a3373",
+        "prompts": {
+          "blind24-04": {
+            "prompt_sha256": "be49f824301ac643255e6f5df8471413da8e852f0c273d01df3daa3706c26921",
+            "prompt_bytes": 3699,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-05": {
+            "prompt_sha256": "dc1fcba3189f0f27c9829ec780f16c9c35ee7a3e5884269ecc4edff72f9df550",
+            "prompt_bytes": 3841,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-06": {
+            "prompt_sha256": "c80f0e7080bd641f520f3f739e0f75f2e4cad21fddec191438c787c81acc6c9a",
+            "prompt_bytes": 3930,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-07": {
+            "prompt_sha256": "faaee21c737e1e38fe79c4c943b4c0fc2a6151babeec695c2de13103c4189e35",
+            "prompt_bytes": 3691,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-08": {
+            "prompt_sha256": "025cac53e63e7a874530d3a0bce0baa53ad67a7ff4f8741bde4bd6f49e0821f0",
+            "prompt_bytes": 4147,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-09": {
+            "prompt_sha256": "dfeb78cf7c06d4289c904cc2de1878a54a6a28f762f8dcdd69cbcb321bdf6d11",
+            "prompt_bytes": 4689,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-11": {
+            "prompt_sha256": "223fe6518a16c0677584de2bab226ed4c45018adb5e866797706d20bda7e3be5",
+            "prompt_bytes": 4071,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-12": {
+            "prompt_sha256": "0a9b51ee4653628ad0b83538011aee3ec0e79ef41d88b1054b98365be0febcac",
+            "prompt_bytes": 4128,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-13": {
+            "prompt_sha256": "f341605c2a50297f7338db050b4e0ce282c432196884a344ed2f5fbe5ebc9896",
+            "prompt_bytes": 4374,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-14": {
+            "prompt_sha256": "e21604b70ded18d55e0d61335c6e9d88c3f0cc64ac3305ef0b4385b451b3620a",
+            "prompt_bytes": 4097,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-15": {
+            "prompt_sha256": "15e402112cb6c032987c8f76b29493f3066209e0648f567247819a5e83e4485d",
+            "prompt_bytes": 4154,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-16": {
+            "prompt_sha256": "067254c3333302718b918e93fad1311c2e611f96b47cb9f5db7431ed34292ca5",
+            "prompt_bytes": 4637,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-17": {
+            "prompt_sha256": "eb3d9a37d4469e5c9f305c416bf084f64136918e2609aaf2b93cd004940801a5",
+            "prompt_bytes": 3830,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-18": {
+            "prompt_sha256": "004e88ce729cf31bec9be71188ab4cbb2fe78441dbec2228684c15223d82a8a1",
+            "prompt_bytes": 4528,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-20": {
+            "prompt_sha256": "5236cb289befd939f54eeeb626daf72e5b14617c02f87b4331689ed580e742b1",
+            "prompt_bytes": 4481,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-21": {
+            "prompt_sha256": "b8814b70668f1a71c153951086b0ddaa47927ae779472d31582f369180e92b5b",
+            "prompt_bytes": 4190,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-22": {
+            "prompt_sha256": "4866a0c54b0804e9056b912abaea702ad4913ddba47d5fdbd4c7c3cb3f9ec019",
+            "prompt_bytes": 4381,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-23": {
+            "prompt_sha256": "d7d32fe898784ed7667e686e60afc38d8c861ec5dfa08357d420996d5057650c",
+            "prompt_bytes": 4111,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          },
+          "blind24-24": {
+            "prompt_sha256": "285614b18fbd157f8c60d51ea0b4ba6553b9d60c0dfa27e21619d43b0fa56cca",
+            "prompt_bytes": 4138,
+            "tokens": 512,
+            "token_ids_sha256": "22805b5616a050c3bc458753ace3481ef65d5ec509504c2727d0a72283bc9fef",
+            "matches_renderer": true,
+            "matches_official_text_ref": true,
+            "matches_official_id_ref": false
+          }
+        }
+      }
+    },
+    "same_19_case_prompt_metrics": false,
+    "hoin_embedded_truncation": {
+      "max_length": 512,
+      "direction": "Right",
+      "impact_on_actual_requests": "19/19 requests truncated if the raw tokenizer.json is used as-is by tokenizers.Tokenizer.from_file; the weights-only paired test uses all model-visible candidate data."
+    },
+    "explicit_no_truncation_matches_google_19_of_19": true
+  }
+}

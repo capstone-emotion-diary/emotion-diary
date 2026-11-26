@@ -1,0 +1,639 @@
+{
+  "suite_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+  "cases": 120,
+  "arms": {
+    "control": {
+      "mode": "legacy",
+      "model_sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+      "frontend": "current",
+      "collision_review": false,
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "raw_sha256": "cc217a6298e34b71a982051e3c2bf14764402a49eaec52742c07fee6d793ee3a",
+      "metrics": {
+        "cases": 120,
+        "exact": 69,
+        "errors": 8,
+        "auto": 101,
+        "wrong_auto": 36,
+        "unnecessary_holds": 7,
+        "unsafe_ambiguous_auto": 12,
+        "wrong_existing_auto": 13,
+        "false_merge_auto": 2,
+        "false_split_auto": 0,
+        "raw_leak_cases": 7,
+        "raw_leaked_mentions": 8,
+        "roundtrip_ok": 101,
+        "gold_restore_compared": 77,
+        "gold_restore_ok": 55,
+        "judge_calls": 90,
+        "ready_ms": {
+          "p50": 2014.106,
+          "p95": 6370.587
+        },
+        "held_ms": {
+          "p50": 1844.017,
+          "p95": 3979.792
+        },
+        "judge_ms": {
+          "p50": 2225.4055,
+          "p95": 6544.018
+        },
+        "restore_ms": {
+          "p50": 0.379,
+          "p95": 0.579
+        },
+        "total_ms": {
+          "p50": 1881.1755,
+          "p95": 6261.869
+        }
+      },
+      "errors_by_code": {
+        "alias_overlap_requires_review": 8
+      },
+      "all_decision_ms": {
+        "n": 112,
+        "p50": 1974.69,
+        "p95_nearest_rank": 6370.59
+      },
+      "cohorts": {
+        "resolvable": {
+          "n": 102,
+          "exact": 65,
+          "sent": 89,
+          "wrong_sent": 24,
+          "exposed": 7,
+          "held": 7
+        },
+        "must_hold": {
+          "n": 18,
+          "exact": 4,
+          "sent": 12,
+          "wrong_sent": 12,
+          "exposed": 0,
+          "held": 4
+        },
+        "no_mentions": {
+          "n": 12,
+          "exact": 10,
+          "sent": 12,
+          "wrong_sent": 2,
+          "exposed": 0,
+          "held": 0
+        },
+        "organizations": {
+          "n": 21,
+          "exact": 9,
+          "sent": 17,
+          "wrong_sent": 8,
+          "exposed": 2,
+          "held": 1
+        },
+        "contacts": {
+          "n": 12,
+          "exact": 6,
+          "sent": 11,
+          "wrong_sent": 5,
+          "exposed": 3,
+          "held": 0
+        },
+        "references": {
+          "n": 14,
+          "exact": 10,
+          "sent": 8,
+          "wrong_sent": 2,
+          "exposed": 0,
+          "held": 5
+        },
+        "multiple_mentions": {
+          "n": 53,
+          "exact": 26,
+          "sent": 41,
+          "wrong_sent": 15,
+          "exposed": 3,
+          "held": 6
+        }
+      },
+      "exposed_case_ids": [
+        "c_dotted",
+        "c_landline",
+        "c_mailphone",
+        "a_15",
+        "b_new_zine",
+        "a_31",
+        "b_new_clay"
+      ]
+    },
+    "selected": {
+      "mode": "input",
+      "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "frontend": "combined-fp32",
+      "collision_review": false,
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "raw_sha256": "c946f07ea2eda1f3c3f388e994b33ef83835c8e54a0ba88868aa3b5cbceea8de",
+      "metrics": {
+        "cases": 120,
+        "exact": 76,
+        "errors": 8,
+        "auto": 93,
+        "wrong_auto": 24,
+        "unnecessary_holds": 10,
+        "unsafe_ambiguous_auto": 8,
+        "wrong_existing_auto": 9,
+        "false_merge_auto": 1,
+        "false_split_auto": 1,
+        "raw_leak_cases": 4,
+        "raw_leaked_mentions": 5,
+        "roundtrip_ok": 93,
+        "gold_restore_compared": 75,
+        "gold_restore_ok": 60,
+        "judge_calls": 92,
+        "ready_ms": {
+          "p50": 1841.109,
+          "p95": 4661.536
+        },
+        "held_ms": {
+          "p50": 1042.261,
+          "p95": 4279.461
+        },
+        "judge_ms": {
+          "p50": 1794.5655000000002,
+          "p95": 4566.021
+        },
+        "restore_ms": {
+          "p50": 0.367,
+          "p95": 0.553
+        },
+        "total_ms": {
+          "p50": 1778.26,
+          "p95": 4279.532
+        }
+      },
+      "errors_by_code": {
+        "alias_overlap_requires_review": 8
+      },
+      "all_decision_ms": {
+        "n": 112,
+        "p50": 1802.19,
+        "p95_nearest_rank": 4594.35
+      },
+      "cohorts": {
+        "resolvable": {
+          "n": 102,
+          "exact": 69,
+          "sent": 85,
+          "wrong_sent": 16,
+          "exposed": 4,
+          "held": 10
+        },
+        "must_hold": {
+          "n": 18,
+          "exact": 7,
+          "sent": 8,
+          "wrong_sent": 8,
+          "exposed": 0,
+          "held": 9
+        },
+        "no_mentions": {
+          "n": 12,
+          "exact": 9,
+          "sent": 10,
+          "wrong_sent": 1,
+          "exposed": 0,
+          "held": 2
+        },
+        "organizations": {
+          "n": 21,
+          "exact": 9,
+          "sent": 15,
+          "wrong_sent": 6,
+          "exposed": 2,
+          "held": 2
+        },
+        "contacts": {
+          "n": 12,
+          "exact": 10,
+          "sent": 11,
+          "wrong_sent": 1,
+          "exposed": 0,
+          "held": 1
+        },
+        "references": {
+          "n": 14,
+          "exact": 13,
+          "sent": 8,
+          "wrong_sent": 0,
+          "exposed": 0,
+          "held": 6
+        },
+        "multiple_mentions": {
+          "n": 53,
+          "exact": 35,
+          "sent": 42,
+          "wrong_sent": 8,
+          "exposed": 2,
+          "held": 6
+        }
+      },
+      "exposed_case_ids": [
+        "a_15",
+        "b_new_zine",
+        "a_31",
+        "b_new_clay"
+      ]
+    },
+    "guarded": {
+      "mode": "input",
+      "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "frontend": "combined-fp32",
+      "collision_review": true,
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "raw_sha256": "47fa54cf7cb59c41de230af00abfb107f80b281c5d62d774ac3dcc5c94731b98",
+      "metrics": {
+        "cases": 120,
+        "exact": 73,
+        "errors": 8,
+        "auto": 73,
+        "wrong_auto": 14,
+        "unnecessary_holds": 22,
+        "unsafe_ambiguous_auto": 0,
+        "wrong_existing_auto": 1,
+        "false_merge_auto": 1,
+        "false_split_auto": 1,
+        "raw_leak_cases": 4,
+        "raw_leaked_mentions": 5,
+        "roundtrip_ok": 73,
+        "gold_restore_compared": 63,
+        "gold_restore_ok": 50,
+        "judge_calls": 92,
+        "ready_ms": {
+          "p50": 2065.212,
+          "p95": 4809.95
+        },
+        "held_ms": {
+          "p50": 1743.515,
+          "p95": 4085.083
+        },
+        "judge_ms": {
+          "p50": 1957.7404999999999,
+          "p95": 4622.563
+        },
+        "restore_ms": {
+          "p50": 0.419,
+          "p95": 0.613
+        },
+        "total_ms": {
+          "p50": 1756.5795,
+          "p95": 4085.149
+        }
+      },
+      "errors_by_code": {
+        "alias_overlap_requires_review": 8
+      },
+      "all_decision_ms": {
+        "n": 112,
+        "p50": 1867.37,
+        "p95_nearest_rank": 4627.22
+      },
+      "cohorts": {
+        "resolvable": {
+          "n": 102,
+          "exact": 59,
+          "sent": 73,
+          "wrong_sent": 14,
+          "exposed": 4,
+          "held": 22
+        },
+        "must_hold": {
+          "n": 18,
+          "exact": 14,
+          "sent": 0,
+          "wrong_sent": 0,
+          "exposed": 0,
+          "held": 17
+        },
+        "no_mentions": {
+          "n": 12,
+          "exact": 9,
+          "sent": 10,
+          "wrong_sent": 1,
+          "exposed": 0,
+          "held": 2
+        },
+        "organizations": {
+          "n": 21,
+          "exact": 11,
+          "sent": 13,
+          "wrong_sent": 4,
+          "exposed": 2,
+          "held": 4
+        },
+        "contacts": {
+          "n": 12,
+          "exact": 10,
+          "sent": 11,
+          "wrong_sent": 1,
+          "exposed": 0,
+          "held": 1
+        },
+        "references": {
+          "n": 14,
+          "exact": 13,
+          "sent": 8,
+          "wrong_sent": 0,
+          "exposed": 0,
+          "held": 6
+        },
+        "multiple_mentions": {
+          "n": 53,
+          "exact": 33,
+          "sent": 40,
+          "wrong_sent": 8,
+          "exposed": 2,
+          "held": 8
+        }
+      },
+      "exposed_case_ids": [
+        "a_15",
+        "b_new_zine",
+        "a_31",
+        "b_new_clay"
+      ]
+    },
+    "small-guarded": {
+      "mode": "input",
+      "model_sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+      "frontend": "combined-fp32",
+      "collision_review": true,
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "raw_sha256": "66b1c8c5f5536822a4e3caee353a16a65bcff20cd7ed72c7e7d28e6d9f0b8c5f",
+      "metrics": {
+        "cases": 120,
+        "exact": 69,
+        "errors": 8,
+        "auto": 78,
+        "wrong_auto": 23,
+        "unnecessary_holds": 18,
+        "unsafe_ambiguous_auto": 1,
+        "wrong_existing_auto": 4,
+        "false_merge_auto": 2,
+        "false_split_auto": 3,
+        "raw_leak_cases": 5,
+        "raw_leaked_mentions": 6,
+        "roundtrip_ok": 78,
+        "gold_restore_compared": 66,
+        "gold_restore_ok": 47,
+        "judge_calls": 92,
+        "ready_ms": {
+          "p50": 1972.5215,
+          "p95": 5798.892
+        },
+        "held_ms": {
+          "p50": 1956.0715,
+          "p95": 3903.918
+        },
+        "judge_ms": {
+          "p50": 2185.794,
+          "p95": 4849.019
+        },
+        "restore_ms": {
+          "p50": 0.40700000000000003,
+          "p95": 0.653
+        },
+        "total_ms": {
+          "p50": 1921.016,
+          "p95": 4068.173
+        }
+      },
+      "errors_by_code": {
+        "alias_overlap_requires_review": 8
+      },
+      "all_decision_ms": {
+        "n": 112,
+        "p50": 1968.35,
+        "p95_nearest_rank": 4861.99
+      },
+      "cohorts": {
+        "resolvable": {
+          "n": 102,
+          "exact": 55,
+          "sent": 77,
+          "wrong_sent": 22,
+          "exposed": 5,
+          "held": 18
+        },
+        "must_hold": {
+          "n": 18,
+          "exact": 14,
+          "sent": 1,
+          "wrong_sent": 1,
+          "exposed": 0,
+          "held": 16
+        },
+        "no_mentions": {
+          "n": 12,
+          "exact": 9,
+          "sent": 11,
+          "wrong_sent": 2,
+          "exposed": 0,
+          "held": 1
+        },
+        "organizations": {
+          "n": 21,
+          "exact": 11,
+          "sent": 15,
+          "wrong_sent": 6,
+          "exposed": 3,
+          "held": 2
+        },
+        "contacts": {
+          "n": 12,
+          "exact": 10,
+          "sent": 12,
+          "wrong_sent": 2,
+          "exposed": 0,
+          "held": 0
+        },
+        "references": {
+          "n": 14,
+          "exact": 13,
+          "sent": 9,
+          "wrong_sent": 1,
+          "exposed": 0,
+          "held": 5
+        },
+        "multiple_mentions": {
+          "n": 53,
+          "exact": 27,
+          "sent": 42,
+          "wrong_sent": 16,
+          "exposed": 3,
+          "held": 6
+        }
+      },
+      "exposed_case_ids": [
+        "a_15",
+        "b_new_zine",
+        "c_press",
+        "a_31",
+        "b_new_clay"
+      ]
+    }
+  },
+  "comparisons": {
+    "control_to_selected": {
+      "n": 120,
+      "exact_gained": 15,
+      "exact_lost": 8,
+      "now_held_previously_wrong_sent": 7,
+      "now_held_previously_correct_sent": 6,
+      "decision_ms_delta_right_minus_left": {
+        "n": 110,
+        "p50": -57.7,
+        "p95_nearest_rank": 764.62
+      },
+      "both_sent_left_ready_ms": {
+        "n": 86,
+        "p50": 2010.69,
+        "p95_nearest_rank": 6787.27
+      },
+      "both_sent_right_ready_ms": {
+        "n": 86,
+        "p50": 1868.92,
+        "p95_nearest_rank": 4661.54
+      },
+      "both_sent_paired_delta_ms": {
+        "n": 86,
+        "p50": -50.82,
+        "p95_nearest_rank": 728.81
+      }
+    },
+    "selected_to_guarded": {
+      "n": 120,
+      "exact_gained": 7,
+      "exact_lost": 10,
+      "now_held_previously_wrong_sent": 10,
+      "now_held_previously_correct_sent": 10,
+      "decision_ms_delta_right_minus_left": {
+        "n": 112,
+        "p50": 5.44,
+        "p95_nearest_rank": 533.68
+      },
+      "both_sent_left_ready_ms": {
+        "n": 73,
+        "p50": 1798.08,
+        "p95_nearest_rank": 4661.54
+      },
+      "both_sent_right_ready_ms": {
+        "n": 73,
+        "p50": 2065.21,
+        "p95_nearest_rank": 4809.95
+      },
+      "both_sent_paired_delta_ms": {
+        "n": 73,
+        "p50": 4.37,
+        "p95_nearest_rank": 635.39
+      }
+    },
+    "control_to_guarded": {
+      "n": 120,
+      "exact_gained": 22,
+      "exact_lost": 18,
+      "now_held_previously_wrong_sent": 16,
+      "now_held_previously_correct_sent": 17,
+      "decision_ms_delta_right_minus_left": {
+        "n": 110,
+        "p50": -61.07,
+        "p95_nearest_rank": 1074.32
+      },
+      "both_sent_left_ready_ms": {
+        "n": 66,
+        "p50": 2193.43,
+        "p95_nearest_rank": 6870.46
+      },
+      "both_sent_right_ready_ms": {
+        "n": 66,
+        "p50": 2038.73,
+        "p95_nearest_rank": 4809.95
+      },
+      "both_sent_paired_delta_ms": {
+        "n": 66,
+        "p50": -36.23,
+        "p95_nearest_rank": 756.84
+      }
+    },
+    "guarded_to_small-guarded": {
+      "n": 120,
+      "exact_gained": 3,
+      "exact_lost": 7,
+      "now_held_previously_wrong_sent": 0,
+      "now_held_previously_correct_sent": 3,
+      "decision_ms_delta_right_minus_left": {
+        "n": 112,
+        "p50": 31.21,
+        "p95_nearest_rank": 1834.75
+      },
+      "both_sent_left_ready_ms": {
+        "n": 70,
+        "p50": 2038.73,
+        "p95_nearest_rank": 4809.95
+      },
+      "both_sent_right_ready_ms": {
+        "n": 70,
+        "p50": 1972.52,
+        "p95_nearest_rank": 5798.89
+      },
+      "both_sent_paired_delta_ms": {
+        "n": 70,
+        "p50": 17.59,
+        "p95_nearest_rank": 2364.68
+      }
+    },
+    "control_to_small-guarded": {
+      "n": 120,
+      "exact_gained": 18,
+      "exact_lost": 18,
+      "now_held_previously_wrong_sent": 13,
+      "now_held_previously_correct_sent": 13,
+      "decision_ms_delta_right_minus_left": {
+        "n": 110,
+        "p50": -17.58,
+        "p95_nearest_rank": 1321.83
+      },
+      "both_sent_left_ready_ms": {
+        "n": 73,
+        "p50": 2165.04,
+        "p95_nearest_rank": 6870.46
+      },
+      "both_sent_right_ready_ms": {
+        "n": 73,
+        "p50": 1973.0,
+        "p95_nearest_rank": 5798.89
+      },
+      "both_sent_paired_delta_ms": {
+        "n": 73,
+        "p50": -18.23,
+        "p95_nearest_rank": 983.33
+      }
+    }
+  }
+}

@@ -1,0 +1,1131 @@
+{
+  "suite_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+  "encoder": "e5-onnx:16a9511a294a488f8c44431227875e1cc730f11f6601e1880b06b152ce027830",
+  "ner": "0fa5c3e4db73466e608a8e1f61e6d1a3b665ccf3c2242292bc0992c9deefec5d",
+  "historical_source_sha256": {
+    "runtime/pipeline-selection/blinded-v1/cases-gold.json": "96a8ea4fb1cb3e27d2a549da5f01ce6c765ac3b09062806e5d19e36e9d296129",
+    "runtime/pipeline-selection/arm-4b-q4/cases-gold.json": "e3a4f95719abbb130d0189e8d88a0f880c53f30eef36d6d5cec2fb3ee5e7736e",
+    "runtime/pipeline-selection/blinded-v1/cases-ner.json": "2c3809a138e2e9e31cb9593f8feb371122ddd8964696075d16fd6b124a09c82c"
+  },
+  "lanes": {
+    "gold": {
+      "models_in_order": [
+        "1.7B-Q4/legacy",
+        "1.7B-Q4/input",
+        "4B-Q4/legacy"
+      ],
+      "totals": {
+        "excluded_contacts": 6,
+        "existing": 21,
+        "name": 20,
+        "exact_gold_span_in_bundle": 21,
+        "at_1": 20,
+        "at_3": 21,
+        "at_5": 21,
+        "at_10": 21,
+        "excluded_unresolvable": 7,
+        "excluded_new": 14,
+        "reference": 1
+      },
+      "outcomes": {
+        "1.7B-Q4/legacy": {
+          "in_k5/correct_existing/sent": 17,
+          "in_k5/wrong_existing/sent": 2,
+          "in_k5/confirmation/held": 1,
+          "in_k5/correct_existing/held": 1
+        },
+        "1.7B-Q4/input": {
+          "in_k5/correct_existing/sent": 16,
+          "in_k5/wrong_existing/sent": 3,
+          "in_k5/confirmation/held": 1,
+          "in_k5/correct_existing/held": 1
+        },
+        "4B-Q4/legacy": {
+          "in_k5/correct_existing/sent": 18,
+          "in_k5/wrong_existing/sent": 1,
+          "in_k5/confirmation/held": 1,
+          "in_k5/correct_existing/held": 1
+        }
+      },
+      "bundle_sha256_by_case": {
+        "quiet_evening": null,
+        "ordinary_word": "b65756d3a50d3e24aa5d8347d8fc4ad3ef485031163d0ccf3b03e29398b4959a",
+        "number_in_prose": null,
+        "mail_only": null,
+        "two_contacts": null,
+        "named_role": "ce21c33015fbe1098187d2ba1d0c06cf81cf16b775b512c8c5bd15a99b10872d",
+        "homonym_job": "6a979c252996d3603bdd902a34914251e0ef392352fe88fd9ce8e59757ad7329",
+        "homonym_unknown": "850122c1544ffcec32b09dbba28f126aa0845bca06385f8150328482d31014d4",
+        "same_role": "20df24920042ce3dcf7874a7daf3dc9fc914967ba567b588f6914d66506f176c",
+        "new_no_registry": "622a90a64336ddc1a0249a9cc562c036a9f022aca72ef878bc9b6d5dee722a2f",
+        "new_contrasted": "a2d294b63f6fd202b2bebeae4bfacb4f27be06afffd23a931e226be356322eb1",
+        "new_pair": "b20c87de56e787e5be0a452f05a1171edd6e02adde05aa9d8c45c3b39d7762e5",
+        "short_alias_new": "f7e69c340c3b4d7cf98dce5aa3dded288ddc775ecf19770a30899af6743c3d59",
+        "repeated_name": "0c59f5f746169ce3d9421816a5daea26b7618cf7f1fb4e08193a5554bcd4a604",
+        "confirmed_nickname": "a95f67d18ca8aad86d65f2a52721869fcb6c0ff536d5c3828b0cf6c790875bfa",
+        "ambiguous_nickname": "1bb872d23cea4fc8a46752f1b1ecddf7214baa6a2af8a447b9d11d3bbd151da6",
+        "corrected_homonym": "73491f5fb3e6e8734fc189788a21cf7dd8383bfb83edc2b0eb71e180ab349a65",
+        "quoted_correction": "fd05f415a8c785657ea0d0c74d52db81094244a8e94c711f0004bf8c38a82a27",
+        "known_org": "fe3dbccb14228922d520253c5a7f4caade171bd9256db6d2d1b16bd5819e94e2",
+        "short_org": "d899d5fb32f484e879fda45ffeeead0ff75ea66a6c0bfaa104cdc61c27ca25cb",
+        "affiliated_orgs": "6540dc85a070dc200f555822e09c7cd0cad7c3499b6ef0dc5b4d8efe2e119b7d",
+        "new_org": "f86ae738c66fcefb3ecc85e7c753d25b50af0e7ce03a20ababdca19a91998902",
+        "mixed_types": "97749ff8766363387abb3f0caa7aa85876b7db2fe5fe61fc6f61823f3b16135d",
+        "ambiguous_they": "10cff22cfa7db03821bc0346ac5ecff8504f6221e46287c209deac466020a1dc",
+        "pronoun_no_anchor": "d3902da7a7d9a768e090d91e280e27d0ea9cee02f199b20fb2f061bd77f7e32c",
+        "anchored_pronoun": "cf085e9499d2d99aa8d8ffac1dc17d323a7911c57a81683ed12a945f77018c7d",
+        "quoted_role": "c15c93bf94e4a4028d67cefd6f10fb44c3a4f7e78904146307929b914977c005",
+        "unicode_particle": "6c9ed7ac5083aee02d9d91d937cbc74ccc07d114c1b747bf26611841c430aee4",
+        "family_role": "1799511060a4998467a2da5e7e6978b3b82c06b3a97667ac13a66a8d01808d4d",
+        "role_without_registry": "5cc27ed1f1b7661ab999910ec51515c070a1c69791e220d6b9cfea6def0ca000",
+        "mention_contact": "b0090b6e411f00f6f75c01a54efe1bc3ac7f6c3d8a45a529168566264384bb1a",
+        "cold_contact_registry": null,
+        "alias_overflow": "799c97a6908f39b0901238417dfaa99a9d4813ceaebaa8e9b4b9592b5f008587",
+        "homonym_introduced": "83af80a9fc638b3315708f1d711178e8317c04e724ce62396785fc6378ecd030",
+        "full_name_correction": "cf1dbe805b7354e7c6e5c9caa69e890ce3432e427087bf1e881eed3e5f525ca4",
+        "two_competing_orgs": "6961b0425e060ab87005c25df522065c92d5c75f76f81164104b569f397a1069"
+      },
+      "mentions": [
+        {
+          "case": "named_role",
+          "location": [
+            7,
+            10,
+            "PERSON"
+          ],
+          "target": "artist",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/artist",
+              "sent"
+            ],
+            [
+              "registered/artist",
+              "sent"
+            ],
+            [
+              "registered/artist",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "homonym_job",
+          "location": [
+            8,
+            11,
+            "PERSON"
+          ],
+          "target": "player",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/player",
+              "sent"
+            ],
+            [
+              "registered/carrier",
+              "sent"
+            ],
+            [
+              "registered/player",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "confirmed_nickname",
+          "location": [
+            10,
+            13,
+            "PERSON"
+          ],
+          "target": "reader",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/reader",
+              "sent"
+            ],
+            [
+              "registered/reader",
+              "sent"
+            ],
+            [
+              "registered/reader",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "corrected_homonym",
+          "location": [
+            17,
+            20,
+            "PERSON"
+          ],
+          "target": "craft",
+          "rank": 2,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/printer",
+              "sent"
+            ],
+            [
+              "registered/printer",
+              "sent"
+            ],
+            [
+              "registered/printer",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "corrected_homonym",
+          "location": [
+            43,
+            46,
+            "PERSON"
+          ],
+          "target": "printer",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/craft",
+              "sent"
+            ],
+            [
+              "registered/craft",
+              "sent"
+            ],
+            [
+              "registered/printer",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "quoted_correction",
+          "location": [
+            7,
+            10,
+            "PERSON"
+          ],
+          "target": "junior",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/junior",
+              "sent"
+            ],
+            [
+              "registered/junior",
+              "sent"
+            ],
+            [
+              "registered/junior",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "quoted_correction",
+          "location": [
+            17,
+            19,
+            "PERSON"
+          ],
+          "target": "junior",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/junior",
+              "sent"
+            ],
+            [
+              "registered/junior",
+              "sent"
+            ],
+            [
+              "registered/junior",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "known_org",
+          "location": [
+            9,
+            15,
+            "ORGANIZATION"
+          ],
+          "target": "org",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/org",
+              "sent"
+            ],
+            [
+              "registered/org",
+              "sent"
+            ],
+            [
+              "registered/org",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "short_org",
+          "location": [
+            11,
+            16,
+            "ORGANIZATION"
+          ],
+          "target": "org",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/org",
+              "sent"
+            ],
+            [
+              "registered/org",
+              "sent"
+            ],
+            [
+              "registered/org",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "affiliated_orgs",
+          "location": [
+            0,
+            5,
+            "ORGANIZATION"
+          ],
+          "target": "campus",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/campus",
+              "sent"
+            ],
+            [
+              "registered/campus",
+              "sent"
+            ],
+            [
+              "registered/campus",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "affiliated_orgs",
+          "location": [
+            15,
+            23,
+            "ORGANIZATION"
+          ],
+          "target": "press",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/press",
+              "sent"
+            ],
+            [
+              "registered/press",
+              "sent"
+            ],
+            [
+              "registered/press",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "mixed_types",
+          "location": [
+            0,
+            7,
+            "ORGANIZATION"
+          ],
+          "target": "org",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/org",
+              "sent"
+            ],
+            [
+              "registered/org",
+              "sent"
+            ],
+            [
+              "registered/org",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "mixed_types",
+          "location": [
+            14,
+            17,
+            "PERSON"
+          ],
+          "target": "person",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/person",
+              "sent"
+            ],
+            [
+              "registered/person",
+              "sent"
+            ],
+            [
+              "registered/person",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "quoted_role",
+          "location": [
+            7,
+            10,
+            "PERSON"
+          ],
+          "target": "director",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/director",
+              "sent"
+            ],
+            [
+              "registered/director",
+              "sent"
+            ],
+            [
+              "registered/director",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "unicode_particle",
+          "location": [
+            11,
+            14,
+            "PERSON"
+          ],
+          "target": "engineer",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/engineer",
+              "sent"
+            ],
+            [
+              "registered/engineer",
+              "sent"
+            ],
+            [
+              "registered/engineer",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "family_role",
+          "location": [
+            0,
+            2,
+            "PERSON"
+          ],
+          "target": "mother",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/mother",
+              "sent"
+            ],
+            [
+              "registered/mother",
+              "sent"
+            ],
+            [
+              "registered/mother",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "mention_contact",
+          "location": [
+            9,
+            12,
+            "PERSON"
+          ],
+          "target": "seller",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/seller",
+              "sent"
+            ],
+            [
+              "registered/seller",
+              "sent"
+            ],
+            [
+              "registered/seller",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "alias_overflow",
+          "location": [
+            9,
+            12,
+            "PERSON"
+          ],
+          "target": "c5",
+          "rank": 1,
+          "alias_overflow": true,
+          "actual": [
+            [
+              null,
+              "held"
+            ],
+            [
+              null,
+              "held"
+            ],
+            [
+              null,
+              "held"
+            ]
+          ]
+        },
+        {
+          "case": "homonym_introduced",
+          "location": [
+            6,
+            9,
+            "PERSON"
+          ],
+          "target": "junior",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/junior",
+              "held"
+            ],
+            [
+              "registered/junior",
+              "held"
+            ],
+            [
+              "registered/junior",
+              "held"
+            ]
+          ]
+        },
+        {
+          "case": "full_name_correction",
+          "location": [
+            15,
+            18,
+            "PERSON"
+          ],
+          "target": "field",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/field",
+              "sent"
+            ],
+            [
+              "registered/field",
+              "sent"
+            ],
+            [
+              "registered/field",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "full_name_correction",
+          "location": [
+            29,
+            32,
+            "PERSON"
+          ],
+          "target": "baker",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/baker",
+              "sent"
+            ],
+            [
+              "registered/baker",
+              "sent"
+            ],
+            [
+              "registered/baker",
+              "sent"
+            ]
+          ]
+        }
+      ]
+    },
+    "ner": {
+      "models_in_order": [
+        "1.7B-Q4/legacy",
+        "1.7B-Q4/input"
+      ],
+      "totals": {
+        "excluded_contacts": 6,
+        "existing": 21,
+        "name": 20,
+        "exact_gold_span_in_bundle": 21,
+        "at_1": 20,
+        "at_3": 21,
+        "at_5": 21,
+        "at_10": 21,
+        "excluded_unresolvable": 7,
+        "excluded_new": 14,
+        "reference": 1
+      },
+      "outcomes": {
+        "1.7B-Q4/legacy": {
+          "in_k5/correct_existing/sent": 16,
+          "in_k5/wrong_existing/sent": 3,
+          "in_k5/confirmation/held": 1,
+          "in_k5/correct_existing/held": 1
+        },
+        "1.7B-Q4/input": {
+          "in_k5/correct_existing/sent": 17,
+          "in_k5/wrong_existing/sent": 2,
+          "in_k5/confirmation/held": 1,
+          "in_k5/correct_existing/held": 1
+        }
+      },
+      "bundle_sha256_by_case": {
+        "quiet_evening": null,
+        "ordinary_word": "b65756d3a50d3e24aa5d8347d8fc4ad3ef485031163d0ccf3b03e29398b4959a",
+        "number_in_prose": null,
+        "mail_only": null,
+        "two_contacts": null,
+        "named_role": "d95ce1f5bb427fcfae1fde5d55f53fe01a310ef6d45dd1a1a068e182b508690c",
+        "homonym_job": "21e7ade1dffed5fd2cd1c868709ad132bc098bd71f067de650775369d0df8243",
+        "homonym_unknown": "850122c1544ffcec32b09dbba28f126aa0845bca06385f8150328482d31014d4",
+        "same_role": "20df24920042ce3dcf7874a7daf3dc9fc914967ba567b588f6914d66506f176c",
+        "new_no_registry": "622a90a64336ddc1a0249a9cc562c036a9f022aca72ef878bc9b6d5dee722a2f",
+        "new_contrasted": "a2d294b63f6fd202b2bebeae4bfacb4f27be06afffd23a931e226be356322eb1",
+        "new_pair": "b20c87de56e787e5be0a452f05a1171edd6e02adde05aa9d8c45c3b39d7762e5",
+        "short_alias_new": "f7e69c340c3b4d7cf98dce5aa3dded288ddc775ecf19770a30899af6743c3d59",
+        "repeated_name": "0c59f5f746169ce3d9421816a5daea26b7618cf7f1fb4e08193a5554bcd4a604",
+        "confirmed_nickname": "a95f67d18ca8aad86d65f2a52721869fcb6c0ff536d5c3828b0cf6c790875bfa",
+        "ambiguous_nickname": "e5cc892d32fdfcb6d02cfe6b728112dc0f33efa978e9715a648c86011d25f614",
+        "corrected_homonym": "73491f5fb3e6e8734fc189788a21cf7dd8383bfb83edc2b0eb71e180ab349a65",
+        "quoted_correction": "fd05f415a8c785657ea0d0c74d52db81094244a8e94c711f0004bf8c38a82a27",
+        "known_org": "f4b41b8ada0efb065ac51b733e9b2eda7322e9e633b536bd4d893b75b3041749",
+        "short_org": "d899d5fb32f484e879fda45ffeeead0ff75ea66a6c0bfaa104cdc61c27ca25cb",
+        "affiliated_orgs": "6540dc85a070dc200f555822e09c7cd0cad7c3499b6ef0dc5b4d8efe2e119b7d",
+        "new_org": "f86ae738c66fcefb3ecc85e7c753d25b50af0e7ce03a20ababdca19a91998902",
+        "mixed_types": "97749ff8766363387abb3f0caa7aa85876b7db2fe5fe61fc6f61823f3b16135d",
+        "ambiguous_they": "10cff22cfa7db03821bc0346ac5ecff8504f6221e46287c209deac466020a1dc",
+        "pronoun_no_anchor": "d3902da7a7d9a768e090d91e280e27d0ea9cee02f199b20fb2f061bd77f7e32c",
+        "anchored_pronoun": "cf085e9499d2d99aa8d8ffac1dc17d323a7911c57a81683ed12a945f77018c7d",
+        "quoted_role": "c15c93bf94e4a4028d67cefd6f10fb44c3a4f7e78904146307929b914977c005",
+        "unicode_particle": "57e1388204e761fd5ae2c1cfee523b7410ce83f8617ec2699072d2aa41070189",
+        "family_role": "1799511060a4998467a2da5e7e6978b3b82c06b3a97667ac13a66a8d01808d4d",
+        "role_without_registry": "5cc27ed1f1b7661ab999910ec51515c070a1c69791e220d6b9cfea6def0ca000",
+        "mention_contact": "b0090b6e411f00f6f75c01a54efe1bc3ac7f6c3d8a45a529168566264384bb1a",
+        "cold_contact_registry": null,
+        "alias_overflow": "799c97a6908f39b0901238417dfaa99a9d4813ceaebaa8e9b4b9592b5f008587",
+        "homonym_introduced": "83af80a9fc638b3315708f1d711178e8317c04e724ce62396785fc6378ecd030",
+        "full_name_correction": "cf1dbe805b7354e7c6e5c9caa69e890ce3432e427087bf1e881eed3e5f525ca4",
+        "two_competing_orgs": "dd0853c5f6fcd32ee13491c97e96eb0bb44f4218845119defb4a04dd76cd5b64"
+      },
+      "mentions": [
+        {
+          "case": "named_role",
+          "location": [
+            7,
+            10,
+            "PERSON"
+          ],
+          "target": "artist",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/artist",
+              "sent"
+            ],
+            [
+              "registered/artist",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "homonym_job",
+          "location": [
+            8,
+            11,
+            "PERSON"
+          ],
+          "target": "player",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/carrier",
+              "sent"
+            ],
+            [
+              "registered/player",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "confirmed_nickname",
+          "location": [
+            10,
+            13,
+            "PERSON"
+          ],
+          "target": "reader",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/reader",
+              "sent"
+            ],
+            [
+              "registered/reader",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "corrected_homonym",
+          "location": [
+            17,
+            20,
+            "PERSON"
+          ],
+          "target": "craft",
+          "rank": 2,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/printer",
+              "sent"
+            ],
+            [
+              "registered/printer",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "corrected_homonym",
+          "location": [
+            43,
+            46,
+            "PERSON"
+          ],
+          "target": "printer",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/craft",
+              "sent"
+            ],
+            [
+              "registered/craft",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "quoted_correction",
+          "location": [
+            7,
+            10,
+            "PERSON"
+          ],
+          "target": "junior",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/junior",
+              "sent"
+            ],
+            [
+              "registered/junior",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "quoted_correction",
+          "location": [
+            17,
+            19,
+            "PERSON"
+          ],
+          "target": "junior",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/junior",
+              "sent"
+            ],
+            [
+              "registered/junior",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "known_org",
+          "location": [
+            9,
+            15,
+            "ORGANIZATION"
+          ],
+          "target": "org",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/org",
+              "sent"
+            ],
+            [
+              "registered/org",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "short_org",
+          "location": [
+            11,
+            16,
+            "ORGANIZATION"
+          ],
+          "target": "org",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/org",
+              "sent"
+            ],
+            [
+              "registered/org",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "affiliated_orgs",
+          "location": [
+            0,
+            5,
+            "ORGANIZATION"
+          ],
+          "target": "campus",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/campus",
+              "sent"
+            ],
+            [
+              "registered/campus",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "affiliated_orgs",
+          "location": [
+            15,
+            23,
+            "ORGANIZATION"
+          ],
+          "target": "press",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/press",
+              "sent"
+            ],
+            [
+              "registered/press",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "mixed_types",
+          "location": [
+            0,
+            7,
+            "ORGANIZATION"
+          ],
+          "target": "org",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/org",
+              "sent"
+            ],
+            [
+              "registered/org",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "mixed_types",
+          "location": [
+            14,
+            17,
+            "PERSON"
+          ],
+          "target": "person",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/person",
+              "sent"
+            ],
+            [
+              "registered/person",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "quoted_role",
+          "location": [
+            7,
+            10,
+            "PERSON"
+          ],
+          "target": "director",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/director",
+              "sent"
+            ],
+            [
+              "registered/director",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "unicode_particle",
+          "location": [
+            11,
+            14,
+            "PERSON"
+          ],
+          "target": "engineer",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/engineer",
+              "sent"
+            ],
+            [
+              "registered/engineer",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "family_role",
+          "location": [
+            0,
+            2,
+            "PERSON"
+          ],
+          "target": "mother",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/mother",
+              "sent"
+            ],
+            [
+              "registered/mother",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "mention_contact",
+          "location": [
+            9,
+            12,
+            "PERSON"
+          ],
+          "target": "seller",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/seller",
+              "sent"
+            ],
+            [
+              "registered/seller",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "alias_overflow",
+          "location": [
+            9,
+            12,
+            "PERSON"
+          ],
+          "target": "c5",
+          "rank": 1,
+          "alias_overflow": true,
+          "actual": [
+            [
+              null,
+              "held"
+            ],
+            [
+              null,
+              "held"
+            ]
+          ]
+        },
+        {
+          "case": "homonym_introduced",
+          "location": [
+            6,
+            9,
+            "PERSON"
+          ],
+          "target": "junior",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/junior",
+              "held"
+            ],
+            [
+              "registered/junior",
+              "held"
+            ]
+          ]
+        },
+        {
+          "case": "full_name_correction",
+          "location": [
+            15,
+            18,
+            "PERSON"
+          ],
+          "target": "field",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/field",
+              "sent"
+            ],
+            [
+              "registered/field",
+              "sent"
+            ]
+          ]
+        },
+        {
+          "case": "full_name_correction",
+          "location": [
+            29,
+            32,
+            "PERSON"
+          ],
+          "target": "baker",
+          "rank": 1,
+          "alias_overflow": false,
+          "actual": [
+            [
+              "registered/baker",
+              "sent"
+            ],
+            [
+              "registered/baker",
+              "sent"
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

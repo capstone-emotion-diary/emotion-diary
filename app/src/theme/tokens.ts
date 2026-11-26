@@ -62,6 +62,8 @@ function textStyle(
 
 export const typography = {
   titleLarge: textStyle(fonts.bold, 22, 30),
+  titleMedium: textStyle(fonts.bold, 18, 26),
+  titleSmall: textStyle(fonts.medium, 16, 24),
   bodyLarge: textStyle(fonts.regular, 16, 24),
   bodyMedium: textStyle(fonts.regular, 14, 21),
   bodyStrong: textStyle(fonts.medium, 14, 21),

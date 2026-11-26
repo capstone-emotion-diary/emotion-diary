@@ -2,6 +2,7 @@ package expo.modules.localidentity
 
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -23,6 +24,27 @@ import kotlin.math.sqrt
 class IdentityRuntimeTest {
     private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val directory: File get() = File(context.filesDir, "identity-models")
+
+    @Test fun packagedDetectorFindsNamesAndOrganizationsFromRawKoreanText() {
+        NerRuntime(NerAssets.directory(context)).use { detector ->
+            // These IDs, offsets and spans were measured with the pinned HF tokenizer and PC FP32 ONNX.
+            val mixed = "A\t金민수, [MASK] 🧑🏽‍💻 e\u0301 AB"
+            val tokens = detector.tokenizer.encode(mixed)
+            assertEquals(listOf(37, 3869, 26386, 16, 4, 1, 1, 26699), tokens.map { it.id })
+            assertEquals(listOf(0, 2, 3, 5, 7, 14, 19, 22), tokens.map { it.start })
+            assertEquals(listOf(1, 3, 5, 6, 13, 18, 21, 24), tokens.map { it.end })
+            val text = "😀 오늘 삼성전자에서 김민수를 만났다."
+            val spans = detector.detect(text)
+            assertEquals(listOf("삼성전자", "김민수"), spans.map { it["surface"] })
+            assertEquals(listOf("ORGANIZATION", "PERSON"), spans.map { it["type"] })
+            assertEquals(listOf(5, 12), spans.map { it["start"] })
+            assertEquals(listOf(9, 15), spans.map { it["end"] })
+            assertEquals(listOf("김민아"), detector.detect("내 이름은 김민아.").map { it["surface"] })
+            assertTrue(detector.detect("오늘은 하늘이 맑았다.").isEmpty())
+            val longText = "오늘 ".repeat(530) + "삼성전자에서 김민수를 만났다."
+            assertTrue(detector.detect(longText).any { it["surface"] == "김민수" && (it["start"] as Int) > 1500 })
+        }
+    }
 
     private fun fixture(): JSONObject {
         val file = File(directory, "device-parity.json")
@@ -140,7 +162,30 @@ class IdentityRuntimeTest {
             loadEmbedding(embedding)
             try {
                 val model = File(directory, "qwen.gguf").absolutePath
-                qwen.load(model)
+                val placement = qwen.load(model)
+                val info = JSONObject()
+                    .put("backend", placement.backend).put("device", placement.device)
+                    .put("gpuModelBytes", placement.gpuModelBytes)
+                    .put("fallbackReason", placement.fallbackReason ?: JSONObject.NULL)
+                // Retained in am instrument -w stdout, including when a strict run later fails.
+                InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
+                    putString("stream", "\nIDENTITY_QWEN_PLACEMENT=$info\n")
+                })
+                assertTrue(placement.device.isNotBlank())
+                val requireVulkan = InstrumentationRegistry.getArguments().getString("requireVulkan", "false")
+                require(requireVulkan == "true" || requireVulkan == "false") { "invalid requireVulkan" }
+                if (requireVulkan == "true") assertEquals("physical Vulkan GPU required: $info", "vulkan", placement.backend)
+                when (placement.backend) {
+                    "vulkan" -> {
+                        assertNull(placement.fallbackReason)
+                        assertTrue("weights must occupy a Vulkan device buffer: $info", placement.gpuModelBytes > 0L)
+                    }
+                    "cpu" -> {
+                        assertEquals(0L, placement.gpuModelBytes)
+                        assertTrue(placement.fallbackReason in setOf("vulkan_build_disabled", "no_supported_physical_vulkan_gpu"))
+                    }
+                    else -> fail("unknown Qwen backend: $info")
+                }
                 // Forced grammar checks JNI execution, not identity decision accuracy.
                 val grammar = "root ::= \"{\\\"ok\\\":true}\""
                 val startedAt = SystemClock.elapsedRealtime()
@@ -163,7 +208,10 @@ class IdentityRuntimeTest {
                 assertTrue(JSONObject(qwen.judge("JSON /no_think", "{}", grammar)).getBoolean("ok"))
                 qwen.unload()
                 assertThrows(IllegalStateException::class.java) { qwen.judge("JSON", "{}", grammar) }
-                qwen.load(model)
+                val reloaded = qwen.load(model)
+                assertEquals(placement.backend, reloaded.backend)
+                assertEquals(placement.device, reloaded.device)
+                assertEquals(reloaded.backend == "vulkan", reloaded.gpuModelBytes > 0L)
                 assertTrue(JSONObject(qwen.judge("JSON /no_think", "{}", grammar)).getBoolean("ok"))
                 android.util.Log.i("IdentityDeviceTest", "abi=${Build.SUPPORTED_ABIS.joinToString()} sdk=${Build.VERSION.SDK_INT} qwen_lifecycle_ms=${SystemClock.elapsedRealtime() - startedAt}")
             } finally {

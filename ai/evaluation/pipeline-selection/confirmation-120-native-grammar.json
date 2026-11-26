@@ -1,0 +1,201 @@
+{
+  "scope": "Paired on a desktop RTX 4070 SUPER using the pinned Android Qwen3 ChatML and parameters; warm loaded model, no prompt cache. Native judge-only timing excludes NER, E5, SQL, mask finalization, restoration, and HTTP. One measured request per strategy per real wire input.",
+  "suite": "confirmation-diary-120-v1.json",
+  "suite_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+  "model": "Qwen3-4B-Q4_K_M",
+  "weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "engine_source_path": "ai/benchmark/identity_prefix_grammar.cpp",
+  "engine_source_sha256": "a3973bfb46620d16a75df98701d162fdb4da78e62d5c7479b7d5c9e2e1efb4e9",
+  "capture_replay_source_path": "ai/benchmark/confirmation_sampler_parity.py",
+  "capture_replay_source_sha256": "2fdcbd3729579ad60912fef521e854913e47a6da8a646ed5dbec22ae01a37c96",
+  "image": "sha256:43a215c8b2fde2d05c4838321759803eb8a260ee58bb7497f206f471b6148318",
+  "engine": {
+    "device": "NVIDIA GeForce RTX 4070 SUPER",
+    "event": "environment",
+    "gpu_model_bytes": 2491323904,
+    "n_batch": 256,
+    "n_ctx": 4096,
+    "n_ubatch": 256,
+    "repetitions": 1,
+    "revision": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+    "seed": 27481,
+    "threads": 2
+  },
+  "libraries_sha256": {
+    "libggml-base.so.0.27.0": "42893b492ddac3f72fee75981cc0ba1d6c90cb2d2a776980028d580fa95e38cb",
+    "libggml-cuda.so": "0509afe83512d392cfb4f9168c9cae6f9ce31f8e3bc4b1735c99a5e318e31a83",
+    "libggml.so.0.27.0": "207cfc7c4b4b957a0e6f330cd2678290eae05508da23d8ed59b4b7fc0a828390",
+    "libllama.so.0.7.0": "4e8e13d6fdbb1f10e9f9f1127c57e85524cb20512caefde9aa38e7e7820cb308"
+  },
+  "all_transformer_layers_on_cuda": "37/37 (log includes output layer; CPU-mapped embedding buffer is separate)",
+  "cpu_limit_nanocpus": 2000000000,
+  "memory_limit_bytes": 4294967296,
+  "network": "none",
+  "wire": "input",
+  "frontend": "combined-fp32",
+  "collision_review": false,
+  "native_run": {
+    "explicit_warmup": false,
+    "model_load_in_timed_request": false,
+    "repetitions_per_case_per_sampler": 1,
+    "fast_first": 46,
+    "standard_first": 46,
+    "first_case": "b_keys",
+    "first_case_total_ms": {
+      "standard": 1245.913503,
+      "fast": 550.569511
+    },
+    "failures": []
+  },
+  "suite_cases": 120,
+  "judge_requests": 92,
+  "deterministic_send_without_judge": 20,
+  "before_judge_alias_overlap_errors": 8,
+  "comparison": {
+    "paired_requests": 92,
+    "both_emitted_json": 92,
+    "same_tokens": 92,
+    "same_json": 92,
+    "same_policy": 92,
+    "same_policy_on_incorrect_standard": 34,
+    "incorrect_standard": 34,
+    "held_standard": 19
+  },
+  "http_reference": {
+    "cases": 120,
+    "same_bundle": 120,
+    "same_standard_policy": 120,
+    "reference_file_sha256": "c946f07ea2eda1f3c3f388e994b33ef83835c8e54a0ba88868aa3b5cbceea8de"
+  },
+  "timings": {
+    "total_ms": {
+      "standard": {
+        "p50": 1782.039,
+        "p95_nearest_rank": 5239.294
+      },
+      "fast": {
+        "p50": 810.83,
+        "p95_nearest_rank": 1746.814
+      },
+      "median_paired_saving_ms": 1003.514,
+      "fast_faster_in": 92
+    },
+    "first_token_ms": {
+      "standard": {
+        "p50": 223.421,
+        "p95_nearest_rank": 313.862
+      },
+      "fast": {
+        "p50": 204.997,
+        "p95_nearest_rank": 293.894
+      },
+      "median_paired_saving_ms": 18.676,
+      "fast_faster_in": 75
+    },
+    "prefill_ms": {
+      "standard": {
+        "p50": 198.98,
+        "p95_nearest_rank": 289.022
+      },
+      "fast": {
+        "p50": 197.538,
+        "p95_nearest_rank": 282.048
+      },
+      "median_paired_saving_ms": 3.496,
+      "fast_faster_in": 53
+    },
+    "decode_ms": {
+      "standard": {
+        "p50": 1553.621,
+        "p95_nearest_rank": 4938.489
+      },
+      "fast": {
+        "p50": 605.4,
+        "p95_nearest_rank": 1519.309
+      },
+      "median_paired_saving_ms": 981.341,
+      "fast_faster_in": 92
+    },
+    "sample_ms": {
+      "standard": {
+        "p50": 1003.771,
+        "p95_nearest_rank": 2734.205
+      },
+      "fast": {
+        "p50": 28.303,
+        "p95_nearest_rank": 72.556
+      },
+      "median_paired_saving_ms": 983.675,
+      "fast_faster_in": 92
+    }
+  },
+  "timings_without_first_pair": {
+    "total_ms": {
+      "standard": {
+        "p50": 1782.417,
+        "p95_nearest_rank": 5239.294
+      },
+      "fast": {
+        "p50": 814.777,
+        "p95_nearest_rank": 1746.814
+      },
+      "median_paired_saving_ms": 1018.12,
+      "fast_faster_in": 91
+    },
+    "first_token_ms": {
+      "standard": {
+        "p50": 223.295,
+        "p95_nearest_rank": 294.594
+      },
+      "fast": {
+        "p50": 204.744,
+        "p95_nearest_rank": 293.894
+      },
+      "median_paired_saving_ms": 18.614,
+      "fast_faster_in": 74
+    },
+    "prefill_ms": {
+      "standard": {
+        "p50": 198.618,
+        "p95_nearest_rank": 272.209
+      },
+      "fast": {
+        "p50": 197.137,
+        "p95_nearest_rank": 282.048
+      },
+      "median_paired_saving_ms": 3.478,
+      "fast_faster_in": 52
+    },
+    "decode_ms": {
+      "standard": {
+        "p50": 1560.029,
+        "p95_nearest_rank": 4938.489
+      },
+      "fast": {
+        "p50": 608.925,
+        "p95_nearest_rank": 1519.309
+      },
+      "median_paired_saving_ms": 984.18,
+      "fast_faster_in": 91
+    },
+    "sample_ms": {
+      "standard": {
+        "p50": 1009.96,
+        "p95_nearest_rank": 2734.205
+      },
+      "fast": {
+        "p50": 28.153,
+        "p95_nearest_rank": 72.556
+      },
+      "median_paired_saving_ms": 989.348,
+      "fast_faster_in": 91
+    }
+  },
+  "raw_evidence_sha256": {
+    "capture.json": "27c9e1c3369b63f559990f8cdc02e9127fd0295c0658d1a78a5af012d85119c8",
+    "requests.json": "ddaa39142e7929b786f93f991726a2c909c7393d65e773c04f70aebad793e013",
+    "native.jsonl": "4a927c027029bc555727ae02d4a8f24eff43ffc91c532c60473292eaacfac99c",
+    "policy-parity.json": "a748492296ec55743dc43499eadc9f73fc313a3dc269633f7d17dfd93c5002cb",
+    "native-identity-parity": "8d4222803a050efe852865f9e3c5e9eb7f144201035e1aaf9e7ea6bed40262a1"
+  }
+}

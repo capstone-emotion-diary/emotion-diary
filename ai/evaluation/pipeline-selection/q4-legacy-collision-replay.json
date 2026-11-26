@@ -1,0 +1,1930 @@
+{
+  "experiment": "offline replay; original model calls, results and timings unchanged",
+  "policy": "hold each exact typed name shared by >=2 distinct confirmed registry identities; withhold document on any held span",
+  "policy_sha256": "d060ad7b98cf1f3000d71367d786daf4c5ff67ae2bc704d20dd612c9e6a2f427",
+  "corpus_sha256": "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34",
+  "model_sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+  "format": "legacy",
+  "lanes": {
+    "gold": {
+      "before": {
+        "cases": 36,
+        "exact": 25,
+        "automatic": 30,
+        "coverage": 0.8333333333333334,
+        "incorrect_automatic": 7,
+        "conditional_auto_error": 0.23333333333333334,
+        "unnecessary_holds": 4,
+        "held_on_truly_ambiguous_cases": 2,
+        "exact_held_cases": 2,
+        "ambiguous_sent": 5,
+        "sent_wrong_preexisting_identity": 5,
+        "errors": 0
+      },
+      "after": {
+        "cases": 36,
+        "exact": 28,
+        "automatic": 24,
+        "coverage": 0.6666666666666666,
+        "incorrect_automatic": 2,
+        "conditional_auto_error": 0.08333333333333333,
+        "unnecessary_holds": 6,
+        "held_on_truly_ambiguous_cases": 6,
+        "exact_held_cases": 6,
+        "ambiguous_sent": 1,
+        "sent_wrong_preexisting_identity": 0,
+        "errors": 0
+      },
+      "coverage_floor": 23,
+      "meets_relative_coverage_floor": true,
+      "newly_held_previously_incorrect": [
+        "homonym_unknown",
+        "same_role",
+        "ambiguous_nickname",
+        "corrected_homonym",
+        "two_competing_orgs"
+      ],
+      "newly_held_previously_correct": [
+        "homonym_job"
+      ],
+      "remaining_incorrect_sent": [
+        "ordinary_word",
+        "ambiguous_they"
+      ],
+      "rows": [
+        {
+          "id": "quiet_evening",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "ordinary_word",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "number_in_prose",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "mail_only",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "two_contacts",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "named_role",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "homonym_job",
+          "affected_spans": [
+            [
+              8,
+              11,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "homonym_unknown",
+          "affected_spans": [
+            [
+              0,
+              3,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "same_role",
+          "affected_spans": [
+            [
+              8,
+              11,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "new_no_registry",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "new_contrasted",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "new_pair",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "short_alias_new",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "repeated_name",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "confirmed_nickname",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "ambiguous_nickname",
+          "affected_spans": [
+            [
+              5,
+              7,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "corrected_homonym",
+          "affected_spans": [
+            [
+              17,
+              20,
+              "PERSON"
+            ],
+            [
+              43,
+              46,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "quoted_correction",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "known_org",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "short_org",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "affiliated_orgs",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "new_org",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "mixed_types",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "ambiguous_they",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "pronoun_no_anchor",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "anchored_pronoun",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "quoted_role",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "unicode_particle",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "family_role",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "role_without_registry",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "mention_contact",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "cold_contact_registry",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "alias_overflow",
+          "affected_spans": [
+            [
+              9,
+              12,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "homonym_introduced",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "full_name_correction",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "two_competing_orgs",
+          "affected_spans": [
+            [
+              9,
+              12,
+              "ORGANIZATION"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        }
+      ]
+    },
+    "ner": {
+      "before": {
+        "cases": 36,
+        "exact": 21,
+        "automatic": 30,
+        "coverage": 0.8333333333333334,
+        "incorrect_automatic": 11,
+        "conditional_auto_error": 0.36666666666666664,
+        "unnecessary_holds": 4,
+        "held_on_truly_ambiguous_cases": 2,
+        "exact_held_cases": 2,
+        "ambiguous_sent": 5,
+        "sent_wrong_preexisting_identity": 6,
+        "errors": 0
+      },
+      "after": {
+        "cases": 36,
+        "exact": 25,
+        "automatic": 24,
+        "coverage": 0.6666666666666666,
+        "incorrect_automatic": 5,
+        "conditional_auto_error": 0.20833333333333334,
+        "unnecessary_holds": 6,
+        "held_on_truly_ambiguous_cases": 6,
+        "exact_held_cases": 6,
+        "ambiguous_sent": 1,
+        "sent_wrong_preexisting_identity": 0,
+        "errors": 0
+      },
+      "coverage_floor": 23,
+      "meets_relative_coverage_floor": true,
+      "newly_held_previously_incorrect": [
+        "homonym_job",
+        "homonym_unknown",
+        "same_role",
+        "ambiguous_nickname",
+        "corrected_homonym",
+        "two_competing_orgs"
+      ],
+      "newly_held_previously_correct": [],
+      "remaining_incorrect_sent": [
+        "ordinary_word",
+        "named_role",
+        "known_org",
+        "ambiguous_they",
+        "unicode_particle"
+      ],
+      "rows": [
+        {
+          "id": "quiet_evening",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "ordinary_word",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "number_in_prose",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "mail_only",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "two_contacts",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "named_role",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "homonym_job",
+          "affected_spans": [
+            [
+              8,
+              11,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "homonym_unknown",
+          "affected_spans": [
+            [
+              0,
+              3,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "same_role",
+          "affected_spans": [
+            [
+              8,
+              11,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "new_no_registry",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "new_contrasted",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "new_pair",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "short_alias_new",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "repeated_name",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "confirmed_nickname",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "ambiguous_nickname",
+          "affected_spans": [
+            [
+              5,
+              7,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "corrected_homonym",
+          "affected_spans": [
+            [
+              17,
+              20,
+              "PERSON"
+            ],
+            [
+              43,
+              46,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "quoted_correction",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "known_org",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "short_org",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "affiliated_orgs",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "new_org",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "mixed_types",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "ambiguous_they",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "pronoun_no_anchor",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "anchored_pronoun",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "quoted_role",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "unicode_particle",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "family_role",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "role_without_registry",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "mention_contact",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "cold_contact_registry",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "alias_overflow",
+          "affected_spans": [
+            [
+              9,
+              12,
+              "PERSON"
+            ]
+          ],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "homonym_introduced",
+          "affected_spans": [],
+          "before": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": false,
+            "held": true,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "full_name_correction",
+          "affected_spans": [],
+          "before": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": true,
+            "exact": true,
+            "held": false,
+            "fully_resolvable": true,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        },
+        {
+          "id": "two_competing_orgs",
+          "affected_spans": [
+            [
+              9,
+              12,
+              "ORGANIZATION"
+            ]
+          ],
+          "before": {
+            "sent": true,
+            "exact": false,
+            "held": false,
+            "fully_resolvable": false,
+            "wrong_registered_id": true,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          },
+          "after": {
+            "sent": false,
+            "exact": true,
+            "held": true,
+            "fully_resolvable": false,
+            "wrong_registered_id": false,
+            "false_merge": false,
+            "false_split": false,
+            "error": null
+          }
+        }
+      ]
+    }
+  }
+}

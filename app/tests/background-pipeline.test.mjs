@@ -142,6 +142,141 @@ function setup(t, judge, topK = 5) {
   };
 }
 
+test('auto NER repairs confirmed aliases and holds matching homonyms plus dependent pronouns', async (t) => {
+  const db = database();
+  t.after(() => db.db.close());
+  const mock = runtime((m, index) => ({
+    action: index === 0 ? 'link_existing' : 'link_mention',
+    target: index === 0 ? m.candidates[0].entity_id : 'm1',
+    evidence: m.surface,
+  }));
+  let partial = false;
+  mock.detectEntities = async () =>
+    partial ? [{ type: 'PERSON', surface: '민', start: 2, end: 3 }] : [];
+  const engine = new BackgroundPipeline(nativeStorage(db), mock);
+  await engine.register('a', 'PERSON', '김민아', '', ['민아']);
+  await engine.register('a', 'PERSON', '박민아', '', ['민아']);
+  const text = '😀 민아를 만났다. 걔가 왔다.';
+  const prepared = await engine.prepare('a', 'r', 'day', text);
+  assert.deepEqual(
+    prepared.spans.map((s) => s.surface),
+    ['민아', '걔'],
+  );
+  assert.deepEqual(
+    prepared.plans.map((p) => p.action),
+    ['unresolved', 'unresolved'],
+  );
+  await assert.rejects(engine.finalize('a', 'r'), /confirmation_required/);
+  partial = true;
+  await assert.rejects(
+    engine.prepare('a', 'retry', 'day', text),
+    /alias_overlap_requires_review/,
+  );
+});
+
+test('one detected organization collision keeps review candidates and contacts without running the judge', async (t) => {
+  const db = database();
+  t.after(() => db.db.close());
+  let calls = 0;
+  const mock = runtime((m) => {
+    calls++;
+    return {
+      action: 'link_existing',
+      target: m.candidates[0].entity_id,
+      evidence: m.surface,
+    };
+  });
+  const name = 'studio a';
+  mock.detectEntities = async (text) => [span(text, name, 0, 'ORGANIZATION')];
+  const engine = new BackgroundPipeline(nativeStorage(db), mock);
+  const first = await engine.register('a', 'ORGANIZATION', 'Studio A');
+  const second = await engine.register(
+    'a',
+    'ORGANIZATION',
+    '두 번째 제작사',
+    '',
+    ['ＳＴＵＤＩＯ　Ａ'],
+  );
+  const text = '😀 010-1234-5678로 studio a에 전화했다.';
+  const auto = await engine.prepare('a', 'auto', 'day', text);
+  assert.equal(calls, 0);
+  assert.deepEqual(auto.plans, [
+    { mentionId: 'm2', action: 'unresolved', evidence: '' },
+  ]);
+  assert.deepEqual(
+    new Set(auto.bundle.mentions[0].candidates.map((c) => c.entity_id)),
+    new Set([first.id, second.id]),
+  );
+  assert.deepEqual(await engine.prepare('a', 'auto', 'day', text), auto);
+  await assert.rejects(engine.finalize('a', 'auto'), /confirmation_required/);
+  await assert.rejects(engine.roundtrip('a', 'auto'), /request_not_finalized/);
+  const reviewed = await engine.prepare('a', 'reviewed', 'day', text, [
+    span(text, name, 0, 'ORGANIZATION'),
+  ]);
+  assert.equal(calls, 1);
+  assert.deepEqual(auto.bundle, reviewed.bundle);
+  assert.equal(reviewed.plans[0].action, 'existing');
+  const wire = await engine.finalize('a', 'auto', [
+    { mentionId: 'm2', action: 'existing', entityId: second.id },
+  ]);
+  assert.equal(
+    wire.masked_text,
+    `😀 [PHONE_001]로 ${second.token}에 전화했다.`,
+  );
+  assert.equal(await engine.roundtrip('a', 'auto'), text);
+});
+
+test('registry-only collision and detected collision with a reference still use the judge', async (t) => {
+  const db = database();
+  t.after(() => db.db.close());
+  const requests = [];
+  const mock = runtime((m, index) => ({
+    action: index ? 'link_mention' : 'link_existing',
+    target: index ? 'm1' : m.candidates[0].entity_id,
+    evidence: m.surface,
+  }));
+  const decide = mock.decide;
+  mock.decide = (bundle) => {
+    requests.push(bundle.text);
+    return decide(bundle);
+  };
+  mock.detectEntities = async (text) =>
+    text.includes('그분') ? [span(text, '다온')] : [];
+  const engine = new BackgroundPipeline(nativeStorage(db), mock);
+  await engine.register('a', 'PERSON', '박다온', '', ['다온']);
+  await engine.register('a', 'PERSON', '이다온', '', ['다온']);
+  const hintText = '다온이 왔다.';
+  const hint = await engine.prepare('a', 'hint', 'day', hintText);
+  assert.deepEqual(hint.plans, [
+    { mentionId: 'm1', action: 'unresolved', evidence: '다온' },
+  ]);
+  const referenceText = '다온이 왔다. 그분도 웃었다.';
+  const mixed = await engine.prepare('a', 'mixed', 'day', referenceText);
+  assert.deepEqual(
+    mixed.plans.map((p) => p.action),
+    ['unresolved', 'unresolved'],
+  );
+  assert.deepEqual(requests, [hintText, referenceText]);
+});
+
+test('early collision still validates the full candidate input budget', async (t) => {
+  const db = database();
+  t.after(() => db.db.close());
+  const mock = runtime(() =>
+    assert.fail('must reject over-budget input before the judge'),
+  );
+  mock.detectEntities = async (text) => [span(text, '다온')];
+  const engine = new BackgroundPipeline(nativeStorage(db), mock);
+  for (let i = 0; i < 4; i++) {
+    const aliases = ['가', '나', '다', '라'].map((c) => c.repeat(990));
+    await engine.register('a', 'PERSON', '다온', '', aliases);
+  }
+  await assert.rejects(
+    engine.prepare('a', 'large', 'day', '다온'),
+    /link_input_budget_exceeded/,
+  );
+});
+
 test('새 이름·별칭·대명사와 연락처: 같은 토큰, 이모지 왕복, 전송 계약', async (t) => {
   const { engine, storage } = setup(t, (m, i) => ({
     action: i ? 'link_mention' : 'create_new',

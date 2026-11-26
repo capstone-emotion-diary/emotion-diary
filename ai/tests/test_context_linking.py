@@ -311,8 +311,8 @@ class ContextLinkingTest(unittest.TestCase):
     def test_loopback_only_and_short_non_thinking_json(self):
         with self.assertRaises(PrivacyError):
             LocalLinkJudge("https://example.com/v1")
-        judge = LocalLinkJudge()
-        with patch("privmask.linking.chat", return_value='{"decisions": []}') as mock:
+        judge = LocalLinkJudge(wire_format="compact")
+        with patch("privmask.linking.chat", return_value="[]") as mock:
             self.assertEqual(
                 judge.decide({"text": "", "mentions": []}), {"decisions": []}
             )

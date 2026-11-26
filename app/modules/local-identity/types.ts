@@ -10,6 +10,7 @@ export type Candidate = {
   status?: string;
   semantic_similarity?: number;
   recent_in_session?: boolean;
+  alias_match?: boolean;
 };
 
 export type LinkMention = {
@@ -26,6 +27,7 @@ export type LinkBundle = { text: string; mentions: LinkMention[] };
 
 export type LinkPlan = {
   mentionId: string;
+  antecedentId?: string;
   action: 'existing' | 'new' | 'unresolved';
   entityId?: string;
   newGroup?: string;

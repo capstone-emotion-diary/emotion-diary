@@ -1,0 +1,136 @@
+{
+  "scope": "One real warmed, alternating two-arm run per frozen diary, NER + E5 + native Qwen/student + local prepare/finalize; excludes model load and network. Both arms share the same Qwen worker; separate SQLite per arm and diary. PC only.",
+  "suite_sha": "a5fd94b0b25134e8f294d5aaa9c31c969de320eb528e220f8a728ce33e1b9666",
+  "model": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "head": "66117a32a05055ab06ed080ed3de5af7f5cd4c154abf4158adb348c63da458cf",
+  "env": {
+    "device": "NVIDIA GeForce RTX 4070 SUPER",
+    "event": "environment",
+    "gpu_model_bytes": 2491323904,
+    "n_batch": 256,
+    "n_ctx": 4096,
+    "n_ubatch": 256,
+    "repetitions": 1,
+    "revision": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+    "seed": 27481,
+    "threads": 2
+  },
+  "thresholds": 0.8,
+  "baseline": {
+    "cases": 24,
+    "sent": 17,
+    "correct_sent": 12,
+    "exact": 16,
+    "judge_calls": 19,
+    "held": 7,
+    "unneeded_holds": 3,
+    "error_ids": {},
+    "exposed_documents": {
+      "blind24-19": [
+        "물결홈기록관"
+      ],
+      "blind24-23": [
+        "쑥잎길배움터"
+      ]
+    },
+    "wrong_existing_ids": [
+      "blind24-14"
+    ],
+    "false_merges": [
+      "blind24-14"
+    ],
+    "false_splits": [],
+    "roundtrip_ok": 17,
+    "early_skip_ids": [
+      "blind24-10"
+    ]
+  },
+  "student": {
+    "cases": 24,
+    "sent": 17,
+    "correct_sent": 12,
+    "exact": 16,
+    "judge_calls": 19,
+    "held": 7,
+    "unneeded_holds": 3,
+    "error_ids": {},
+    "exposed_documents": {
+      "blind24-19": [
+        "물결홈기록관"
+      ],
+      "blind24-23": [
+        "쑥잎길배움터"
+      ]
+    },
+    "wrong_existing_ids": [
+      "blind24-14"
+    ],
+    "false_merges": [
+      "blind24-14"
+    ],
+    "false_splits": [],
+    "roundtrip_ok": 17,
+    "early_skip_ids": [
+      "blind24-10"
+    ]
+  },
+  "routing": {
+    "not_called": 5,
+    "student": 7,
+    "qwen": 12
+  },
+  "physical_qwen_calls": {
+    "baseline": 21,
+    "student": 14
+  },
+  "policy_changed": [],
+  "pending_changed": [],
+  "timings_ms": {
+    "all": {
+      "n": 24,
+      "baseline_p50_ms": 665.626,
+      "candidate_p50_ms": 324.4325,
+      "baseline_p95_ms": 1954.59,
+      "candidate_p95_ms": 1791.209,
+      "median_paired_saving_ms": 21.702,
+      "candidate_faster_cases": 17
+    },
+    "joint_ready": {
+      "n": 17,
+      "baseline_p50_ms": 724.344,
+      "candidate_p50_ms": 111.435,
+      "baseline_p95_ms": 1231.107,
+      "candidate_p95_ms": 1188.608,
+      "median_paired_saving_ms": 26.646,
+      "candidate_faster_cases": 12
+    },
+    "joint_held": {
+      "n": 7,
+      "baseline_p50_ms": 540.628,
+      "candidate_p50_ms": 532.35,
+      "baseline_p95_ms": 2580.455,
+      "candidate_p95_ms": 2522.817,
+      "median_paired_saving_ms": 8.278,
+      "candidate_faster_cases": 5
+    },
+    "student_taken": {
+      "n": 7,
+      "baseline_p50_ms": 606.908,
+      "candidate_p50_ms": 107.003,
+      "baseline_p95_ms": 942.324,
+      "candidate_p95_ms": 139.537,
+      "median_paired_saving_ms": 581.915,
+      "candidate_faster_cases": 7
+    },
+    "student_fallback": {
+      "n": 12,
+      "baseline_p50_ms": 823.5625,
+      "candidate_p50_ms": 876.438,
+      "baseline_p95_ms": 2580.455,
+      "candidate_p95_ms": 2522.817,
+      "median_paired_saving_ms": 6.424,
+      "candidate_faster_cases": 7
+    }
+  },
+  "raw_sha256": "b1a187b5434190c93f2008f07605570ce03685b22f300ae6db51746e0f3c8349"
+}

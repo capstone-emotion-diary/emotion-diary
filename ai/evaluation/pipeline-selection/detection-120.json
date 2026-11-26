@@ -1,0 +1,934 @@
+{
+  "suite_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+  "cases": 120,
+  "onnxruntime": "1.23.2",
+  "ort_cpu_threads": 1,
+  "excluded_references": 14,
+  "scope": "direct .detect(text) only, before alias repair/reference handling/candidate retrieval/Qwen/confirmation",
+  "current-int8": {
+    "identity": "0fa5c3e4db73466e608a8e1f61e6d1a3b665ccf3c2242292bc0992c9deefec5d",
+    "by_type": {
+      "PERSON": {
+        "gold": 108,
+        "exact_typed": 91,
+        "contained_typed": 93,
+        "contained_any_type": 93,
+        "covered_union_any_type": 93,
+        "uncovered": 10,
+        "partial": 5
+      },
+      "ORGANIZATION": {
+        "gold": 30,
+        "partial": 4,
+        "exact_typed": 5,
+        "contained_typed": 5,
+        "contained_any_type": 8,
+        "covered_union_any_type": 8,
+        "uncovered": 18
+      },
+      "EMAIL": {
+        "gold": 9,
+        "exact_typed": 9,
+        "contained_typed": 9,
+        "contained_any_type": 9,
+        "covered_union_any_type": 9
+      },
+      "PHONE": {
+        "gold": 8,
+        "uncovered": 3,
+        "exact_typed": 5,
+        "contained_typed": 5,
+        "contained_any_type": 5,
+        "covered_union_any_type": 5
+      }
+    },
+    "incomplete": [
+      {
+        "case": "c_dotted",
+        "surface": "010.0000.3762",
+        "type": "PHONE",
+        "location": [
+          23,
+          36
+        ],
+        "all_missing": true,
+        "visible": "010.0000.3762"
+      },
+      {
+        "case": "c_nickname",
+        "surface": "구름못",
+        "type": "PERSON",
+        "location": [
+          0,
+          3
+        ],
+        "all_missing": true,
+        "visible": "구름못"
+      },
+      {
+        "case": "a_32",
+        "surface": "물마루인쇄소",
+        "type": "ORGANIZATION",
+        "location": [
+          5,
+          11
+        ],
+        "all_missing": false,
+        "visible": "물마루쇄소"
+      },
+      {
+        "case": "c_choir",
+        "surface": "구해듬",
+        "type": "PERSON",
+        "location": [
+          0,
+          3
+        ],
+        "all_missing": true,
+        "visible": "구해듬"
+      },
+      {
+        "case": "c_choir",
+        "surface": "풀빛낭독회",
+        "type": "ORGANIZATION",
+        "location": [
+          30,
+          35
+        ],
+        "all_missing": true,
+        "visible": "풀빛낭독회"
+      },
+      {
+        "case": "c_choir",
+        "surface": "물안개합주회",
+        "type": "ORGANIZATION",
+        "location": [
+          54,
+          60
+        ],
+        "all_missing": true,
+        "visible": "물안개합주회"
+      },
+      {
+        "case": "b_bookclub",
+        "surface": "수수",
+        "type": "ORGANIZATION",
+        "location": [
+          6,
+          8
+        ],
+        "all_missing": true,
+        "visible": "수수"
+      },
+      {
+        "case": "c_landline",
+        "surface": "02-0000-1867",
+        "type": "PHONE",
+        "location": [
+          35,
+          47
+        ],
+        "all_missing": true,
+        "visible": "02-0000-1867"
+      },
+      {
+        "case": "c_mailphone",
+        "surface": "031-000-5048",
+        "type": "PHONE",
+        "location": [
+          55,
+          67
+        ],
+        "all_missing": true,
+        "visible": "031-000-5048"
+      },
+      {
+        "case": "a_30",
+        "surface": "소목별음악당",
+        "type": "ORGANIZATION",
+        "location": [
+          15,
+          21
+        ],
+        "all_missing": true,
+        "visible": "소목별음악당"
+      },
+      {
+        "case": "a_21",
+        "surface": "콩자루",
+        "type": "PERSON",
+        "location": [
+          21,
+          24
+        ],
+        "all_missing": true,
+        "visible": "콩자루"
+      },
+      {
+        "case": "c_voice",
+        "surface": "정솔뫼",
+        "type": "PERSON",
+        "location": [
+          7,
+          10
+        ],
+        "all_missing": false,
+        "visible": "솔뫼"
+      },
+      {
+        "case": "c_repair",
+        "surface": "설여강",
+        "type": "PERSON",
+        "location": [
+          26,
+          29
+        ],
+        "all_missing": true,
+        "visible": "설여강"
+      },
+      {
+        "case": "a_15",
+        "surface": "강보하",
+        "type": "PERSON",
+        "location": [
+          25,
+          28
+        ],
+        "all_missing": true,
+        "visible": "강보하"
+      },
+      {
+        "case": "c_book",
+        "surface": "모이선",
+        "type": "PERSON",
+        "location": [
+          7,
+          10
+        ],
+        "all_missing": false,
+        "visible": "모이"
+      },
+      {
+        "case": "b_new_zine",
+        "surface": "논둑영상모임",
+        "type": "ORGANIZATION",
+        "location": [
+          8,
+          14
+        ],
+        "all_missing": true,
+        "visible": "논둑영상모임"
+      },
+      {
+        "case": "b_new_zine",
+        "surface": "논영상",
+        "type": "ORGANIZATION",
+        "location": [
+          41,
+          44
+        ],
+        "all_missing": true,
+        "visible": "논영상"
+      },
+      {
+        "case": "c_assoc",
+        "surface": "솔비늘산책기록회",
+        "type": "ORGANIZATION",
+        "location": [
+          0,
+          8
+        ],
+        "all_missing": true,
+        "visible": "솔비늘산책기록회"
+      },
+      {
+        "case": "c_assoc",
+        "surface": "솔기회",
+        "type": "ORGANIZATION",
+        "location": [
+          28,
+          31
+        ],
+        "all_missing": true,
+        "visible": "솔기회"
+      },
+      {
+        "case": "b_consent",
+        "surface": "장소리",
+        "type": "PERSON",
+        "location": [
+          6,
+          9
+        ],
+        "all_missing": false,
+        "visible": "리"
+      },
+      {
+        "case": "c_relay",
+        "surface": "바람골구술연구회",
+        "type": "ORGANIZATION",
+        "location": [
+          11,
+          19
+        ],
+        "all_missing": false,
+        "visible": "바람골"
+      },
+      {
+        "case": "c_relay",
+        "surface": "작은등불방송반",
+        "type": "ORGANIZATION",
+        "location": [
+          45,
+          52
+        ],
+        "all_missing": false,
+        "visible": "작"
+      },
+      {
+        "case": "c_team",
+        "surface": "귤감독",
+        "type": "PERSON",
+        "location": [
+          38,
+          41
+        ],
+        "all_missing": false,
+        "visible": "감독"
+      },
+      {
+        "case": "a_20",
+        "surface": "봄이",
+        "type": "PERSON",
+        "location": [
+          37,
+          39
+        ],
+        "all_missing": false,
+        "visible": "이"
+      },
+      {
+        "case": "c_seal",
+        "surface": "물목회",
+        "type": "ORGANIZATION",
+        "location": [
+          10,
+          13
+        ],
+        "all_missing": true,
+        "visible": "물목회"
+      },
+      {
+        "case": "c_press",
+        "surface": "달가지인쇄소",
+        "type": "ORGANIZATION",
+        "location": [
+          19,
+          25
+        ],
+        "all_missing": true,
+        "visible": "달가지인쇄소"
+      },
+      {
+        "case": "c_shelter",
+        "surface": "갈모끝도서관",
+        "type": "ORGANIZATION",
+        "location": [
+          25,
+          31
+        ],
+        "all_missing": true,
+        "visible": "갈모끝도서관"
+      },
+      {
+        "case": "c_shelter",
+        "surface": "갈모끝소극장",
+        "type": "ORGANIZATION",
+        "location": [
+          43,
+          49
+        ],
+        "all_missing": true,
+        "visible": "갈모끝소극장"
+      },
+      {
+        "case": "b_issuer",
+        "surface": "잔물결박물관",
+        "type": "ORGANIZATION",
+        "location": [
+          12,
+          18
+        ],
+        "all_missing": true,
+        "visible": "잔물결박물관"
+      },
+      {
+        "case": "c_chalk",
+        "surface": "흰분필",
+        "type": "PERSON",
+        "location": [
+          12,
+          15
+        ],
+        "all_missing": true,
+        "visible": "흰분필"
+      },
+      {
+        "case": "b_ribbon",
+        "surface": "흰종이",
+        "type": "ORGANIZATION",
+        "location": [
+          9,
+          12
+        ],
+        "all_missing": true,
+        "visible": "흰종이"
+      },
+      {
+        "case": "a_39",
+        "surface": "종달",
+        "type": "PERSON",
+        "location": [
+          14,
+          16
+        ],
+        "all_missing": true,
+        "visible": "종달"
+      },
+      {
+        "case": "a_31",
+        "surface": "오롯순환공방",
+        "type": "ORGANIZATION",
+        "location": [
+          15,
+          21
+        ],
+        "all_missing": true,
+        "visible": "오롯순환공방"
+      },
+      {
+        "case": "c_braille",
+        "surface": "해설단",
+        "type": "ORGANIZATION",
+        "location": [
+          7,
+          10
+        ],
+        "all_missing": false,
+        "visible": "해설"
+      },
+      {
+        "case": "b_new_clay",
+        "surface": "홍시",
+        "type": "PERSON",
+        "location": [
+          33,
+          35
+        ],
+        "all_missing": true,
+        "visible": "홍시"
+      },
+      {
+        "case": "a_33",
+        "surface": "잔물결생활기록관",
+        "type": "ORGANIZATION",
+        "location": [
+          13,
+          21
+        ],
+        "all_missing": true,
+        "visible": "잔물결생활기록관"
+      },
+      {
+        "case": "a_33",
+        "surface": "잔기록",
+        "type": "ORGANIZATION",
+        "location": [
+          64,
+          67
+        ],
+        "all_missing": true,
+        "visible": "잔기록"
+      },
+      {
+        "case": "b_twoshadows",
+        "surface": "솔바람",
+        "type": "PERSON",
+        "location": [
+          16,
+          19
+        ],
+        "all_missing": true,
+        "visible": "솔바람"
+      },
+      {
+        "case": "c_nickname_unknown",
+        "surface": "톱밥별",
+        "type": "PERSON",
+        "location": [
+          6,
+          9
+        ],
+        "all_missing": true,
+        "visible": "톱밥별"
+      },
+      {
+        "case": "c_spacing",
+        "surface": "서릿결영상회",
+        "type": "ORGANIZATION",
+        "location": [
+          45,
+          51
+        ],
+        "all_missing": true,
+        "visible": "서릿결영상회"
+      }
+    ],
+    "detector_errors": [],
+    "predicted": 138,
+    "predictions_that_exactly_match_excluded_references": 0
+  },
+  "combined-fp32": {
+    "identity": "0bbf9066ea969e6f28bf64ac7823f00db8f9ca5e98c5fc99e365c57995d68ec0",
+    "by_type": {
+      "PERSON": {
+        "gold": 108,
+        "exact_typed": 92,
+        "contained_typed": 94,
+        "contained_any_type": 94,
+        "covered_union_any_type": 94,
+        "uncovered": 8,
+        "partial": 6
+      },
+      "ORGANIZATION": {
+        "gold": 30,
+        "partial": 4,
+        "exact_typed": 5,
+        "contained_typed": 5,
+        "contained_any_type": 7,
+        "covered_union_any_type": 8,
+        "uncovered": 18
+      },
+      "EMAIL": {
+        "gold": 9,
+        "exact_typed": 9,
+        "contained_typed": 9,
+        "contained_any_type": 9,
+        "covered_union_any_type": 9
+      },
+      "PHONE": {
+        "gold": 8,
+        "exact_typed": 8,
+        "contained_typed": 8,
+        "contained_any_type": 8,
+        "covered_union_any_type": 8
+      }
+    },
+    "incomplete": [
+      {
+        "case": "c_nickname",
+        "surface": "구름못",
+        "type": "PERSON",
+        "location": [
+          0,
+          3
+        ],
+        "all_missing": true,
+        "visible": "구름못"
+      },
+      {
+        "case": "a_32",
+        "surface": "물마루인쇄소",
+        "type": "ORGANIZATION",
+        "location": [
+          5,
+          11
+        ],
+        "all_missing": false,
+        "visible": "마루"
+      },
+      {
+        "case": "c_choir",
+        "surface": "구해듬",
+        "type": "PERSON",
+        "location": [
+          0,
+          3
+        ],
+        "all_missing": true,
+        "visible": "구해듬"
+      },
+      {
+        "case": "c_choir",
+        "surface": "풀빛낭독회",
+        "type": "ORGANIZATION",
+        "location": [
+          30,
+          35
+        ],
+        "all_missing": true,
+        "visible": "풀빛낭독회"
+      },
+      {
+        "case": "c_choir",
+        "surface": "물안개합주회",
+        "type": "ORGANIZATION",
+        "location": [
+          54,
+          60
+        ],
+        "all_missing": true,
+        "visible": "물안개합주회"
+      },
+      {
+        "case": "b_bookclub",
+        "surface": "수수",
+        "type": "ORGANIZATION",
+        "location": [
+          6,
+          8
+        ],
+        "all_missing": true,
+        "visible": "수수"
+      },
+      {
+        "case": "a_30",
+        "surface": "소목별음악당",
+        "type": "ORGANIZATION",
+        "location": [
+          15,
+          21
+        ],
+        "all_missing": true,
+        "visible": "소목별음악당"
+      },
+      {
+        "case": "a_21",
+        "surface": "콩자루",
+        "type": "PERSON",
+        "location": [
+          21,
+          24
+        ],
+        "all_missing": true,
+        "visible": "콩자루"
+      },
+      {
+        "case": "c_repair",
+        "surface": "설여강",
+        "type": "PERSON",
+        "location": [
+          26,
+          29
+        ],
+        "all_missing": false,
+        "visible": "여강"
+      },
+      {
+        "case": "a_15",
+        "surface": "강보하",
+        "type": "PERSON",
+        "location": [
+          25,
+          28
+        ],
+        "all_missing": false,
+        "visible": "강하"
+      },
+      {
+        "case": "c_book",
+        "surface": "모이선",
+        "type": "PERSON",
+        "location": [
+          7,
+          10
+        ],
+        "all_missing": false,
+        "visible": "모이"
+      },
+      {
+        "case": "b_new_zine",
+        "surface": "논둑영상모임",
+        "type": "ORGANIZATION",
+        "location": [
+          8,
+          14
+        ],
+        "all_missing": true,
+        "visible": "논둑영상모임"
+      },
+      {
+        "case": "b_new_zine",
+        "surface": "논영상",
+        "type": "ORGANIZATION",
+        "location": [
+          41,
+          44
+        ],
+        "all_missing": true,
+        "visible": "논영상"
+      },
+      {
+        "case": "c_assoc",
+        "surface": "솔비늘산책기록회",
+        "type": "ORGANIZATION",
+        "location": [
+          0,
+          8
+        ],
+        "all_missing": true,
+        "visible": "솔비늘산책기록회"
+      },
+      {
+        "case": "c_assoc",
+        "surface": "솔기회",
+        "type": "ORGANIZATION",
+        "location": [
+          28,
+          31
+        ],
+        "all_missing": true,
+        "visible": "솔기회"
+      },
+      {
+        "case": "b_consent",
+        "surface": "장소리",
+        "type": "PERSON",
+        "location": [
+          6,
+          9
+        ],
+        "all_missing": true,
+        "visible": "장소리"
+      },
+      {
+        "case": "c_relay",
+        "surface": "바람골구술연구회",
+        "type": "ORGANIZATION",
+        "location": [
+          11,
+          19
+        ],
+        "all_missing": false,
+        "visible": "바람골"
+      },
+      {
+        "case": "c_relay",
+        "surface": "작은등불방송반",
+        "type": "ORGANIZATION",
+        "location": [
+          45,
+          52
+        ],
+        "all_missing": false,
+        "visible": "작"
+      },
+      {
+        "case": "c_team",
+        "surface": "귤감독",
+        "type": "PERSON",
+        "location": [
+          38,
+          41
+        ],
+        "all_missing": false,
+        "visible": "감독"
+      },
+      {
+        "case": "a_20",
+        "surface": "봄이",
+        "type": "PERSON",
+        "location": [
+          37,
+          39
+        ],
+        "all_missing": false,
+        "visible": "이"
+      },
+      {
+        "case": "c_seal",
+        "surface": "물목회",
+        "type": "ORGANIZATION",
+        "location": [
+          10,
+          13
+        ],
+        "all_missing": true,
+        "visible": "물목회"
+      },
+      {
+        "case": "c_press",
+        "surface": "달가지인쇄소",
+        "type": "ORGANIZATION",
+        "location": [
+          19,
+          25
+        ],
+        "all_missing": true,
+        "visible": "달가지인쇄소"
+      },
+      {
+        "case": "c_shelter",
+        "surface": "갈모끝도서관",
+        "type": "ORGANIZATION",
+        "location": [
+          25,
+          31
+        ],
+        "all_missing": true,
+        "visible": "갈모끝도서관"
+      },
+      {
+        "case": "c_shelter",
+        "surface": "갈모끝소극장",
+        "type": "ORGANIZATION",
+        "location": [
+          43,
+          49
+        ],
+        "all_missing": true,
+        "visible": "갈모끝소극장"
+      },
+      {
+        "case": "b_issuer",
+        "surface": "잔물결박물관",
+        "type": "ORGANIZATION",
+        "location": [
+          12,
+          18
+        ],
+        "all_missing": true,
+        "visible": "잔물결박물관"
+      },
+      {
+        "case": "c_chalk",
+        "surface": "흰분필",
+        "type": "PERSON",
+        "location": [
+          12,
+          15
+        ],
+        "all_missing": true,
+        "visible": "흰분필"
+      },
+      {
+        "case": "b_ribbon",
+        "surface": "흰종이",
+        "type": "ORGANIZATION",
+        "location": [
+          9,
+          12
+        ],
+        "all_missing": true,
+        "visible": "흰종이"
+      },
+      {
+        "case": "a_39",
+        "surface": "종달",
+        "type": "PERSON",
+        "location": [
+          14,
+          16
+        ],
+        "all_missing": true,
+        "visible": "종달"
+      },
+      {
+        "case": "a_31",
+        "surface": "오롯순환공방",
+        "type": "ORGANIZATION",
+        "location": [
+          15,
+          21
+        ],
+        "all_missing": true,
+        "visible": "오롯순환공방"
+      },
+      {
+        "case": "c_braille",
+        "surface": "해설단",
+        "type": "ORGANIZATION",
+        "location": [
+          7,
+          10
+        ],
+        "all_missing": false,
+        "visible": "해설"
+      },
+      {
+        "case": "b_new_clay",
+        "surface": "홍시",
+        "type": "PERSON",
+        "location": [
+          33,
+          35
+        ],
+        "all_missing": false,
+        "visible": "홍"
+      },
+      {
+        "case": "a_33",
+        "surface": "잔물결생활기록관",
+        "type": "ORGANIZATION",
+        "location": [
+          13,
+          21
+        ],
+        "all_missing": true,
+        "visible": "잔물결생활기록관"
+      },
+      {
+        "case": "a_33",
+        "surface": "잔기록",
+        "type": "ORGANIZATION",
+        "location": [
+          64,
+          67
+        ],
+        "all_missing": true,
+        "visible": "잔기록"
+      },
+      {
+        "case": "b_twoshadows",
+        "surface": "솔바람",
+        "type": "PERSON",
+        "location": [
+          16,
+          19
+        ],
+        "all_missing": true,
+        "visible": "솔바람"
+      },
+      {
+        "case": "c_nickname_unknown",
+        "surface": "톱밥별",
+        "type": "PERSON",
+        "location": [
+          6,
+          9
+        ],
+        "all_missing": true,
+        "visible": "톱밥별"
+      },
+      {
+        "case": "c_spacing",
+        "surface": "서릿결영상회",
+        "type": "ORGANIZATION",
+        "location": [
+          45,
+          51
+        ],
+        "all_missing": true,
+        "visible": "서릿결영상회"
+      }
+    ],
+    "detector_errors": [],
+    "predicted": 144,
+    "predictions_that_exactly_match_excluded_references": 0
+  },
+  "shared_complete_organization_misses": 18,
+  "partial_organization_misses_current_combined": [
+    4,
+    4
+  ]
+}

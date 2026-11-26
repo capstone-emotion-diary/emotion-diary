@@ -1,0 +1,71 @@
+{
+  "model": "kakaocorp/kanana-2-3b-instruct",
+  "official_revision": "6a5d7889964c4c590299d16e309eabab1f73f8a9",
+  "official_files_sha256": {
+    "chat_template.jinja": "b8ee6b31575eada17ebbe73d3f1ac65d3efde64f0a25ff922031dec7e1cae3e3",
+    "config.json": "b20745cf6680cab720a708142b99d995455780d270783c9bbd7496443a8697a3",
+    "generation_config.json": "8fb800a4ed31f6042adf130656f096b03af97fc935d8e360e93c01353d42262e",
+    "tokenizer.json": "1c4be9ecf77c926456fb82d4cf07ff1218a91907f3408f44895d2b01e0f2b5ab",
+    "tokenizer_config.json": "1cdee8fcd4f6209e07e6d9966c8a3ff2d738830d79475193e94e448e153ae2d5"
+  },
+  "gguf_repository": "mradermacher/kanana-2-3b-instruct-GGUF",
+  "gguf_revision": "45a8a3e5925aa2c3615f6ed49fbc308132c9b587",
+  "gguf_filename": "kanana-2-3b-instruct.Q4_K_M.gguf",
+  "gguf_bytes": 2161793920,
+  "gguf_sha256": "d76035e014a198801ccc1d6f83f59f64a7bf6969b23773d6311e1696a828d74c",
+  "gguf_tensor_count": 355,
+  "official_rope_scaling": {
+    "factor": 40.0,
+    "original_max_position_embeddings": 4096,
+    "rope_type": "yarn"
+  },
+  "gguf_metadata": {
+    "general.architecture": "qwen3",
+    "qwen3.block_count": 32,
+    "qwen3.context_length": 32768,
+    "qwen3.embedding_length": 2560,
+    "qwen3.feed_forward_length": 8192,
+    "qwen3.attention.head_count": 32,
+    "qwen3.attention.head_count_kv": 8,
+    "qwen3.rope.scaling.type": "yarn",
+    "qwen3.rope.scaling.factor": 40.0,
+    "qwen3.rope.scaling.original_context_length": 4096,
+    "qwen3.rope.freq_base": 10000.0,
+    "qwen3.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+    "qwen3.attention.key_length": 128,
+    "qwen3.attention.value_length": 128,
+    "tokenizer.ggml.model": "gpt2",
+    "tokenizer.ggml.pre": "kanana2",
+    "tokenizer.ggml.bos_token_id": 128000,
+    "tokenizer.ggml.eos_token_id": 128010,
+    "tokenizer.ggml.padding_token_id": 128001,
+    "tokenizer.ggml.add_bos_token": true,
+    "tokenizer.ggml.add_sep_token": false,
+    "chat_template_sha256": "b8ee6b31575eada17ebbe73d3f1ac65d3efde64f0a25ff922031dec7e1cae3e3",
+    "general.quantization_version": 2,
+    "general.file_type": 15,
+    "general.source.url": "https://huggingface.co/kakaocorp/kanana-2-3b-instruct"
+  },
+  "tokenizer_validation": {
+    "suite": "confirmation-diary-120-v1",
+    "cases": 120,
+    "token_count": 4844,
+    "hf_equals_native": true,
+    "native_backend": "llama-tokenize vocab-only CPU b11879",
+    "official_tokenizer_sha256": "1c4be9ecf77c926456fb82d4cf07ff1218a91907f3408f44895d2b01e0f2b5ab",
+    "aggregate_prompt_sha256": "f3973f944977116fb07d4303f36377fa44a90f18eb2bbb55d138cc643b366445",
+    "token_ids_sha256": "455bdc116abd4c69c6905bd8971d0a08f879405b49ad9a2ce1aab505a93e690b",
+    "native_command": [
+      "/cuda/llama-b11879/llama-tokenize",
+      "-m",
+      "/models/kanana-2-3b-instruct.Q4_K_M.gguf",
+      "-f",
+      "/out/prompt.txt",
+      "--no-bos",
+      "--ids",
+      "--log-disable"
+    ]
+  },
+  "server_template_override": "tokenizer.ggml.add_bos_token=bool:false to reproduce HF chat template, which tokenizes already-rendered input without an extra BOS",
+  "semantic_policy": "input wire format and decision grammar unchanged; omit Qwen-only /no_think literal and select official Kanana no_think mode"
+}

@@ -1,0 +1,180 @@
+{
+  "suite": "staged-independent-24-v1.json",
+  "corpus_sha256": "a5fd94b0b25134e8f294d5aaa9c31c969de320eb528e220f8a728ce33e1b9666",
+  "evidence": "runtime/next-qwen-study-20261126/optimization/staged-independent-24/rows.jsonl",
+  "raw_sha256": "76f68e65a97bb09a3009824585d32b5e24db05b8bea6397c0cc3e1fd58c7dec4",
+  "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "detector": "19d91d696211c4164dcd676dd66453092229d21c7bec6921473fccfc1a3cc0b3",
+  "design": "Purposive new synthetic Korean cases written by a single author before holdout inference, frozen along with answer keys. No registry canonicals or complete diary text overlap with the previous 120. Tests stress features by design, so frequencies do not estimate mobile users.",
+  "novelty_check": {
+    "confirmation-diary-120-v1.json": 120,
+    "confirmation-diary-v1.json": 24,
+    "blinded-diary-v1.json": 36
+  },
+  "pre_inference_correction": {
+    "preliminary_sha256": "c92e4a7da47df72c92977cce21f79834fb56e346aabff0f5db648be2bbc60946",
+    "reason": "Before any inference, found an exact nickname shared with the development corpus when additionally checking aliases and annotated surfaces. Replaced that nickname (same character count) in one diary only, preserving gold targets and offsets."
+  },
+  "coverage": {
+    "cases": 24,
+    "annotations": 34,
+    "types": {
+      "PERSON": 27,
+      "ORGANIZATION": 7
+    },
+    "source": {
+      "name": 31,
+      "reference": 3
+    },
+    "targets": {
+      "new": 8,
+      "registered": 22,
+      "ambiguous": 4
+    },
+    "coverage": {
+      "zero_gold_mentions": 3,
+      "one_gold_mention": 9,
+      "two_or_more_gold_mentions": 12,
+      "any_ambiguous": 4,
+      "any_new": 6,
+      "with_registered_candidates_seeded": 18
+    }
+  },
+  "arms": {
+    "baseline": {
+      "correct_cases_including_correct_holds": 16,
+      "automatic_transfers": 17,
+      "correct_automatic_transfers": 12,
+      "wrong_automatic_transfers": 5,
+      "unsafe_ambiguous_transfers": 0,
+      "wrong_existing_automatic_ids": [
+        "blind24-14"
+      ],
+      "raw_name_exposed_cases_and_spans": {
+        "blind24-19": [
+          "물결홈기록관"
+        ],
+        "blind24-23": [
+          "쑥잎길배움터"
+        ]
+      },
+      "gold_restoration_correct": 9,
+      "gold_restoration_compared": 14,
+      "errors": {},
+      "judge_routed_cases": 19,
+      "physical_model_calls": 19,
+      "routes": {
+        "no_judge": 5,
+        "original": 19
+      },
+      "second_pass_ids": []
+    },
+    "staged": {
+      "correct_cases_including_correct_holds": 16,
+      "automatic_transfers": 17,
+      "correct_automatic_transfers": 12,
+      "wrong_automatic_transfers": 5,
+      "unsafe_ambiguous_transfers": 0,
+      "wrong_existing_automatic_ids": [
+        "blind24-14"
+      ],
+      "raw_name_exposed_cases_and_spans": {
+        "blind24-19": [
+          "물결홈기록관"
+        ],
+        "blind24-23": [
+          "쑥잎길배움터"
+        ]
+      },
+      "gold_restoration_correct": 9,
+      "gold_restoration_compared": 14,
+      "errors": {},
+      "judge_routed_cases": 19,
+      "physical_model_calls": 21,
+      "routes": {
+        "no_judge": 5,
+        "original_no_candidates": 4,
+        "short": 13,
+        "short_unresolved_then_original": 2
+      },
+      "second_pass_ids": [
+        "blind24-16",
+        "blind24-24"
+      ]
+    }
+  },
+  "lost_correct_transfer_ids": [],
+  "gained_correct_transfer_ids": [],
+  "changed_sent_ids": [],
+  "changed_masked_wire_or_issued_ids": [],
+  "changed_answers_ids": [],
+  "changed_pending_snapshot_ids": [],
+  "paired_disposition_ms": {
+    "all": {
+      "n": 24,
+      "baseline_median_ms": 845.25,
+      "staged_median_ms": 688.55,
+      "baseline_p95_ms": 1677.73,
+      "staged_p95_ms": 1859.7,
+      "faster": 16,
+      "median_paired_saved_ms": 290.14,
+      "descriptive_pair_resampling_interval_ms": [
+        -1.32,
+        558.02
+      ]
+    },
+    "both_model_routed": {
+      "n": 19,
+      "baseline_median_ms": 1098.78,
+      "staged_median_ms": 804.51,
+      "baseline_p95_ms": 2483.64,
+      "staged_p95_ms": 2597.07,
+      "faster": 14,
+      "median_paired_saved_ms": 349.54,
+      "descriptive_pair_resampling_interval_ms": [
+        15.02,
+        593.98
+      ]
+    },
+    "both_sent": {
+      "n": 17,
+      "baseline_median_ms": 831.21,
+      "staged_median_ms": 764.0,
+      "baseline_p95_ms": 1677.73,
+      "staged_p95_ms": 1048.57,
+      "faster": 13,
+      "median_paired_saved_ms": 299.05,
+      "descriptive_pair_resampling_interval_ms": [
+        1.48,
+        593.98
+      ]
+    },
+    "both_correct_transfers": {
+      "n": 12,
+      "baseline_median_ms": 808.29,
+      "staged_median_ms": 570.89,
+      "baseline_p95_ms": 1525.58,
+      "staged_p95_ms": 967.56,
+      "faster": 10,
+      "median_paired_saved_ms": 290.14,
+      "descriptive_pair_resampling_interval_ms": [
+        2.53,
+        575.71
+      ]
+    },
+    "retried": {
+      "n": 2,
+      "baseline_median_ms": 1064.83,
+      "staged_median_ms": 1730.87,
+      "baseline_p95_ms": 1650.58,
+      "staged_p95_ms": 2597.07,
+      "faster": 0,
+      "median_paired_saved_ms": -666.04,
+      "descriptive_pair_resampling_interval_ms": [
+        -946.49,
+        -385.59
+      ]
+    }
+  },
+  "timing_method": "One observation per case and arm, alternating arm order, one fresh SQLite file per case/arm. Intervals describe resampling the fixed paired artificial cases (10,000 resamples, seed 741955). One PC, no independent latency replicates, no population uncertainty estimate. Outgoing means locally finalized payload, with no external transmission."
+}

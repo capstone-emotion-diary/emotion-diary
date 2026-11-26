@@ -53,7 +53,7 @@ class ReplyPreview:
                 if (
                     not mixed
                     or mixed.end() > self.limit
-                    or rule_mentions(reply[: mixed.end()])
+                    or rule_mentions(reply[: mixed.end()], extended=True)
                 ):
                     break
                 end = mixed.end()

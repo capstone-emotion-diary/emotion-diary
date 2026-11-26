@@ -213,6 +213,7 @@ export function validateDecisions(
     if (!evidence || mention.alias_overflow) {
       plan = { mentionId: mention.mention_id, action: 'unresolved', evidence };
     }
+    if (d.action === 'link_mention') plan.antecedentId = target;
     plans.push(plan);
   }
   return plans;

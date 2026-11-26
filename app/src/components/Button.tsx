@@ -5,7 +5,7 @@ import { colors, radius, typography } from '../theme/tokens';
 type ButtonProps = {
   label: string;
   onPress?: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'tonal' | 'ghost';
   fullWidth?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
@@ -44,6 +44,7 @@ export function Button({
 const labelColors = {
   primary: colors.textOnPrimary,
   secondary: colors.textPrimary,
+  tonal: colors.brandOnContainer,
   ghost: colors.brandPrimary,
 } as const;
 
@@ -71,6 +72,9 @@ const variantStyles = StyleSheet.create({
     backgroundColor: colors.bgSurface,
     borderWidth: 1,
     borderColor: colors.borderStrong,
+  },
+  tonal: {
+    backgroundColor: colors.brandPrimaryContainer,
   },
   ghost: {},
 });

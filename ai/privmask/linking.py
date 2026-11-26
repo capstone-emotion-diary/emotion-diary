@@ -107,49 +107,62 @@ evidence는 전달된 현재 원문의 짧은 연속 부분 문자열을 복사�
 현재 입력에 대한 JSON 외 설명이나 사고 과정을 출력하지 마라. /no_think"""
 
 
+DEFAULT_LINK_FORMAT = "input"
+DEFAULT_LINK_MODEL = "Qwen3-4B-Q4_K_M"
+
+
 class LocalLinkJudge:
     """PC에서는 loopback llama-server, Android에서는 같은 계약의 네이티브 추론으로 교체."""
 
     def __init__(
         self,
         base_url="http://127.0.0.1:8081/v1",
-        model="Qwen3-1.7B-Q4_K_M",
+        model=DEFAULT_LINK_MODEL,
         *,
         model_revision=None,
         max_tokens=768,
+        wire_format=DEFAULT_LINK_FORMAT,
     ):
         self.base_url = check_url(base_url, local_only=True)
         self.model = model
+        self.wire_format = wire_format
         self.max_tokens = max_tokens
-        self.identity = fingerprint(
-            [
-                "local-link-judge-v3-bounded-grammar",
-                self.base_url,
-                model,
-                model_revision,
-                max_tokens,
-                SYSTEM,
-            ]
-        )
+        from .link_wire import FORMATS, INPUT_GUIDE, OUTPUT_GUIDE
+
+        if wire_format not in FORMATS:
+            raise ValueError("unknown identity wire format")
+        config = [
+            "local-link-judge-v3-bounded-grammar",
+            self.base_url,
+            model,
+            model_revision,
+            max_tokens,
+            SYSTEM,
+        ]
+        if wire_format != "legacy":
+            config.extend(["compact-link-v3", wire_format, INPUT_GUIDE, OUTPUT_GUIDE])
+        self.identity = fingerprint(config)
 
     def decide(self, bundle):
-        from .link_grammar import decision_grammar
+        from .link_wire import decode, encode
 
+        system, prompt, grammar = encode(bundle, self.wire_format)
         raw = chat(
             self.base_url,
             self.model,
             [
-                {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": canonical_json(bundle)},
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt},
             ],
             local_only=True,
-            grammar=decision_grammar(bundle),
+            grammar=grammar,
             max_tokens=self.max_tokens,
         )
         try:
-            return json.loads(raw)
+            parsed = json.loads(raw)
         except (ValueError, TypeError):
             raise PrivacyError("invalid_link_json", stage="identity") from None
+        return decode(parsed, bundle, self.wire_format)
 
 
 class ContextResolver:
@@ -211,13 +224,17 @@ class ContextResolver:
         }
         if len(canonical_json(bundle)) > self.max_prompt_chars:
             raise PrivacyError("link_prompt_budget_exceeded", stage="identity")
-        result = self.judge.decide(bundle)
-        plans = self._validate(result, targets, candidates, text)
+        plans, details = self._resolve_bundle(bundle, targets, candidates, store, scope)
         return plans, {
             "resolver": self.identity,
             "session_id": session_id,
             "candidates": candidates,
+            **details,
         }
+
+    def _resolve_bundle(self, bundle, targets, candidates, store, scope):
+        result = self.judge.decide(bundle)
+        return self._validate(result, targets, candidates, bundle["text"]), {}
 
     @staticmethod
     def _validate(result, mentions, candidates, text):

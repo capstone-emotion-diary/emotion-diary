@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.emotiondiary.kogemmabench">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:label="Korean Gemma4 benchmark" android:debuggable="true"
+        android:allowBackup="false" android:usesCleartextTraffic="false"/>
+    <instrumentation android:name="org.emotiondiary.maskbench.KoreanJudge"
+        android:targetPackage="org.emotiondiary.kogemmabench"/>
+</manifest>

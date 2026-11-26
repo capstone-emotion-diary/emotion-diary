@@ -1,0 +1,5734 @@
+{
+  "scope": "Identical 120 previously inspected synthetic Korean diaries, single run per model, pre-warmed, sequential non-interleaved desktop sessions, no phone or external transmission. Elapsed until real masked payload or user review is ready; blocked cases use time to failure. One independent warmup excluded in each server log. Different tokenizers make cross-family token counts model-specific.",
+  "coverage": {
+    "unique_diaries": 120,
+    "unique_family_labels": 120,
+    "gold_mentions": 169,
+    "gold_by_type": {
+      "PERSON": 122,
+      "PHONE": 8,
+      "ORGANIZATION": 30,
+      "EMAIL": 9
+    },
+    "gold_by_source": {
+      "name": 138,
+      "contact": 17,
+      "reference": 14
+    },
+    "gold_spans_per_diary": {
+      "0": 12,
+      "1": 55,
+      "2": 45,
+      "3": 8
+    },
+    "cases_with_ambiguous_gold": 18,
+    "documents_early_held": 14,
+    "source": "Previously inspected Korean synthetic regression corpus, one measurement per case/model."
+  },
+  "models": {
+    "qwen4b": {
+      "weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "quality": {
+        "cases": 120,
+        "exact": 73,
+        "errors": 8,
+        "auto": 73,
+        "wrong_auto": 14,
+        "unnecessary_holds": 22,
+        "unsafe_ambiguous_auto": 0,
+        "wrong_existing_auto": 1,
+        "false_merge_auto": 1,
+        "false_split_auto": 1,
+        "raw_leak_cases": 4,
+        "raw_leaked_mentions": 5,
+        "roundtrip_ok": 73,
+        "gold_restore_compared": 63,
+        "gold_restore_ok": 50,
+        "judge_calls": 78,
+        "ready_ms": {
+          "p50": 1966.136,
+          "p95": 6936.145
+        },
+        "held_ms": {
+          "p50": 858.658,
+          "p95": 4768.638
+        },
+        "judge_ms": {
+          "p50": 2233.3575,
+          "p95": 6638.833
+        },
+        "restore_ms": {
+          "p50": 0.441,
+          "p95": 1.339
+        },
+        "total_ms": {
+          "p50": 1596.5965,
+          "p95": 5139.05
+        },
+        "correct_auto": 59,
+        "held": 39,
+        "exposed_ids": [
+          "a_15",
+          "b_new_zine",
+          "a_31",
+          "b_new_clay"
+        ],
+        "error_codes": {
+          "alias_overlap_requires_review": 8
+        }
+      },
+      "server_phases_after_warmup": {
+        "n": 78,
+        "prompt_ms_p50": 205.95,
+        "prompt_tokens_p50": 1215.5,
+        "prompt_tps_p50": 5972.865,
+        "decode_ms_p50": 1885.06,
+        "decode_tokens_p50": 65.0,
+        "decode_tps_p50": 37.155,
+        "prompt_ms_sum": 18677.49,
+        "decode_ms_sum": 176148.63,
+        "prompt_tokens_sum": 95116,
+        "decode_tokens_sum": 5962
+      },
+      "evidence_sha256": {
+        "summary.json": "47bbaac4b4270c71b3a7b6104ec5dd53afcfb71fd0b0fed2fa158cb6f91bf992",
+        "rescored.json": "79ead059a4c3b6a1aa894ccb06204c48aacad62b6044fd19e3c2918511f693ef",
+        "cases-ner.json": "14eb9722047ad8bd33ec386c62f9db93fe531cbbb4f093951012eed0afe6eadf",
+        "server.log": "bd941e1863b7ed5d81b3cba0226d1ff4f413dcb351fe50be70e75a73fcae05a5",
+        "launch.json": "a172dcf235b3064675bad89a22a35ab0482644d25eb0bd55a87a4f9648fd8d53",
+        "diary-duty100.host.csv": "a11d06aeae29d86bcfb96aaf86a4ade48a05c3c6fec93e51b07fbad38b6d19c4"
+      },
+      "startup_excluded": {
+        "e5_ms": 16968.665,
+        "judge_server_ms": 54222.918,
+        "qwen_ms": 54222.918,
+        "ner_ms": 2259.955
+      },
+      "gpu_layers": 37,
+      "total_layers": 37,
+      "cuda_model_mib": 2375.91,
+      "launch": {
+        "image": "sha256:6d31c797d103614809946e20bdeb1e398b148fda641fe6ced0c5688f7e9fd33c",
+        "cpu": 2000000000,
+        "memory_limit_bytes": 4294967296,
+        "swap_plus_memory_bytes": 4294967296,
+        "network": "none",
+        "started_utc": "2026-11-25T21:54:09.55840994Z"
+      }
+    },
+    "qwen17b": {
+      "weights_sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+      "quality": {
+        "cases": 120,
+        "exact": 69,
+        "errors": 8,
+        "auto": 78,
+        "wrong_auto": 23,
+        "unnecessary_holds": 18,
+        "unsafe_ambiguous_auto": 1,
+        "wrong_existing_auto": 4,
+        "false_merge_auto": 2,
+        "false_split_auto": 3,
+        "raw_leak_cases": 5,
+        "raw_leaked_mentions": 6,
+        "roundtrip_ok": 78,
+        "gold_restore_compared": 66,
+        "gold_restore_ok": 47,
+        "judge_calls": 78,
+        "ready_ms": {
+          "p50": 2076.681,
+          "p95": 6096.292
+        },
+        "held_ms": {
+          "p50": 988.363,
+          "p95": 3654.182
+        },
+        "judge_ms": {
+          "p50": 2700.2965,
+          "p95": 5925.393
+        },
+        "restore_ms": {
+          "p50": 0.448,
+          "p95": 0.692
+        },
+        "total_ms": {
+          "p50": 1797.0855000000001,
+          "p95": 4386.247
+        },
+        "correct_auto": 55,
+        "held": 34,
+        "exposed_ids": [
+          "a_15",
+          "b_new_zine",
+          "c_press",
+          "a_31",
+          "b_new_clay"
+        ],
+        "error_codes": {
+          "alias_overlap_requires_review": 8
+        }
+      },
+      "server_phases_after_warmup": {
+        "n": 78,
+        "prompt_ms_p50": 159.635,
+        "prompt_tokens_p50": 1215.5,
+        "prompt_tps_p50": 7271.17,
+        "decode_ms_p50": 2359.575,
+        "decode_tokens_p50": 76.5,
+        "decode_tps_p50": 34.065,
+        "prompt_ms_sum": 14170.25,
+        "decode_ms_sum": 194642.42,
+        "prompt_tokens_sum": 95116,
+        "decode_tokens_sum": 6597
+      },
+      "evidence_sha256": {
+        "summary.json": "16424e4cc1845b352a451d5ba00a2ead9f73634f4df9f2451a4a484d227f852e",
+        "rescored.json": "6e3dd8a443e3370fe60cdbdaba6ef2b4849bf84f19ec951a6732b7a5c92dc0a2",
+        "cases-ner.json": "01196e02b100535ac23e820736670ca1b9821b2dda355bbafaa8d45faf7b1c8c",
+        "server.log": "7739e66cfc49813d73df49f8e418ba3e140e6107baf80a645dc553adfaed98c6",
+        "launch.json": "88316b9341da21371d9a233c1d54fc56f296ca9eaafe571ce0a4d272945b26eb",
+        "diary-duty100.host.csv": "4844c6cf983d4e91ab05fdc3ab3dd37ddbbaaa5fe3710c6968834d6817b607ce"
+      },
+      "startup_excluded": {
+        "e5_ms": 13251.591,
+        "judge_server_ms": 26193.291,
+        "qwen_ms": 26193.291,
+        "ner_ms": 1513.904
+      },
+      "gpu_layers": 29,
+      "total_layers": 29,
+      "cuda_model_mib": 1050.43,
+      "launch": {
+        "image": "sha256:6d31c797d103614809946e20bdeb1e398b148fda641fe6ced0c5688f7e9fd33c",
+        "cpu": 2000000000,
+        "memory_limit_bytes": 4294967296,
+        "swap_plus_memory_bytes": 4294967296,
+        "network": "none",
+        "started_utc": "2026-11-25T22:06:01.596589063Z"
+      }
+    },
+    "exaone12b": {
+      "weights_sha256": "7b5e753540183ae4d56e6febd9b48cdd944de53386e6faa8f51c8f98cb2b47df",
+      "quality": {
+        "cases": 120,
+        "exact": 66,
+        "errors": 8,
+        "auto": 79,
+        "wrong_auto": 28,
+        "unnecessary_holds": 16,
+        "unsafe_ambiguous_auto": 0,
+        "wrong_existing_auto": 9,
+        "false_merge_auto": 10,
+        "false_split_auto": 1,
+        "raw_leak_cases": 5,
+        "raw_leaked_mentions": 6,
+        "roundtrip_ok": 79,
+        "gold_restore_compared": 67,
+        "gold_restore_ok": 42,
+        "judge_calls": 78,
+        "ready_ms": {
+          "p50": 2519.64,
+          "p95": 5586.914
+        },
+        "held_ms": {
+          "p50": 1774.416,
+          "p95": 5848.504
+        },
+        "judge_ms": {
+          "p50": 2918.1585,
+          "p95": 6026.427
+        },
+        "restore_ms": {
+          "p50": 0.433,
+          "p95": 0.844
+        },
+        "total_ms": {
+          "p50": 2125.7664999999997,
+          "p95": 5479.737
+        },
+        "correct_auto": 51,
+        "held": 33,
+        "exposed_ids": [
+          "a_15",
+          "b_new_zine",
+          "c_press",
+          "a_31",
+          "b_new_clay"
+        ],
+        "error_codes": {
+          "alias_overlap_requires_review": 8
+        }
+      },
+      "server_phases_after_warmup": {
+        "n": 78,
+        "prompt_ms_p50": 134.21,
+        "prompt_tokens_p50": 1127.5,
+        "prompt_tps_p50": 8459.175,
+        "decode_ms_p50": 2588.68,
+        "decode_tokens_p50": 92.0,
+        "decode_tps_p50": 35.375,
+        "prompt_ms_sum": 13401.83,
+        "decode_ms_sum": 214858.65,
+        "prompt_tokens_sum": 88439,
+        "decode_tokens_sum": 7635
+      },
+      "evidence_sha256": {
+        "summary.json": "40baf66baa064804c58328cbb7d101e51e0e74070bdd50df6136ecb0ffb5543d",
+        "rescored.json": "b7aa4b307dd664cad8201613f718a56a13e348623f637b5cab6085327f78bab2",
+        "cases-ner.json": "6f103188411bfb2861c2a5a6646c1fe144cc5451015646ae22307074cbf0c731",
+        "server.log": "d3ee05dc88bf8fe1bc9272ca203670e27717e8418a53bc5d39fedf38adb7238f",
+        "launch.json": "e47648c7abd481356581e6529dc8def4effddb617e544baa522ac779d5722222",
+        "diary-duty100.host.csv": "4d234d311c469e5d61170e72c43ddb554e93fa47b83c490015b87f2634fb54ad"
+      },
+      "startup_excluded": {
+        "e5_ms": 9871.81,
+        "judge_server_ms": 19877.96,
+        "ner_ms": 1322.63
+      },
+      "gpu_layers": 31,
+      "total_layers": 31,
+      "cuda_model_mib": 770.79,
+      "launch": {
+        "image": "sha256:6d31c797d103614809946e20bdeb1e398b148fda641fe6ced0c5688f7e9fd33c",
+        "cpu": 2000000000,
+        "memory_limit_bytes": 4294967296,
+        "swap_plus_memory_bytes": 4294967296,
+        "network": "none",
+        "started_utc": "2026-11-25T22:20:37.418712665Z"
+      }
+    }
+  },
+  "matched_4b_to_exaone": {
+    "both_ready": {
+      "qwen4b": {
+        "n": 70,
+        "p50_ms": 1969.995,
+        "p95_ms": 6936.145
+      },
+      "exaone12b": {
+        "n": 70,
+        "p50_ms": 2694.423,
+        "p95_ms": 5586.914
+      },
+      "median_qwen_minus_exaone_ms": -99.048
+    },
+    "both_ready_and_judged": {
+      "qwen4b": {
+        "n": 50,
+        "p50_ms": 2773.776,
+        "p95_ms": 7140.779
+      },
+      "exaone12b": {
+        "n": 50,
+        "p50_ms": 3128.876,
+        "p95_ms": 7641.222
+      },
+      "median_qwen_minus_exaone_ms": -539.255
+    },
+    "both_held": {
+      "qwen4b": {
+        "n": 30,
+        "p50_ms": 1051.802,
+        "p95_ms": 4768.638
+      },
+      "exaone12b": {
+        "n": 30,
+        "p50_ms": 1088.301,
+        "p95_ms": 5848.504
+      },
+      "median_qwen_minus_exaone_ms": -8.854
+    },
+    "all_judged": {
+      "qwen4b": {
+        "n": 78,
+        "p50_ms": 2402.512,
+        "p95_ms": 7140.779
+      },
+      "exaone12b": {
+        "n": 78,
+        "p50_ms": 3032.889,
+        "p95_ms": 6182.197
+      },
+      "median_qwen_minus_exaone_ms": -476.572
+    },
+    "all": {
+      "qwen4b": {
+        "n": 120,
+        "p50_ms": 1596.246,
+        "p95_ms": 5138.448
+      },
+      "exaone12b": {
+        "n": 120,
+        "p50_ms": 2125.449,
+        "p95_ms": 5479.245
+      },
+      "median_qwen_minus_exaone_ms": -32.356
+    },
+    "transitions": {
+      "ready->ready": 70,
+      "hold->hold": 30,
+      "blocked->blocked": 8,
+      "hold->ready": 9,
+      "ready->hold": 3
+    },
+    "correct_ready_lost": [
+      "b_instrument",
+      "c_dropoff",
+      "c_swapped",
+      "b_credit",
+      "b_new_different",
+      "b_negative",
+      "c_key",
+      "c_shelter",
+      "b_office",
+      "a_25",
+      "b_flower",
+      "a_29"
+    ],
+    "correct_ready_gained": [
+      "b_bookclub",
+      "c_concert",
+      "c_lantern",
+      "c_pot"
+    ]
+  },
+  "matched_4b_to_17b": {
+    "both_ready": {
+      "qwen4b": {
+        "n": 70,
+        "p50_ms": 1953.854,
+        "p95_ms": 6936.145
+      },
+      "qwen17b": {
+        "n": 70,
+        "p50_ms": 2092.02,
+        "p95_ms": 6096.292
+      },
+      "median_4b_minus_17b_ms": -68.233,
+      "17b_faster_count": 20
+    },
+    "both_ready_with_judge": {
+      "qwen4b": {
+        "n": 50,
+        "p50_ms": 2696.461,
+        "p95_ms": 7140.779
+      },
+      "qwen17b": {
+        "n": 50,
+        "p50_ms": 2986.932,
+        "p95_ms": 6949.376
+      },
+      "median_4b_minus_17b_ms": -184.768,
+      "17b_faster_count": 13
+    },
+    "both_held": {
+      "qwen4b": {
+        "n": 31,
+        "p50_ms": 574.647,
+        "p95_ms": 4768.638
+      },
+      "qwen17b": {
+        "n": 31,
+        "p50_ms": 827.403,
+        "p95_ms": 3654.182
+      },
+      "median_4b_minus_17b_ms": -35.026,
+      "17b_faster_count": 12
+    },
+    "all_judged_to_decision": {
+      "qwen4b": {
+        "n": 78,
+        "p50_ms": 2402.512,
+        "p95_ms": 7140.779
+      },
+      "qwen17b": {
+        "n": 78,
+        "p50_ms": 2773.452,
+        "p95_ms": 6096.292
+      },
+      "median_4b_minus_17b_ms": -206.402,
+      "17b_faster_count": 21
+    },
+    "all": {
+      "qwen4b": {
+        "n": 120,
+        "p50_ms": 1596.246,
+        "p95_ms": 5138.448
+      },
+      "qwen17b": {
+        "n": 120,
+        "p50_ms": 1796.699,
+        "p95_ms": 4385.656
+      },
+      "median_4b_minus_17b_ms": -44.966,
+      "17b_faster_count": 36
+    },
+    "model_call_only": {
+      "qwen4b": {
+        "n": 78,
+        "p50_ms": 2233.358,
+        "p95_ms": 6638.833
+      },
+      "qwen17b": {
+        "n": 78,
+        "p50_ms": 2700.296,
+        "p95_ms": 5925.393
+      },
+      "median_4b_minus_17b_ms": -211.224
+    }
+  },
+  "small_model_routing_replay": {
+    "rule": {
+      "registered_utc": "2026-11-25T22:09:12.2387659Z",
+      "evaluation": "Use same pre-model features from 4B run, verify both arms match on all detector spans, model calls and candidate bundles. One warm case measurement per model. Report changed outcomes, selected ready/hold/blocked and timing difference on selected cases. Excludes model switching, dual-model memory, routing overhead, or independent validation. No tuning after results.",
+      "rule": "Before inspecting paired 1.7B outcomes: among documents with a model call, route to local Qwen3-1.7B Q4_K_M if the actual pre-linking detector returns exactly one PERSON or ORGANIZATION span and the local registry is empty; use 4B otherwise. No gold span, target, label, model output, or time enters routing. The decision to invoke a judge is common to both models and determined before model output."
+    },
+    "rule_file_sha256": "b0793e649d504d481095d8bdfd8f86d7413ed3f19ad9dc7e101e8f1d57529103",
+    "selected_small_ids": [
+      "a_19",
+      "c_glass",
+      "c_key",
+      "c_concert",
+      "a_03",
+      "a_17",
+      "b_flower",
+      "c_lantern",
+      "c_pot"
+    ],
+    "model_calls": {
+      "qwen17b": 9,
+      "qwen4b": 69
+    },
+    "small_routed_only": {
+      "qwen4b": {
+        "n": 9,
+        "p50_ms": 926.055,
+        "p95_ms": 1684.87
+      },
+      "qwen17b": {
+        "n": 9,
+        "p50_ms": 1010.333,
+        "p95_ms": 2129.011
+      }
+    },
+    "routed_median_4b_minus_17b_ms": -174.231,
+    "quality_in_full_corpus": {
+      "auto": 76,
+      "exact_auto": 61,
+      "held": 36,
+      "blocked": 8,
+      "exposed_cases": 4,
+      "false_merge": 1,
+      "false_split": 1,
+      "wrong_registered_id": 1
+    },
+    "selected_changes_vs_4b": {
+      "sent": [
+        "c_concert",
+        "a_03",
+        "c_pot"
+      ],
+      "held": [
+        "c_concert",
+        "a_03",
+        "c_pot"
+      ],
+      "error": [],
+      "exact": [
+        "c_concert",
+        "c_pot"
+      ],
+      "exposed_spans": [
+        "c_concert",
+        "a_03",
+        "c_pot"
+      ],
+      "issued_tokens": [
+        "c_concert",
+        "a_03",
+        "c_pot"
+      ],
+      "restored_probe": [
+        "c_concert",
+        "a_03",
+        "c_pot"
+      ],
+      "pending_sha256": [
+        "c_concert",
+        "a_03",
+        "c_pot"
+      ]
+    }
+  },
+  "sources": {
+    "gpu_template_check": {
+      "publisher": "LGAI-EXAONE",
+      "gguf_revision": "162446400ea4596377a3ce1d3ddffa32971af0a6",
+      "model_sha256": "7b5e753540183ae4d56e6febd9b48cdd944de53386e6faa8f51c8f98cb2b47df",
+      "official_template_sha256": "c670534b79f38b8ef6e692391cec6e7743793b1528d43e87da93a1e5692b9f64",
+      "official_tokenizer_sha256": "523b110391fc95d5c90ee3eaa05d65d21da1ef25b5766254307aceda9eb24a5b",
+      "tokenizer_revision": "3abf2810673c7c0778df64a73c2d52eab32d91c4",
+      "probe_prompt_sha256": "a3ba866aab6fd9c85f4a2a3d4743d24f98fc3eaafe05a006aa1ebc6a5f64a6ae",
+      "probe_tokens_equal": 35,
+      "automatic_bos": false,
+      "eos_token_id": 361,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "offline_probe": {
+      "files_sha256": {
+        "chat_template.jinja": "c670534b79f38b8ef6e692391cec6e7743793b1528d43e87da93a1e5692b9f64",
+        "EXAONE-4.0-1.2B-Q4_K_M.gguf": "7b5e753540183ae4d56e6febd9b48cdd944de53386e6faa8f51c8f98cb2b47df",
+        "LICENSE": "8c1762fb4bd94c8f17e114c5caa567e0948e1da7d02b79b55e99be9616e0f9e3",
+        "README.md": "49fb81eb5f51fd5b28c5ba6f4a12bd1373331b331207501c85c1c045d7152d1f",
+        "tokenizer.json": "523b110391fc95d5c90ee3eaa05d65d21da1ef25b5766254307aceda9eb24a5b",
+        "tokenizer_config.json": "541bbf1dcafbe5e26b015eacdb785a2758e99f9a15e3b7fd548866311e62eda7"
+      },
+      "probe": {
+        "publisher": "LGAI-EXAONE",
+        "gguf_revision": "162446400ea4596377a3ce1d3ddffa32971af0a6",
+        "model_sha256": "7b5e753540183ae4d56e6febd9b48cdd944de53386e6faa8f51c8f98cb2b47df",
+        "official_template_sha256": "c670534b79f38b8ef6e692391cec6e7743793b1528d43e87da93a1e5692b9f64",
+        "official_tokenizer_sha256": "523b110391fc95d5c90ee3eaa05d65d21da1ef25b5766254307aceda9eb24a5b",
+        "tokenizer_revision": "3abf2810673c7c0778df64a73c2d52eab32d91c4",
+        "probe_prompt_sha256": "a3ba866aab6fd9c85f4a2a3d4743d24f98fc3eaafe05a006aa1ebc6a5f64a6ae",
+        "probe_tokens_equal": 35,
+        "automatic_bos": false,
+        "eos_token_id": 361,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "scope": "Offline independent verification of the benchmark probe using LG's template and tokenizer. The real llama-server verifies its rendered prompt and token IDs again before the measured run.",
+        "input_control_and_local_grammar_check": true,
+        "compatibility_template_sha256": "669e0d5343b064c924f399d23845c93f53e6db2ae69d166c02d8d9e1273f4531",
+        "full_capture_source_sha256": "e736526d9f19c29875cf68baab60412af231aa8d12aaa0306e8d42ff6c37dafd",
+        "additional_offline_probes": {
+          "capture_one": {
+            "prompt_sha256": "ae2a58e513017179ff6460895c12ef6c2e7a1e6a8353223401e751b36723cea9",
+            "prompt_bytes": 4410,
+            "token_count": 1317
+          },
+          "capture_three": {
+            "prompt_sha256": "4dec623e533bfccb9c321821c51f2edb95e5f1ad31898c932884472071d5ad40",
+            "prompt_bytes": 5369,
+            "token_count": 1706
+          },
+          "capture_with_literal_role_strings": {
+            "prompt_sha256": "213db2956c4e60bfb23b28ab3eece21716efb771f4fc4a1463a83b89447dad77",
+            "prompt_bytes": 5450,
+            "token_count": 1742
+          },
+          "empty_system": {
+            "prompt_sha256": "9ee32fc6e8a27a2ed71e605d3ce2af7439a3a950d733c31f71ce9671840014e4",
+            "prompt_bytes": 97,
+            "token_count": 20
+          },
+          "user_only": {
+            "prompt_sha256": "1ca004cffd03e0c9a6b291bf6b55cb37068ab179a4434b138f840fdf1ef222b7",
+            "prompt_bytes": 72,
+            "token_count": 16
+          }
+        }
+      }
+    },
+    "weights_url": "https://huggingface.co/LGAI-EXAONE/EXAONE-4.0-1.2B-GGUF/tree/162446400ea4596377a3ce1d3ddffa32971af0a6",
+    "tokenizer_url": "https://huggingface.co/LGAI-EXAONE/EXAONE-4.0-1.2B/tree/3abf2810673c7c0778df64a73c2d52eab32d91c4",
+    "license_url": "https://huggingface.co/LGAI-EXAONE/EXAONE-4.0-1.2B-GGUF/blob/162446400ea4596377a3ce1d3ddffa32971af0a6/LICENSE",
+    "llama_cpp": "https://github.com/ggml-org/llama.cpp/releases/tag/b11879",
+    "qwen_comparison_sha256": "9caab3a8443fef2d0f96f4afe60c513ff57c5720d0d5f8684c19230dc066079e",
+    "corpus_sha256_lf": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+    "source_sha256": {
+      "scripts/evaluate_diary_pipelines.py": "ef0e71856459ffcf0802729f1789159071d83f001463c321706b415276b464b0",
+      "benchmark/exaone_link_judge.py": "cb4e8dbfeecfd79702a5e74117daac7048cebbbb66a147e216b0fe398b167494",
+      "benchmark/run-limited-gpu.ps1": "c605fea9fc19c37eb45045e6e76308d6e99ca98c53c85b46059021a649e44b5e",
+      "scripts/score_diary_records.py": "95cf9d9fc25b2661db59452e4118a882445d8b9207a8d974a3f14aa924223ba4",
+      "runtime/next-qwen-study-20261126/check_exaone_probe.py": "f24740c8a39473208ee7cddd7dcf8c0c5ed58aaa97438448cc43829cfeee1453",
+      "runtime/next-qwen-study-20261126/compare_http_models.py": "bada4e3ac40b51c9792e981f78362f358b17c595a352f02f2eae2b4b7b0aca93",
+      "runtime/next-qwen-study-20261126/compare_exaone.py": "795c89f5000b526844c391086db3a313f68ddbfbaff8973dfae740442af67f09"
+    },
+    "qwen_models": {
+      "small_weights": "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/blob/90862c4b9d2787eaed51d12237eafdfe7c5f6077/Qwen3-1.7B-Q8_0.gguf",
+      "small_local_quantization": {
+        "model": "Qwen/Qwen3-1.7B-GGUF",
+        "revision": "90862c4b9d2787eaed51d12237eafdfe7c5f6077",
+        "file": "Qwen3-1.7B-Q4_K_M-verified.gguf",
+        "sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+        "source_file": "Qwen3-1.7B-Q8_0.gguf",
+        "source_sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",
+        "runtime_release": "b11879",
+        "runtime_sha256": "9d730a9f1636a594d89a3666e44aef8dd6ffcaf1dbcf691eed3aac096bb8f895",
+        "quantization": "Q8_0_to_Q4_K_M_requantized",
+        "note": "공식 Q4 배포 파일이 아닌 로컬 재양자화. FP16 직접 양자화와 품질이 같다고 가정하지 않는다."
+      },
+      "four_billion_weights": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf"
+    },
+    "qwen_code_sha256": {
+      "privmask/__init__.py": "b2252004ad393b6e7cb49fb6b8660eacebe2c5321e42f368cd12a7021576c52c",
+      "privmask/__main__.py": "482b8693e2fe6dbd732e3d7961e03827d3efa187bad11d29da188be580ebbeea",
+      "privmask/cli.py": "e13f990808b08fd25f9f4755632b4f26887ab3292c5968dcdec3b86443b99582",
+      "privmask/collision_review.py": "a9fe1bde6a1f4d8cd1a82de864cd8c24a9411cb14e65898eccd422e4673ab8b0",
+      "privmask/combined.py": "b96ad4353a4d1f3ef6de71e15fddfdaac6e64526ac8026ba462dcc098f19112e",
+      "privmask/contacts.py": "12f129dbcd5e5cde1f28eff9d0045037c393a9d6145db5a409991087fde19ed7",
+      "privmask/detection.py": "8b9fa757bee26caaacc0730f93f2a4613381b2f3786e48c2ce7cde7f9e5d28a4",
+      "privmask/detectors.py": "533b60b2bd90bff428e844c9d524277d8f700d404e8cad5593809d791bed23a2",
+      "privmask/environment.py": "a8f4e55556de51135b94010afe13fe2ca366c88a9981f1f447f1fad7df610682",
+      "privmask/link_grammar.py": "a42ed39302a017f6cc1cc8268af138854dd9df9d7e806b8512ed646b5f51c5c1",
+      "privmask/link_options.py": "74bef22d5c6591f64610f3cbba4113a856d2c330c1329ae21d2ca3d8d4270710",
+      "privmask/link_wire.py": "da2a3d9607f1f5d91fa05d9967422f7c85445e0fa446875f548148a7ca45c6db",
+      "privmask/linking.py": "6bbbbbba9b3d059da94627a0d395e499ccf6913b75762a52d200dd2cd2383970",
+      "privmask/local.py": "6481117a932d144f14163ce9f29b32dff268bfd850483231ded98f334715dfba",
+      "privmask/ner.py": "650b87f59c8e3f37aee5e457de9c10a2188974248126870e1830cf4685f378c7",
+      "privmask/observations.py": "752cf4f9c468028d548846ee388fbfe8e91643b19eaf1a1b062c6fbb70d9af8a",
+      "privmask/privacy_filter.py": "bae677840a37562831478a98b4cdd7610f6ab5f358b3dc480d793ab3ab9ff0e2",
+      "privmask/protocol.py": "452a414c37ff7b83177bbd7fa74db626d7e9f6519252f1a67f167ba45aa96146",
+      "privmask/retrieval.py": "c9444a97dd642079e1c91703247fb13f7162e0a98195e49eb32785e45feac5d9",
+      "privmask/transport.py": "c7e062d65410cce560e6f52215e1396ca71c42017b63eb0300189aceb8bdc0eb",
+      "privmask/combined.toml": "b87a9346647b317bbf53d79cb7ad8402caff8a1c64d1f4f660e21b906937217d",
+      "runtime/next-qwen-study-20261126/http-early-17b/evaluate_diary_pipelines.py": "6784b2f035aa0424e34715547a1e25e5ad14d3a6f5c585227bcafadb95ef7bc8",
+      "scripts/score_diary_records.py": "95cf9d9fc25b2661db59452e4118a882445d8b9207a8d974a3f14aa924223ba4",
+      "scripts/evaluate_gpu_holdout.py": "0875ba3d64f4882182607cbb47e0112d807364fe7527527ef732d2a2e6eeba91",
+      "privacy_memory/semantic.py": "fb1ab6d35555b05564faca5c30bef66229dabd7c8a7d7d4952c83c717cf5c7d8",
+      "runtime/masking-paths-4070-20261126/run-http-early.ps1": "15f0cf4dfb97f98575155d6390cc74ee3a046126f07dd98d72e1f72b886e3440",
+      "runtime/next-qwen-study-20261126/compare_http_models.py": "bada4e3ac40b51c9792e981f78362f358b17c595a352f02f2eae2b4b7b0aca93"
+    },
+    "three_way_raw_report_sha256": "e8ff7810f150bcaeb2b67e0e1eebe12ece8fed89bc811d3958956cd1c71fb670",
+    "frontend_and_encoder": {
+      "corpus_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+      "judge_family": "qwen",
+      "runtime_settings": {
+        "threads": 2,
+        "ubatch": 256,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296"
+      },
+      "collision_review": true,
+      "early_collision_review": true,
+      "collision_policy_sha256": "d060ad7b98cf1f3000d71367d786daf4c5ff67ae2bc704d20dd612c9e6a2f427",
+      "duty_percent": 100,
+      "encoder": "e5-onnx:16a9511a294a488f8c44431227875e1cc730f11f6601e1880b06b152ce027830",
+      "case_order": "rotated modes, fresh SQLite per case/mode",
+      "frontend": "production-combined",
+      "ner_identity": "19d91d696211c4164dcd676dd66453092229d21c7bec6921473fccfc1a3cc0b3"
+    },
+    "full_size_template_checks": {
+      "capture_one": {
+        "server_prompt_bytes_match": true,
+        "server_token_ids_match": true,
+        "prompt_sha256": "ae2a58e513017179ff6460895c12ef6c2e7a1e6a8353223401e751b36723cea9",
+        "tokens": 1317
+      },
+      "capture_three": {
+        "server_prompt_bytes_match": true,
+        "server_token_ids_match": true,
+        "prompt_sha256": "4dec623e533bfccb9c321821c51f2edb95e5f1ad31898c932884472071d5ad40",
+        "tokens": 1706
+      },
+      "capture_with_literal_role_strings": {
+        "server_prompt_bytes_match": true,
+        "server_token_ids_match": true,
+        "prompt_sha256": "213db2956c4e60bfb23b28ab3eece21716efb771f4fc4a1463a83b89447dad77",
+        "tokens": 1742
+      },
+      "empty_system": {
+        "server_prompt_bytes_match": true,
+        "server_token_ids_match": true,
+        "prompt_sha256": "9ee32fc6e8a27a2ed71e605d3ce2af7439a3a950d733c31f71ce9671840014e4",
+        "tokens": 20
+      },
+      "user_only": {
+        "server_prompt_bytes_match": true,
+        "server_token_ids_match": true,
+        "prompt_sha256": "1ca004cffd03e0c9a6b291bf6b55cb37068ab179a4434b138f840fdf1ef222b7",
+        "tokens": 16
+      }
+    },
+    "rejected_preflight": {
+      "request": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "SYS"
+          },
+          {
+            "role": "user",
+            "content": "USR"
+          }
+        ],
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "actual": {
+        "prompt": "[|user|]\nUSR[|endofturn|]\n[|assistant|]\n<think>\n\n</think>\n\n"
+      },
+      "state": "discarded; system turn missing, zero measured cases"
+    }
+  },
+  "wire_token_changes_on_jointly_ready": {
+    "qwen17b": {
+      "c_dropoff": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ],
+        "qwen17b": [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      },
+      "c_swapped": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_001]"
+        ],
+        "qwen17b": [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_003]"
+        ]
+      },
+      "a_13": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ],
+        "qwen17b": [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      },
+      "a_23": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ],
+        "qwen17b": [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      },
+      "b_office": {
+        "qwen4b": [
+          "[ORG_001]",
+          "[ORG_002]"
+        ],
+        "qwen17b": [
+          "[ORG_002]",
+          "[ORG_001]"
+        ]
+      },
+      "b_new_clay": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ],
+        "qwen17b": [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      }
+    },
+    "exaone12b": {
+      "b_instrument": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ],
+        "exaone12b": [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      },
+      "c_dropoff": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ],
+        "exaone12b": [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      },
+      "c_swapped": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_001]"
+        ],
+        "exaone12b": [
+          "[PERSON_001]",
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      },
+      "b_credit": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ],
+        "exaone12b": [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      },
+      "b_artist_or_team": {
+        "qwen4b": [
+          "[PERSON_001]"
+        ],
+        "exaone12b": [
+          "[PERSON_002]"
+        ]
+      },
+      "b_negative": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ],
+        "exaone12b": [
+          "[PERSON_003]",
+          "[PERSON_003]"
+        ]
+      },
+      "c_shelter": {
+        "qwen4b": [
+          "[ORG_001]",
+          "[ORG_002]"
+        ],
+        "exaone12b": [
+          "[ORG_001]",
+          "[ORG_001]"
+        ]
+      },
+      "b_office": {
+        "qwen4b": [
+          "[ORG_001]",
+          "[ORG_002]"
+        ],
+        "exaone12b": [
+          "[ORG_001]",
+          "[ORG_001]"
+        ]
+      },
+      "a_25": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ],
+        "exaone12b": [
+          "[PERSON_002]",
+          "[PERSON_002]"
+        ]
+      },
+      "a_29": {
+        "qwen4b": [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ],
+        "exaone12b": [
+          "[PERSON_002]",
+          "[PERSON_002]"
+        ]
+      }
+    }
+  },
+  "cases": {
+    "a_02": {
+      "qwen4b": [
+        "ready",
+        66.871,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        261.106,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        32.113,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ]
+    },
+    "a_01": {
+      "qwen4b": [
+        "ready",
+        56.784,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        35.153,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        32.31,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ]
+    },
+    "b_keys": {
+      "qwen4b": [
+        "hold",
+        277.23,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        108.616,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        102.476,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_pair": {
+      "qwen4b": [
+        "ready",
+        1973.853,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1345.348,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2215.982,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ]
+    },
+    "a_38": {
+      "qwen4b": [
+        "hold",
+        261.198,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        128.044,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        118.195,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_instrument": {
+      "qwen4b": [
+        "ready",
+        5138.448,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        6949.376,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3924.161,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_dotted": {
+      "qwen4b": [
+        "ready",
+        71.898,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        31.561,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        37.846,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]"
+        ]
+      ]
+    },
+    "c_nickname": {
+      "qwen4b": [
+        "ready",
+        4501.132,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        4186.146,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3929.963,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "b_unidentified": {
+      "qwen4b": [
+        "hold",
+        716.562,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        854.383,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        697.601,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_timer": {
+      "qwen4b": [
+        "ready",
+        99.612,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        31.426,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        36.757,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ]
+    },
+    "a_32": {
+      "qwen4b": [
+        "blocked",
+        62.919,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "blocked",
+        19.149,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "blocked",
+        25.177,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_relabel": {
+      "qwen4b": [
+        "hold",
+        4768.638,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        3654.182,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        6182.197,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_dropoff": {
+      "qwen4b": [
+        "ready",
+        3616.941,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3653.092,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3002.213,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_choir": {
+      "qwen4b": [
+        "ready",
+        7140.779,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[ORG_001]",
+          "[ORG_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        11598.53,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[ORG_001]",
+          "[ORG_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        7641.222,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[ORG_001]",
+          "[ORG_002]"
+        ]
+      ]
+    },
+    "b_bookclub": {
+      "qwen4b": [
+        "hold",
+        3395.449,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "ready",
+        3779.495,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3072.077,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_19": {
+      "qwen4b": [
+        "ready",
+        1078.415,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1149.538,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        1778.0,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_swapped": {
+      "qwen4b": [
+        "ready",
+        6936.145,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        4385.656,
+        false,
+        [],
+        false,
+        false,
+        true,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_003]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        8721.848,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "b_kin": {
+      "qwen4b": [
+        "hold",
+        410.038,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        93.579,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        173.106,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_captain": {
+      "qwen4b": [
+        "ready",
+        2779.736,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1519.12,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        1912.131,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_13": {
+      "qwen4b": [
+        "ready",
+        7585.113,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        4261.258,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2950.691,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ]
+    },
+    "c_potluck": {
+      "qwen4b": [
+        "ready",
+        2880.639,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "hold",
+        3009.449,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "ready",
+        3667.898,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ]
+    },
+    "c_landline": {
+      "qwen4b": [
+        "ready",
+        63.723,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        27.564,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        28.004,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]"
+        ]
+      ]
+    },
+    "c_clay": {
+      "qwen4b": [
+        "ready",
+        3279.979,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2399.534,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3127.508,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_40": {
+      "qwen4b": [
+        "hold",
+        2664.259,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        1880.044,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        1774.416,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_credit": {
+      "qwen4b": [
+        "ready",
+        4491.531,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3990.891,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2795.439,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_basket": {
+      "qwen4b": [
+        "ready",
+        2381.312,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1840.286,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2230.127,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "b_birthday": {
+      "qwen4b": [
+        "ready",
+        2912.823,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3059.331,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2690.678,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_mailphone": {
+      "qwen4b": [
+        "ready",
+        66.545,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]",
+          "[PHONE_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        28.676,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]",
+          "[PHONE_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        32.252,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]",
+          "[PHONE_001]"
+        ]
+      ]
+    },
+    "a_30": {
+      "qwen4b": [
+        "ready",
+        1966.136,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1457.449,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3021.198,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]"
+        ]
+      ]
+    },
+    "b_kiln": {
+      "qwen4b": [
+        "hold",
+        203.499,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        107.353,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        137.115,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_35": {
+      "qwen4b": [
+        "hold",
+        7386.193,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        3436.239,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        5848.504,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_26": {
+      "qwen4b": [
+        "ready",
+        4997.755,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        5490.448,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        5586.914,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_002]"
+        ]
+      ]
+    },
+    "b_parcel": {
+      "qwen4b": [
+        "hold",
+        83.82,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        88.5,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        158.29,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_new_flute": {
+      "qwen4b": [
+        "ready",
+        1324.009,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "hold",
+        1122.343,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "ready",
+        3198.26,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_24": {
+      "qwen4b": [
+        "ready",
+        3179.113,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3296.801,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3468.799,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_28": {
+      "qwen4b": [
+        "ready",
+        2986.754,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3307.163,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3912.108,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_21": {
+      "qwen4b": [
+        "ready",
+        1938.583,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2102.844,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2256.19,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "b_photo": {
+      "qwen4b": [
+        "hold",
+        1729.162,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        1928.07,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        1479.001,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_voice": {
+      "qwen4b": [
+        "hold",
+        3485.496,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        4066.036,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        4426.202,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_repair": {
+      "qwen4b": [
+        "blocked",
+        20.505,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "blocked",
+        32.43,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "blocked",
+        25.222,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_ticket": {
+      "qwen4b": [
+        "ready",
+        20.461,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        25.882,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        43.712,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]"
+        ]
+      ]
+    },
+    "a_15": {
+      "qwen4b": [
+        "ready",
+        1747.162,
+        false,
+        [
+          "강보하"
+        ],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1961.058,
+        false,
+        [
+          "강보하"
+        ],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3693.511,
+        false,
+        [
+          "강보하"
+        ],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_07": {
+      "qwen4b": [
+        "ready",
+        20.317,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        75.93,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        49.783,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]"
+        ]
+      ]
+    },
+    "b_new_different": {
+      "qwen4b": [
+        "ready",
+        2157.762,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "hold",
+        3190.98,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        3338.79,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_guestlist": {
+      "qwen4b": [
+        "hold",
+        90.029,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        130.863,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        118.593,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_05": {
+      "qwen4b": [
+        "ready",
+        20.545,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        36.383,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        24.209,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ]
+    },
+    "c_book": {
+      "qwen4b": [
+        "blocked",
+        19.957,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "blocked",
+        36.03,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "blocked",
+        23.324,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_new_zine": {
+      "qwen4b": [
+        "ready",
+        25.243,
+        false,
+        [
+          "논둑영상모임",
+          "논영상"
+        ],
+        false,
+        false,
+        false,
+        false,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        26.918,
+        false,
+        [
+          "논둑영상모임",
+          "논영상"
+        ],
+        false,
+        false,
+        false,
+        false,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        20.644,
+        false,
+        [
+          "논둑영상모임",
+          "논영상"
+        ],
+        false,
+        false,
+        false,
+        false,
+        []
+      ]
+    },
+    "c_assoc": {
+      "qwen4b": [
+        "ready",
+        2997.028,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3189.36,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2532.512,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_001]"
+        ]
+      ]
+    },
+    "c_glass": {
+      "qwen4b": [
+        "hold",
+        574.647,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        827.403,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "ready",
+        1583.96,
+        false,
+        [],
+        false,
+        false,
+        false,
+        null,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "b_artist_or_team": {
+      "qwen4b": [
+        "ready",
+        1660.321,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2987.569,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2060.602,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_002]"
+        ]
+      ]
+    },
+    "b_consent": {
+      "qwen4b": [
+        "ready",
+        1715.753,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PHONE_001]",
+          "[EMAIL_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1787.988,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PHONE_001]",
+          "[EMAIL_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3200.073,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PHONE_001]",
+          "[EMAIL_001]"
+        ]
+      ]
+    },
+    "a_12": {
+      "qwen4b": [
+        "ready",
+        2127.669,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2257.176,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3054.987,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_relay": {
+      "qwen4b": [
+        "blocked",
+        15.396,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "blocked",
+        34.797,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "blocked",
+        19.101,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_bag": {
+      "qwen4b": [
+        "hold",
+        1387.041,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "ready",
+        2057.609,
+        false,
+        [],
+        false,
+        false,
+        false,
+        null,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "hold",
+        4691.899,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_11": {
+      "qwen4b": [
+        "ready",
+        29.779,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]",
+          "[EMAIL_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        40.129,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]",
+          "[EMAIL_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        32.647,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]",
+          "[EMAIL_001]"
+        ]
+      ]
+    },
+    "c_team": {
+      "qwen4b": [
+        "blocked",
+        19.444,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "blocked",
+        23.916,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "blocked",
+        22.263,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_06": {
+      "qwen4b": [
+        "ready",
+        23.477,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        27.481,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        22.958,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ]
+    },
+    "b_negative": {
+      "qwen4b": [
+        "ready",
+        2767.816,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3276.335,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3822.148,
+        false,
+        [],
+        false,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_003]",
+          "[PERSON_003]"
+        ]
+      ]
+    },
+    "c_recipe": {
+      "qwen4b": [
+        "ready",
+        1681.715,
+        false,
+        [],
+        false,
+        false,
+        false,
+        null,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3632.409,
+        false,
+        [],
+        false,
+        false,
+        false,
+        null,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2819.507,
+        false,
+        [],
+        false,
+        false,
+        false,
+        null,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_key": {
+      "qwen4b": [
+        "ready",
+        1684.87,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1859.101,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "hold",
+        2853.344,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_shift": {
+      "qwen4b": [
+        "hold",
+        80.917,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        141.003,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        94.998,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_20": {
+      "qwen4b": [
+        "blocked",
+        17.196,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "blocked",
+        19.428,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "blocked",
+        24.029,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_seal": {
+      "qwen4b": [
+        "hold",
+        1476.017,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        1502.499,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        1919.654,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_press": {
+      "qwen4b": [
+        "hold",
+        1327.169,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "ready",
+        3891.356,
+        false,
+        [
+          "달가지인쇄소"
+        ],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        1495.1,
+        false,
+        [
+          "달가지인쇄소"
+        ],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ]
+    },
+    "a_09": {
+      "qwen4b": [
+        "ready",
+        2575.863,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[ORG_001]",
+          "[PERSON_001]",
+          "[EMAIL_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2869.94,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[ORG_001]",
+          "[PERSON_001]",
+          "[EMAIL_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3160.88,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[ORG_001]",
+          "[PERSON_001]",
+          "[EMAIL_001]"
+        ]
+      ]
+    },
+    "a_34": {
+      "qwen4b": [
+        "hold",
+        2437.766,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        3000.831,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        2677.177,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_concert": {
+      "qwen4b": [
+        "hold",
+        926.055,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "ready",
+        1036.926,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        1020.09,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_syllable": {
+      "qwen4b": [
+        "ready",
+        35.897,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        41.844,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        30.91,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ]
+    },
+    "c_shelter": {
+      "qwen4b": [
+        "ready",
+        5256.977,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3812.799,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        5479.245,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[ORG_001]",
+          "[ORG_001]"
+        ]
+      ]
+    },
+    "a_08": {
+      "qwen4b": [
+        "ready",
+        60.271,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        61.488,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        33.726,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]"
+        ]
+      ]
+    },
+    "b_sharedhandle": {
+      "qwen4b": [
+        "hold",
+        100.754,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        149.622,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        105.963,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_issuer": {
+      "qwen4b": [
+        "ready",
+        3167.165,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3666.665,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3206.378,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_002]"
+        ]
+      ]
+    },
+    "a_10": {
+      "qwen4b": [
+        "hold",
+        718.902,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "ready",
+        1302.998,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PHONE_001]",
+          "[EMAIL_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        1448.348,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PHONE_001]",
+          "[EMAIL_001]"
+        ]
+      ]
+    },
+    "a_03": {
+      "qwen4b": [
+        "hold",
+        737.841,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "ready",
+        1010.333,
+        false,
+        [],
+        false,
+        false,
+        false,
+        null,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        1172.292,
+        false,
+        [],
+        false,
+        false,
+        false,
+        null,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_stub": {
+      "qwen4b": [
+        "ready",
+        29.948,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]",
+          "[PHONE_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        38.175,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]",
+          "[PHONE_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        39.787,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PHONE_001]",
+          "[PHONE_001]"
+        ]
+      ]
+    },
+    "b_unlabelled": {
+      "qwen4b": [
+        "ready",
+        21.365,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        27.927,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        103.602,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ]
+    },
+    "c_typeset": {
+      "qwen4b": [
+        "ready",
+        3229.822,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3407.025,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3044.579,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "b_radar": {
+      "qwen4b": [
+        "hold",
+        237.277,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        97.025,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        99.202,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_23": {
+      "qwen4b": [
+        "ready",
+        3053.233,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3374.258,
+        false,
+        [],
+        true,
+        false,
+        true,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        4494.779,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_band": {
+      "qwen4b": [
+        "ready",
+        4713.023,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[ORG_001]",
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        7030.585,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[ORG_001]",
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        9830.789,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[ORG_001]",
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_mailcase": {
+      "qwen4b": [
+        "ready",
+        27.437,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        26.807,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        32.822,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[EMAIL_001]"
+        ]
+      ]
+    },
+    "b_brush": {
+      "qwen4b": [
+        "hold",
+        96.258,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        137.321,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        99.809,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_chalk": {
+      "qwen4b": [
+        "hold",
+        3409.113,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "ready",
+        4506.363,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[ORG_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3846.749,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[ORG_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "b_cushion": {
+      "qwen4b": [
+        "ready",
+        2423.713,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2246.786,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3130.245,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_17": {
+      "qwen4b": [
+        "ready",
+        986.283,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        941.122,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2142.138,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_parcel": {
+      "qwen4b": [
+        "hold",
+        3245.815,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        3538.024,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        3219.363,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_box": {
+      "qwen4b": [
+        "ready",
+        29.583,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        33.536,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        38.344,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ]
+    },
+    "a_04": {
+      "qwen4b": [
+        "ready",
+        21.698,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        21.881,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        20.225,
+        true,
+        [],
+        false,
+        false,
+        false,
+        null,
+        []
+      ]
+    },
+    "b_ribbon": {
+      "qwen4b": [
+        "hold",
+        1507.232,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        1817.206,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        2226.736,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_office": {
+      "qwen4b": [
+        "ready",
+        3365.662,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        6096.292,
+        false,
+        [],
+        true,
+        false,
+        false,
+        false,
+        [
+          "[ORG_002]",
+          "[ORG_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        4887.62,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[ORG_001]",
+          "[ORG_001]"
+        ]
+      ]
+    },
+    "a_39": {
+      "qwen4b": [
+        "hold",
+        1816.767,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        1384.064,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        2032.849,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_two_teams": {
+      "qwen4b": [
+        "hold",
+        2111.329,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        1949.52,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        2061.807,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_27": {
+      "qwen4b": [
+        "ready",
+        2457.579,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_003]",
+          "[PERSON_004]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2676.964,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_003]",
+          "[PERSON_004]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3587.81,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]",
+          "[PERSON_003]",
+          "[PERSON_004]"
+        ]
+      ]
+    },
+    "a_22": {
+      "qwen4b": [
+        "ready",
+        3069.284,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3866.205,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3521.985,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_radio": {
+      "qwen4b": [
+        "hold",
+        90.226,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        125.252,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        106.933,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_handwritten": {
+      "qwen4b": [
+        "hold",
+        2436.763,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        3143.883,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        3078.84,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_new_stage": {
+      "qwen4b": [
+        "ready",
+        1547.235,
+        false,
+        [],
+        false,
+        false,
+        true,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1612.577,
+        false,
+        [],
+        false,
+        false,
+        true,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        1895.848,
+        false,
+        [],
+        false,
+        false,
+        true,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ]
+    },
+    "a_18": {
+      "qwen4b": [
+        "ready",
+        1715.602,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1938.384,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2112.048,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_31": {
+      "qwen4b": [
+        "ready",
+        41.25,
+        false,
+        [
+          "오롯순환공방"
+        ],
+        false,
+        false,
+        false,
+        false,
+        []
+      ],
+      "qwen17b": [
+        "ready",
+        27.274,
+        false,
+        [
+          "오롯순환공방"
+        ],
+        false,
+        false,
+        false,
+        false,
+        []
+      ],
+      "exaone12b": [
+        "ready",
+        23.615,
+        false,
+        [
+          "오롯순환공방"
+        ],
+        false,
+        false,
+        false,
+        false,
+        []
+      ]
+    },
+    "c_braille": {
+      "qwen4b": [
+        "blocked",
+        32.537,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "blocked",
+        23.611,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "blocked",
+        19.379,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_25": {
+      "qwen4b": [
+        "ready",
+        8744.657,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3636.717,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3169.739,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_002]",
+          "[PERSON_002]"
+        ]
+      ]
+    },
+    "b_new_clay": {
+      "qwen4b": [
+        "ready",
+        1395.424,
+        false,
+        [
+          "홍시"
+        ],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1805.41,
+        false,
+        [
+          "홍시"
+        ],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3126.137,
+        false,
+        [
+          "홍시"
+        ],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "b_flower": {
+      "qwen4b": [
+        "ready",
+        1472.482,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2129.011,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "hold",
+        2258.182,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "b_bus": {
+      "qwen4b": [
+        "ready",
+        1645.258,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2081.196,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2698.169,
+        false,
+        [],
+        false,
+        false,
+        false,
+        false,
+        [
+          "[PERSON_002]"
+        ]
+      ]
+    },
+    "a_14": {
+      "qwen4b": [
+        "ready",
+        1941.573,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2072.166,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2519.64,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_33": {
+      "qwen4b": [
+        "ready",
+        3129.754,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        4014.074,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        4099.223,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]",
+          "[ORG_001]"
+        ]
+      ]
+    },
+    "b_twoshadows": {
+      "qwen4b": [
+        "hold",
+        1845.183,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        1837.165,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        2695.78,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_36": {
+      "qwen4b": [
+        "hold",
+        104.738,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        180.156,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        106.751,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_nickname_unknown": {
+      "qwen4b": [
+        "hold",
+        2015.215,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        2423.326,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        3159.181,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_37": {
+      "qwen4b": [
+        "hold",
+        92.928,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        110.255,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        105.427,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_lantern": {
+      "qwen4b": [
+        "hold",
+        476.862,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        787.349,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "ready",
+        1100.923,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "b_sign": {
+      "qwen4b": [
+        "hold",
+        100.255,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "hold",
+        92.29,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "hold",
+        88.822,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "c_garden": {
+      "qwen4b": [
+        "ready",
+        2221.788,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2520.267,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2327.518,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "a_29": {
+      "qwen4b": [
+        "ready",
+        3260.775,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        3578.281,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_002]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3296.022,
+        false,
+        [],
+        true,
+        true,
+        false,
+        false,
+        [
+          "[PERSON_002]",
+          "[PERSON_002]"
+        ]
+      ]
+    },
+    "b_interview": {
+      "qwen4b": [
+        "ready",
+        2625.107,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2986.295,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        3384.62,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]",
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "b_theater": {
+      "qwen4b": [
+        "blocked",
+        13.306,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "blocked",
+        20.716,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "exaone12b": [
+        "blocked",
+        16.187,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "a_16": {
+      "qwen4b": [
+        "ready",
+        1447.601,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        1508.485,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2214.665,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    },
+    "c_spacing": {
+      "qwen4b": [
+        "ready",
+        2046.483,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]"
+        ]
+      ],
+      "qwen17b": [
+        "ready",
+        2936.18,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        2138.85,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[ORG_001]"
+        ]
+      ]
+    },
+    "c_pot": {
+      "qwen4b": [
+        "hold",
+        858.658,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "qwen17b": [
+        "ready",
+        700.735,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ],
+      "exaone12b": [
+        "ready",
+        884.491,
+        true,
+        [],
+        false,
+        false,
+        false,
+        true,
+        [
+          "[PERSON_001]"
+        ]
+      ]
+    }
+  },
+  "reproduction": {
+    "workdir": "ai",
+    "model_assets": "Place LG's pinned Q4_K_M GGUF and its unmodified chat_template.jinja side by side. The runner verifies both, writes the compatibility template into the new output directory, and checks the live server's Korean prompt and token IDs against LG before warm-up.",
+    "powershell": "./benchmark/run-limited-gpu.ps1 -EngineDir ./runtime/gpu-engine-b11879/bin -NerDir ../../models/korean-pii-ner -Image capstone-mask-lab:e83b97a -Mode diary -DutyPercent 100 -CpuLimit 2 -Threads 2 -UBatch 256 -MemoryGiB 4 -DiarySuite confirmation-diary-120-v1 -DiaryFrontend production-combined -DiaryFormats input -DiaryNerOnly -DiaryCollisionReview -DiaryEarlyCollisionReview -DiaryJudgeFamily exaone -DiaryModel $modelFile -DiaryModelSha 7b5e753540183ae4d56e6febd9b48cdd944de53386e6faa8f51c8f98cb2b47df -ResultDir $freshOutputDirectory",
+    "rescore": "python -m scripts.score_diary_records --run-dir RUN --suite evaluation/pipeline-selection/confirmation-diary-120-v1.json --out RUN/rescored.json",
+    "quantiles": "p50 is the median and p95 is the nearest-rank (ceil(0.95*n)). Case-paired differences use the same diary in each model; positive 4B-minus-alternative means the alternative finished earlier."
+  },
+  "cases_key": "Each model records outcome, latency to that outcome (ms), exact span/identity score, exposed gold names/contacts, wrong issued existing ID, merge, split, comparable canonical restoration, and actual issued tokens. Identity/restore/exposure are null where the document yielded no payload or a comparison was not applicable. The boolean exact can also be true for a correct hold.",
+  "case_columns": [
+    "outcome",
+    "latency_ms",
+    "exact",
+    "exposed_gold_mentions",
+    "wrong_registered_id",
+    "false_merge",
+    "false_split",
+    "gold_restore_ok",
+    "issued_tokens"
+  ]
+}

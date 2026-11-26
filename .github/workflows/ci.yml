@@ -197,9 +197,9 @@ jobs:
 
   android-identity:
     if: github.event_name != 'workflow_dispatch' || !inputs.model_benchmark
-    name: Android identity native build
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    name: Android identity ARM64 Vulkan native build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     env:
       CI: '1'
     defaults:
@@ -223,11 +223,68 @@ jobs:
         run: npm ci
       - name: Prepare Android development project
         run: npx expo prebuild --platform android --no-install
-      - name: Install CMake
-        run: sdkmanager "cmake;3.31.6"
+      - name: Install CMake and host tools for the Vulkan shader generator
+        run: |
+          sdkmanager "cmake;3.31.6" "build-tools;36.0.0"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends glslc g++ ninja-build
+          glslc --version
       - name: Compile ARM64 local module and device test APK (no device execution)
         working-directory: app/android
-        run: ./gradlew :local-identity:assembleDebug :local-identity:assembleDebugAndroidTest -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2
+        run: ./gradlew :local-identity:assembleDebug :local-identity:assembleDebugAndroidTest -PreactNativeArchitectures=arm64-v8a -PlocalIdentityVulkan=true --no-daemon --max-workers=2
+      - name: Verify offline NER weights, tokenizer, labels and license in the AAR
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          module = Path("modules/local-identity/android")
+          [aar] = (module / "build/outputs/aar").glob("*-debug.aar")
+          source_assets = module / "src/main/assets"
+          manifest = json.loads((source_assets / "ner-assets.json").read_bytes())
+          assert set(manifest["files"]) == {"ner.onnx", "ner-tokenizer.json", "ner-config.json"}
+          license_dir = "third-party/koelectra-ko-pii-ner"
+          expected = {
+              f"identity-ner/{name}": record["sha256"] for name, record in manifest["files"].items()
+          }
+          expected[f"{license_dir}/LICENSE.txt"] = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          with ZipFile(aar) as package:
+              assert json.loads(package.read("assets/ner-assets.json")) == manifest
+              attribution = package.read(f"assets/{license_dir}/MODEL.txt").decode("utf-8")
+              assert manifest["repository"] in attribution and manifest["revision"] in attribution
+              for name, digest in expected.items():
+                  with package.open(f"assets/{name}") as asset:
+                      actual = hashlib.file_digest(asset, "sha256").hexdigest()
+                  if actual != digest:
+                      raise SystemExit(f"Packaged asset hash mismatch: {name}")
+          PY
+      - name: Verify the Android Vulkan loader dependency in the packaged ARM64 JNI
+        run: |
+          aar=$(find modules/local-identity/android/build/outputs/aar -name '*-debug.aar' -print -quit)
+          unzip -p "$aar" jni/arm64-v8a/liblocal_identity.so > "$RUNNER_TEMP/liblocal_identity.so"
+          readelf -h "$RUNNER_TEMP/liblocal_identity.so" | grep -F 'AArch64'
+          readelf -d "$RUNNER_TEMP/liblocal_identity.so" | grep -F 'Shared library: [libvulkan.so]'
+      - name: Check 16 KB ZIP and ELF alignment for all packaged ARM64 libraries
+        run: |
+          apk=$(find modules/local-identity/android/build/outputs/apk/androidTest/debug -name '*.apk' -print -quit)
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$apk"
+          libs="$RUNNER_TEMP/identity-apk-libs"
+          unzip -q "$apk" 'lib/arm64-v8a/*.so' -d "$libs"
+          test -s "$libs/lib/arm64-v8a/liblocal_identity.so"
+          for so in "$libs"/lib/arm64-v8a/*.so; do
+            headers=$(LC_ALL=C readelf -lW "$so")
+            mapfile -t loads < <(awk '$1 == "LOAD" {print $2, $3, $NF}' <<< "$headers")
+            if (( ${#loads[@]} == 0 )); then echo "No PT_LOAD headers in $so"; exit 1; fi
+            for load in "${loads[@]}"; do
+              read -r offset vaddr align <<< "$load"
+              if (( align < 16384 || (vaddr - offset) % 16384 != 0 )); then
+                echo "$so: incompatible PT_LOAD offset=$offset vaddr=$vaddr align=$align"
+                exit 1
+              fi
+            done
+          done
       - name: Save device test APK
         uses: actions/upload-artifact@v4
         with:

@@ -7,9 +7,9 @@ strategy = "category_routing_ext_regex"
 # PF threshold(PF를 쓰는 union·intersection·union_ext_regex 전략에서만 사용).
 # 0.7부터 PERSON 재현율이 떨어져, 재현율을 잃지 않는 값 중 가장 높은 0.5를 쓴다.
 pf_threshold = 0.5
-# 후처리 기본값(켜고 끌 수 있음).
-strip_josa = true
-strip_honorific = true
+# 이름 끝의 실제 음절을 잃지 않도록 원시 구간을 보존한다.
+strip_josa = false
+strip_honorific = false
 # 512토큰을 넘는 문장을 NER에서 나눠 처리한다(끄면 ner_input_too_long으로 멈춤).
 ner_window = true
 

@@ -236,8 +236,12 @@ def test_missing_model_dir_raises():
 
 def test_contacts_option_adds_only_what_regex_missed(monkeypatch):
     # 연락처 형식 검증은 유지하고, 규칙 탐지의 전화번호 누락만 재현한다.
-    def missing_phone(text):
-        return [mention for mention in rule_mentions(text) if mention[0] != "PHONE"]
+    def missing_phone(text, **kwargs):
+        return [
+            mention
+            for mention in rule_mentions(text, **kwargs)
+            if mention[0] != "PHONE"
+        ]
 
     monkeypatch.setattr("privmask.privacy_filter.rule_mentions", missing_phone)
     monkeypatch.setattr("privmask.detection.rule_mentions", missing_phone)

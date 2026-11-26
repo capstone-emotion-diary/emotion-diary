@@ -1,0 +1,702 @@
+{
+  "scope": "Synthetic Korean diary cases, desktop Windows/WSL2 Docker. Android wall time unmeasured.",
+  "date": "2026-11-25",
+  "source_commit": "e83b97a (local changes)",
+  "compact_wire_sha256": "da2a3d9607f1f5d91fa05d9967422f7c85445e0fa446875f548148a7ca45c6db",
+  "profiles": {
+    "cpu-legacy": {
+      "report_sha256": "530b40837a6f85b1234e762750595f3046eea0861adf722c65d966e08b1dc1e0",
+      "system": {
+        "architecture": "x86_64",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+        "logical_cpus": 12,
+        "cpu_quota": "200000 100000",
+        "memory_limit_bytes": "4294967296",
+        "cpu_model": "AMD Ryzen 5 7500F 6-Core Processor"
+      },
+      "configuration": {
+        "threads": 2,
+        "context": 4096,
+        "batch": 256,
+        "max_output_tokens": 768,
+        "top_k": 5,
+        "wire_format": "legacy",
+        "detector": "ner_int8",
+        "thinking": false,
+        "prompt_cache": false,
+        "benchmark_request_timeout_seconds": 120,
+        "budget_reference_seconds": 120
+      },
+      "server_sha256": "14819b6ca7e18d84a5fb26d6defcaefaefa95ecd01722be34985dd2dd09af497",
+      "results_by_mention_count": {
+        "0": {
+          "ready_ms": [
+            24.65,
+            24.07,
+            20.43
+          ],
+          "ready_p50_ms": 24.07,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": null,
+          "tokens_out_p50": null
+        },
+        "1": {
+          "ready_ms": [
+            42370.06,
+            38829.97,
+            40430.85
+          ],
+          "ready_p50_ms": 40430.85,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 1337,
+          "tokens_out_p50": 57
+        },
+        "3": {
+          "ready_ms": [
+            68349.49,
+            61553.67,
+            73434.28
+          ],
+          "ready_p50_ms": 68349.49,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 2268,
+          "tokens_out_p50": 159
+        }
+      },
+      "cold_ms": {
+        "e5_initialization": 13237.07,
+        "qwen_server_startup": 14085.88,
+        "ner_initialization": 776.75
+      },
+      "cgroup_peak_bytes": null
+    },
+    "compact-duty12": {
+      "report_sha256": "754733f5ec661a489be90306a14327fbf4fadf6c21e392edd370b985a3b007ec",
+      "system": {
+        "architecture": "x86_64",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+        "logical_cpus": 12,
+        "cpu_quota": "65000 100000",
+        "memory_limit_bytes": "3221225472",
+        "cpu_model": "AMD Ryzen 5 7500F 6-Core Processor"
+      },
+      "configuration": {
+        "threads": 1,
+        "device": "cuda",
+        "gpu_layers_requested": 999,
+        "ubatch": 32,
+        "gpu_request_pacing": {
+          "duty_percent": 12,
+          "period_ms": 100,
+          "scope": "Every Qwen HTTP request, including first calls and warmups. Server startup is unpaced.",
+          "method": "SIGSTOP/SIGCONT of child server below 100%. Kernels already submitted can finish; this is not a GPU utilization limit."
+        },
+        "context": 4096,
+        "batch": 256,
+        "max_output_tokens": 768,
+        "top_k": 5,
+        "wire_format": "compact",
+        "detector": "ner_int8",
+        "thinking": false,
+        "prompt_cache": false,
+        "benchmark_request_timeout_seconds": 120,
+        "budget_reference_seconds": 120
+      },
+      "server_sha256": "4268dcbc081f257030a37f4ef5833b7fc0563771518465a6cf441d7b8f31614c",
+      "results_by_mention_count": {
+        "0": {
+          "ready_ms": [
+            11.45,
+            11.89,
+            11.73
+          ],
+          "ready_p50_ms": 11.73,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": null,
+          "tokens_out_p50": null
+        },
+        "1": {
+          "ready_ms": [
+            3806.89,
+            4173.74,
+            4620.41
+          ],
+          "ready_p50_ms": 4173.74,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 1111,
+          "tokens_out_p50": 14
+        },
+        "3": {
+          "ready_ms": [
+            5586.5,
+            5738.63,
+            6860.72
+          ],
+          "ready_p50_ms": 5738.63,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 1498,
+          "tokens_out_p50": 35
+        }
+      },
+      "cold_ms": {
+        "e5_initialization": 8834.95,
+        "qwen_server_startup": 12447.99,
+        "ner_initialization": 493.79
+      },
+      "cgroup_peak_bytes": 2438594560,
+      "gpu_verified": {
+        "device_log": "0.04.127.572 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 29,
+        "total_layers": 29,
+        "cuda0_model_buffer_mib": 1050.43,
+        "layers_log": "offloaded 29/29 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1050.43 MiB"
+      },
+      "whole_pc_samples": {
+        "count": 25,
+        "min_free_ram_mib": 7960,
+        "min_free_gpu_mib": 4132,
+        "max_gpu_temp_c": 47
+      }
+    },
+    "compact-duty25": {
+      "report_sha256": "63ea01be2648af399a3401b803aee8f315982f6734b73f6d83ef99a7649cfd78",
+      "system": {
+        "architecture": "x86_64",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+        "logical_cpus": 12,
+        "cpu_quota": "65000 100000",
+        "memory_limit_bytes": "3221225472",
+        "cpu_model": "AMD Ryzen 5 7500F 6-Core Processor"
+      },
+      "configuration": {
+        "threads": 1,
+        "device": "cuda",
+        "gpu_layers_requested": 999,
+        "ubatch": 32,
+        "gpu_request_pacing": {
+          "duty_percent": 25,
+          "period_ms": 100,
+          "scope": "Every Qwen HTTP request, including first calls and warmups. Server startup is unpaced.",
+          "method": "SIGSTOP/SIGCONT of child server below 100%. Kernels already submitted can finish; this is not a GPU utilization limit."
+        },
+        "context": 4096,
+        "batch": 256,
+        "max_output_tokens": 768,
+        "top_k": 5,
+        "wire_format": "compact",
+        "detector": "ner_int8",
+        "thinking": false,
+        "prompt_cache": false,
+        "benchmark_request_timeout_seconds": 120,
+        "budget_reference_seconds": 120
+      },
+      "server_sha256": "4268dcbc081f257030a37f4ef5833b7fc0563771518465a6cf441d7b8f31614c",
+      "results_by_mention_count": {
+        "0": {
+          "ready_ms": [
+            16.84,
+            23.0,
+            11.35
+          ],
+          "ready_p50_ms": 16.84,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": null,
+          "tokens_out_p50": null
+        },
+        "1": {
+          "ready_ms": [
+            2482.47,
+            2536.07,
+            2458.52
+          ],
+          "ready_p50_ms": 2482.47,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 1111,
+          "tokens_out_p50": 14
+        },
+        "3": {
+          "ready_ms": [
+            3630.88,
+            3619.77,
+            3622.77
+          ],
+          "ready_p50_ms": 3622.77,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 1498,
+          "tokens_out_p50": 35
+        }
+      },
+      "cold_ms": {
+        "e5_initialization": 9386.4,
+        "qwen_server_startup": 12358.37,
+        "ner_initialization": 426.88
+      },
+      "cgroup_peak_bytes": 2438930432,
+      "gpu_verified": {
+        "device_log": "0.01.986.910 I   Device 0: NVIDIA GeForce RTX 4070 SUPER, compute capability 8.9, VMM: yes, VRAM: 12281 MiB",
+        "offloaded_layers": 29,
+        "total_layers": 29,
+        "cuda0_model_buffer_mib": 1050.43,
+        "layers_log": "offloaded 29/29 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1050.43 MiB"
+      },
+      "whole_pc_samples": {
+        "count": 20,
+        "min_free_ram_mib": 7974,
+        "min_free_gpu_mib": 4052,
+        "max_gpu_temp_c": 46
+      }
+    },
+    "input-duty25": {
+      "report_sha256": "d26ec97d21e2b56aefb9f9f7c642af931806e195d2f25047a50f791be906af8e",
+      "system": {
+        "architecture": "x86_64",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+        "logical_cpus": 12,
+        "cpu_quota": "65000 100000",
+        "memory_limit_bytes": "3221225472",
+        "cpu_model": "AMD Ryzen 5 7500F 6-Core Processor"
+      },
+      "configuration": {
+        "threads": 1,
+        "device": "cuda",
+        "gpu_layers_requested": 999,
+        "ubatch": 32,
+        "gpu_request_pacing": {
+          "duty_percent": 25,
+          "period_ms": 100,
+          "scope": "Every Qwen HTTP request, including first calls and warmups. Server startup is unpaced.",
+          "method": "SIGSTOP/SIGCONT of child server below 100%. Kernels already submitted can finish; this is not a GPU utilization limit."
+        },
+        "context": 4096,
+        "batch": 256,
+        "max_output_tokens": 768,
+        "top_k": 5,
+        "wire_format": "input",
+        "detector": "ner_int8",
+        "thinking": false,
+        "prompt_cache": false,
+        "benchmark_request_timeout_seconds": 120,
+        "budget_reference_seconds": 120
+      },
+      "server_sha256": "4268dcbc081f257030a37f4ef5833b7fc0563771518465a6cf441d7b8f31614c",
+      "results_by_mention_count": {
+        "0": {
+          "ready_ms": [
+            16.3,
+            12.51,
+            11.95
+          ],
+          "ready_p50_ms": 12.51,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": null,
+          "tokens_out_p50": null
+        },
+        "1": {
+          "ready_ms": [
+            3530.21,
+            3426.82,
+            3387.19
+          ],
+          "ready_p50_ms": 3426.82,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 1412,
+          "tokens_out_p50": 57
+        },
+        "3": {
+          "ready_ms": [
+            7142.03,
+            7426.41,
+            7674.37
+          ],
+          "ready_p50_ms": 7426.41,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 1799,
+          "tokens_out_p50": 161
+        }
+      },
+      "cold_ms": {
+        "e5_initialization": 8693.78,
+        "qwen_server_startup": 11577.03,
+        "ner_initialization": 490.5
+      },
+      "cgroup_peak_bytes": 2439368704,
+      "gpu_verified": {
+        "device_log": "0.01.801.419 I   Device 0: NVIDIA GeForce RTX 4070 SUPER, compute capability 8.9, VMM: yes, VRAM: 12281 MiB",
+        "offloaded_layers": 29,
+        "total_layers": 29,
+        "cuda0_model_buffer_mib": 1050.43,
+        "layers_log": "offloaded 29/29 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1050.43 MiB"
+      },
+      "whole_pc_samples": {
+        "count": 26,
+        "min_free_ram_mib": 7765,
+        "min_free_gpu_mib": 4114,
+        "max_gpu_temp_c": 47
+      }
+    },
+    "legacy-duty25": {
+      "report_sha256": "7e72233069c51170b6bab0dd55cbea3b80a322d69c98424fa426cd105d0fbb27",
+      "system": {
+        "architecture": "x86_64",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+        "logical_cpus": 12,
+        "cpu_quota": "65000 100000",
+        "memory_limit_bytes": "3221225472",
+        "cpu_model": "AMD Ryzen 5 7500F 6-Core Processor"
+      },
+      "configuration": {
+        "threads": 1,
+        "device": "cuda",
+        "gpu_layers_requested": 999,
+        "ubatch": 32,
+        "gpu_request_pacing": {
+          "duty_percent": 25,
+          "period_ms": 100,
+          "scope": "Every Qwen HTTP request, including first calls and warmups. Server startup is unpaced.",
+          "method": "SIGSTOP/SIGCONT of child server below 100%. Kernels already submitted can finish; this is not a GPU utilization limit."
+        },
+        "context": 4096,
+        "batch": 256,
+        "max_output_tokens": 768,
+        "top_k": 5,
+        "wire_format": "legacy",
+        "detector": "ner_int8",
+        "thinking": false,
+        "prompt_cache": false,
+        "benchmark_request_timeout_seconds": 120,
+        "budget_reference_seconds": 120
+      },
+      "server_sha256": "4268dcbc081f257030a37f4ef5833b7fc0563771518465a6cf441d7b8f31614c",
+      "results_by_mention_count": {
+        "0": {
+          "ready_ms": [
+            13.73,
+            13.93,
+            13.4
+          ],
+          "ready_p50_ms": 13.73,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": null,
+          "tokens_out_p50": null
+        },
+        "1": {
+          "ready_ms": [
+            4207.77,
+            3055.0,
+            3433.04
+          ],
+          "ready_p50_ms": 3433.04,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 1337,
+          "tokens_out_p50": 57
+        },
+        "3": {
+          "ready_ms": [
+            10336.65,
+            9074.56,
+            11369.14
+          ],
+          "ready_p50_ms": 10336.65,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 2268,
+          "tokens_out_p50": 159
+        }
+      },
+      "cold_ms": {
+        "e5_initialization": 12234.35,
+        "qwen_server_startup": 13296.22,
+        "ner_initialization": 526.25
+      },
+      "cgroup_peak_bytes": 2410516480,
+      "gpu_verified": {
+        "device_log": "0.02.216.945 I   Device 0: NVIDIA GeForce RTX 4070 SUPER, compute capability 8.9, VMM: yes, VRAM: 12281 MiB",
+        "offloaded_layers": 29,
+        "total_layers": 29,
+        "cuda0_model_buffer_mib": 1050.43,
+        "layers_log": "offloaded 29/29 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1050.43 MiB"
+      },
+      "whole_pc_samples": {
+        "count": 31,
+        "min_free_ram_mib": 7923,
+        "min_free_gpu_mib": 3977,
+        "max_gpu_temp_c": 45
+      }
+    },
+    "output-duty25": {
+      "report_sha256": "2c51e07ad3427f359d0c30ee86336f62a85372553bddedc300f8cd2291f9ba89",
+      "system": {
+        "architecture": "x86_64",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+        "logical_cpus": 12,
+        "cpu_quota": "65000 100000",
+        "memory_limit_bytes": "3221225472",
+        "cpu_model": "AMD Ryzen 5 7500F 6-Core Processor"
+      },
+      "configuration": {
+        "threads": 1,
+        "device": "cuda",
+        "gpu_layers_requested": 999,
+        "ubatch": 32,
+        "gpu_request_pacing": {
+          "duty_percent": 25,
+          "period_ms": 100,
+          "scope": "Every Qwen HTTP request, including first calls and warmups. Server startup is unpaced.",
+          "method": "SIGSTOP/SIGCONT of child server below 100%. Kernels already submitted can finish; this is not a GPU utilization limit."
+        },
+        "context": 4096,
+        "batch": 256,
+        "max_output_tokens": 768,
+        "top_k": 5,
+        "wire_format": "output",
+        "detector": "ner_int8",
+        "thinking": false,
+        "prompt_cache": false,
+        "benchmark_request_timeout_seconds": 120,
+        "budget_reference_seconds": 120
+      },
+      "server_sha256": "4268dcbc081f257030a37f4ef5833b7fc0563771518465a6cf441d7b8f31614c",
+      "results_by_mention_count": {
+        "0": {
+          "ready_ms": [
+            19.48,
+            11.87,
+            12.39
+          ],
+          "ready_p50_ms": 12.39,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": null,
+          "tokens_out_p50": null
+        },
+        "1": {
+          "ready_ms": [
+            2284.59,
+            2115.83,
+            1976.56
+          ],
+          "ready_p50_ms": 2115.83,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 1036,
+          "tokens_out_p50": 13
+        },
+        "3": {
+          "ready_ms": [
+            4046.89,
+            3640.04,
+            4020.34
+          ],
+          "ready_p50_ms": 4020.34,
+          "correct_links_count": 3,
+          "echo_matches_count": 3,
+          "clear_names_total": 0,
+          "held_count": 0,
+          "tokens_in_p50": 1967,
+          "tokens_out_p50": 35
+        }
+      },
+      "cold_ms": {
+        "e5_initialization": 9383.4,
+        "qwen_server_startup": 12069.94,
+        "ner_initialization": 418.21
+      },
+      "cgroup_peak_bytes": 2443866112,
+      "gpu_verified": {
+        "device_log": "0.01.883.394 I   Device 0: NVIDIA GeForce RTX 4070 SUPER, compute capability 8.9, VMM: yes, VRAM: 12281 MiB",
+        "offloaded_layers": 29,
+        "total_layers": 29,
+        "cuda0_model_buffer_mib": 1050.43,
+        "layers_log": "offloaded 29/29 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1050.43 MiB"
+      },
+      "whole_pc_samples": {
+        "count": 20,
+        "min_free_ram_mib": 7777,
+        "min_free_gpu_mib": 4153,
+        "max_gpu_temp_c": 46
+      }
+    }
+  },
+  "quality": {
+    "legacy": {
+      "report_sha256": "2046598c73b5cf997017a572eb32d94e12ce54b6870e80acb57221a1ebe95819",
+      "correct": 8,
+      "total": 12,
+      "errors": 0,
+      "metrics": {
+        "automatic_cases": 9,
+        "correct_automatic_cases": 7,
+        "incorrect_automatic_cases": 2,
+        "held_cases": 3,
+        "correct_held_cases": 1,
+        "additional_confirmation_cases": 2,
+        "automatic_case_rate": 0.75,
+        "automatic_case_accuracy": 0.7777777777777778,
+        "latency_seconds_p50": 2.83325,
+        "latency_seconds_p95": 3.6597
+      },
+      "misclassified_ids": [
+        "heldout_homonym_role",
+        "heldout_new_short_reference",
+        "heldout_two_names_one_reference",
+        "heldout_new_organization"
+      ],
+      "wrong_automatic_ids": [
+        "heldout_homonym_role",
+        "heldout_two_names_one_reference"
+      ]
+    },
+    "input": {
+      "report_sha256": "c18631e73a61fc5516f2c3dba24676966771020c4a4b17d600b486c58e59c438",
+      "correct": 8,
+      "total": 12,
+      "errors": 0,
+      "metrics": {
+        "automatic_cases": 8,
+        "correct_automatic_cases": 7,
+        "incorrect_automatic_cases": 1,
+        "held_cases": 4,
+        "correct_held_cases": 1,
+        "additional_confirmation_cases": 3,
+        "automatic_case_rate": 0.6666666666666666,
+        "automatic_case_accuracy": 0.875,
+        "latency_seconds_p50": 3.02665,
+        "latency_seconds_p95": 4.1614
+      },
+      "misclassified_ids": [
+        "heldout_new_homonym",
+        "heldout_new_short_reference",
+        "heldout_two_names_one_reference",
+        "heldout_new_organization"
+      ],
+      "wrong_automatic_ids": [
+        "heldout_two_names_one_reference"
+      ]
+    },
+    "output": {
+      "report_sha256": "619893f426ca906dc806e05295cfc5eb531278a37864a6d57c630b877d1d2b07",
+      "correct": 6,
+      "total": 12,
+      "errors": 0,
+      "metrics": {
+        "automatic_cases": 6,
+        "correct_automatic_cases": 5,
+        "incorrect_automatic_cases": 1,
+        "held_cases": 6,
+        "correct_held_cases": 1,
+        "additional_confirmation_cases": 4,
+        "automatic_case_rate": 0.5,
+        "automatic_case_accuracy": 0.8333333333333334,
+        "latency_seconds_p50": 1.6856,
+        "latency_seconds_p95": 2.2876
+      },
+      "misclassified_ids": [
+        "heldout_homonym_role",
+        "heldout_new_homonym",
+        "heldout_new_short_reference",
+        "heldout_two_names_one_reference",
+        "heldout_two_new_explicit",
+        "heldout_new_organization"
+      ],
+      "wrong_automatic_ids": [
+        "heldout_homonym_role"
+      ]
+    },
+    "compact": {
+      "report_sha256": "e076494ba20ca1faec5282bae2f5604862a287424eeb16661579a4d41c87ef12",
+      "correct": 7,
+      "total": 12,
+      "errors": 0,
+      "metrics": {
+        "automatic_cases": 8,
+        "correct_automatic_cases": 6,
+        "incorrect_automatic_cases": 2,
+        "held_cases": 4,
+        "correct_held_cases": 1,
+        "additional_confirmation_cases": 3,
+        "automatic_case_rate": 0.6666666666666666,
+        "automatic_case_accuracy": 0.75,
+        "latency_seconds_p50": 1.9404,
+        "latency_seconds_p95": 2.3591
+      },
+      "misclassified_ids": [
+        "heldout_homonym_role",
+        "heldout_new_homonym",
+        "heldout_two_names_one_reference",
+        "heldout_two_new_explicit",
+        "heldout_new_organization"
+      ],
+      "wrong_automatic_ids": [
+        "heldout_homonym_role",
+        "heldout_two_names_one_reference"
+      ]
+    }
+  },
+  "quality_run": {
+    "model_sha256": "54c0f1203a724e9f33e76916beab3bdfaffef56cf7b42a93b1bc21319fc0bf97",
+    "encoder_identity": "e5-onnx:16a9511a294a488f8c44431227875e1cc730f11f6601e1880b06b152ce027830",
+    "cuda_offload": {
+      "device_log": "0.03.535.465 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+      "offloaded_layers": 29,
+      "total_layers": 29,
+      "cuda0_model_buffer_mib": 1050.43,
+      "layers_log": "offloaded 29/29 layers to GPU",
+      "buffer_log": "CUDA0 model buffer size =  1050.43 MiB"
+    },
+    "duty_cycle_percent": 25,
+    "cases_sha256": "d6bc9ccf3308430b6c0799e8a2e3697883d3bd47df8a0381e97c864160243576"
+  }
+}

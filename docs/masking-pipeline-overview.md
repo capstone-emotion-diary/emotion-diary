@@ -25,11 +25,13 @@ flowchart TD
 
 ## 1. 개인정보 위치와 입력 경계
 
-대상 유형은 PERSON, ORGANIZATION, PHONE, EMAIL이다. PC CLI는 기존 로컬 NER 등 탐지기를
-사용해 이름·기관의 원문 구간을 얻는다. 연락처는 규칙 탐지를 함께 사용한다.
-Android의 `prepare`는 **호출자가 제공한 검증 대상 span**을 받는다. Android 앞단 NER까지
-자동 연결한 전체 앱 흐름은 아니다. 표면 문자열·시작/끝 위치·겹침을 검사하고 제한된
-대명사·관계 호칭과 전화·이메일을 보완한다.
+대상 유형은 PERSON, ORGANIZATION, PHONE, EMAIL이다. Android 대화 모듈은
+`prepare(sessionId, requestId, text)`에서 원문을 받아 기기 안에서 이름과 기관을 자동 탐지한다.
+전화·이메일 구간은 규칙으로 보호하고, 같은 코드 포인트 길이의 공백으로 채운 입력을
+APK에 포함된 한국어 KoELECTRA FP32 모델에 넘긴다. 돌려받은 위치와 표면 문자열을 원문과
+대조한 뒤 확인된 별칭과 일부 지칭 표현을 보완한다. 모델을 사용할 수 없거나 결과 검증에
+실패하면 전송문 발급을 중단한다. 수동 검토용 위치를 제공하는 경로도 지원한다.
+PC에서는 결합 탐지 옵션으로 같은 한국어 모델과 확장 연락처 규칙을 사용할 수 있다.
 
 내부 span 위치는 유니코드 코드 포인트 기준이다. JS/Kotlin UTF-16과 이모지의 차이를
 검사하며, 치환 과정에서 원문을 다시 생성하거나 모델에게 고쳐 쓰게 하지 않는다.
@@ -110,7 +112,7 @@ PC의 복원은 요청과 서버 검색 메타데이터를 검증해 허용 토�
 
 - PC: `ai/privmask/local.py`, `linking.py`, `retrieval.py`, `link_grammar.py`.
 - Android 공통 흐름: `app/modules/local-identity/pipeline.ts`, `validation.ts`, `grammar.ts`.
-- 네이티브 실행·저장: `E5Runtime.kt`, `QwenRuntime.kt`, `IdentityMemory.kt`, JNI C++.
+- 네이티브 실행·저장: `NerRuntime.kt`, `E5Runtime.kt`, `QwenRuntime.kt`, `IdentityMemory.kt`, JNI C++.
 - 실행 방법: [백그라운드 파이프라인](background-pipeline.md).
 - 기기 검증 방법: [Android 실행 검증](android-device-validation.md).
 - 스마트폰 없는 모델 속도 비교: [클라우드 CPU 벤치마크](model-speed-benchmark.md).

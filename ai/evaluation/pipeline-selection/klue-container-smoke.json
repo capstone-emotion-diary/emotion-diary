@@ -1,0 +1,97 @@
+{
+  "engine": "capstone-mask-lab:e83b97a",
+  "cpu_limit": 1,
+  "cases": [
+    {
+      "id": "dotted_landline",
+      "gold": [
+        [
+          "PHONE",
+          "02.0000.1234"
+        ]
+      ],
+      "raw_prepared": [
+        [
+          "PHONE",
+          "02.0000.1234"
+        ]
+      ],
+      "matched": true,
+      "pending": false,
+      "masked_text": "연락처는 [PHONE_001]다.",
+      "roundtrip": true,
+      "restored": true
+    },
+    {
+      "id": "dotted_mobile",
+      "gold": [
+        [
+          "PHONE",
+          "010.0000.5678"
+        ]
+      ],
+      "raw_prepared": [
+        [
+          "PHONE",
+          "010.0000.5678"
+        ]
+      ],
+      "matched": true,
+      "pending": false,
+      "masked_text": "연락처는 [PHONE_001]이다.",
+      "roundtrip": true,
+      "restored": true
+    },
+    {
+      "id": "organization",
+      "gold": [
+        [
+          "ORGANIZATION",
+          "서울대학교"
+        ]
+      ],
+      "raw_prepared": [],
+      "matched": false,
+      "pending": false,
+      "masked_text": "서울대학교에서 강의가 있었다.",
+      "roundtrip": true,
+      "restored": true
+    },
+    {
+      "id": "two_people",
+      "gold": [
+        [
+          "PERSON",
+          "최은채"
+        ],
+        [
+          "PERSON",
+          "강지후"
+        ]
+      ],
+      "raw_prepared": [
+        [
+          "PERSON",
+          "최"
+        ],
+        [
+          "PERSON",
+          "은채"
+        ],
+        [
+          "PERSON",
+          "강지후"
+        ]
+      ],
+      "matched": false,
+      "pending": false,
+      "masked_text": "어제 [PERSON_001][PERSON_002]와 [PERSON_003]를 만났다.",
+      "roundtrip": true,
+      "restored": true
+    }
+  ],
+  "raw_contact_blocked": "unmasked_contact",
+  "raw_answer_blocked": "generated_unmasked_contact",
+  "unknown_token_blocked": "response_token_not_allowed",
+  "equivalent_phone_identity": true
+}

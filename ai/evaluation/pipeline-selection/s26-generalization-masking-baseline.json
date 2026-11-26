@@ -1,0 +1,180 @@
+{
+  "dateKST": "2026-11-26",
+  "testedCommit": "cb4ff4aad1e4332f060781730504b0656fc622b0",
+  "apkSha256": "26b90c7704ad3539a0bf32c286bc412c08fc0fa749ba372cb3fa6fffbedbe33b",
+  "rawReportSha256": "ee0983e16dc7988d71bd7f1390b296a376c9f45089ec08c0e7d07abe51a567c2",
+  "device": "SM-S942N",
+  "qwenBackend": {
+    "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "runtime": "llama.cpp-b11879",
+    "abi": "arm64-v8a",
+    "backend": "vulkan",
+    "device": "Samsung Xclipse 960",
+    "gpuModelBytes": 2491323904,
+    "fallbackReason": null
+  },
+  "modelDigests": {
+    "e5.onnx": "ca456c06b3a9505ddfd9131408916dd79290368331e7d76bb621f1cba6bc8665",
+    "e5-tokenizer.model": "8b09d3044a31c952b0c1344ceb7e96fb7bb5361e218f64ae6d19cd49e0f87f8b",
+    "e5-normalizer.model": "8e88d1706d31c2dd4f365c00a61a4c17313ce7670383d701de409dff292f585b",
+    "qwen.gguf": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+  },
+  "fixture": "app/tests/fixtures/device-generalization-cases.json",
+  "measurementScope": "Fresh SQLite scope per sample; native model unload before iteration 0, OS cache retained. Time spans raw prepare to validated turn entering the outgoing transport, excluding network. Synthetic text; semantic assessment requires review against each expected fact.",
+  "registeredPeople": 3,
+  "generalizationMode": "disabled",
+  "generalizationEvaluation": {
+    "status": "not_run",
+    "reason": "The team's classifier v13 and Cleaner v22 assets were unavailable.",
+    "classifierCalls": 0,
+    "cleanerCalls": 0
+  },
+  "readyRequests": 48,
+  "distinctInputs": 12,
+  "samples": [
+    {
+      "case": "quiet-tea",
+      "outgoing": "창문을 열고 차를 마셨어.",
+      "maskingReview": "unchanged",
+      "coldReadyMs": 677.79,
+      "warmReadyMs": [
+        97.6,
+        76.0,
+        93.56
+      ],
+      "warmMedianMs": 93.56
+    },
+    {
+      "case": "negated-spending",
+      "outgoing": "모임 회비로 장을 보려다가 그만뒀어. 내 돈으로 샀어.",
+      "maskingReview": "unchanged",
+      "coldReadyMs": 648.76,
+      "warmReadyMs": [
+        98.82,
+        88.11,
+        96.09
+      ],
+      "warmMedianMs": 96.09
+    },
+    {
+      "case": "corrected-day",
+      "outgoing": "면접이 목요일이라고 했는데 내가 잘못 봤어. 금요일이고 아직 보러 가지 않았어.",
+      "maskingReview": "unchanged",
+      "coldReadyMs": 628.98,
+      "warmReadyMs": [
+        114.27,
+        105.43,
+        101.52
+      ],
+      "warmMedianMs": 105.43
+    },
+    {
+      "case": "someone-elses-news",
+      "outgoing": "검사 결과를 기다리는 건 내 친구야. 나는 옆에 같이 있어 줬어.",
+      "maskingReview": "unchanged",
+      "coldReadyMs": 647.06,
+      "warmReadyMs": [
+        101.7,
+        90.62,
+        103.36
+      ],
+      "warmMedianMs": 101.7
+    },
+    {
+      "case": "tentative-plan",
+      "outgoing": "방을 옮길까 싶어서 매물을 구경했어. 계약은 아직 안 했어.",
+      "maskingReview": "unchanged",
+      "coldReadyMs": 703.22,
+      "warmReadyMs": [
+        104.48,
+        99.73,
+        106.29
+      ],
+      "warmMedianMs": 104.48
+    },
+    {
+      "case": "mixed-feelings",
+      "outgoing": "발표를 끝내서 후련한데, 질문에 답을 못 한 건 아쉬워.",
+      "maskingReview": "unchanged",
+      "coldReadyMs": 679.3,
+      "warmReadyMs": [
+        104.57,
+        103.15,
+        100.23
+      ],
+      "warmMedianMs": 103.15
+    },
+    {
+      "case": "changed-money",
+      "outgoing": "송금액이 팔만 원인 줄 알았는데 다시 보니 삼만 원이었어. 돌려받은 돈은 없어.",
+      "maskingReview": "unchanged",
+      "coldReadyMs": 664.22,
+      "warmReadyMs": [
+        108.4,
+        116.97,
+        112.77
+      ],
+      "warmMedianMs": 112.77
+    },
+    {
+      "case": "one-person",
+      "outgoing": "[PERSON_001]에게 전화를 걸었어. 받지 않아서 문자만 남겼어.",
+      "maskingReview": "named_references_masked_facts_preserved",
+      "coldReadyMs": 25481.41,
+      "warmReadyMs": [
+        7541.73,
+        6635.16,
+        6171.58
+      ],
+      "warmMedianMs": 6635.16
+    },
+    {
+      "case": "three-people",
+      "outgoing": "[PERSON_001]와 [PERSON_002]은 약속 장소에 왔고 [PERSON_003]은 못 왔어.",
+      "maskingReview": "named_references_masked_facts_preserved",
+      "coldReadyMs": 26006.6,
+      "warmReadyMs": [
+        14548.01,
+        14430.45,
+        14298.26
+      ],
+      "warmMedianMs": 14430.45
+    },
+    {
+      "case": "conditional",
+      "outgoing": "검사가 끝나면 여행을 가기로 했어. 오늘은 [PERSON_003]만 알아봤어.",
+      "maskingReview": "object_incorrectly_masked_as_person",
+      "coldReadyMs": 18202.08,
+      "warmReadyMs": [
+        6723.52,
+        6373.4,
+        6577.66
+      ],
+      "warmMedianMs": 6577.66
+    },
+    {
+      "case": "uncertain-cause",
+      "outgoing": "오늘 버스가 늦었어. 비 때문인지는 잘 모르겠어.",
+      "maskingReview": "unchanged",
+      "coldReadyMs": 634.63,
+      "warmReadyMs": [
+        116.81,
+        102.75,
+        78.29
+      ],
+      "warmMedianMs": 102.75
+    },
+    {
+      "case": "safe-routine",
+      "outgoing": "집에 돌아와서 화분에 물을 줬어. 저녁에는 책을 조금 읽었어.",
+      "maskingReview": "unchanged",
+      "coldReadyMs": 675.59,
+      "warmReadyMs": [
+        114.65,
+        126.71,
+        98.91
+      ],
+      "warmMedianMs": 114.65
+    }
+  ]
+}

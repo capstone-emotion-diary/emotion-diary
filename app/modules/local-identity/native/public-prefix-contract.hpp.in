@@ -1,0 +1,9 @@
+#pragma once
+
+// Generated from the same packaged policies that the Android caller uses.
+inline constexpr const char * public_identity_systems[] = {
+    R"IDPOLICY(@identity_legacy_system@)IDPOLICY",
+    R"IDPOLICY(@identity_legacy_system@
+@identity_input_guide@)IDPOLICY",
+    R"IDPOLICY(@identity_compact_system@)IDPOLICY",
+};

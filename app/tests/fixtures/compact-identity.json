@@ -1,0 +1,151 @@
+{
+  "bundle": {
+    "text": "😀졸업작품을 만든 민수를 만났다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 가람대에서 회사 민수를 만났고 걔가 웃었다.",
+    "mentions": [
+      {
+        "mention_id": "m2",
+        "type": "PERSON",
+        "surface": "민수",
+        "start": 10,
+        "end": 12,
+        "candidates": [
+          {
+            "entity_id": "school",
+            "canonical": "민수",
+            "label": "대학 동창",
+            "status": "confirmed",
+            "aliases": ["민수"],
+            "contexts": ["졸업작품을 만들었다."],
+            "recent_in_session": false,
+            "alias_match": true,
+            "semantic_similarity": 0.96
+          },
+          {
+            "entity_id": "work",
+            "canonical": "민수",
+            "label": "직장 동료",
+            "status": "confirmed",
+            "aliases": ["민수"],
+            "contexts": ["팀 회식이었다."],
+            "recent_in_session": true,
+            "alias_match": true,
+            "semantic_similarity": 0.81
+          }
+        ],
+        "alias_overflow": false
+      },
+      {
+        "mention_id": "m3",
+        "type": "ORGANIZATION",
+        "surface": "가람대",
+        "start": 195,
+        "end": 198,
+        "candidates": [],
+        "alias_overflow": false
+      },
+      {
+        "mention_id": "m5",
+        "type": "PERSON",
+        "surface": "민수",
+        "start": 204,
+        "end": 206,
+        "candidates": [
+          {
+            "entity_id": "work",
+            "canonical": "민수",
+            "label": "직장 동료",
+            "status": "confirmed",
+            "aliases": ["민수"],
+            "contexts": ["같은 버스를 탔다.", "팀 회식이었다."],
+            "recent_in_session": false,
+            "alias_match": true,
+            "semantic_similarity": 0.95
+          },
+          {
+            "entity_id": "school",
+            "canonical": "민수",
+            "label": "대학 동창",
+            "status": "confirmed",
+            "aliases": ["민수"],
+            "contexts": ["운동장에서 만났다."],
+            "recent_in_session": true,
+            "alias_match": true,
+            "semantic_similarity": 0.74
+          }
+        ],
+        "alias_overflow": false
+      },
+      {
+        "mention_id": "m8",
+        "type": "PERSON",
+        "surface": "걔",
+        "start": 212,
+        "end": 213,
+        "candidates": [],
+        "alias_overflow": false
+      }
+    ]
+  },
+  "people": [
+    ["school", "민수", "대학 동창", "confirmed", ["민수"]],
+    ["work", "민수", "직장 동료", "confirmed", ["민수"]]
+  ],
+  "quotes": [
+    "졸업작품을 만들었다.",
+    "팀 회식이었다.",
+    "같은 버스를 탔다.",
+    "운동장에서 만났다."
+  ],
+  "candidateRows": [
+    [
+      ["민수#1 · 대학 동창", "P1", [1], false, true, 0.96],
+      ["민수#2 · 직장 동료", "P2", [2], true, true, 0.81]
+    ],
+    [],
+    [
+      ["민수#1 · 직장 동료", "P2", [3, 2], false, true, 0.95],
+      ["민수#2 · 대학 동창", "P1", [4], true, true, 0.74]
+    ],
+    []
+  ],
+  "answer": [
+    ["existing", "민수#1", 2],
+    ["new", 0, 1],
+    ["existing", "민수#1", 2],
+    ["mention", 3, 1]
+  ],
+  "expected": {
+    "decisions": [
+      {
+        "mention_id": "m2",
+        "action": "link_existing",
+        "target": "school",
+        "evidence": "😀졸업작품을 만든 민수를 만났다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야"
+      },
+      {
+        "mention_id": "m3",
+        "action": "create_new",
+        "target": "",
+        "evidence": "가람대"
+      },
+      {
+        "mention_id": "m5",
+        "action": "link_existing",
+        "target": "work",
+        "evidence": "다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 다른 이야기를 한참 나눴다. 가람대에서 회사 민수를 만났고 걔가 웃었다."
+      },
+      {
+        "mention_id": "m8",
+        "action": "link_mention",
+        "target": "m5",
+        "evidence": "걔"
+      }
+    ]
+  },
+  "grammar": "root ::= \"[\" d0 \",\" d1 \",\" d2 \",\" d3 \"]\"\nd0 ::= \"[\\\"existing\\\",\\\"민수#1\\\",\" (\"1\" | \"2\") \"]\" | \"[\\\"existing\\\",\\\"민수#2\\\",\" (\"1\" | \"2\") \"]\" | \"[\\\"new\\\",0,\" (\"1\" | \"2\") \"]\" | \"[\\\"hold\\\",0,\" (\"0\") \"]\"\nd1 ::= \"[\\\"new\\\",0,\" (\"1\" | \"2\") \"]\" | \"[\\\"hold\\\",0,\" (\"0\") \"]\"\nd2 ::= \"[\\\"existing\\\",\\\"민수#1\\\",\" (\"1\" | \"2\") \"]\" | \"[\\\"existing\\\",\\\"민수#2\\\",\" (\"1\" | \"2\") \"]\" | \"[\\\"mention\\\",1,\" (\"1\" | \"2\") \"]\" | \"[\\\"new\\\",0,\" (\"1\" | \"2\") \"]\" | \"[\\\"hold\\\",0,\" (\"0\") \"]\"\nd3 ::= \"[\\\"mention\\\",1,\" (\"1\" | \"2\") \"]\" | \"[\\\"mention\\\",3,\" (\"1\" | \"2\") \"]\" | \"[\\\"hold\\\",0,\" (\"0\") \"]\"\n",
+  "inputSha256": {
+    "system": "d413d571736fdbda74a339ea0078c3394ad82bbfa06f263921806352db047aac",
+    "prompt": "a0b252451f61775466c18aee82f0bdf0fccda0012b28e8bee8d3fccbb1677d6b",
+    "grammar": "e4afe3dba3676a6175a2d203cbc26ced8e50b6088fe310d33034b67efa146ca3"
+  }
+}

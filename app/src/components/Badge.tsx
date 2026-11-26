@@ -4,7 +4,7 @@ import { colors, radius, typography } from '../theme/tokens';
 
 type BadgeProps = {
   label: string;
-  tone?: 'brand' | 'warning';
+  tone?: 'brand' | 'neutral' | 'warning';
 };
 
 // Figma Badge 컴포넌트: 작은 알약 모양 라벨.
@@ -21,6 +21,7 @@ export function Badge({ label, tone = 'brand' }: BadgeProps) {
 
 const tones = {
   brand: { bg: colors.brandPrimaryContainer, fg: colors.brandOnContainer },
+  neutral: { bg: colors.bgSubtle, fg: colors.textSecondary },
   warning: { bg: colors.statusWarningContainer, fg: colors.statusWarning },
 } as const;
 
