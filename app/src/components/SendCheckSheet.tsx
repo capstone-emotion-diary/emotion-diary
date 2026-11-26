@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import type { WordSelection } from '../conversation/review';
 import ShieldIcon from '../assets/icons/shield.svg';
 import {
   quoted,
@@ -13,6 +14,7 @@ import { keepAll } from '../theme/text';
 import { colors, radius, typography } from '../theme/tokens';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
+import { Candidate } from './WhoCheckSheet';
 import { ChoicePill } from './ChoicePill';
 import { MaskedText } from './MaskedText';
 import { MaskItemList } from './MaskItemList';
@@ -30,7 +32,7 @@ type SendCheckSheetProps = {
   onChangeSensitive: (id: string) => void;
   // 놓친 후보·단어를 가리기(02-2 종류 선택을 연다)
   onMaskSuggestion: (id: string) => void;
-  onMaskWord: (word: string) => void;
+  onMaskWord: (selection: WordSelection) => void;
   onCancel: () => void;
   onSend: () => void;
 };
@@ -54,17 +56,6 @@ export function SendCheckSheet({
   const suggestions = parts.flatMap((p) =>
     p.kind === 'suggestion' ? [{ id: p.id, text: p.text }] : [],
   );
-  const choices: { label: string; choice: WhoChoice }[] = who
-    ? [
-        ...who.candidates.map((c) => ({
-          label: c.name,
-          choice: { kind: 'existing', entityId: c.entityId } as WhoChoice,
-        })),
-        { label: '새 사람', choice: { kind: 'new' } },
-        { label: '이름 아님', choice: { kind: 'not_name' } },
-      ]
-    : [];
-
   return (
     <BottomSheet visible={visible} onClose={onCancel}>
       <View style={styles.titleRow}>
@@ -97,14 +88,34 @@ export function SendCheckSheet({
             </Text>
           </View>
           <View accessibilityRole="radiogroup" style={styles.choices}>
-            {choices.map(({ label, choice }) => (
-              <ChoicePill
-                key={label}
-                label={label}
-                selected={sameChoice(whoChoice, choice)}
-                onPress={() => onWhoChoice(choice)}
+            {who.candidates.map((candidate) => (
+              <Candidate
+                key={candidate.entityId}
+                candidate={candidate}
+                selected={sameChoice(whoChoice, {
+                  kind: 'existing',
+                  entityId: candidate.entityId,
+                })}
+                onPress={() =>
+                  onWhoChoice({
+                    kind: 'existing',
+                    entityId: candidate.entityId,
+                  })
+                }
               />
             ))}
+            <View style={styles.choicePills}>
+              <ChoicePill
+                label="새 사람"
+                selected={whoChoice?.kind === 'new'}
+                onPress={() => onWhoChoice({ kind: 'new' })}
+              />
+              <ChoicePill
+                label="이름 아님"
+                selected={whoChoice?.kind === 'not_name'}
+                onPress={() => onWhoChoice({ kind: 'not_name' })}
+              />
+            </View>
           </View>
         </View>
       )}
@@ -162,7 +173,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
   },
-  choices: {
+  choices: { gap: 6 },
+  choicePills: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,

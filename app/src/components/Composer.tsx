@@ -1,6 +1,14 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
+import { MessageReview } from './MessageReview';
 import SendIcon from '../assets/icons/send.svg';
 import { colors, radius, typography } from '../theme/tokens';
 
@@ -15,38 +23,49 @@ export function Composer({
   placeholder = '오늘 있었던 일을 들려주세요',
 }: ComposerProps) {
   const [text, setText] = useState('');
+  const [reviewing, setReviewing] = useState(false);
   const canSend = text.trim().length > 0;
 
-  const send = () => {
-    if (!canSend) return;
-    onSend(text.trim());
-    setText('');
-  };
-
   return (
-    <View style={styles.bar}>
-      <TextInput
-        accessibilityLabel="메시지 입력"
-        placeholder={placeholder}
-        placeholderTextColor={colors.textTertiary}
-        value={text}
-        onChangeText={setText}
-        multiline
-        // 웹은 여러 줄 입력칸을 기본 2줄로 그려서 1줄에서 시작하게 한다.
-        numberOfLines={Platform.OS === 'web' ? 1 : undefined}
-        style={styles.input}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="보내기"
-        accessibilityState={{ disabled: !canSend }}
-        disabled={!canSend}
-        onPress={send}
-        style={[styles.send, !canSend && styles.sendDisabled]}
-      >
-        <SendIcon width={22} height={22} color={colors.textOnPrimary} />
-      </Pressable>
-    </View>
+    <>
+      <View style={styles.bar}>
+        <TextInput
+          accessibilityLabel="메시지 입력"
+          placeholder={placeholder}
+          placeholderTextColor={colors.textTertiary}
+          value={text}
+          onChangeText={setText}
+          multiline
+          // 웹은 여러 줄 입력칸을 기본 2줄로 그려서 1줄에서 시작하게 한다.
+          numberOfLines={Platform.OS === 'web' ? 1 : undefined}
+          style={styles.input}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="보내기"
+          accessibilityState={{ disabled: !canSend }}
+          disabled={!canSend}
+          onPress={() => {
+            Keyboard.dismiss();
+            setReviewing(true);
+          }}
+          style={[styles.send, !canSend && styles.sendDisabled]}
+        >
+          <SendIcon width={22} height={22} color={colors.textOnPrimary} />
+        </Pressable>
+      </View>
+      {reviewing && (
+        <MessageReview
+          initialParts={[{ kind: 'text', text }]}
+          onCancel={() => setReviewing(false)}
+          onConfirm={(reviewed) => {
+            onSend(reviewed);
+            setReviewing(false);
+            setText('');
+          }}
+        />
+      )}
+    </>
   );
 }
 

@@ -244,6 +244,7 @@ export const sampleSendItems: MaskItem[] = [
 ];
 
 export const sampleWho: WhoCheck = {
+  partId: 'p1',
   surface: '수정이',
   quote: '어제 수정이가 연락했어. 걔가 저번에 잡은 약속을 못 가겠대',
   candidates: [

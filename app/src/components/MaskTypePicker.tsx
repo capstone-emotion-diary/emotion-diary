@@ -52,8 +52,7 @@ export function MaskTypePicker({ word, onPick, onSkip }: MaskTypePickerProps) {
               {quoted(word, '을', '를')} 어떻게 가릴까요?
             </Text>
             <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
-              고른 종류로 가려서 보내요. 이 폰에서 같은 단어는 다음부터 자동으로
-              가려요.
+              이번 문장에서 선택한 부분을 고른 종류로 가려요.
             </Text>
             <View style={styles.chips}>
               {TYPES.map((t) => (
@@ -68,7 +67,7 @@ export function MaskTypePicker({ word, onPick, onSkip }: MaskTypePickerProps) {
               ))}
             </View>
             <Text style={[typography.caption, styles.tertiary, keepAll]}>
-              사람으로 고르면 &quot;사람 B&quot;처럼 새 표시가 생겨요.
+              사람으로 고르면 선택한 부분에 사람 표시가 생겨요.
             </Text>
             <View style={styles.sensitive}>
               <Text style={[typography.captionStrong, styles.secondary]}>

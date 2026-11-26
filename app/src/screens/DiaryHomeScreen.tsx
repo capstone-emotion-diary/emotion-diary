@@ -126,7 +126,17 @@ function DiaryCalendar({
     entries.find((e) => sameDay(e.date, new Date(year, m, day)));
   const picked = selected && entries.find((e) => sameDay(e.date, selected));
   const thisYear = new Date().getFullYear();
-  const moveMonth = (delta: number) => setMonth(new Date(year, m + delta, 1));
+  const moveMonth = (delta: number) => {
+    const next = new Date(year, m + delta, 1);
+    setMonth(next);
+    setSelected(
+      entries.find(
+        ({ date }) =>
+          date.getFullYear() === next.getFullYear() &&
+          date.getMonth() === next.getMonth(),
+      )?.date,
+    );
+  };
 
   return (
     <>

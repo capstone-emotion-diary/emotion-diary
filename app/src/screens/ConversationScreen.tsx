@@ -81,6 +81,7 @@ export function ConversationScreen({
       >
         <ScrollView
           ref={scroll}
+          accessibilityLabel="대화 메시지"
           style={styles.flex}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
