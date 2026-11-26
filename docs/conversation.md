@@ -326,6 +326,24 @@ $env:CONVERSATION_SERVER_TOKEN = 'synthetic-service-token-change-me'
 위의 1은 예시이며 실제 조회한 attempt를 입력합니다. 이 동의는 로컬 outbox에 저장하지 않습니다.
 일반 send나 talk에서 동의가 자동 재사용되지 않습니다. 그 요청이 해결되기 전에는 다른 새 턴을 만들지 않습니다. 잘못된 입력을 수정할 때 같은 request_id를 덮어쓰지 않습니다. 취소하려면 세션 종료 또는 새 세션을 사용하고, 서버 응답 수신 여부가 불확실한 요청은 조회 또는 일반 send로 저장 결과를 확인합니다. Bedrock 결과 불확실 상태에서는 별도 동의 없이 생성하지 않습니다.
 
+## PC 발표에서 같은 턴 확인하기
+
+대화 서버를 실행하고 아래 명령은 `ai`에서 실행합니다. Bedrock을 사용할 때는 위의 서버 주소와 서비스 토큰을 같은 터미널에 설정합니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.chat talk --demo --ner-dir models/korean-pii-ner --ner-int8
+```
+
+합성 문장을 입력하면 요청 ID와 원문, 확정한 전송 문장, 서버가 응답한 `masked_reply` 순서로 표시합니다. 인물 확인이 필요하면 로컬에서 확인·확정한 뒤 같은 ID로 `chat send --demo --session-id SESSION_ID --request-id REQUEST_ID`를 사용합니다. 오류가 나면 답변 줄은 표시되지 않습니다.
+
+01 대화 화면으로 보여주려면 `:exit`로 터미널 대화를 보존하고, 처음 표시된 세션 ID로 서버 이력을 내려받습니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.chat show --session-id SESSION_ID --out runtime/history.masked.json
+```
+
+`app`에서 `npm start -- --web`을 실행합니다. 웹 주소 끝에 `?demo=1`을 붙이고 로그인 후 대화 탭의 **PC 대화 이력 열기**에서 위 JSON을 선택합니다. 각 턴의 전송 문장은 오른쪽, 서버 답변은 왼쪽에 표시됩니다. 브라우저에서 파일을 로컬로 읽으며, 추가 턴은 이력을 다시 내보내 열면 됩니다.
+
 ## 직접 대화하기
 
 대화형 CLI도 원문을 먼저 로컬에서 치환합니다. 아래 경로의 NER가 준비돼 있다면:

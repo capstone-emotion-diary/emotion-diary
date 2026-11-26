@@ -35,6 +35,7 @@
     "ios": "expo start --ios",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
+    "test:pc-demo": "node --test tests/web/pc-conversation.mjs",
     "test:message-review": "node --test tests/web/message-review.mjs",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",

@@ -10,6 +10,7 @@ import {
 } from '@react-navigation/native-stack';
 import { createContext, useContext, useState } from 'react';
 
+import { ServerHistoryPicker } from '../components/ServerHistoryPicker';
 import { BottomNav } from '../components/BottomNav';
 import { ConversationStyleSheet } from '../components/ConversationStyleSheet';
 import { useConversations } from '../conversation/ConversationsContext';
@@ -268,15 +269,27 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
   const { lastStyle, start } = useConversations();
   const sample = useContext(ChatSample);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [history, setHistory] = useState<LocalConversation>();
+  const conversations = useChatList();
+  const openSettings = () =>
+    navigation.getParent()?.getParent()?.navigate('Settings');
+  if (history)
+    return (
+      <ConversationScreen
+        conversation={history}
+        serverHistory
+        onBack={() => setHistory(undefined)}
+        onSettings={openSettings}
+      />
+    );
   return (
     <>
       <ConversationListScreen
-        conversations={useChatList()}
+        conversations={conversations}
+        historyPicker={<ServerHistoryPicker onOpen={setHistory} />}
         onStartNew={() => setSheetOpen(true)}
         onOpen={(id) => navigation.navigate('Conversation', { id })}
-        onSettings={() =>
-          navigation.getParent()?.getParent()?.navigate('Settings')
-        }
+        onSettings={openSettings}
         devSample={__DEV__ ? sample : undefined}
       />
       <ConversationStyleSheet
