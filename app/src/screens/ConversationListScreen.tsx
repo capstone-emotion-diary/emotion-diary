@@ -15,6 +15,7 @@ import { colors, radius, typography } from '../theme/tokens';
 
 type ConversationListScreenProps = {
   conversations: LocalConversation[];
+  historyPicker?: React.ReactNode;
   onStartNew: () => void;
   onOpen: (id: string) => void;
   onSettings: () => void;
@@ -29,6 +30,7 @@ type ConversationListScreenProps = {
 export function ConversationListScreen({
   conversations,
   onStartNew,
+  historyPicker,
   onOpen,
   onSettings,
   onResend,
@@ -102,6 +104,7 @@ export function ConversationListScreen({
         )}
       </ScrollView>
       <View style={styles.actions}>
+        {historyPicker}
         <Button fullWidth label="새 대화 시작" onPress={onStartNew} />
       </View>
     </SafeAreaView>

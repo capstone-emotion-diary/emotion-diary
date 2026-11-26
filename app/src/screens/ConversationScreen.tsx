@@ -18,6 +18,7 @@ import RefreshIcon from '../assets/icons/refresh.svg';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { SentContentSheet } from '../components/SentContentSheet';
+import { BottomSheet } from '../components/BottomSheet';
 import { ChatBubble } from '../components/ChatBubble';
 import { Composer } from '../components/Composer';
 import { SafetyCard } from '../components/SafetyCard';
@@ -35,6 +36,7 @@ import { colors, radius, typography } from '../theme/tokens';
 
 type ConversationScreenProps = {
   conversation: LocalConversation;
+  serverHistory?: boolean;
   onBack: () => void;
   onSettings: () => void;
   // 없으면 입력창 대신 안내를 보여준다(끝난 대화·개발용 예시).
@@ -55,6 +57,7 @@ type ConversationScreenProps = {
 // 끝난 대화(status: closed)는 입력창 없이 읽기만 한다.
 export function ConversationScreen({
   conversation,
+  serverHistory = false,
   onBack,
   onSettings,
   onSend,
@@ -66,9 +69,8 @@ export function ConversationScreen({
 }: ConversationScreenProps) {
   const scroll = useRef<ScrollView>(null);
   const [viewingId, setViewingId] = useState<string>();
-  const content = conversation.messages.find(
-    (m) => m.id === viewingId,
-  )?.sentContent;
+  const selected = conversation.messages.find((m) => m.id === viewingId);
+  const content = selected?.sentContent;
   const info = styleInfo(conversation.style);
   const closed = conversation.status === 'closed';
   const hasUserMessage = conversation.messages.some((m) => m.from === 'user');
@@ -99,13 +101,13 @@ export function ConversationScreen({
             </Text>
             <Badge tone="neutral" label={info.label} />
           </View>
-          <ChatBubble hug from="ai" text={info.greeting} />
+          {!serverHistory && <ChatBubble hug from="ai" text={info.greeting} />}
           {conversation.messages.map((message) => (
             <Message
               key={message.id}
               message={message}
               onViewSent={
-                message.sentContent
+                message.sentContent || (serverHistory && message.masked)
                   ? () => setViewingId(message.id)
                   : onViewSent && (() => onViewSent(message.id))
               }
@@ -120,7 +122,11 @@ export function ConversationScreen({
           )}
         </ScrollView>
 
-        {closed ? (
+        {serverHistory ? (
+          <Text style={[typography.caption, styles.notice]}>
+            PC에서 보낸 대화 이력 · 읽기 전용
+          </Text>
+        ) : closed ? (
           <Text style={[typography.caption, styles.notice]}>
             끝난 대화는 읽기만 할 수 있어요.
           </Text>
@@ -148,6 +154,22 @@ export function ConversationScreen({
           </>
         )}
       </KeyboardAvoidingView>
+      {serverHistory && selected && (
+        <BottomSheet visible onClose={() => setViewingId(undefined)}>
+          <Text accessibilityRole="header" style={typography.titleMedium}>
+            서버에 보낸 문장
+          </Text>
+          <Text selectable style={typography.bodyMedium}>
+            {selected.text}
+          </Text>
+          <Button
+            fullWidth
+            variant="secondary"
+            label="닫기"
+            onPress={() => setViewingId(undefined)}
+          />
+        </BottomSheet>
+      )}
       {content && (
         <SentContentSheet
           key={viewingId}
@@ -255,6 +277,11 @@ function Message({
         style={[styles.meta, styles.metaUser]}
       >
         <LockIcon width={12} height={12} color={colors.textTertiary} />
+        {message.masked && (
+          <Text style={[typography.caption, styles.tertiary]}>
+            가려서 보냄 ·
+          </Text>
+        )}
         <Text style={[typography.caption, styles.link]}>보낸 내용 보기</Text>
       </Pressable>
     ) : (

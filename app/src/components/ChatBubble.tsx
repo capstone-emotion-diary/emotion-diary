@@ -1,4 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { keepAll } from '../theme/text';
 import { colors, typography } from '../theme/tokens';
@@ -18,6 +24,7 @@ export function ChatBubble({
   hug = false,
   onPress,
 }: ChatBubbleProps) {
+  const { width } = useWindowDimensions();
   const isAi = from === 'ai';
   const Bubble = onPress ? Pressable : View;
   return (
@@ -26,7 +33,11 @@ export function ChatBubble({
       onLongPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityHint={onPress ? '보낸 내용 보기' : undefined}
-      style={[styles.bubble, isAi ? styles.ai : styles.user, hug && styles.hug]}
+      style={[
+        styles.bubble,
+        isAi ? styles.ai : styles.user,
+        hug && { width: undefined, maxWidth: Math.min(248, width * 0.82) },
+      ]}
     >
       {/* 한국어가 단어 중간에서 줄바꿈되지 않게 한다(웹 keep-all, iOS hangul-word). */}
       <Text
@@ -59,10 +70,6 @@ const styles = StyleSheet.create({
     borderColor: colors.borderDefault,
     borderBottomLeftRadius: 6,
     borderBottomRightRadius: 18,
-  },
-  hug: {
-    width: undefined,
-    maxWidth: '82%',
   },
   user: {
     alignSelf: 'flex-end',

@@ -16,6 +16,16 @@ from privmask.local import LocalStore, MaskingEngine
 from privmask.protocol import PrivacyError, canonical_json
 
 
+def send_turn(args, engine, client, session_id, request_id, **options):
+    if args.demo:
+        print(f"원문 [{request_id}]  {engine.roundtrip(request_id)}")
+        print("전송 문장  " + engine.payload(request_id)["masked_text"], flush=True)
+    result = client.send(session_id, request_id, **options)
+    if args.demo:
+        print("서버 AI 답변  " + result["masked_reply"], flush=True)
+    return result
+
+
 def talk(args, engine, client):
     resolver = context_resolver(args)
     session_id = args.session_id
@@ -77,13 +87,16 @@ def talk(args, engine, client):
                         "session_id": session_id,
                         "request_id": request_id,
                         "prepared_file": str(path),
-                        "next": "로컬에서 finalize 확인 후 같은 session_id와 request_id로 chat send를 실행하세요.",
+                        "next": "로컬에서 finalize 확인 후 같은 session_id와 request_id로 chat send"
+                        + (" --demo" if args.demo else "")
+                        + "를 실행하세요.",
                     }
                 )
                 return 2
             engine.finalize(request_id)
-            result = client.send(session_id, request_id)
-            print("AI> " + result["restored_text"])
+            result = send_turn(args, engine, client, session_id, request_id)
+            if not args.demo:
+                print("AI> " + result["restored_text"])
         except PrivacyError as exc:
             output(
                 {
@@ -151,6 +164,12 @@ def main(argv=None):
         choices=["joint", "per_type", "verified", "verified_all"],
         default="verified",
     )
+    for command in (interactive, send):
+        command.add_argument(
+            "--demo",
+            action="store_true",
+            help="같은 턴의 원문, 전송 문장, 서버 답변을 터미널에 표시",
+        )
     add_link_options(interactive)
     args = parser.parse_args(argv)
     store = None
@@ -166,7 +185,10 @@ def main(argv=None):
         if args.command == "create":
             result = client.create(args.request_id, args.style)
         elif args.command == "send":
-            result = client.send(
+            result = send_turn(
+                args,
+                engine,
+                client,
                 args.session_id,
                 args.request_id,
                 regenerate_after_attempt=args.regenerate_after_attempt,
@@ -178,7 +200,8 @@ def main(argv=None):
             result = client.exclude_memory(args.session_id)
         else:
             result = client.close(args.session_id, args.request_id)
-        output(result, args.out)
+        if args.command != "send" or not args.demo or args.out:
+            output(result, args.out)
         return 0
     except PrivacyError as exc:
         if exc.code == "bedrock_outcome_unknown":
