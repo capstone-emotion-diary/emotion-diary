@@ -15,7 +15,7 @@ type MaskTapProps = {
 const VIEWS = ['cover', 'sent', 'original'] as const;
 const HINTS = {
   cover: '가린 표시',
-  sent: '서버에 보낸 값',
+  sent: '전송용 표현',
   original: '원문, 이 폰에만',
 } as const;
 

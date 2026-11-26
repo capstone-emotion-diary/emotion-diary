@@ -29,6 +29,11 @@ export type MaskItem = {
   note?: string;
 };
 
+export type SentContent = {
+  parts: Exclude<MaskedPart, { kind: 'suggestion' }>[];
+  items: MaskItem[];
+};
+
 // 02 인물 확인: 같은 이름 후보.
 export type WhoCandidate = {
   entityId: string;

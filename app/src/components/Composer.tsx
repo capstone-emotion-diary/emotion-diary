@@ -8,12 +8,13 @@ import {
   View,
 } from 'react-native';
 
+import type { SentContent } from '../conversation/sendCheck';
 import { MessageReview } from './MessageReview';
 import SendIcon from '../assets/icons/send.svg';
 import { colors, radius, typography } from '../theme/tokens';
 
 type ComposerProps = {
-  onSend: (text: string) => void;
+  onSend: (content: SentContent) => void;
   placeholder?: string;
 };
 
