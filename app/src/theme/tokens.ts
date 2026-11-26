@@ -18,6 +18,8 @@ export const colors = {
   bubbleUser: '#5a5fd8',
   statusWarning: '#a55a00',
   statusWarningContainer: '#fff3df',
+  statusSuccess: '#1e7f49',
+  statusSuccessContainer: '#e6f5ec',
 } as const;
 
 // 가림 표시(MaskCover) 종류별 색입니다.
