@@ -30,6 +30,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       id: localId('conversation'),
       startedAt: new Date(),
       style,
+      status: 'active',
       messages: [],
     };
     setLastStyle(style);
@@ -43,6 +44,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         c.id === id
           ? {
               ...c,
+              lastAt: new Date(),
               messages: [
                 ...c.messages,
                 { id: localId('message'), from: 'user', text },

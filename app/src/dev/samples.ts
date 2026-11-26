@@ -1,3 +1,4 @@
+import type { LocalConversation } from '../conversation/local';
 import type { DiaryEntry, RestoredSpan } from '../diary/types';
 import type { PeopleEntity } from '../people/labels';
 
@@ -105,5 +106,81 @@ export const sampleDiaries: DiaryEntry[] = [
     status: 'confirmed',
     sourceCount: 5,
     restored: [],
+  },
+];
+
+// 01 대화(4:5)와 10 대화 목록(18:499). 끝난 대화 미리보기 문장도 Figma 카드에 있는 것만 쓴다.
+export const sampleConversations: LocalConversation[] = [
+  {
+    id: 'sample-conversation-1112',
+    startedAt: new Date(2025, 10, 12, 21, 20),
+    lastAt: new Date(2025, 10, 12, 21, 41),
+    style: 'guided',
+    status: 'active',
+    processing: 'waiting',
+    pendingCount: 1,
+    messages: [
+      {
+        id: 'sample-message-1',
+        from: 'user',
+        text: '어제 수정이가 연락했어. 걔가 우울증 때문에 약속을 못 가겠대. 보람이랑 셋이 합정역 3번 출구에서 보기로 했는데',
+        masked: true,
+      },
+      {
+        id: 'sample-message-2',
+        from: 'ai',
+        text: '수정이가 몸이 힘들어서 못 온다니 걱정도 되고, 셋이 만나기로 한 약속이 미뤄져서 서운하기도 했겠어요.',
+        memorySources: 1,
+      },
+      {
+        id: 'sample-message-3',
+        from: 'user',
+        text: '응 좀 서운했어. 근데 무슨 사정이 있었겠지 싶기도 해',
+      },
+    ],
+  },
+  {
+    id: 'sample-conversation-1110',
+    startedAt: new Date(2025, 10, 10, 20, 0),
+    style: 'guided',
+    status: 'closed',
+    diary: { status: 'stale', title: '오랜만의 저녁' },
+    messages: [
+      {
+        id: 'sample-message-4',
+        from: 'user',
+        text: '수정이랑 학교 앞에서 저녁을 먹었다. 다음 주 토요일에 등산 가기로 했다.',
+        masked: true,
+      },
+    ],
+  },
+  {
+    id: 'sample-conversation-1108',
+    startedAt: new Date(2025, 10, 8, 22, 0),
+    style: 'listening',
+    status: 'closed',
+    diary: { status: 'confirmed', title: '조금 지친 하루' },
+    messages: [
+      {
+        id: 'sample-message-5',
+        from: 'user',
+        text: '과제가 몰려서 하루 종일 도서관에 있었다. 저녁엔 서연이랑 통화했다.',
+        masked: true,
+      },
+    ],
+  },
+  {
+    id: 'sample-conversation-1105',
+    startedAt: new Date(2025, 10, 5, 23, 0),
+    style: 'comforting',
+    status: 'closed',
+    diary: { status: 'none' },
+    messages: [
+      {
+        id: 'sample-message-6',
+        from: 'user',
+        text: '오늘은 그냥 피곤해서 일찍 잘래',
+      },
+    ],
   },
 ];
