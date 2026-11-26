@@ -26,10 +26,16 @@ type Row = {
 type SettingsScreenProps = {
   onBack: () => void;
   onSensitive: () => void;
+  // 개발 빌드에서만 넘긴다. "개발용" 구역에 화면 미리보기 줄이 생긴다.
+  onDevPreview?: () => void;
 };
 
 // 08 설정. 민감정보 처리(08-1)만 화면이 있고, 나머지는 디자인이 나오면 연결한다.
-export function SettingsScreen({ onBack, onSensitive }: SettingsScreenProps) {
+export function SettingsScreen({
+  onBack,
+  onSensitive,
+  onDevPreview,
+}: SettingsScreenProps) {
   const sections: { title: string; rows: Row[] }[] = [
     {
       title: '개인정보 보호',
@@ -83,6 +89,21 @@ export function SettingsScreen({ onBack, onSensitive }: SettingsScreenProps) {
         },
       ],
     },
+    ...(onDevPreview
+      ? [
+          {
+            title: '개발용',
+            rows: [
+              {
+                title: '개발용 화면 미리보기',
+                description: '보내기 전 확인·보낸 내용·오류·위험 안내',
+                Icon: EyeIcon,
+                onPress: onDevPreview,
+              },
+            ],
+          },
+        ]
+      : []),
   ];
 
   return (

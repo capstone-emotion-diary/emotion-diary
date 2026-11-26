@@ -1,0 +1,72 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import ShieldIcon from '../assets/icons/shield.svg';
+import type { MaskedPart, MaskItem } from '../conversation/sendCheck';
+import { keepAll } from '../theme/text';
+import { colors, typography } from '../theme/tokens';
+import { BottomSheet } from './BottomSheet';
+import { Button } from './Button';
+import { MaskedText } from './MaskedText';
+import { MaskItemList } from './MaskItemList';
+
+type SentContentSheetProps = {
+  visible: boolean;
+  // 서버에 실제로 보낸 문장(가림 표시 포함)과 가려진 항목
+  parts: MaskedPart[];
+  items: MaskItem[];
+  onClose: () => void;
+};
+
+// 03 보낸 내용 보기 (F3). 01 대화의 "보낸 내용 보기"에서 연다.
+// 가린 부분을 누르면 가린 표시 → 서버에 보낸 값 → 원문 → 가린 표시로 바뀐다(MaskTap).
+export function SentContentSheet({
+  visible,
+  parts,
+  items,
+  onClose,
+}: SentContentSheetProps) {
+  return (
+    <BottomSheet visible={visible} onClose={onClose}>
+      <View style={styles.titleRow}>
+        <ShieldIcon width={22} height={22} color={colors.brandPrimary} />
+        <Text
+          accessibilityRole="header"
+          style={[typography.titleMedium, styles.primary]}
+        >
+          서버에 실제로 보낸 문장
+        </Text>
+      </View>
+      <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
+        이름·연락처·주소는 가림 표시로, 민감정보는 뜻만 남긴 표현으로 보냈어요.
+        원문과 대응표는 이 폰에만 있어요.
+      </Text>
+      <MaskedText tap parts={parts} />
+      <Text style={[typography.caption, styles.tertiary, keepAll]}>
+        가린 부분을 누르면 서버에 보낸 값 → 원문 → 다시 가린 표시 순서로
+        바뀌어요. 원문은 이 폰에서만 보여요.
+      </Text>
+      <Text style={[typography.captionStrong, styles.secondary]}>
+        가려진 항목
+      </Text>
+      <MaskItemList items={items} />
+      <Button fullWidth variant="secondary" label="닫기" onPress={onClose} />
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  primary: {
+    color: colors.textPrimary,
+  },
+  secondary: {
+    color: colors.textSecondary,
+  },
+  tertiary: {
+    color: colors.textTertiary,
+  },
+});

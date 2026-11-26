@@ -28,6 +28,8 @@ import {
   samplePeople,
 } from '../dev/samples';
 import type { LocalConversation } from '../conversation/local';
+import { DevPreviewScreen, type DevScene } from '../dev/DevPreviewScreen';
+import { DevSceneScreen } from '../dev/DevSceneScreen';
 import type { DiaryEntry } from '../diary/types';
 import { colors } from '../theme/tokens';
 
@@ -57,6 +59,9 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList>;
   Settings: undefined;
   SensitiveInfo: undefined;
+  // 개발 빌드 전용 화면
+  DevPreview: undefined;
+  DevScene: { scene: DevScene };
 };
 
 const Root = createNativeStackNavigator<RootStackParamList>();
@@ -81,6 +86,12 @@ export function RootNavigator() {
         <Root.Screen name="Main" component={MainTabs} />
         <Root.Screen name="Settings" component={SettingsRoute} />
         <Root.Screen name="SensitiveInfo" component={SensitiveInfoRoute} />
+        {__DEV__ && (
+          <>
+            <Root.Screen name="DevPreview" component={DevPreviewRoute} />
+            <Root.Screen name="DevScene" component={DevSceneRoute} />
+          </>
+        )}
       </Root.Navigator>
     </NavigationContainer>
   );
@@ -111,6 +122,28 @@ function SettingsRoute({ navigation }: RootProps<'Settings'>) {
     <SettingsScreen
       onBack={() => navigation.goBack()}
       onSensitive={() => navigation.navigate('SensitiveInfo')}
+      onDevPreview={
+        __DEV__ ? () => navigation.navigate('DevPreview') : undefined
+      }
+    />
+  );
+}
+
+function DevPreviewRoute({ navigation }: RootProps<'DevPreview'>) {
+  return (
+    <DevPreviewScreen
+      onBack={() => navigation.goBack()}
+      onOpen={(scene) => navigation.navigate('DevScene', { scene })}
+    />
+  );
+}
+
+function DevSceneRoute({ navigation, route }: RootProps<'DevScene'>) {
+  return (
+    <DevSceneScreen
+      scene={route.params.scene}
+      onBack={() => navigation.goBack()}
+      onSettings={() => navigation.navigate('Settings')}
     />
   );
 }
