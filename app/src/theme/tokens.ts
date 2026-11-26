@@ -20,6 +20,8 @@ export const colors = {
   statusWarningContainer: '#fff3df',
   statusSuccess: '#1e7f49',
   statusSuccessContainer: '#e6f5ec',
+  statusDanger: '#c93838',
+  statusDangerContainer: '#fdecec',
 } as const;
 
 // 가림 표시(MaskCover) 종류별 색입니다.

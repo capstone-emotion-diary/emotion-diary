@@ -10,20 +10,25 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import AlertIcon from '../assets/icons/alert.svg';
 import CheckIcon from '../assets/icons/check.svg';
 import HistoryIcon from '../assets/icons/history.svg';
 import LockIcon from '../assets/icons/lock.svg';
+import RefreshIcon from '../assets/icons/refresh.svg';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { ChatBubble } from '../components/ChatBubble';
 import { Composer } from '../components/Composer';
+import { SafetyCard } from '../components/SafetyCard';
 import { TopBar } from '../components/TopBar';
 import {
   formatDay,
   type LocalConversation,
   type LocalMessage,
 } from '../conversation/local';
+import { errorView } from '../conversation/errors';
 import { styleInfo } from '../conversation/styles';
+import { keepAll } from '../theme/text';
 import { colors, radius, typography } from '../theme/tokens';
 
 type ConversationScreenProps = {
@@ -36,6 +41,11 @@ type ConversationScreenProps = {
   onViewSent?: (messageId: string) => void;
   // 서버와 연결되면 넘긴다(05 일기 초안으로 이동). 없으면 준비 중이다.
   onWrapUp?: () => void;
+  // 09 오류 줄의 동작(메시지 고치기·다시 시도). 없으면 준비 중이다.
+  onErrorAction?: (messageId: string) => void;
+  // 11 위험 내용 안내 카드. 언제 보일지는 부모가 정한다.
+  showSafety?: boolean;
+  onCloseSafety?: () => void;
 };
 
 // 01 대화 (F1): 날짜 옆 배지로 이 대화의 방식을 보여 준다.
@@ -48,6 +58,9 @@ export function ConversationScreen({
   onSend,
   onViewSent,
   onWrapUp,
+  onErrorAction,
+  showSafety = false,
+  onCloseSafety,
 }: ConversationScreenProps) {
   const scroll = useRef<ScrollView>(null);
   const info = styleInfo(conversation.style);
@@ -85,8 +98,12 @@ export function ConversationScreen({
               key={message.id}
               message={message}
               onViewSent={onViewSent && (() => onViewSent(message.id))}
+              onErrorAction={onErrorAction && (() => onErrorAction(message.id))}
             />
           ))}
+          {showSafety && onCloseSafety && (
+            <SafetyCard onClose={onCloseSafety} />
+          )}
           {!closed && conversation.processing && (
             <Processing step={conversation.processing} />
           )}
@@ -127,14 +144,89 @@ export function ConversationScreen({
 function Message({
   message,
   onViewSent,
+  onErrorAction,
 }: {
   message: LocalMessage;
   onViewSent?: () => void;
+  onErrorAction?: () => void;
 }) {
   const isUser = message.from === 'user';
   const sources = message.memorySources ?? 0;
-  const meta =
-    isUser && message.masked ? (
+  const error = message.error ? errorView(message.error) : undefined;
+
+  // 09: 답을 받았지만 보여줄 수 없을 때는 AI 말풍선 대신 카드
+  if (!isUser && error?.kind === 'hidden_reply')
+    return (
+      <View style={styles.hiddenReply}>
+        <View style={styles.hiddenHead}>
+          <AlertIcon width={16} height={16} color={colors.textPrimary} />
+          <Text style={[typography.bodyStrong, styles.primary]}>
+            {error.title}
+          </Text>
+        </View>
+        <Text style={[typography.caption, styles.secondary, keepAll]}>
+          {error.text}
+        </Text>
+        <Button
+          fullWidth
+          variant="secondary"
+          label={error.action}
+          disabled={!onErrorAction}
+          onPress={onErrorAction}
+          style={styles.retryButton}
+        />
+        {!onErrorAction && <Badge tone="neutral" label="준비 중" />}
+      </View>
+    );
+
+  let meta = null;
+  if (isUser && (error?.kind === 'blocked' || error?.kind === 'failed'))
+    meta = (
+      <View style={styles.errorBox}>
+        <AlertIcon width={16} height={16} color={colors.statusDanger} />
+        <View style={styles.errorBody}>
+          <Text style={[typography.caption, styles.danger, keepAll]}>
+            {error.text}
+          </Text>
+          {onErrorAction ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onErrorAction}
+            >
+              <Text style={[typography.captionStrong, styles.danger]}>
+                {error.action}
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={styles.meta}>
+              <Text style={[typography.captionStrong, styles.danger]}>
+                {error.action}
+              </Text>
+              <Badge tone="neutral" label="준비 중" />
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  else if (isUser && error?.kind === 'retrying')
+    meta = (
+      <View style={[styles.meta, styles.metaUser]}>
+        <RefreshIcon width={12} height={12} color={colors.statusWarning} />
+        <Text style={[typography.caption, styles.warning]}>{error.text}</Text>
+      </View>
+    );
+  else if (isUser && message.checking)
+    meta = (
+      <View style={[styles.meta, styles.metaUser]}>
+        <LockIcon width={12} height={12} color={colors.textTertiary} />
+        <Text style={[typography.caption, styles.tertiary]}>
+          보내기 전 확인 중
+        </Text>
+      </View>
+    );
+  else if (isUser && message.masked)
+    meta = (
       <View style={[styles.meta, styles.metaUser]}>
         <LockIcon width={12} height={12} color={colors.textTertiary} />
         <Text style={[typography.caption, styles.tertiary]}>가려서 보냄 ·</Text>
@@ -157,19 +249,27 @@ function Message({
           </>
         )}
       </View>
-    ) : !isUser && sources > 0 ? (
+    );
+  else if (!isUser && sources > 0)
+    meta = (
       <View style={styles.meta}>
         <HistoryIcon width={12} height={12} color={colors.textTertiary} />
         <Text style={[typography.caption, styles.tertiary]}>
           지난 대화 {sources}개를 참고했어요
         </Text>
       </View>
-    ) : null;
+    );
 
-  if (!meta) return <ChatBubble hug from={message.from} text={message.text} />;
-  return (
-    <View style={styles.withMeta}>
+  const blocked = error?.kind === 'blocked' || error?.kind === 'failed';
+  const bubble = (
+    <View style={[styles.bubbleWrap, blocked && styles.dimmed]}>
       <ChatBubble hug from={message.from} text={message.text} />
+    </View>
+  );
+  if (!meta) return bubble;
+  return (
+    <View style={[styles.withMeta, error && styles.withError]}>
+      {bubble}
       {meta}
     </View>
   );
@@ -240,6 +340,54 @@ const styles = StyleSheet.create({
   withMeta: {
     gap: 4,
   },
+  withError: {
+    gap: 6,
+  },
+  bubbleWrap: {
+    alignSelf: 'stretch',
+  },
+  dimmed: {
+    opacity: 0.5,
+  },
+  errorBox: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: radius.r12,
+    backgroundColor: colors.statusDangerContainer,
+  },
+  errorBody: {
+    flex: 1,
+    gap: 6,
+  },
+  danger: {
+    color: colors.statusDanger,
+  },
+  warning: {
+    color: colors.statusWarning,
+  },
+  hiddenReply: {
+    alignSelf: 'flex-start',
+    width: 260,
+    maxWidth: '100%',
+    gap: 8,
+    padding: 14,
+    borderRadius: radius.r16,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    backgroundColor: colors.bgSurface,
+  },
+  hiddenHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  retryButton: {
+    height: 36,
+  },
   meta: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -305,6 +453,9 @@ const styles = StyleSheet.create({
   },
   primary: {
     color: colors.textPrimary,
+  },
+  secondary: {
+    color: colors.textSecondary,
   },
   tertiary: {
     color: colors.textTertiary,

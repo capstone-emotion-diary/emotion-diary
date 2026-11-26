@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { keepAll } from '../theme/text';
 import { colors, typography } from '../theme/tokens';
 
 type ChatBubbleProps = {
@@ -16,9 +17,12 @@ export function ChatBubble({ from, text, hug = false }: ChatBubbleProps) {
     <View
       style={[styles.bubble, isAi ? styles.ai : styles.user, hug && styles.hug]}
     >
+      {/* 한국어가 단어 중간에서 줄바꿈되지 않게 한다(웹 keep-all, iOS hangul-word). */}
       <Text
+        lineBreakStrategyIOS="hangul-word"
         style={[
           typography.bodyMedium,
+          keepAll,
           { color: isAi ? colors.textPrimary : colors.textOnPrimary },
         ]}
       >
