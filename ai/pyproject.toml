@@ -21,7 +21,7 @@ privmask = "privmask.cli:main"
 include = ["privmask*", "privacy_memory*", "conversation*"]
 
 [tool.setuptools.package-data]
-privmask = ["combined.toml"]
+privmask = ["combined.toml", "relation-language.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -18,6 +18,13 @@ export type Entity = {
   canonical: string;
   token: string;
   label: string;
+  registeredLabel?: string;
+  relationFacts?: {
+    role: string;
+    active: boolean;
+    requestId: string;
+    mentionId: string;
+  }[];
   status: 'provisional' | 'confirmed';
   aliases: Alias[];
   observations: {
@@ -27,6 +34,7 @@ export type Entity = {
     surface: string;
     context: string;
     evidence: string;
+    supersededForRetrieval?: true;
     source: 'model_predicted' | 'user_confirmed' | 'rule';
   }[];
 };

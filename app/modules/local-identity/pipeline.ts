@@ -1,6 +1,8 @@
 import type { LinkBundle, LinkMention, LinkPlan } from './types.ts';
 import { validateBundle } from './validation.ts';
 import { observationContext, relevantContexts } from './observations.ts';
+import { recordRelation } from './profile-relations.ts';
+import { containsRelation } from './relation-text.ts';
 import type {
   BackgroundRuntime,
   Confirmation,
@@ -246,11 +248,14 @@ export class BackgroundPipeline {
       const aliases = e.aliases.map((a) => a.surface).sort();
       const recent = e.observations.slice(-2).reverse();
       const query = reference.test(span.surface) ? '' : context;
-      const observations = query ? [...e.observations].reverse() : recent;
-      const contexts = relevantContexts(
-        observations.map((o) => o.context),
-        query,
-      );
+      const searchable: string[] = [];
+      for (let i = e.observations.length - 1; i >= 0; i--) {
+        const o = e.observations[i];
+        if (o.supersededForRetrieval) continue;
+        searchable.push(o.context);
+        if (!query && searchable.length === 2) break;
+      }
+      const contexts = relevantContexts(searchable, query);
       const document = `이름: ${e.canonical}. 설명: ${Array.from(e.label).slice(0, 80).join('')}. 별칭: ${aliases.slice(0, 4).join(' / ')}`;
       let similarity = -Infinity;
       for (const excerpt of contexts.length ? contexts : ['']) {
@@ -608,6 +613,10 @@ export class BackgroundPipeline {
             ? 'user_confirmed'
             : 'model_predicted';
         if (override) entity.status = 'confirmed';
+        const excludeRelationAssertion =
+          span.type === 'PERSON' &&
+          !reference.test(span.surface) &&
+          recordRelation(entity, state.entities, p, span, Boolean(override));
         if (!reference.test(span.surface)) {
           const alias = entity.aliases.find((a) => a.surface === span.surface);
           if (!alias)
@@ -617,12 +626,19 @@ export class BackgroundPipeline {
             });
           else if (override) alias.source = 'user_confirmed';
         }
+        const context = observationContext(p.text, span);
+        const superseded =
+          excludeRelationAssertion ||
+          entity.relationFacts?.some(
+            (fact) => !fact.active && containsRelation(context, fact.role),
+          );
         entity.observations.push({
           requestId,
           sessionId: p.sessionId,
           mentionId: span.mentionId,
           surface: span.surface,
-          context: observationContext(p.text, span),
+          context,
+          ...(superseded && { supersededForRetrieval: true }),
           evidence:
             p.plans.find((v) => v.mentionId === span.mentionId)?.evidence ?? '',
           source,

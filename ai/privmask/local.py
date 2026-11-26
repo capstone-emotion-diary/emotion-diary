@@ -25,6 +25,7 @@ from .protocol import (
     valid_id,
     validate_payload,
 )
+from .relation_profiles import record_relation
 
 
 class LocalStore:
@@ -61,6 +62,15 @@ class LocalStore:
             FOREIGN KEY(scope,entity_id) REFERENCES entities(scope,entity_id));
         CREATE INDEX IF NOT EXISTS link_entity_history
             ON link_observations(scope,entity_id);
+        CREATE TABLE IF NOT EXISTS entity_relation_profiles(
+            scope TEXT NOT NULL, entity_id TEXT NOT NULL, base_label TEXT NOT NULL,
+            facts TEXT NOT NULL, PRIMARY KEY(scope,entity_id),
+            FOREIGN KEY(scope,entity_id) REFERENCES entities(scope,entity_id));
+        CREATE TABLE IF NOT EXISTS retired_link_observations(
+            scope TEXT NOT NULL, request_id TEXT NOT NULL, mention_id TEXT NOT NULL,
+            PRIMARY KEY(scope,request_id,mention_id),
+            FOREIGN KEY(scope,request_id,mention_id)
+            REFERENCES link_observations(scope,request_id,mention_id) ON DELETE CASCADE);
         CREATE TABLE IF NOT EXISTS link_vectors(
             scope TEXT NOT NULL, cache_key TEXT NOT NULL, vector TEXT NOT NULL,
             PRIMARY KEY(scope,cache_key));
@@ -234,13 +244,19 @@ class LocalStore:
                     (scope, entity["entity_id"]),
                 )
             ]
-            history_query = """SELECT context,session_id FROM link_observations
-                WHERE scope=? AND entity_id=? ORDER BY rowid DESC"""
-            if not query:
-                history_query += " LIMIT 2"
-            observations = self.db.execute(
-                history_query, (scope, entity["entity_id"])
-            ).fetchall()
+            history_query = """SELECT o.session_id,o.context,r.mention_id AS retired
+                FROM link_observations o
+                LEFT JOIN retired_link_observations r USING(scope,request_id,mention_id)
+                WHERE o.scope=? AND o.entity_id=? ORDER BY o.rowid DESC"""
+            contexts = []
+            recent_sessions = []
+            for row in self.db.execute(history_query, (scope, entity["entity_id"])):
+                if len(recent_sessions) < 2:
+                    recent_sessions.append(row["session_id"])
+                if row["retired"] is None:
+                    contexts.append(row["context"])
+                    if not query and len(contexts) == 2:
+                        break
             profiles.append(
                 {
                     "entity_id": entity["entity_id"],
@@ -250,13 +266,8 @@ class LocalStore:
                     "label": entity["label"],
                     "status": entity["status"],
                     "aliases": aliases,
-                    "contexts": relevant_contexts(
-                        (r["context"] for r in observations),
-                        query,
-                    ),
-                    "recent_in_session": any(
-                        r["session_id"] == session_id for r in observations[:2]
-                    ),
+                    "contexts": relevant_contexts(contexts, query),
+                    "recent_in_session": session_id in recent_sessions,
                 }
             )
         return profiles
@@ -519,6 +530,7 @@ class MaskingEngine:
             if set(decisions) != needed:
                 raise PrivacyError("confirmation_required")
             resolved, groups = [], {}
+            relation_changed = False
             for mention in prepared["mentions"]:
                 manual = mention["mention_id"] in decisions
                 decision = decisions.get(mention["mention_id"], mention)
@@ -602,6 +614,42 @@ class MaskingEngine:
                     )
                 if manual:
                     self.store.bump(self.scope)
+                context = None
+                if "resolution" in prepared:
+                    from .detection import Mention
+
+                    span = Mention.from_dict(mention)
+                    context = observation_context(row["original"], span.start, span.end)
+                    self.store.db.execute(
+                        "INSERT INTO link_observations VALUES (?,?,?,?,?,?,?,?)",
+                        (
+                            self.scope,
+                            request_id,
+                            span.mention_id,
+                            entity["entity_id"],
+                            prepared["resolution"]["session_id"],
+                            span.surface,
+                            context,
+                            canonical_json(
+                                {
+                                    "decision": decision,
+                                    "manual": manual,
+                                    "resolver": prepared["resolution"]["resolver"],
+                                }
+                            ),
+                        ),
+                    )
+                if record_relation(
+                    self.store,
+                    self.scope,
+                    entity,
+                    mention,
+                    row["original"],
+                    request_id,
+                    manual,
+                    context,
+                ):
+                    relation_changed = True
                 resolved.append(
                     {
                         **mention,
@@ -612,30 +660,7 @@ class MaskingEngine:
                         "basis": "user_confirmed" if manual else mention["basis"],
                     }
                 )
-                if "resolution" in prepared:
-                    from .detection import Mention
-
-                    span = Mention.from_dict(mention)
-                    self.store.db.execute(
-                        "INSERT INTO link_observations VALUES (?,?,?,?,?,?,?,?)",
-                        (
-                            self.scope,
-                            request_id,
-                            span.mention_id,
-                            entity["entity_id"],
-                            prepared["resolution"]["session_id"],
-                            span.surface,
-                            observation_context(row["original"], span.start, span.end),
-                            canonical_json(
-                                {
-                                    "decision": decision,
-                                    "manual": manual,
-                                    "resolver": prepared["resolution"]["resolver"],
-                                }
-                            ),
-                        ),
-                    )
-            if "resolution" in prepared:
+            if "resolution" in prepared or relation_changed:
                 # 기존 대상의 관찰 문맥 변화도 다음 prepare의 후보에 영향을 준다.
                 self.store.bump(self.scope)
             text = row["original"]

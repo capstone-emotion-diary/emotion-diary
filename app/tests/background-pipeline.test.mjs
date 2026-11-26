@@ -142,6 +142,116 @@ function setup(t, judge, topK = 5) {
   };
 }
 
+test('explicit relationship facts update candidate passages after finalization and supersede stale snippets', async (t) => {
+  let yerin;
+  const { engine, storage } = setup(t, (m) => ({
+    action: 'link_existing',
+    target: yerin.id,
+    evidence: m.surface,
+  }));
+  yerin = await engine.register(
+    'owner',
+    'PERSON',
+    '한예린',
+    '대학 친구 · 수영 코치',
+  );
+  const save = async (id, text, name = '한예린') => {
+    await engine.prepare('owner', id, 'first', text, [span(text, name)]);
+    return engine.finalize('owner', id);
+  };
+  const project = async (id, session = 'next') => {
+    const text = '한예린에게 연락했다.';
+    const prepared = await engine.prepare('owner', id, session, text, [
+      span(text, '한예린'),
+    ]);
+    return prepared.bundle.mentions[0].candidates[0];
+  };
+  await save('old', '대학 친구 한예린과 점심을 먹었어.');
+  await save('other', '한예린과 도서관에 갔다.');
+  await save('addition', '예린이는 내 고등학교 친구이기도 해.', '예린');
+  assert.match((await project('before')).label, /대학 친구/);
+  assert.match((await project('before')).label, /고등학교 친구/);
+  const text = '예린이는 대학 친구가 아니라 고등학교 친구야.';
+  await engine.prepare('owner', 'fix', 'first', text, [span(text, '예린')]);
+  assert.match(
+    (await storage.read('owner')).state.entities[0].label,
+    /대학 친구/,
+  );
+  const payload = await engine.finalize('owner', 'fix');
+  assert.deepEqual(await engine.finalize('owner', 'fix'), payload);
+  assert.equal(Object.hasOwn(payload, 'relationFacts'), false);
+  const after = await project('after');
+  assert.equal(after.label, '고등학교 친구 · 수영 코치');
+  assert.equal(
+    after.contexts.some((s) => s.includes('대학 친구')),
+    false,
+  );
+  assert.ok(after.contexts.includes('한예린과 도서관에 갔다.'));
+  const local = (await storage.read('owner')).state.entities[0];
+  assert.equal(local.registeredLabel, '대학 친구 · 수영 코치');
+  assert.equal(
+    local.relationFacts.find((f) => f.role === '대학 친구').requestId,
+    'fix',
+  );
+  assert.equal(
+    local.observations.filter((o) => o.requestId === 'fix').length,
+    1,
+  );
+  assert.ok(
+    local.observations.find((o) => o.requestId === 'old')
+      .supersededForRetrieval,
+  );
+  await save('again', '한예린은 내 대학 친구이기도 해.');
+  const again = await project('reactivated');
+  assert.match(again.label, /대학 친구/);
+  assert.equal(
+    again.contexts.some((s) => s === text),
+    false,
+  );
+  assert.ok(again.contexts.includes('한예린은 내 대학 친구이기도 해.'));
+});
+
+test('new named person learns an explicit role, but a model choice between two given-name matches cannot edit either profile', async (t) => {
+  let selected;
+  const { engine, storage } = setup(t, (m) =>
+    selected
+      ? { action: 'link_existing', target: selected, evidence: m.surface }
+      : { action: 'create_new', target: '', evidence: m.surface },
+  );
+  const first = '대학 친구 한예린과 점심을 먹었어.';
+  await engine.prepare('owner', 'new', 's', first, [span(first, '한예린')]);
+  await engine.finalize('owner', 'new');
+  const newlyCreated = (await storage.read('owner')).state.entities[0];
+  assert.equal(newlyCreated.label, '대학 친구');
+  assert.equal(newlyCreated.status, 'provisional');
+  selected = newlyCreated.id;
+  await engine.register('owner', 'PERSON', '박예린', '대학 친구');
+  const correction = '예린이는 대학 친구가 아니라 고등학교 친구야.';
+  await engine.prepare('owner', 'ambiguous', 's', correction, [
+    span(correction, '예린'),
+  ]);
+  await engine.finalize('owner', 'ambiguous');
+  const unreviewed = (await storage.read('owner')).state.entities;
+  assert.deepEqual(
+    unreviewed.map((e) => e.label),
+    ['대학 친구', '대학 친구'],
+  );
+  assert.ok(
+    unreviewed[0].observations.find((o) => o.requestId === 'ambiguous')
+      .supersededForRetrieval,
+  );
+  await engine.prepare('owner', 'reviewed', 's', correction, [
+    span(correction, '예린'),
+  ]);
+  await engine.finalize('owner', 'reviewed', [
+    { mentionId: 'm1', action: 'existing', entityId: selected },
+  ]);
+  assert.deepEqual(
+    (await storage.read('owner')).state.entities.map((e) => e.label),
+    ['고등학교 친구', '대학 친구'],
+  );
+});
+
 test('auto NER repairs confirmed aliases and holds matching homonyms plus dependent pronouns', async (t) => {
   const db = database();
   t.after(() => db.db.close());
