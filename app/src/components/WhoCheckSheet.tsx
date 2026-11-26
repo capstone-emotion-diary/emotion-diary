@@ -93,7 +93,7 @@ export function WhoCheckSheet({
   );
 }
 
-function Candidate({
+export function Candidate({
   candidate,
   selected,
   onPress,

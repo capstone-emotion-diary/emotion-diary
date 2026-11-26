@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import type { WordSelection } from '../conversation/review';
 import type { MaskedPart } from '../conversation/sendCheck';
 import { colors, radius, typography } from '../theme/tokens';
 import { MaskCover } from './MaskCover';
@@ -13,7 +14,7 @@ type MaskedTextProps = {
   // 02-1: 가린 표시를 눌러 풀기, 후보를 눌러 가리기, 단어를 길게 눌러 가리기.
   onPressMask?: (id: string) => void;
   onPressSuggestion?: (id: string) => void;
-  onLongPressWord?: (word: string) => void;
+  onLongPressWord?: (selection: WordSelection) => void;
 };
 
 // 가린 문장 상자. Figma "Masked text": 회색 상자 안에 글자와 가림 표시를 줄바꿈하며 늘어놓는다.
@@ -59,18 +60,40 @@ export function MaskedText({
             />
           );
         // 글자는 단어 단위로 나눠 줄바꿈되게 한다(단어 중간에서 끊기지 않음).
-        return part.text
-          .split(/\s+/)
-          .filter(Boolean)
-          .map((word, j) => (
-            <Text
-              key={`${i}-${j}`}
-              onLongPress={onLongPressWord && (() => onLongPressWord(word))}
-              style={[typography.bodyLarge, styles.word]}
-            >
-              {word}
-            </Text>
-          ));
+        return Array.from(
+          part.text.matchAll(/\S+|\s+/gu),
+          ({ 0: word, index: start }) => {
+            const key = `${i}-${start}`;
+            const content = (
+              <Text style={[typography.bodyLarge, styles.word]}>{word}</Text>
+            );
+            if (!onLongPressWord || !/\S/u.test(word))
+              return (
+                <Text key={key} style={[typography.bodyLarge, styles.word]}>
+                  {word}
+                </Text>
+              );
+            const select = () =>
+              onLongPressWord({
+                partIndex: i,
+                start,
+                end: start + word.length,
+              });
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                accessibilityLabel={word}
+                accessibilityHint="길게 눌러 가리기"
+                onLongPress={select}
+                accessibilityActions={[{ name: 'activate' }]}
+                onAccessibilityAction={select}
+              >
+                {content}
+              </Pressable>
+            );
+          },
+        );
       })}
     </View>
   );

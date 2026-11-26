@@ -30,6 +30,8 @@ npm run check
 | `npm run format`       | 코드 형식 자동 정리               |
 | `npm run lint:fix`     | 자동 수정 가능한 ESLint 문제 정리 |
 
+브라우저에서 작성 취소와 다시 보내기를 확인하려면 `npx playwright install chromium`으로 테스트 브라우저를 설치합니다. `npm start -- --web`으로 앱을 실행한 뒤 별도 터미널에서 `npm run test:message-review`를 실행하세요. 다른 포트를 쓰면 `EMOTION_DIARY_WEB_URL`에 앱 주소를 지정합니다.
+
 ## 패키지 관리
 
 Expo 관련 패키지는 `npx expo install 패키지명`으로 SDK와 호환되는 버전을 설치합니다.
