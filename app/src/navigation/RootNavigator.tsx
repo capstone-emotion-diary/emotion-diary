@@ -18,13 +18,15 @@ import { ConversationListScreen } from '../screens/ConversationListScreen';
 import { ConversationScreen } from '../screens/ConversationScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
+import { PeopleScreen } from '../screens/PeopleScreen';
 import { SensitiveInfoScreen } from '../screens/SensitiveInfoScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { samplePeople } from '../dev/samples';
 import { colors } from '../theme/tokens';
 
 // 화면 구조
 // Root(스택): 온보딩 → 로그인 → Main(탭) · 설정 · 민감정보 처리
-// Main(탭): 대화(스택: 10 대화 목록 → 01 대화) · 일기 · 인물
+// Main(탭): 대화(스택: 10 대화 목록 → 01 대화) · 일기 · 인물(07 인물 목록)
 export type ChatsStackParamList = {
   ConversationList: undefined;
   Conversation: { id: string };
@@ -121,15 +123,26 @@ function MainTabs({ navigation }: RootProps<'Main'>) {
         )}
       </Tabs.Screen>
       <Tabs.Screen name="PeopleTab">
-        {() => (
-          <ComingSoonScreen
-            title="인물"
-            message="인물 목록은 준비 중이에요."
-            onSettings={openSettings}
-          />
-        )}
+        {() => <PeopleRoute onSettings={openSettings} />}
       </Tabs.Screen>
     </Tabs.Navigator>
+  );
+}
+
+// 07 인물 목록. 마스킹 모듈의 대응표와 연결되기 전이라 실제 목록은 비어 있다.
+// 개발 빌드에서만 Figma 가상 예시를 켜고 끌 수 있다.
+function PeopleRoute({ onSettings }: { onSettings: () => void }) {
+  const [showSample, setShowSample] = useState(false);
+  return (
+    <PeopleScreen
+      entities={__DEV__ && showSample ? samplePeople : []}
+      onSettings={onSettings}
+      devSample={
+        __DEV__
+          ? { showing: showSample, toggle: () => setShowSample((v) => !v) }
+          : undefined
+      }
+    />
   );
 }
 
