@@ -108,7 +108,7 @@ def refs_for(text):
     ]
 
 
-def validate_payload(payload, *, allow_unmasked_contacts=False):
+def validate_payload(payload):
     required = {
         "schema_version",
         "policy_version",
@@ -128,7 +128,7 @@ def validate_payload(payload, *, allow_unmasked_contacts=False):
     text = payload["masked_text"]
     if not isinstance(text, str) or not text or len(text) > 20000:
         raise PrivacyError("invalid_text")
-    if not allow_unmasked_contacts and rule_mentions(text, extended=True):
+    if rule_mentions(text, extended=True):
         raise PrivacyError("unmasked_contact", stage="request_validation")
     if payload["active_types"] != list(TYPES):
         raise PrivacyError("invalid_active_types")

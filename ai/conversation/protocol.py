@@ -74,9 +74,7 @@ def turn_request(value, max_message_chars):
             )
     fields(value, expected)
     revision(value["expected_revision"])
-    # Conversation input may be Cleaner output. Forward its remaining contacts
-    # unchanged; the standalone masking/memory API retains strict validation.
-    message = validate_payload(value["message"], allow_unmasked_contacts=True)
+    message = validate_payload(value["message"])
     if len(message["masked_text"]) > max_message_chars:
         raise PrivacyError("conversation_message_too_long", stage="request_validation")
     if not message["masked_text"].strip():

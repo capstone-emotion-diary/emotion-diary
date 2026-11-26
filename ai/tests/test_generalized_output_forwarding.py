@@ -1,4 +1,4 @@
-"""Conversation Cleaner output is permissive; standalone masking stays strict."""
+"""Server contact rejection remains independent from permissive local output."""
 
 import pytest
 
@@ -17,12 +17,16 @@ def message(text):
     }
 
 
-@pytest.mark.parametrize(
-    "text", ["010-0000-1234", "new@example.com", "합성민수는 가상공방에 갔다."]
-)
-def test_conversation_accepts_generalized_contacts_and_names(text):
+def test_conversation_accepts_names_without_contacts():
+    text = "합성민수는 가상공방에 갔다."
     value = {"expected_revision": 0, "message": message(text)}
     assert turn_request(value, 20000)["message"]["masked_text"] == text
+
+
+@pytest.mark.parametrize("text", ["010-0000-1234", "new@example.com"])
+def test_conversation_rejects_unmasked_contacts(text):
+    with pytest.raises(PrivacyError, match="unmasked_contact"):
+        turn_request({"expected_revision": 0, "message": message(text)}, 20000)
 
 
 @pytest.mark.parametrize("text", ["010-0000-1234", "new@example.com"])

@@ -157,14 +157,9 @@ try {
     '합성민수와 이야기했다.',
     span,
   );
-  assert.equal(
-    (await contactClient.finalizeAndSend(contactSid, 'generated-contact'))
-      .revision,
-    1,
-  );
-  assert.equal(
-    (await contactClient.show(contactSid)).turns[0].user.masked_text,
-    outputText,
+  await assert.rejects(
+    contactClient.finalizeAndSend(contactSid, 'generated-contact'),
+    /http_status_422/,
   );
   console.log(
     JSON.stringify({
