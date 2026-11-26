@@ -141,6 +141,31 @@ try {
     ),
     false,
   );
+  const outputText =
+    '[PERSON_001]은 합성민수, 가상공방, 010-0000-1234, new@example.com을 이야기했다.';
+  const contactClient = client(
+    createLocalGeneralizer({
+      identity: 'http-output-forward',
+      classify: async () => ({ score: 1, truncated: false }),
+      clean: async () => outputText,
+    }),
+  );
+  const contactSid = await contactClient.create('output-forward');
+  await contactClient.prepare(
+    contactSid,
+    'generated-contact',
+    '합성민수와 이야기했다.',
+    span,
+  );
+  assert.equal(
+    (await contactClient.finalizeAndSend(contactSid, 'generated-contact'))
+      .revision,
+    1,
+  );
+  assert.equal(
+    (await contactClient.show(contactSid)).turns[0].user.masked_text,
+    outputText,
+  );
   console.log(
     JSON.stringify({
       status: 'passed',

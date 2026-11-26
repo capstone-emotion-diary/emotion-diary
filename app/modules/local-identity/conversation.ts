@@ -346,12 +346,8 @@ export class BackgroundConversation {
           }) !== source
         )
           throw new Error('invalid_generalization_payload');
-        await this.pipeline.assertGeneralizedEntities(
-          input,
-          message.masked_text,
-          state.entities,
-          current.prepared.spans,
-        );
+        // The finalized input is still checked before generalization. Generated
+        // contacts, names and organizations are intentionally forwarded as-is.
         const server = this.serverState(state);
         server.generalizationCache ??= {};
         server.generalizationCache[requestId] = { source, version, message };

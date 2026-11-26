@@ -451,21 +451,21 @@ class DiaryTest(unittest.TestCase):
             self.assertEqual(confirmed["status"], "confirmed")
             self.assertEqual(client.diary_view(sid)["entry_id"], confirmed["entry_id"])
 
-    def test_unmasked_contact_edit_is_rejected(self):
+    def test_generalized_contact_edit_is_accepted(self):
         draft = self.draft()
-        edited = payload("연락처는 010-0000-1234다.")
-        with self.assertRaisesRegex(PrivacyError, "unmasked_contact"):
-            self.diary.execute(
-                "user-a",
-                self.sid,
-                "edit_draft",
-                {
-                    "request_id": edited["request_id"],
-                    "draft_id": draft["draft_id"],
-                    "expected_draft_revision": 1,
-                    "message": edited,
-                },
-            )
+        edited = payload("연락처는 010-0000-1234, new@example.com이다.")
+        result = self.diary.execute(
+            "user-a",
+            self.sid,
+            "edit_draft",
+            {
+                "request_id": edited["request_id"],
+                "draft_id": draft["draft_id"],
+                "expected_draft_revision": 1,
+                "message": edited,
+            },
+        )
+        self.assertEqual(result["masked_text"], edited["masked_text"])
 
     def test_long_diary_selects_only_ordered_source_text_and_keeps_latest_correction(
         self,

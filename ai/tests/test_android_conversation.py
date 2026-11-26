@@ -1,5 +1,6 @@
 """Headless Android TypeScript adapter → real HTTP API/SQLite; scripted models only."""
 
+import json
 import shutil
 import socket
 import subprocess
@@ -105,7 +106,23 @@ class AndroidConversationTest(unittest.TestCase):
                         r[0]
                         for r in db.execute("SELECT masked_text FROM diary_entries")
                     ]
-                self.assertNotIn("합성민수", "".join(all_payloads + diaries))
+                generated = [
+                    json.loads(value)
+                    for value in all_payloads
+                    if json.loads(value)["request_id"] == "generated-contact"
+                ]
+                self.assertEqual(len(generated), 1)
+                self.assertIn("합성민수", generated[0]["masked_text"])
+                self.assertIn("010-0000-1234", generated[0]["masked_text"])
+                self.assertIn("new@example.com", generated[0]["masked_text"])
+                # Initial masking still removes the source name. Only the
+                # explicitly generated output case is allowed to reintroduce it.
+                original = [
+                    value
+                    for value in all_payloads
+                    if json.loads(value)["request_id"] != "generated-contact"
+                ]
+                self.assertNotIn("합성민수", "".join(original + diaries))
                 self.assertTrue(any("세 개" in text for text in diaries))
             finally:
                 server.should_exit = True

@@ -31,7 +31,6 @@ export function validateGeneralization(_input: string, output: string): void {
     throw new Error('invalid_generalization_output');
   // Token loss, changes and reordering are explicitly permitted. Do not repair
   // the model's text here; server-side protocol validation remains independent.
-  assertMaskedContacts(output);
 }
 
 /** Preserve whitespace; an over-budget sentence is blocked, never silently truncated. */
@@ -41,7 +40,7 @@ export function createLocalGeneralizer(
   if (!runtime.identity.trim())
     throw new Error('invalid_generalization_identity');
   return {
-    identity: `${runtime.identity}:token-forward-v1`,
+    identity: `${runtime.identity}:output-forward-v2`,
     async protect(message) {
       assertMaskedContacts(message.masked_text);
       const pieces = message.masked_text.split(/((?<=[.!?。！？])[\s]+|\n+)/u);

@@ -78,7 +78,7 @@ test('return changed token text verbatim and rebuild refs from remaining valid t
   }
 });
 
-test('reject empty, over-budget, control headers and newly generated contacts', () => {
+test('reject empty, over-budget and control headers but allow generated contacts', () => {
   for (const output of [
     '',
     ' '.repeat(10),
@@ -90,10 +90,8 @@ test('reject empty, over-budget, control headers and newly generated contacts', 
       () => validateGeneralization('hello', output),
       /invalid_generalization_output/,
     );
-  assert.throws(
-    () => validateGeneralization('hello', 'new@example.com'),
-    /unmasked_contact/,
-  );
+  assert.doesNotThrow(() => validateGeneralization('hello', 'new@example.com'));
+  assert.doesNotThrow(() => validateGeneralization('hello', '010-0000-1234'));
 });
 
 test('classifier errors, truncation and cleaner errors propagate without plaintext fallback', async () => {
