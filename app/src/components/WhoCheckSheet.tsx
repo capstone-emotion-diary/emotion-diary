@@ -19,6 +19,7 @@ import { Button } from './Button';
 
 type WhoCheckSheetProps = {
   visible: boolean;
+  allowNotName?: boolean;
   who: WhoCheck;
   choice?: WhoChoice;
   onChoice: (choice: WhoChoice) => void;
@@ -30,6 +31,7 @@ type WhoCheckSheetProps = {
 // 02-1의 "누구인지 확인" 블록과 같은 값(WhoChoice)을 고른다.
 export function WhoCheckSheet({
   visible,
+  allowNotName = true,
   who,
   choice,
   onChoice,
@@ -46,7 +48,7 @@ export function WhoCheckSheet({
           {quoted(who.surface, '은', '는')} 누구인가요?
         </Text>
         <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
-          같은 이름의 사람이 이미 있어요. 고른 결과는 이 폰에만 저장돼요.
+          어떤 대상을 가리키는지 확인해 주세요. 고른 결과는 이 폰에만 저장돼요.
         </Text>
       </View>
       <View style={styles.quote}>
@@ -72,13 +74,15 @@ export function WhoCheckSheet({
           selected={choice?.kind === 'new'}
           onPress={() => onChoice({ kind: 'new' })}
         />
-        <Option
-          Icon={XIcon}
-          label="사람 이름이 아니에요"
-          muted
-          selected={choice?.kind === 'not_name'}
-          onPress={() => onChoice({ kind: 'not_name' })}
-        />
+        {allowNotName && (
+          <Option
+            Icon={XIcon}
+            label="사람 이름이 아니에요"
+            muted
+            selected={choice?.kind === 'not_name'}
+            onPress={() => onChoice({ kind: 'not_name' })}
+          />
+        )}
       </View>
       <Text style={[typography.caption, styles.tertiary, keepAll]}>
         후보는 최대 5명까지 보여요. 확인 전에는 아무것도 보내지 않아요.

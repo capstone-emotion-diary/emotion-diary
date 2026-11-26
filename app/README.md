@@ -43,3 +43,7 @@ Expo 관련 패키지는 `npx expo install 패키지명`으로 SDK와 호환되�
 
 `modules/local-identity`는 Android 개발 빌드용 Qwen3 JNI 모듈입니다. Expo Go에서는 실행되지 않습니다.
 현재 일기 화면·E5 검색·SQLite 마스킹 연결은 후속이며, [실행 계약과 제한](../docs/android-identity-runtime.md)을 참고합니다.
+
+### Android 대화 전송 설정
+
+Android 개발 빌드에 기존 기기 모델을 설치하고 앱 전용 `noBackupFilesDir/conversation-client.json`에 서버 연결 설정을 배치한다. 이 파일은 앱 번들이나 Git에 포함하지 않는다. `server`는 대화 API의 HTTPS origin, `token`은 해당 서버가 발급한 bearer token, `scope`는 사용자별 기기 대응표 키다. `models`에는 설치한 모델 manifest의 `qwenFilename`, `qwenSha256`, `embeddingHashes`를 넣는다([모델 설치와 해시 형식](../docs/background-pipeline.md)). Expo Go에는 이 Android 네이티브 모듈이 없어 메시지를 전송할 수 없다.

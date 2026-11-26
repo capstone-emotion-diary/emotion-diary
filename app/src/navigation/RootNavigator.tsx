@@ -14,6 +14,7 @@ import { BottomNav } from '../components/BottomNav';
 import { ConversationStyleSheet } from '../components/ConversationStyleSheet';
 import { useConversations } from '../conversation/ConversationsContext';
 import { ConversationListScreen } from '../screens/ConversationListScreen';
+import { ConnectedConversation } from '../conversation/ConnectedConversation';
 import { ConversationScreen } from '../screens/ConversationScreen';
 import { DiaryDetailScreen } from '../screens/DiaryDetailScreen';
 import { DiaryHomeScreen } from '../screens/DiaryHomeScreen';
@@ -295,19 +296,25 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
 // 보내기는 이번 실행에서 시작한 진행 중 대화에만 연결한다(개발용 예시·끝난 대화 제외).
 // 보낸 내용 보기·일기로 정리하기는 아직 연결할 화면·서버가 없어 넘기지 않는다(준비 중).
 function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
-  const { conversations, send } = useConversations();
+  const { conversations } = useConversations();
   const conversation = useChatList().find((c) => c.id === route.params.id);
   if (!conversation) return null;
   const mine = conversations.some((c) => c.id === conversation.id);
+  if (mine && conversation.status === 'active')
+    return (
+      <ConnectedConversation
+        key={conversation.id}
+        conversation={conversation}
+        onBack={() => navigation.goBack()}
+        onSettings={() =>
+          navigation.getParent()?.getParent()?.navigate('Settings')
+        }
+      />
+    );
   return (
     <ConversationScreen
       conversation={conversation}
       onBack={() => navigation.goBack()}
-      onSend={
-        mine && conversation.status === 'active'
-          ? (text) => send(conversation.id, text)
-          : undefined
-      }
       onSettings={() =>
         navigation.getParent()?.getParent()?.navigate('Settings')
       }

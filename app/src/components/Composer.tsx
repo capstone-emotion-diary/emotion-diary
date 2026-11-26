@@ -5,22 +5,29 @@ import SendIcon from '../assets/icons/send.svg';
 import { colors, radius, typography } from '../theme/tokens';
 
 type ComposerProps = {
-  onSend: (text: string) => void;
+  onSend: (text: string) => void | Promise<boolean>;
+  initialDraft?: string;
   placeholder?: string;
 };
 
 // Figma Composer 컴포넌트: 입력칸 + 보내기 버튼.
 export function Composer({
   onSend,
+  initialDraft = '',
   placeholder = '오늘 있었던 일을 들려주세요',
 }: ComposerProps) {
-  const [text, setText] = useState('');
-  const canSend = text.trim().length > 0;
+  const [text, setText] = useState(initialDraft);
+  const [busy, setBusy] = useState(false);
+  const canSend = !busy && text.trim().length > 0;
 
-  const send = () => {
+  const send = async () => {
     if (!canSend) return;
-    onSend(text.trim());
-    setText('');
+    setBusy(true);
+    try {
+      if ((await onSend(text.trim())) !== false) setText('');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -31,6 +38,7 @@ export function Composer({
         placeholderTextColor={colors.textTertiary}
         value={text}
         onChangeText={setText}
+        editable={!busy}
         multiline
         // 웹은 여러 줄 입력칸을 기본 2줄로 그려서 1줄에서 시작하게 한다.
         numberOfLines={Platform.OS === 'web' ? 1 : undefined}

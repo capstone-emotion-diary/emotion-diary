@@ -11,6 +11,8 @@ import {
   conversationTransport,
 } from '../modules/local-identity/conversation.ts';
 
+import { sendTurn } from '../src/conversation/sendTurn.ts';
+
 function fakeServer() {
   const sessions = new Map();
   const wires = [];
@@ -420,4 +422,64 @@ test('conversation style is sent only when chosen and kept per local session', a
     /invalid_conversation_style/,
   );
   assert.equal(creates().length, 2);
+});
+
+test('composer sends a resolved person as a token without asking', async (t) => {
+  const f = setup(t, async () => spans);
+  const sid = await f.chat.create('start');
+  const response = await sendTurn(
+    f.chat,
+    sid,
+    'resolved',
+    '합성민수와 발표했다',
+    () => assert.fail('unexpected picker'),
+    () => {},
+    () => true,
+  );
+  assert.ok(response.restored_text.includes('합성민수'));
+  const wire = f.remote.wires.find((w) => w?.message);
+  assert.ok(JSON.stringify(wire).includes('[PERSON_001]'));
+  assert.ok(!JSON.stringify(wire).includes('합성민수'));
+});
+
+test('composer holds ambiguous names, cancels without sending, then sends the selected token', async (t) => {
+  const f = setup(t, async () => spans);
+  for (const name of ['합성가', '합성나'])
+    await f.mask.register('user-a', 'PERSON', name, '', ['합성민수']);
+  const sid = await f.chat.create('start');
+  const text = '합성민수와 발표했다';
+  const cancelled = await sendTurn(
+    f.chat,
+    sid,
+    'cancel',
+    text,
+    async () => null,
+    () => assert.fail('sent after cancel'),
+    () => true,
+  );
+  assert.equal(cancelled, null);
+  assert.equal(f.remote.replies, 0);
+  let prompts = 0;
+  await sendTurn(
+    f.chat,
+    sid,
+    'select',
+    text,
+    async (m) => {
+      prompts++;
+      assert.equal(f.remote.replies, 0);
+      return {
+        mentionId: m.mention_id,
+        action: 'existing',
+        entityId: m.candidates.find((c) => c.canonical === '합성나').entity_id,
+      };
+    },
+    () => {},
+    () => true,
+  );
+  assert.equal(prompts, 1);
+  const wire = f.remote.wires.find((w) => w?.message);
+  assert.equal(wire.message.masked_text, '[PERSON_002]와 발표했다');
+  assert.ok(!JSON.stringify(wire).includes('합성민수'));
+  assert.equal(f.remote.replies, 1);
 });
