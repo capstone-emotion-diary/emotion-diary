@@ -15,7 +15,7 @@ type ConversationsValue = {
   // 시트를 다시 열면 지난번에 고른 방식이 먼저 선택돼 있다(앱을 껐다 켜면 처음 값).
   lastStyle: ConversationStyle;
   start: (style: ConversationStyle) => string;
-  send: (id: string, text: string) => void;
+  recordTurn: (id: string, rid: string, text: string, reply: string) => void;
 };
 
 const ConversationsContext = createContext<ConversationsValue | null>(null);
@@ -38,26 +38,30 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
     return conversation.id;
   }, []);
 
-  const send = useCallback((id: string, text: string) => {
-    setConversations((list) =>
-      list.map((c) =>
-        c.id === id
-          ? {
-              ...c,
-              lastAt: new Date(),
-              messages: [
-                ...c.messages,
-                { id: localId('message'), from: 'user', text },
-              ],
-            }
-          : c,
-      ),
-    );
-  }, []);
+  const recordTurn = useCallback(
+    (id: string, rid: string, text: string, reply: string) => {
+      setConversations((list) =>
+        list.map((c) =>
+          c.id === id && !c.messages.some((m) => m.id === rid)
+            ? {
+                ...c,
+                lastAt: new Date(),
+                messages: [
+                  ...c.messages,
+                  { id: rid, from: 'user', text, masked: true },
+                  { id: rid + '-reply', from: 'ai', text: reply },
+                ],
+              }
+            : c,
+        ),
+      );
+    },
+    [],
+  );
 
   const value = useMemo(
-    () => ({ conversations, lastStyle, start, send }),
-    [conversations, lastStyle, start, send],
+    () => ({ conversations, lastStyle, start, recordTurn }),
+    [conversations, lastStyle, start, recordTurn],
   );
   return (
     <ConversationsContext.Provider value={value}>

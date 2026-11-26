@@ -36,7 +36,8 @@ type ConversationScreenProps = {
   onBack: () => void;
   onSettings: () => void;
   // 없으면 입력창 대신 안내를 보여준다(끝난 대화·개발용 예시).
-  onSend?: (text: string) => void;
+  onSend?: (text: string) => void | Promise<boolean>;
+  initialDraft?: string;
   // 03 보낸 내용 보기가 생기면 넘긴다. 없으면 "보낸 내용 보기"는 준비 중이다.
   onViewSent?: (messageId: string) => void;
   // 서버와 연결되면 넘긴다(05 일기 초안으로 이동). 없으면 준비 중이다.
@@ -56,6 +57,7 @@ export function ConversationScreen({
   onBack,
   onSettings,
   onSend,
+  initialDraft,
   onViewSent,
   onWrapUp,
   onErrorAction,
@@ -128,7 +130,7 @@ export function ConversationScreen({
               </View>
             )}
             {onSend ? (
-              <Composer onSend={onSend} />
+              <Composer onSend={onSend} initialDraft={initialDraft} />
             ) : (
               <Text style={[typography.caption, styles.notice]}>
                 개발용 예시 대화에는 보낼 수 없어요.

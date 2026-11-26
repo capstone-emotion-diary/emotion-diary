@@ -45,6 +45,12 @@ class LocalIdentityModule : Module() {
 
     override fun definition() = ModuleDefinition {
         Name("LocalIdentity")
+        AsyncFunction("conversationConfig") {
+            val dir = requireNotNull(appContext.reactContext).noBackupFilesDir
+            val file = File(dir, "conversation-client.json")
+            require(file.isFile && file.length() in 1L..16384L) { "conversation_config_missing" }
+            file.readText(Charsets.UTF_8)
+        }
 
         AsyncFunction("detectEntities") { text: String ->
             synchronized(nerGate) {

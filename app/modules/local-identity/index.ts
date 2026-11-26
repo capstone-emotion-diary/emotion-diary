@@ -59,6 +59,28 @@ export function openBackgroundConversation(
     transport,
   );
 }
+type DeviceConfig = {
+  server: string;
+  token: string;
+  scope: string;
+  models: Parameters<typeof openBackgroundPipeline>[0];
+};
+let connection: Promise<BackgroundConversation> | undefined;
+export function openDeviceConversation(): Promise<BackgroundConversation> {
+  connection ??= (async () => {
+    const module = requireOptionalNativeModule<{
+      conversationConfig(): Promise<string>;
+    }>('LocalIdentity');
+    if (!module) throw new Error('Android 개발 빌드가 필요합니다.');
+    const config: DeviceConfig = JSON.parse(await module.conversationConfig());
+    const pipeline = await openBackgroundPipeline(config.models);
+    return openBackgroundConversation(pipeline, config);
+  })().catch((error) => {
+    connection = undefined;
+    throw error;
+  });
+  return connection;
+}
 export { BackgroundConversation } from './conversation';
 export type { ConversationTransport } from './conversation';
 export type { ConversationStyle } from './conversation-types';
