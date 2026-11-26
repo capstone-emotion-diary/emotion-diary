@@ -1,0 +1,659 @@
+{
+  "provenance": {
+    "llamaCppRevision": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+    "baseSource": "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/tree/675cff42a74c774d6cb76f76d8eacb49b48c9b93",
+    "adapterSource": "https://huggingface.co/hoin1218/gemma-4-e2b-korean-sft/tree/fe2f9628b30120b8cfd32c034212276da947961e",
+    "inputSha256": {
+      "native-timing-requests.json": "e736526d9f19c29875cf68baab60412af231aa8d12aaa0306e8d42ff6c37dafd",
+      "retry-source.json": "02954648d42384da801c04b78896c4583e08b6db8e327c2c38d307e3d8dada34"
+    },
+    "apkSha256": "d6ae322c1a720a0490de806f86d9c008835026a502504679c203797839628e40",
+    "bundledSha256": {
+      "lib/arm64-v8a/liblocal_identity.so": "803583cff291899df9171fd515a47d7b225bf913f9e7c923b98afba0c2b91cb3",
+      "lib/arm64-v8a/libkorean_judge.so": "1f4aa79c6ad9fef484aa2038936cb76f3284a6c040e431676e68e2a95431505d",
+      "assets/fixtures.json": "8c2b899c7a63d7f15ee71da3d5a6a9a919ff34a94470a30fe57adebcca3bad77",
+      "assets/ko-lora.gguf": "2c1d63a1496669c9c903752c49381312185c9741defbf531c6d6ab53a8cd3dac"
+    }
+  },
+  "scope": "Four distinct synthetic diaries. The original-ID grammar and official HF tokens are shared between models. Device judge only, includes all prefill and decode time. Same GPU and same Q4_0 base; adapter rank 16 F16, scale 1.",
+  "order": "One arithmetic warmup per variant per launch. Within each pass, alternate base/adapter order for each successive case, reversing the order on every subsequent pass.",
+  "summary": {
+    "one": {
+      "base": {
+        "judgeMs": [
+          14671,
+          14699,
+          13056
+        ],
+        "medianJudgeMs": 14671,
+        "validated": 3,
+        "exact": 3,
+        "trials": 3,
+        "prefillLogitFingerprints": [
+          "a74dec930218bdcd"
+        ]
+      },
+      "adapter": {
+        "judgeMs": [
+          9348,
+          11728,
+          13651
+        ],
+        "medianJudgeMs": 11728,
+        "validated": 3,
+        "exact": 0,
+        "trials": 3,
+        "prefillLogitFingerprints": [
+          "e3d9331d0c31f86f"
+        ]
+      }
+    },
+    "three": {
+      "base": {
+        "judgeMs": [
+          23849,
+          27177,
+          29320
+        ],
+        "medianJudgeMs": 27177,
+        "validated": 3,
+        "exact": 3,
+        "trials": 3,
+        "prefillLogitFingerprints": [
+          "7b37fbf033e1893f"
+        ]
+      },
+      "adapter": {
+        "judgeMs": [
+          23535,
+          26942,
+          31285
+        ],
+        "medianJudgeMs": 26942,
+        "validated": 3,
+        "exact": 0,
+        "trials": 3,
+        "prefillLogitFingerprints": [
+          "5b0abc0d84589e7e"
+        ]
+      }
+    },
+    "blind24-16": {
+      "base": {
+        "judgeMs": [
+          18573,
+          20033,
+          22128
+        ],
+        "medianJudgeMs": 20033,
+        "validated": 3,
+        "exact": 3,
+        "trials": 3,
+        "prefillLogitFingerprints": [
+          "9bd87f2781eb7118"
+        ]
+      },
+      "adapter": {
+        "judgeMs": [
+          17006,
+          18956,
+          20387
+        ],
+        "medianJudgeMs": 18956,
+        "validated": 3,
+        "exact": 0,
+        "trials": 3,
+        "prefillLogitFingerprints": [
+          "9ff1e0e4abd59322"
+        ]
+      }
+    },
+    "blind24-24": {
+      "base": {
+        "judgeMs": [
+          7864,
+          8576,
+          9226
+        ],
+        "medianJudgeMs": 8576,
+        "validated": 3,
+        "exact": 3,
+        "trials": 3,
+        "prefillLogitFingerprints": [
+          "69e71eee1aa40ef0"
+        ]
+      },
+      "adapter": {
+        "judgeMs": [
+          8415,
+          9448,
+          10044
+        ],
+        "medianJudgeMs": 9448,
+        "validated": 3,
+        "exact": 3,
+        "trials": 3,
+        "prefillLogitFingerprints": [
+          "6cbccec850e95b7d"
+        ]
+      }
+    }
+  },
+  "launches": [
+    {
+      "launch": 1,
+      "rawSha256": "dc13af7dc3262e24ec086da9f66c4536176a6a38e2aed45aa5fb535a284df9af",
+      "model": "SM-S942N",
+      "baseSha256": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+      "adapterSha256": "2c1d63a1496669c9c903752c49381312185c9741defbf531c6d6ab53a8cd3dac",
+      "scale": 1,
+      "scope": "Original-ID grammar; same local base and GPU, paired LoRA disabled/enabled.",
+      "state": "completed",
+      "updatedEpochMs": 1795649372256,
+      "progress": "Verifying official SHA-256",
+      "gpuWeightBytes": 1406941324,
+      "loadMs": 2689,
+      "samples": [
+        {
+          "case": "arithmetic",
+          "adapter": false,
+          "pass": 0,
+          "warmup": true,
+          "inputTokens": 30,
+          "thermal": 1,
+          "response": "4",
+          "prefillLogitFingerprint": "dc019d13196ef8b6",
+          "ok": true,
+          "judgeMs": 5263
+        },
+        {
+          "case": "arithmetic",
+          "adapter": true,
+          "pass": 0,
+          "warmup": true,
+          "inputTokens": 30,
+          "thermal": 1,
+          "response": "4",
+          "prefillLogitFingerprint": "12ebce905ad8ad06",
+          "ok": true,
+          "judgeMs": 400
+        },
+        {
+          "case": "one",
+          "adapter": false,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1319,
+          "thermal": 1,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"오늘 수영 코치 최은채와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "a74dec930218bdcd",
+          "ok": true,
+          "judgeMs": 14671,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            "select_existing"
+          ]
+        },
+        {
+          "case": "one",
+          "adapter": true,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1319,
+          "thermal": 1,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"오늘 수영 코치 최은채와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "e3d9331d0c31f86f",
+          "ok": true,
+          "judgeMs": 9348,
+          "validated": true,
+          "goldExact": false,
+          "finalPlanActions": [
+            "create_new"
+          ]
+        },
+        {
+          "case": "three",
+          "adapter": true,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1695,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "5b0abc0d84589e7e",
+          "ok": true,
+          "judgeMs": 23535,
+          "validated": true,
+          "goldExact": false,
+          "finalPlanActions": [
+            "create_new",
+            "select_existing",
+            "select_existing"
+          ]
+        },
+        {
+          "case": "three",
+          "adapter": false,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1695,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "7b37fbf033e1893f",
+          "ok": true,
+          "judgeMs": 23849,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            "select_existing",
+            "select_existing",
+            "select_existing"
+          ]
+        },
+        {
+          "case": "blind24-16",
+          "adapter": false,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1326,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m3\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "9bd87f2781eb7118",
+          "ok": true,
+          "judgeMs": 18573,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            "select_existing",
+            "select_existing",
+            null
+          ]
+        },
+        {
+          "case": "blind24-16",
+          "adapter": true,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1326,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m2\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m3\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "9ff1e0e4abd59322",
+          "ok": true,
+          "judgeMs": 17006,
+          "validated": true,
+          "goldExact": false,
+          "finalPlanActions": [
+            "create_new",
+            "create_new",
+            null
+          ]
+        },
+        {
+          "case": "blind24-24",
+          "adapter": true,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1135,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "6cbccec850e95b7d",
+          "ok": true,
+          "judgeMs": 8415,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            null
+          ]
+        },
+        {
+          "case": "blind24-24",
+          "adapter": false,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1135,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "69e71eee1aa40ef0",
+          "ok": true,
+          "judgeMs": 7864,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            null
+          ]
+        }
+      ],
+      "baseSetupMs": 1,
+      "adapterAttachMs": 123
+    },
+    {
+      "launch": 2,
+      "rawSha256": "0815a7267cb359cc97d686eb9dc2dd8da41632ee243b996dd1af4740797836e7",
+      "model": "SM-S942N",
+      "baseSha256": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+      "adapterSha256": "2c1d63a1496669c9c903752c49381312185c9741defbf531c6d6ab53a8cd3dac",
+      "scale": 1,
+      "scope": "Original-ID grammar; same local base and GPU, paired LoRA disabled/enabled.",
+      "state": "completed",
+      "updatedEpochMs": 1795649674098,
+      "gpuWeightBytes": 1406941324,
+      "loadMs": 2576,
+      "samples": [
+        {
+          "case": "arithmetic",
+          "adapter": false,
+          "pass": 0,
+          "warmup": true,
+          "inputTokens": 30,
+          "thermal": 2,
+          "response": "4",
+          "prefillLogitFingerprint": "dc019d13196ef8b6",
+          "ok": true,
+          "judgeMs": 5614
+        },
+        {
+          "case": "arithmetic",
+          "adapter": true,
+          "pass": 0,
+          "warmup": true,
+          "inputTokens": 30,
+          "thermal": 2,
+          "response": "4",
+          "prefillLogitFingerprint": "12ebce905ad8ad06",
+          "ok": true,
+          "judgeMs": 376
+        },
+        {
+          "case": "one",
+          "adapter": false,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1319,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"오늘 수영 코치 최은채와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "a74dec930218bdcd",
+          "ok": true,
+          "judgeMs": 14699,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            "select_existing"
+          ]
+        },
+        {
+          "case": "one",
+          "adapter": true,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1319,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"오늘 수영 코치 최은채와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "e3d9331d0c31f86f",
+          "ok": true,
+          "judgeMs": 11728,
+          "validated": true,
+          "goldExact": false,
+          "finalPlanActions": [
+            "create_new"
+          ]
+        },
+        {
+          "case": "three",
+          "adapter": true,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1695,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "5b0abc0d84589e7e",
+          "ok": true,
+          "judgeMs": 26942,
+          "validated": true,
+          "goldExact": false,
+          "finalPlanActions": [
+            "create_new",
+            "select_existing",
+            "select_existing"
+          ]
+        },
+        {
+          "case": "three",
+          "adapter": false,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1695,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "7b37fbf033e1893f",
+          "ok": true,
+          "judgeMs": 27177,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            "select_existing",
+            "select_existing",
+            "select_existing"
+          ]
+        },
+        {
+          "case": "blind24-16",
+          "adapter": false,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1326,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m3\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "9bd87f2781eb7118",
+          "ok": true,
+          "judgeMs": 20033,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            "select_existing",
+            "select_existing",
+            null
+          ]
+        },
+        {
+          "case": "blind24-16",
+          "adapter": true,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1326,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m2\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m3\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "9ff1e0e4abd59322",
+          "ok": true,
+          "judgeMs": 18956,
+          "validated": true,
+          "goldExact": false,
+          "finalPlanActions": [
+            "create_new",
+            "create_new",
+            null
+          ]
+        },
+        {
+          "case": "blind24-24",
+          "adapter": true,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1135,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "6cbccec850e95b7d",
+          "ok": true,
+          "judgeMs": 9448,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            null
+          ]
+        },
+        {
+          "case": "blind24-24",
+          "adapter": false,
+          "pass": 0,
+          "warmup": false,
+          "inputTokens": 1135,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "69e71eee1aa40ef0",
+          "ok": true,
+          "judgeMs": 8576,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            null
+          ]
+        },
+        {
+          "case": "one",
+          "adapter": true,
+          "pass": 1,
+          "warmup": false,
+          "inputTokens": 1319,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"오늘 수영 코치 최은채와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "e3d9331d0c31f86f",
+          "ok": true,
+          "judgeMs": 13651,
+          "validated": true,
+          "goldExact": false,
+          "finalPlanActions": [
+            "create_new"
+          ]
+        },
+        {
+          "case": "one",
+          "adapter": false,
+          "pass": 1,
+          "warmup": false,
+          "inputTokens": 1319,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"오늘 수영 코치 최은채와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "a74dec930218bdcd",
+          "ok": true,
+          "judgeMs": 13056,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            "select_existing"
+          ]
+        },
+        {
+          "case": "three",
+          "adapter": false,
+          "pass": 1,
+          "warmup": false,
+          "inputTokens": 1695,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"c6368ea00d0f52cb86614e38ce7c6a75\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "7b37fbf033e1893f",
+          "ok": true,
+          "judgeMs": 29320,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            "select_existing",
+            "select_existing",
+            "select_existing"
+          ]
+        },
+        {
+          "case": "three",
+          "adapter": true,
+          "pass": 1,
+          "warmup": false,
+          "inputTokens": 1695,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"456f4c604bc55981b0404dc03f75f58d\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"},{\"mention_id\":\"m3\",\"action\":\"link_existing\",\"target\":\"6eb07252119e5510944e8b05e2520923\",\"evidence\":\"오늘 수영 코치 최은채, 옆집 이웃 강지후, 등산 친구 오세린와 점심을 먹었다\"}]}",
+          "prefillLogitFingerprint": "5b0abc0d84589e7e",
+          "ok": true,
+          "judgeMs": 31285,
+          "validated": true,
+          "goldExact": false,
+          "finalPlanActions": [
+            "create_new",
+            "select_existing",
+            "select_existing"
+          ]
+        },
+        {
+          "case": "blind24-16",
+          "adapter": true,
+          "pass": 1,
+          "warmup": false,
+          "inputTokens": 1326,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m2\",\"action\":\"create_new\",\"target\":\"\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m3\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "9ff1e0e4abd59322",
+          "ok": true,
+          "judgeMs": 20387,
+          "validated": true,
+          "goldExact": false,
+          "finalPlanActions": [
+            "create_new",
+            "create_new",
+            null
+          ]
+        },
+        {
+          "case": "blind24-16",
+          "adapter": false,
+          "pass": 1,
+          "warmup": false,
+          "inputTokens": 1326,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"link_existing\",\"target\":\"6a1e0e9984215c73a56acb299a093431\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m2\",\"action\":\"link_existing\",\"target\":\"634690df29975d25b5b85ee1fe4a0223\",\"evidence\":\"조온찬과 목진솔이 봉투를 나눠 접었다. 일기에 그 사람이 풀을 가져왔다고 적었는데, 누가 가져왔는지는 이제 기억이 안 난다.\"},{\"mention_id\":\"m3\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "9bd87f2781eb7118",
+          "ok": true,
+          "judgeMs": 22128,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            "select_existing",
+            "select_existing",
+            null
+          ]
+        },
+        {
+          "case": "blind24-24",
+          "adapter": false,
+          "pass": 1,
+          "warmup": false,
+          "inputTokens": 1135,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "69e71eee1aa40ef0",
+          "ok": true,
+          "judgeMs": 9226,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            null
+          ]
+        },
+        {
+          "case": "blind24-24",
+          "adapter": true,
+          "pass": 1,
+          "warmup": false,
+          "inputTokens": 1135,
+          "thermal": 2,
+          "response": "{\"decisions\":[{\"mention_id\":\"m1\",\"action\":\"unresolved\",\"target\":\"\",\"evidence\":\"\"}]}",
+          "prefillLogitFingerprint": "6cbccec850e95b7d",
+          "ok": true,
+          "judgeMs": 10044,
+          "validated": true,
+          "goldExact": true,
+          "finalPlanActions": [
+            null
+          ]
+        }
+      ],
+      "baseSetupMs": 2,
+      "adapterAttachMs": 85
+    }
+  ]
+}

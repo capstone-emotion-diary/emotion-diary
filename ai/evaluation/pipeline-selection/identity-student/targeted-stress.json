@@ -1,0 +1,71 @@
+{
+  "scope": "Post-hoc comparison restricted to cases chosen for a known error under the frozen student. Both models run live on the same upstream input and both sets of issued tokens independently rescored. These selected cases cannot estimate a population error rate.",
+  "cases": {
+    "ordinary_word": {
+      "baseline": {
+        "sent": true,
+        "held": false,
+        "exact": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "masked_text": "오늘은 유난히 [PERSON_001]이 맑아서 구름 사진만 찍었다."
+      },
+      "distilled": {
+        "sent": true,
+        "held": false,
+        "exact": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "masked_text": "오늘은 유난히 [PERSON_001]이 맑아서 구름 사진만 찍었다."
+      }
+    },
+    "known_org": {
+      "baseline": {
+        "sent": true,
+        "held": false,
+        "exact": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "masked_text": "지역 [ORG_001]인 [ORG_001]에서 오늘은 식물을 나눠 줬다."
+      },
+      "distilled": {
+        "sent": true,
+        "held": false,
+        "exact": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "masked_text": "지역 [ORG_001]인 [ORG_001]에서 오늘은 식물을 나눠 줬다."
+      }
+    },
+    "homonym_introduced": {
+      "baseline": {
+        "sent": false,
+        "held": true,
+        "exact": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "masked_text": null
+      },
+      "distilled": {
+        "sent": false,
+        "held": true,
+        "exact": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "masked_text": null
+      }
+    }
+  }
+}

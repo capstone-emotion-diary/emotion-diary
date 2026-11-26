@@ -1,0 +1,365 @@
+{
+  "date_kst": "2026-11-26",
+  "experiment": "Windows same-GPU CUDA vs Vulkan llama-bench",
+  "scope": "Synthetic random-token model evaluation on one desktop GPU. Excludes model loading, tokenizer, grammar, sampler, prefix restore, identity decisions and phone.",
+  "protocol": "Six adjacent paired process blocks, odd CUDA then Vulkan, even Vulkan then CUDA. Each executable warms up separately per test, then records two repetitions. Depth fills or restores an unmeasured KV state before each repetition. Generation evaluates one token per forward pass for 32 tokens. Synthetic context allocations are sized by llama-bench for each test.",
+  "statistics": "Absolute times are medians of six within-process two-run means. Ratios are paired geometric means of six Vulkan/CUDA block ratios. Intervals are two-sided descriptive 95% Student t intervals on log block ratios (df=5); single PC, fixed within-process test order, no population or S26 inference. As an explicit post-hoc sensitivity check for the first Vulkan pp768 timing outlier, the final field recomputes the ratio after omitting the entire first paired block.",
+  "executables": {
+    "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "release": "b11879",
+    "packages": [
+      {
+        "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6",
+        "bytes": 391443627,
+        "source": "https://github.com/ggml-org/llama.cpp/releases/download/b11879/cudart-llama-bin-win-cuda-12.4-x64.zip"
+      },
+      {
+        "name": "llama-b11879-bin-win-cuda-12.4-x64.zip",
+        "sha256": "ce37ba056a194c202453f6499629a7ce96d6ad5b2e644edfe6d30da871aeef2d",
+        "bytes": 279403230,
+        "source": "https://github.com/ggml-org/llama.cpp/releases/download/b11879/llama-b11879-bin-win-cuda-12.4-x64.zip"
+      },
+      {
+        "name": "llama-b11879-bin-win-vulkan-x64.zip",
+        "sha256": "57410e64bc5f899c03d37413e427104c8e8d8841dd9b56736aec00fe3bcc52a6",
+        "bytes": 37037729,
+        "source": "https://github.com/ggml-org/llama.cpp/releases/download/b11879/llama-b11879-bin-win-vulkan-x64.zip"
+      }
+    ]
+  },
+  "host": {
+    "device": "NVIDIA GeForce RTX 4070 SUPER, 00000000:01:00.0, 572.16, 12282",
+    "windows": "Microsoft Windows 10 Education",
+    "build": "19045",
+    "capturedKST": "2026-11-26T07:16:55.1973949+09:00"
+  },
+  "engine": {
+    "cuda": {
+      "backends": "CUDA",
+      "gpu_info": "NVIDIA GeForce RTX 4070 SUPER",
+      "devices": "CUDA0",
+      "cpu_info": "AMD Ryzen 5 7500F 6-Core Processor             ",
+      "build_commit": "c49edf096",
+      "model_n_params": 4022468096
+    },
+    "vulkan": {
+      "backends": "Vulkan",
+      "gpu_info": "NVIDIA GeForce RTX 4070 SUPER",
+      "devices": "Vulkan0",
+      "cpu_info": "AMD Ryzen 5 7500F 6-Core Processor             ",
+      "build_commit": "c49edf096",
+      "model_n_params": 4022468096
+    }
+  },
+  "common_arguments": [
+    "-m",
+    "models/Qwen3-4B-Q4_K_M.gguf",
+    "-b",
+    "256",
+    "-ub",
+    "256",
+    "-t",
+    "2",
+    "-ngl",
+    "99",
+    "-sm",
+    "none",
+    "-ctk",
+    "f16",
+    "-ctv",
+    "f16",
+    "-fa",
+    "on",
+    "-nkvo",
+    "0",
+    "-nopo",
+    "0",
+    "-o",
+    "json",
+    "-p",
+    "768,1024",
+    "-n",
+    "32",
+    "-d",
+    "768,1536",
+    "-r",
+    "2"
+  ],
+  "placement": "Dedicated verbose run for each backend confirmed full 37/37 layers on the named RTX. Both use f16 K/V and explicitly enabled Flash Attention.",
+  "raw_directory": "ai/runtime/next-qwen-study-20261126/backend",
+  "results": [
+    {
+      "prior_context_tokens": 768,
+      "input_tokens": 0,
+      "serial_decode_tokens": 32,
+      "cuda": {
+        "block_mean_ms": [
+          267.9758,
+          298.9191,
+          316.6285,
+          299.9536,
+          305.547,
+          349.5196
+        ],
+        "median_block_mean_ms": 302.7503,
+        "median_block_mean_ms_per_token": 9.46095,
+        "tokens_per_second_at_median": 105.7
+      },
+      "vulkan": {
+        "block_mean_ms": [
+          260.9062,
+          321.4142,
+          313.2771,
+          301.6657,
+          336.7336,
+          326.1158
+        ],
+        "median_block_mean_ms": 317.3457,
+        "median_block_mean_ms_per_token": 9.91705,
+        "tokens_per_second_at_median": 100.84
+      },
+      "paired_vulkan_over_cuda_time_geometric_mean": 1.0115,
+      "paired_95pct_t_interval": [
+        0.9472,
+        1.0802
+      ],
+      "paired_ratio_excluding_first_block_sensitivity": 1.0193
+    },
+    {
+      "prior_context_tokens": 768,
+      "input_tokens": 768,
+      "serial_decode_tokens": 0,
+      "cuda": {
+        "block_mean_ms": [
+          104.9819,
+          122.0476,
+          145.0869,
+          121.2385,
+          127.8294,
+          130.9315
+        ],
+        "median_block_mean_ms": 124.9385,
+        "median_block_mean_ms_per_token": 0.16268,
+        "tokens_per_second_at_median": 6147.03
+      },
+      "vulkan": {
+        "block_mean_ms": [
+          769.145,
+          237.5359,
+          241.8483,
+          217.7495,
+          233.7775,
+          228.4626
+        ],
+        "median_block_mean_ms": 235.6567,
+        "median_block_mean_ms_per_token": 0.30684,
+        "tokens_per_second_at_median": 3258.98
+      },
+      "paired_vulkan_over_cuda_time_geometric_mean": 2.2684,
+      "paired_95pct_t_interval": [
+        1.2385,
+        4.1546
+      ],
+      "paired_ratio_excluding_first_block_sensitivity": 1.7942
+    },
+    {
+      "prior_context_tokens": 768,
+      "input_tokens": 1024,
+      "serial_decode_tokens": 0,
+      "cuda": {
+        "block_mean_ms": [
+          145.1826,
+          163.089,
+          181.1054,
+          165.1296,
+          160.8211,
+          184.6712
+        ],
+        "median_block_mean_ms": 164.1093,
+        "median_block_mean_ms_per_token": 0.16026,
+        "tokens_per_second_at_median": 6239.74
+      },
+      "vulkan": {
+        "block_mean_ms": [
+          262.2257,
+          298.256,
+          300.0582,
+          288.0335,
+          296.7233,
+          307.6971
+        ],
+        "median_block_mean_ms": 297.4897,
+        "median_block_mean_ms_per_token": 0.29052,
+        "tokens_per_second_at_median": 3442.14
+      },
+      "paired_vulkan_over_cuda_time_geometric_mean": 1.7563,
+      "paired_95pct_t_interval": [
+        1.6716,
+        1.8452
+      ],
+      "paired_ratio_excluding_first_block_sensitivity": 1.7465
+    },
+    {
+      "prior_context_tokens": 1536,
+      "input_tokens": 0,
+      "serial_decode_tokens": 32,
+      "cuda": {
+        "block_mean_ms": [
+          281.2602,
+          313.009,
+          332.4251,
+          303.9273,
+          313.2195,
+          340.4272
+        ],
+        "median_block_mean_ms": 313.1142,
+        "median_block_mean_ms_per_token": 9.78482,
+        "tokens_per_second_at_median": 102.2
+      },
+      "vulkan": {
+        "block_mean_ms": [
+          298.3641,
+          340.5344,
+          327.8775,
+          301.6293,
+          324.458,
+          334.5018
+        ],
+        "median_block_mean_ms": 326.1677,
+        "median_block_mean_ms_per_token": 10.19274,
+        "tokens_per_second_at_median": 98.11
+      },
+      "paired_vulkan_over_cuda_time_geometric_mean": 1.0235,
+      "paired_95pct_t_interval": [
+        0.9786,
+        1.0705
+      ],
+      "paired_ratio_excluding_first_block_sensitivity": 1.0163
+    },
+    {
+      "prior_context_tokens": 1536,
+      "input_tokens": 768,
+      "serial_decode_tokens": 0,
+      "cuda": {
+        "block_mean_ms": [
+          110.5472,
+          134.1762,
+          130.1936,
+          134.8121,
+          128.7582,
+          136.8533
+        ],
+        "median_block_mean_ms": 132.1849,
+        "median_block_mean_ms_per_token": 0.17212,
+        "tokens_per_second_at_median": 5810.05
+      },
+      "vulkan": {
+        "block_mean_ms": [
+          204.543,
+          249.8596,
+          251.9964,
+          235.077,
+          253.387,
+          244.2831
+        ],
+        "median_block_mean_ms": 247.0713,
+        "median_block_mean_ms_per_token": 0.32171,
+        "tokens_per_second_at_median": 3108.41
+      },
+      "paired_vulkan_over_cuda_time_geometric_mean": 1.8558,
+      "paired_95pct_t_interval": [
+        1.7682,
+        1.9478
+      ],
+      "paired_ratio_excluding_first_block_sensitivity": 1.8569
+    },
+    {
+      "prior_context_tokens": 1536,
+      "input_tokens": 1024,
+      "serial_decode_tokens": 0,
+      "cuda": {
+        "block_mean_ms": [
+          151.1003,
+          184.3165,
+          180.7049,
+          172.6647,
+          168.8969,
+          185.5593
+        ],
+        "median_block_mean_ms": 176.6848,
+        "median_block_mean_ms_per_token": 0.17254,
+        "tokens_per_second_at_median": 5795.63
+      },
+      "vulkan": {
+        "block_mean_ms": [
+          275.7726,
+          322.3228,
+          342.1763,
+          306.6312,
+          335.094,
+          334.7629
+        ],
+        "median_block_mean_ms": 328.5428,
+        "median_block_mean_ms_per_token": 0.32084,
+        "tokens_per_second_at_median": 3116.79
+      },
+      "paired_vulkan_over_cuda_time_geometric_mean": 1.8369,
+      "paired_95pct_t_interval": [
+        1.7495,
+        1.9286
+      ],
+      "paired_ratio_excluding_first_block_sensitivity": 1.8393
+    }
+  ],
+  "raw_stdout_sha256": [
+    {
+      "filename": "block1-cuda.stdout",
+      "sha256": "b9ac16dfe7c0bdf37ed3e99866e3c2cdf57eb11262735977e4378acb5495bf46"
+    },
+    {
+      "filename": "block1-vulkan.stdout",
+      "sha256": "a885ef86c5ed48928d0292039b55c414bc48b205395f54ae47a546490f279265"
+    },
+    {
+      "filename": "block2-cuda.stdout",
+      "sha256": "43894b1bd52d310ae492f50c273f71f511795933ba9c5f6032ea4d078742d2b3"
+    },
+    {
+      "filename": "block2-vulkan.stdout",
+      "sha256": "d2d7f7f8b0cd174e2527dcefd804130a2413597fa08a5e73d11e07d06710917c"
+    },
+    {
+      "filename": "block3-cuda.stdout",
+      "sha256": "35ee327066bd78f39f47c876f9d3bfc5da64e3ef17498db43811d63826e97d2a"
+    },
+    {
+      "filename": "block3-vulkan.stdout",
+      "sha256": "2b6414f85a5be0581a07e96360f95004595d0fe31e63da294370c812f8030748"
+    },
+    {
+      "filename": "block4-cuda.stdout",
+      "sha256": "1451f5a256689ec9d28c3c334111d26f8f6800ab5c3aabd49c13ec536ab868aa"
+    },
+    {
+      "filename": "block4-vulkan.stdout",
+      "sha256": "f4c1fecf75de061465cb5a9c4109fffc3ebaed6701f575c7cdf7f6e94b73759a"
+    },
+    {
+      "filename": "block5-cuda.stdout",
+      "sha256": "1c78e12d2523f4ce1dcac175076080b771c24fb62658a84a976342d626bdb78f"
+    },
+    {
+      "filename": "block5-vulkan.stdout",
+      "sha256": "72d25f9bc5783adf6a72edd36311fe47157ecc4a29b0342890ff987981fe458a"
+    },
+    {
+      "filename": "block6-cuda.stdout",
+      "sha256": "ba754f1625b21a15bab4c4243817d9c7b65d8717d97d90ed7181af8625be1cfe"
+    },
+    {
+      "filename": "block6-vulkan.stdout",
+      "sha256": "01e6090cb00d8952589f52590ad2e8308f1c81ca109e54d79fbefbd6e31ba88c"
+    }
+  ]
+}

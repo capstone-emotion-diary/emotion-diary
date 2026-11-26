@@ -1,0 +1,449 @@
+{
+  "scope": "PC RTX 4070 SUPER; serial greedy Qwen3-4B Q4_K_M; 120 fixed synthetic Korean diaries. Staged rule was selected after observing the short-only experiment. Wall-clock timing is one paired observation per case. No phone, network, diary generation or deployment.",
+  "method": "Shorten only identifier slots for retrieved entities to reversible request-local e1, e2, ... . Keep the original system, full action schema, mention order, evidence, and model. In staged mode use original for empty candidate sets, otherwise retry original once before commitment on any parsed unresolved decision or invalid response.",
+  "references": {
+    "constrained_autoregressive_identifiers": "https://arxiv.org/abs/2010.00904",
+    "llama_cpp_grammar": "https://github.com/ggml-org/llama.cpp/blob/c49edf0963a76d5e78b2a7278c9bd5b71d26c84f/grammars/README.md",
+    "cascade_background_our_rule_is_separate": "https://arxiv.org/abs/2305.05176"
+  },
+  "suite_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+  "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "environment": {
+    "device": "NVIDIA GeForce RTX 4070 SUPER",
+    "event": "environment",
+    "gpu_model_bytes": 2491323904,
+    "n_batch": 256,
+    "n_ctx": 4096,
+    "n_ubatch": 256,
+    "repetitions": 1,
+    "revision": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+    "seed": 27481,
+    "threads": 2
+  },
+  "detector": "19d91d696211c4164dcd676dd66453092229d21c7bec6921473fccfc1a3cc0b3",
+  "source_sha256": {
+    "short_runner": "acb17d0b3e666690cc60b106b7df3714c0d4ff29ddb1fdc97475133c8e29dd2b",
+    "staged_runner": "8f8328601db1f7601a28ed447a9dd8b3d8c1b2d621c95bd2fa93a1cb53858adc",
+    "worker": "a99aa6e42e5406763da26f2d10f88f595f91100a008e5846d0a338ed97fca4e1",
+    "posthoc_rule": "cdeca8051450cbb83eed5690e6a3986efcc7be7989ff843ff0e23635d1756927"
+  },
+  "short_only_live": {
+    "raw_sha256": "75ad3cc1fa4450bea4a06e3e020ebad2f6d4d652302341aef94b332fca009bed",
+    "historical_baseline_nontiming_differences": {},
+    "quality": {
+      "baseline": {
+        "cases": 120,
+        "exact": 73,
+        "errors": 8,
+        "auto": 73,
+        "wrong_auto": 14,
+        "unnecessary_holds": 22,
+        "unsafe_ambiguous_auto": 0,
+        "wrong_existing_auto": 1,
+        "false_merge_auto": 1,
+        "false_split_auto": 1,
+        "raw_leak_cases": 4,
+        "raw_leaked_mentions": 5,
+        "roundtrip_ok": 73,
+        "gold_restore_compared": 63,
+        "gold_restore_ok": 50,
+        "judge_calls": 78
+      },
+      "short": {
+        "cases": 120,
+        "exact": 72,
+        "errors": 8,
+        "auto": 71,
+        "wrong_auto": 13,
+        "unnecessary_holds": 24,
+        "unsafe_ambiguous_auto": 0,
+        "wrong_existing_auto": 1,
+        "false_merge_auto": 1,
+        "false_split_auto": 1,
+        "raw_leak_cases": 4,
+        "raw_leaked_mentions": 5,
+        "roundtrip_ok": 71,
+        "gold_restore_compared": 61,
+        "gold_restore_ok": 49,
+        "judge_calls": 78
+      }
+    },
+    "work": {
+      "baseline": {
+        "total_input_tokens": 95116,
+        "total_dynamic_tokens": 35212,
+        "total_decode_calls": 5884,
+        "public_prefix_lengths": [
+          768
+        ]
+      },
+      "short": {
+        "total_input_tokens": 92667,
+        "total_dynamic_tokens": 32763,
+        "total_decode_calls": 3431,
+        "public_prefix_lengths": [
+          768
+        ]
+      }
+    },
+    "differences": {
+      "detector": [],
+      "input_bundle": [],
+      "judge_calls": [],
+      "policy": [
+        "b_bus",
+        "c_garden"
+      ],
+      "decoded_decisions": [
+        "a_35",
+        "b_handwritten",
+        "b_bus",
+        "c_garden"
+      ],
+      "joint_hold_pending": [],
+      "new_correct_auto": [],
+      "lost_correct_auto": [
+        "c_garden"
+      ],
+      "new_wrong_auto": [],
+      "lost_wrong_auto": [
+        "b_bus"
+      ],
+      "new_hold": [
+        "b_bus",
+        "c_garden"
+      ],
+      "lost_hold": []
+    },
+    "paired_time": {
+      "all_dispositions": {
+        "n": 120,
+        "baseline_p50_ms": 749.338,
+        "candidate_p50_ms": 503.2065,
+        "baseline_p95_ms": 1834.777,
+        "candidate_p95_ms": 1021.681,
+        "median_paired_saving_ms": 59.007,
+        "candidate_faster_cases": 93
+      },
+      "both_called_dispositions": {
+        "n": 78,
+        "baseline_p50_ms": 937.95,
+        "candidate_p50_ms": 687.9929999999999,
+        "baseline_p95_ms": 1954.483,
+        "candidate_p95_ms": 1105.721,
+        "median_paired_saving_ms": 289.127,
+        "candidate_faster_cases": 69
+      },
+      "both_called_same_decisions": {
+        "n": 74,
+        "baseline_p50_ms": 902.079,
+        "candidate_p50_ms": 683.5595,
+        "baseline_p95_ms": 1954.052,
+        "candidate_p95_ms": 1105.721,
+        "median_paired_saving_ms": 283.655,
+        "candidate_faster_cases": 65
+      },
+      "both_sent": {
+        "n": 71,
+        "baseline_p50_ms": 777.739,
+        "candidate_p50_ms": 536.038,
+        "baseline_p95_ms": 1954.052,
+        "candidate_p95_ms": 1099.396,
+        "median_paired_saving_ms": 237.154,
+        "candidate_faster_cases": 56
+      },
+      "both_called_and_sent": {
+        "n": 51,
+        "baseline_p50_ms": 1038.993,
+        "candidate_p50_ms": 742.383,
+        "baseline_p95_ms": 1954.483,
+        "candidate_p95_ms": 1205.72,
+        "median_paired_saving_ms": 291.736,
+        "candidate_faster_cases": 45
+      },
+      "both_held": {
+        "n": 39,
+        "baseline_p50_ms": 446.89,
+        "candidate_p50_ms": 405.004,
+        "baseline_p95_ms": 1742.189,
+        "candidate_p95_ms": 934.127,
+        "median_paired_saving_ms": 25.799,
+        "candidate_faster_cases": 32
+      },
+      "prefill_ms": {
+        "n": 78,
+        "baseline_p50_ms": 77.98264599999999,
+        "candidate_p50_ms": 75.6528495,
+        "baseline_p95_ms": 113.015765,
+        "candidate_p95_ms": 120.659879,
+        "median_paired_saving_ms": 2.539,
+        "candidate_faster_cases": 50
+      },
+      "first_token_ms": {
+        "n": 78,
+        "baseline_p50_ms": 102.69595799999999,
+        "candidate_p50_ms": 100.7207575,
+        "baseline_p95_ms": 139.544045,
+        "candidate_p95_ms": 146.007012,
+        "median_paired_saving_ms": 2.673,
+        "candidate_faster_cases": 48
+      },
+      "decode_ms": {
+        "n": 78,
+        "baseline_p50_ms": 746.583887,
+        "candidate_p50_ms": 534.935101,
+        "baseline_p95_ms": 1700.021209,
+        "candidate_p95_ms": 837.129185,
+        "median_paired_saving_ms": 295.744,
+        "candidate_faster_cases": 66
+      },
+      "sample_ms": {
+        "n": 78,
+        "baseline_p50_ms": 65.7926345,
+        "candidate_p50_ms": 41.945851999999995,
+        "baseline_p95_ms": 212.68358300000006,
+        "candidate_p95_ms": 94.58845199999999,
+        "median_paired_saving_ms": 18.827,
+        "candidate_faster_cases": 67
+      },
+      "total_ms": {
+        "n": 78,
+        "baseline_p50_ms": 844.213624,
+        "candidate_p50_ms": 626.004199,
+        "baseline_p95_ms": 1801.968404,
+        "candidate_p95_ms": 989.909314,
+        "median_paired_saving_ms": 298.828,
+        "candidate_faster_cases": 67
+      }
+    }
+  },
+  "staged_replay": {
+    "label": "Post-hoc measured component estimate only. Real sequential test below.",
+    "routes": {
+      "no_judge": 42,
+      "original_no_candidates": 19,
+      "short": 53,
+      "short_then_original": 6
+    },
+    "paired_time": {
+      "all": {
+        "n": 120,
+        "baseline_p50_ms": 749.338,
+        "candidate_p50_ms": 503.2065,
+        "baseline_p95_ms": 1834.777,
+        "candidate_p95_ms": 1218.315,
+        "median_paired_saving_ms": 0.0,
+        "candidate_faster_cases": 53
+      },
+      "called": {
+        "n": 78,
+        "baseline_p50_ms": 937.95,
+        "candidate_p50_ms": 739.239,
+        "baseline_p95_ms": 1954.483,
+        "candidate_p95_ms": 1821.214,
+        "median_paired_saving_ms": 273.673,
+        "candidate_faster_cases": 53
+      },
+      "jointly_sent": {
+        "n": 73,
+        "baseline_p50_ms": 777.739,
+        "candidate_p50_ms": 590.748,
+        "baseline_p95_ms": 1954.052,
+        "candidate_p95_ms": 1205.72,
+        "median_paired_saving_ms": 234.943,
+        "candidate_faster_cases": 41
+      },
+      "jointly_held": {
+        "n": 39,
+        "baseline_p50_ms": 446.89,
+        "candidate_p50_ms": 446.89,
+        "baseline_p95_ms": 1742.189,
+        "candidate_p95_ms": 2575.172,
+        "median_paired_saving_ms": 0.0,
+        "candidate_faster_cases": 12
+      },
+      "called_jointly_held": {
+        "n": 25,
+        "baseline_p50_ms": 823.42,
+        "candidate_p50_ms": 556.26,
+        "baseline_p95_ms": 1742.189,
+        "candidate_p95_ms": 2575.172,
+        "median_paired_saving_ms": 0.0,
+        "candidate_faster_cases": 12
+      },
+      "both_called_sent": {
+        "n": 53,
+        "baseline_p50_ms": 1038.993,
+        "candidate_p50_ms": 752.057,
+        "baseline_p95_ms": 1954.483,
+        "candidate_p95_ms": 1218.315,
+        "median_paired_saving_ms": 286.518,
+        "candidate_faster_cases": 41
+      }
+    }
+  },
+  "staged_live": {
+    "raw_sha256": "b261ff5039eb31c5796411543033aa0ee4cfbc46a5c5f67fa3bfc8d65999cf60",
+    "paired_time": {
+      "all": {
+        "n": 120,
+        "baseline_p50_ms": 752.7215,
+        "candidate_p50_ms": 518.246,
+        "baseline_p95_ms": 1644.535,
+        "candidate_p95_ms": 1294.151,
+        "median_paired_saving_ms": 12.296,
+        "candidate_faster_cases": 77
+      },
+      "both_called": {
+        "n": 78,
+        "baseline_p50_ms": 947.681,
+        "candidate_p50_ms": 736.895,
+        "baseline_p95_ms": 1957.156,
+        "candidate_p95_ms": 1756.856,
+        "median_paired_saving_ms": 284.78,
+        "candidate_faster_cases": 61
+      },
+      "both_sent": {
+        "n": 73,
+        "baseline_p50_ms": 801.55,
+        "candidate_p50_ms": 631.109,
+        "baseline_p95_ms": 1921.551,
+        "candidate_p95_ms": 1237.779,
+        "median_paired_saving_ms": 255.652,
+        "candidate_faster_cases": 53
+      },
+      "both_called_sent": {
+        "n": 53,
+        "baseline_p50_ms": 1036.523,
+        "candidate_p50_ms": 756.816,
+        "baseline_p95_ms": 1957.156,
+        "candidate_p95_ms": 1294.151,
+        "median_paired_saving_ms": 304.477,
+        "candidate_faster_cases": 46
+      },
+      "both_held": {
+        "n": 39,
+        "baseline_p50_ms": 405.612,
+        "candidate_p50_ms": 429.948,
+        "baseline_p95_ms": 1644.535,
+        "candidate_p95_ms": 2359.426,
+        "median_paired_saving_ms": 2.319,
+        "candidate_faster_cases": 21
+      },
+      "both_called_held": {
+        "n": 25,
+        "baseline_p50_ms": 834.619,
+        "candidate_p50_ms": 536.251,
+        "baseline_p95_ms": 1644.535,
+        "candidate_p95_ms": 2359.426,
+        "median_paired_saving_ms": 22.711,
+        "candidate_faster_cases": 15
+      },
+      "retried": {
+        "n": 6,
+        "baseline_p50_ms": 1079.8685,
+        "candidate_p50_ms": 1674.818,
+        "baseline_p95_ms": 1644.535,
+        "candidate_p95_ms": 2701.476,
+        "median_paired_saving_ms": -640.349,
+        "candidate_faster_cases": 0
+      },
+      "prefill_ms": {
+        "n": 78,
+        "baseline_p50_ms": 80.56455299999999,
+        "candidate_p50_ms": 76.873796,
+        "baseline_p95_ms": 119.605562,
+        "candidate_p95_ms": 159.382206,
+        "median_paired_saving_ms": 1.37,
+        "candidate_faster_cases": 47
+      },
+      "decode_ms": {
+        "n": 78,
+        "baseline_p50_ms": 722.660608,
+        "candidate_p50_ms": 543.460516,
+        "baseline_p95_ms": 1664.308158,
+        "candidate_p95_ms": 1327.563429,
+        "median_paired_saving_ms": 279.483,
+        "candidate_faster_cases": 60
+      },
+      "total_ms": {
+        "n": 78,
+        "baseline_p50_ms": 836.9523785,
+        "candidate_p50_ms": 641.902441,
+        "baseline_p95_ms": 1792.493779,
+        "candidate_p95_ms": 1589.016212,
+        "median_paired_saving_ms": 282.384,
+        "candidate_faster_cases": 60
+      }
+    },
+    "quality": {
+      "baseline": {
+        "cases": 120,
+        "exact": 73,
+        "errors": 8,
+        "auto": 73,
+        "wrong_auto": 14,
+        "unnecessary_holds": 22,
+        "unsafe_ambiguous_auto": 0,
+        "wrong_existing_auto": 1,
+        "false_merge_auto": 1,
+        "false_split_auto": 1,
+        "raw_leak_cases": 4,
+        "raw_leaked_mentions": 5,
+        "roundtrip_ok": 73,
+        "gold_restore_compared": 63,
+        "gold_restore_ok": 50,
+        "judge_calls": 78
+      },
+      "staged": {
+        "cases": 120,
+        "exact": 73,
+        "errors": 8,
+        "auto": 73,
+        "wrong_auto": 14,
+        "unnecessary_holds": 22,
+        "unsafe_ambiguous_auto": 0,
+        "wrong_existing_auto": 1,
+        "false_merge_auto": 1,
+        "false_split_auto": 1,
+        "raw_leak_cases": 4,
+        "raw_leaked_mentions": 5,
+        "roundtrip_ok": 73,
+        "gold_restore_compared": 63,
+        "gold_restore_ok": 50,
+        "judge_calls": 78
+      }
+    },
+    "routes": {
+      "no_judge": 42,
+      "original_no_candidates": 19,
+      "short": 53,
+      "short_unresolved_then_original": 6
+    },
+    "physical_calls": {
+      "baseline": 78,
+      "staged": 84
+    },
+    "decode_calls": {
+      "baseline": 5884,
+      "staged": 3945
+    },
+    "different_policy_ids": [],
+    "different_pending_ids": [],
+    "different_wire_or_issued_ids": [],
+    "different_domain_decision_ids": [
+      "a_35",
+      "b_handwritten"
+    ],
+    "audit": {
+      "cases": 120,
+      "reference_baseline_nontiming_reproduced": 120,
+      "replay_route_and_all_native_token_streams_match": 120,
+      "policy_equal": 120,
+      "issued_masked_and_restored_output_equal": 120,
+      "pending_equal_including_absent": 120,
+      "both_sent": 73,
+      "both_held_with_same_pending": 39
+    }
+  }
+}

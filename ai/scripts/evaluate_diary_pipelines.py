@@ -12,6 +12,7 @@ import tempfile
 import time
 import uuid
 from contextlib import nullcontext
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -22,7 +23,7 @@ from privmask.collision_review import CollisionReviewResolver
 from privmask.linking import ContextResolver, LocalLinkJudge
 from privmask.local import LocalStore, MaskingEngine
 from privmask.ner import NERDetector, explicit_mentions
-from privmask.protocol import TOKEN, PrivacyError
+from privmask.protocol import TOKEN, PrivacyError, fingerprint
 from privmask.retrieval import CandidateRetriever
 from scripts.collision_review_experiment import policy_digest
 from scripts.evaluate_gpu_holdout import (
@@ -38,6 +39,10 @@ from scripts.setup_model_benchmark import REFERENCE_Q4_SHA
 
 FROZEN = "248686cb2f4103a18fb4e1441eaf919bd728e32c6267b7aaf79345bbc279fd34"
 SUITES = {
+    "staged-independent-24-v1.json": (
+        "a5fd94b0b25134e8f294d5aaa9c31c969de320eb528e220f8a728ce33e1b9666",
+        24,
+    ),
     "blinded-diary-v1.json": (FROZEN, 36),
     "confirmation-diary-v1.json": (
         "f2620026c1b5461acd8e4799ef06982bf31e7399e1c0191af38429d27f88aeca",
@@ -151,7 +156,24 @@ def score_assignments(gold, new_canonicals, predictions):
     )
 
 
-def evaluate_case(case, store, detector, retriever, model, *, collision_review=False):
+def benchmark_resolver(retriever, judge, collision_review, early_collision_review):
+    if collision_review or early_collision_review:
+        return CollisionReviewResolver(
+            retriever, judge, early_collision_review=early_collision_review
+        )
+    return ContextResolver(retriever, judge)
+
+
+def evaluate_case(
+    case,
+    store,
+    detector,
+    retriever,
+    model,
+    *,
+    collision_review=False,
+    early_collision_review=False,
+):
     registered = {}
     registered_tokens = {}
     canonical = dict(case["new_canonicals"])
@@ -167,8 +189,8 @@ def evaluate_case(case, store, detector, retriever, model, *, collision_review=F
     judge = TimedJudge(model)
     detector = ObservedDetector(detector)
     engine = MaskingEngine(store, "eval")
-    resolver = (CollisionReviewResolver if collision_review else ContextResolver)(
-        retriever, judge
+    resolver = benchmark_resolver(
+        retriever, judge, collision_review, early_collision_review
     )
     gold = case["mentions"]
     fully_resolvable = all(m["target"] is not None for m in gold)
@@ -177,13 +199,17 @@ def evaluate_case(case, store, detector, retriever, model, *, collision_review=F
         "fully_resolvable": fully_resolvable,
         "sent": False,
         "exact": False,
+        "early_collision_review": False,
     }
     start = time.perf_counter()
     try:
         prepared = engine.prepare(case["id"], case["text"], detector, resolver=resolver)
-        if collision_review:
+        if collision_review or early_collision_review:
             result["collision_review"] = prepared["resolution"].get(
                 "collision_review", {"collisions": [], "dependent": []}
+            )
+            result["early_collision_review"] = prepared["resolution"].get(
+                "early_collision_review", False
             )
         result["prepare_ms"] = elapsed(start)
         plans = prepared["mentions"]
@@ -208,6 +234,7 @@ def evaluate_case(case, store, detector, retriever, model, *, collision_review=F
             ],
         )
         if prepared["pending"]:
+            result["pending_sha256"] = fingerprint(prepared["pending"])
             predictions = {}
             for plan in plans:
                 action = plan["action"]
@@ -378,7 +405,16 @@ def pareto(summary):
 
 
 def evaluate_lane(
-    cases, modes, detector, retriever, judges, out, lane, *, collision_review=False
+    cases,
+    modes,
+    detector,
+    retriever,
+    judges,
+    out,
+    lane,
+    *,
+    collision_review=False,
+    early_collision_review=False,
 ):
     rows = {m: [] for m in modes}
     for i, case in enumerate(cases):
@@ -395,6 +431,7 @@ def evaluate_lane(
                             retriever,
                             judges[mode],
                             collision_review=collision_review,
+                            early_collision_review=early_collision_review,
                         )
                     )
                 finally:
@@ -426,13 +463,21 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8081)
     parser.add_argument("--expected-sha256", default=REFERENCE_Q4_SHA)
-    parser.add_argument("--judge-family", choices=("qwen", "kanana"), default="qwen")
+    parser.add_argument(
+        "--judge-family", choices=("qwen", "kanana", "exaone", "gemma4"), default="qwen"
+    )
+    parser.add_argument("--gemma-tokenizer", type=Path)
     parser.add_argument("--formats", nargs="+", choices=MODES, default=list(MODES))
     parser.add_argument("--all-ner", action="store_true")
     parser.add_argument(
         "--collision-review",
         action="store_true",
         help="Hold confirmed same-name collisions and their explicit dependent mentions before finalization.",
+    )
+    parser.add_argument(
+        "--early-collision-review",
+        action="store_true",
+        help="Enable collision review and skip the judge for a single automatically detected confirmed name collision.",
     )
     lane = parser.add_mutually_exclusive_group()
     lane.add_argument("--gold-only", action="store_true")
@@ -458,8 +503,10 @@ def main():
     modes = tuple(args.formats)
     if len(set(modes)) != len(modes):
         parser.error("formats must be unique")
-    if args.judge_family == "kanana" and modes != ("input",):
-        parser.error("the matched Kanana benchmark uses the input-compressed format")
+    if args.judge_family in ("kanana", "exaone", "gemma4") and modes != ("input",):
+        parser.error(
+            "the matched alternative-model benchmark uses the input-compressed format"
+        )
     raw = args.cases.read_bytes().replace(b"\r\n", b"\n")
     suite_hash, suite_size = SUITES.get(args.cases.name, (None, None))
     if hashlib.sha256(raw).hexdigest() != suite_hash:
@@ -485,6 +532,23 @@ def main():
 
         judge_class = KananaLinkJudge
         command.extend(server_template_args())
+    elif args.judge_family == "exaone":
+        from benchmark.exaone_link_judge import (
+            ExaoneLinkJudge,
+            server_template_args,
+            verify_server_template,
+        )
+
+        judge_class = ExaoneLinkJudge
+        command.extend(server_template_args(args.gguf, args.out))
+    elif args.judge_family == "gemma4":
+        from benchmark.gemma_mobile_link_judge import GemmaMobileLinkJudge
+
+        if not args.gemma_tokenizer:
+            parser.error(
+                "Gemma requires the pinned official --gemma-tokenizer directory"
+            )
+        judge_class = partial(GemmaMobileLinkJudge, token_dir=args.gemma_tokenizer)
     timers = {}
     start = time.perf_counter()
     embedder = E5Embedder(args.e5_dir, model_file="model.onnx")
@@ -506,8 +570,11 @@ def main():
         "judge_family": args.judge_family,
         "command": command,
         "runtime_settings": cuda_runtime_settings(args),
-        "collision_review": args.collision_review,
-        "collision_policy_sha256": policy_digest() if args.collision_review else None,
+        "collision_review": args.collision_review or args.early_collision_review,
+        "early_collision_review": args.early_collision_review,
+        "collision_policy_sha256": policy_digest()
+        if args.collision_review or args.early_collision_review
+        else None,
         "duty_percent": 100,
         "initialization": timers,
         "case_order": "rotated modes, fresh SQLite per case/mode",
@@ -523,6 +590,8 @@ def main():
             timers["judge_server_ms"] = elapsed(start)
             if args.judge_family == "qwen":
                 timers["qwen_ms"] = timers["judge_server_ms"]
+            elif args.judge_family == "gemma4":
+                report["native_template_check"] = judges["input"].probe()
             else:
                 report["native_template_check"] = verify_server_template(url)
             report["offload"] = cuda_offload_evidence(
@@ -563,6 +632,7 @@ def main():
                         retriever,
                         judges[m],
                         collision_review=args.collision_review,
+                        early_collision_review=args.early_collision_review,
                     )
                     if "error" in row or row["judge_calls"] != 1:
                         raise ValueError(f"warmup failed for {m}: {row.get('error')}")
@@ -580,11 +650,12 @@ def main():
                 for m in modes:
                     result = evaluate(
                         development,
-                        (
-                            CollisionReviewResolver
-                            if args.collision_review
-                            else ContextResolver
-                        )(retriever, judges[m]),
+                        benchmark_resolver(
+                            retriever,
+                            judges[m],
+                            args.collision_review,
+                            args.early_collision_review,
+                        ),
                     )
                     output(result, args.out / f"development-{m}.json")
                     report["development"][m] = {
@@ -605,6 +676,7 @@ def main():
                     args.out,
                     "gold",
                     collision_review=args.collision_review,
+                    early_collision_review=args.early_collision_review,
                 )
                 report["winner"] = (
                     choose(report["gold"]) if set(modes) == set(MODES) else None
@@ -650,8 +722,14 @@ def main():
                     args.out,
                     "ner",
                     collision_review=args.collision_review,
+                    early_collision_review=args.early_collision_review,
                 )
             report["ner_pareto"] = pareto(report["ner"])
+            if args.judge_family == "gemma4":
+                output(
+                    judges["input"].trace,
+                    args.out / "gemma-model-timings-including-warmup.json",
+                )
             output(report, args.out / "summary.json")
         finally:
             proc.terminate()

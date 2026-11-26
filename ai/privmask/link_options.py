@@ -1,5 +1,7 @@
 """대화와 파일 CLI가 같은 검증된 대상 연결 설정을 사용한다."""
 
+import argparse
+
 from .linking import DEFAULT_LINK_FORMAT, DEFAULT_LINK_MODEL
 from .protocol import PrivacyError
 
@@ -11,6 +13,12 @@ def add_link_options(parser):
         help="임베딩 상위 N개 + 로컬 LLM 대상 판정",
     )
     parser.add_argument("--link-top-k", type=int, default=5)
+    parser.add_argument(
+        "--early-collision-review",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="자동 탐지한 단일 이름이 같은 유형의 확인된 여러 프로필에 있으면 판정 모델 호출 전에 보류",
+    )
     parser.add_argument(
         "--link-wire-format",
         choices=["legacy", "input", "compact"],
@@ -52,4 +60,5 @@ def context_resolver(args):
             model_revision=args.link_model_revision,
             wire_format=args.link_wire_format,
         ),
+        early_collision_review=getattr(args, "early_collision_review", True),
     )

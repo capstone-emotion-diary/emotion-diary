@@ -1,0 +1,619 @@
+{
+  "date_kst": "2026-11-26",
+  "source_base_develop": "0a4a022cb356ee457c05c86c2464b014dbf851a1",
+  "local_checkout_parent": "bfdb21ad687964c30b830d566c3f359f1e9221dc",
+  "protocol": {
+    "scope": "Synthetic 120 documents; real PC NER/E5/Qwen/fresh on-disk SQLite. No internet transmission or generalization. All times ms.",
+    "http": "Production-combined FP32 with two sequential whole 120-case runs (one per condition).",
+    "interleaved": "rotating three arms, one observation per arm/case, fresh file-backed SQLite, production combined frontend; no network",
+    "qwen": "Qwen3-4B Q4_K_M; input wire; 2 CPU threads, 4 GiB container RAM, cached 768-token public prefix for native arms",
+    "corpus_sha256": "f9b4e71e9deaf99c4093349372cca3b2dc9cd8b32ecf91aeb02d9306127c147c",
+    "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "native_environment": {
+      "device": "NVIDIA GeForce RTX 4070 SUPER",
+      "event": "environment",
+      "gpu_model_bytes": 2491323904,
+      "n_batch": 256,
+      "n_ctx": 4096,
+      "n_ubatch": 256,
+      "repetitions": 1,
+      "revision": "c49edf0963a76d5e78b2a7278c9bd5b71d26c84f",
+      "seed": 27481,
+      "threads": 2
+    },
+    "image_id": "sha256:6d31c797d103614809946e20bdeb1e398b148fda641fe6ced0c5688f7e9fd33c",
+    "n_document_arms": 360
+  },
+  "production_http": {
+    "baseline": {
+      "cases": 120,
+      "exact": 73,
+      "errors": 8,
+      "auto": 73,
+      "wrong_auto": 14,
+      "unnecessary_holds": 22,
+      "unsafe_ambiguous_auto": 0,
+      "wrong_existing_auto": 1,
+      "false_merge_auto": 1,
+      "false_split_auto": 1,
+      "raw_leak_cases": 4,
+      "raw_leaked_mentions": 5,
+      "roundtrip_ok": 73,
+      "gold_restore_compared": 63,
+      "gold_restore_ok": 50,
+      "judge_calls": 92,
+      "ready_ms": {
+        "p50": 2131.218,
+        "p95": 5591.528
+      },
+      "held_ms": {
+        "p50": 1922.733,
+        "p95": 5201.427
+      },
+      "judge_ms": {
+        "p50": 2215.385,
+        "p95": 5470.394
+      },
+      "restore_ms": {
+        "p50": 0.443,
+        "p95": 0.682
+      },
+      "total_ms": {
+        "p50": 1879.498,
+        "p95": 5201.474
+      }
+    },
+    "early": {
+      "cases": 120,
+      "exact": 73,
+      "errors": 8,
+      "auto": 73,
+      "wrong_auto": 14,
+      "unnecessary_holds": 22,
+      "unsafe_ambiguous_auto": 0,
+      "wrong_existing_auto": 1,
+      "false_merge_auto": 1,
+      "false_split_auto": 1,
+      "raw_leak_cases": 4,
+      "raw_leaked_mentions": 5,
+      "roundtrip_ok": 73,
+      "gold_restore_compared": 63,
+      "gold_restore_ok": 50,
+      "judge_calls": 78,
+      "ready_ms": {
+        "p50": 1966.136,
+        "p95": 6936.145
+      },
+      "held_ms": {
+        "p50": 858.658,
+        "p95": 4768.638
+      },
+      "judge_ms": {
+        "p50": 2233.3575,
+        "p95": 6638.833
+      },
+      "restore_ms": {
+        "p50": 0.441,
+        "p95": 1.339
+      },
+      "total_ms": {
+        "p50": 1596.5965,
+        "p95": 5139.05
+      }
+    },
+    "timing": {
+      "all_dispositions": {
+        "n": 120,
+        "baseline_ms": {
+          "p50": 1879.062,
+          "p95": 5201.427
+        },
+        "early_ms": {
+          "p50": 1596.246,
+          "p95": 5138.448
+        },
+        "median_paired_saving_ms": 187.608,
+        "early_faster_count": 86
+      },
+      "all_jointly_sent": {
+        "n": 73,
+        "baseline_ms": {
+          "p50": 2131.218,
+          "p95": 5591.528
+        },
+        "early_ms": {
+          "p50": 1966.136,
+          "p95": 6936.145
+        },
+        "median_paired_saving_ms": 25.845,
+        "early_faster_count": 45
+      },
+      "all_jointly_held": {
+        "n": 39,
+        "baseline_ms": {
+          "p50": 1922.733,
+          "p95": 5201.427
+        },
+        "early_ms": {
+          "p50": 858.658,
+          "p95": 4768.638
+        },
+        "median_paired_saving_ms": 602.683,
+        "early_faster_count": 35
+      },
+      "eligible_held": {
+        "n": 14,
+        "baseline_ms": {
+          "p50": 1813.034,
+          "p95": 5201.427
+        },
+        "early_ms": {
+          "p50": 100.505,
+          "p95": 410.038
+        },
+        "median_paired_saving_ms": 1719.364,
+        "early_faster_count": 14
+      }
+    },
+    "non_timing_policy_changes": [],
+    "replication_prior_baseline_changed_documents": 0,
+    "http_vs_native_baseline_policy_changes": [],
+    "http_vs_native_early_policy_changes": []
+  },
+  "native_quality": {
+    "baseline": {
+      "cases": 120,
+      "sent": 73,
+      "correct_sent": 59,
+      "exact": 73,
+      "judge_calls": 92,
+      "held": 39,
+      "unneeded_holds": 22,
+      "error_ids": {
+        "a_32": "alias_overlap_requires_review",
+        "c_repair": "alias_overlap_requires_review",
+        "c_book": "alias_overlap_requires_review",
+        "c_relay": "alias_overlap_requires_review",
+        "c_team": "alias_overlap_requires_review",
+        "a_20": "alias_overlap_requires_review",
+        "c_braille": "alias_overlap_requires_review",
+        "b_theater": "alias_overlap_requires_review"
+      },
+      "exposed_documents": {
+        "a_15": [
+          "강보하"
+        ],
+        "b_new_zine": [
+          "논둑영상모임",
+          "논영상"
+        ],
+        "a_31": [
+          "오롯순환공방"
+        ],
+        "b_new_clay": [
+          "홍시"
+        ]
+      },
+      "wrong_existing_ids": [
+        "a_28"
+      ],
+      "false_merges": [
+        "a_28"
+      ],
+      "false_splits": [
+        "b_new_stage"
+      ],
+      "roundtrip_ok": 73,
+      "early_skip_ids": []
+    },
+    "early": {
+      "cases": 120,
+      "sent": 73,
+      "correct_sent": 59,
+      "exact": 73,
+      "judge_calls": 78,
+      "held": 39,
+      "unneeded_holds": 22,
+      "error_ids": {
+        "a_32": "alias_overlap_requires_review",
+        "c_repair": "alias_overlap_requires_review",
+        "c_book": "alias_overlap_requires_review",
+        "c_relay": "alias_overlap_requires_review",
+        "c_team": "alias_overlap_requires_review",
+        "a_20": "alias_overlap_requires_review",
+        "c_braille": "alias_overlap_requires_review",
+        "b_theater": "alias_overlap_requires_review"
+      },
+      "exposed_documents": {
+        "a_15": [
+          "강보하"
+        ],
+        "b_new_zine": [
+          "논둑영상모임",
+          "논영상"
+        ],
+        "a_31": [
+          "오롯순환공방"
+        ],
+        "b_new_clay": [
+          "홍시"
+        ]
+      },
+      "wrong_existing_ids": [
+        "a_28"
+      ],
+      "false_merges": [
+        "a_28"
+      ],
+      "false_splits": [
+        "b_new_stage"
+      ],
+      "roundtrip_ok": 73,
+      "early_skip_ids": [
+        "b_keys",
+        "a_38",
+        "b_kin",
+        "b_kiln",
+        "b_parcel",
+        "b_guestlist",
+        "b_shift",
+        "b_sharedhandle",
+        "b_radar",
+        "b_brush",
+        "c_radio",
+        "a_36",
+        "a_37",
+        "b_sign"
+      ]
+    },
+    "forced": {
+      "cases": 120,
+      "sent": 72,
+      "correct_sent": 58,
+      "exact": 72,
+      "judge_calls": 92,
+      "held": 40,
+      "unneeded_holds": 23,
+      "error_ids": {
+        "a_32": "alias_overlap_requires_review",
+        "c_repair": "alias_overlap_requires_review",
+        "c_book": "alias_overlap_requires_review",
+        "c_relay": "alias_overlap_requires_review",
+        "c_team": "alias_overlap_requires_review",
+        "a_20": "alias_overlap_requires_review",
+        "c_braille": "alias_overlap_requires_review",
+        "b_theater": "alias_overlap_requires_review"
+      },
+      "exposed_documents": {
+        "a_15": [
+          "강보하"
+        ],
+        "b_new_zine": [
+          "논둑영상모임",
+          "논영상"
+        ],
+        "a_31": [
+          "오롯순환공방"
+        ],
+        "b_new_clay": [
+          "홍시"
+        ]
+      },
+      "wrong_existing_ids": [
+        "a_28"
+      ],
+      "false_merges": [
+        "a_28"
+      ],
+      "false_splits": [
+        "b_new_stage"
+      ],
+      "roundtrip_ok": 72,
+      "early_skip_ids": []
+    }
+  },
+  "native_paired_times_and_differences": {
+    "early": {
+      "jointly_sent": {
+        "n": 73,
+        "baseline_p50_ms": 827.708,
+        "candidate_p50_ms": 872.756,
+        "baseline_p95_ms": 2124.679,
+        "candidate_p95_ms": 2095.078,
+        "median_paired_saving_ms": -1.389,
+        "candidate_faster_cases": 32
+      },
+      "jointly_sent_with_qwen": {
+        "n": 53,
+        "baseline_p50_ms": 1109.434,
+        "candidate_p50_ms": 1111.53,
+        "baseline_p95_ms": 2131.847,
+        "candidate_p95_ms": 2131.562,
+        "median_paired_saving_ms": -4.739,
+        "candidate_faster_cases": 22
+      },
+      "jointly_held": {
+        "n": 39,
+        "baseline_p50_ms": 858.166,
+        "candidate_p50_ms": 467.913,
+        "baseline_p95_ms": 1812.671,
+        "candidate_p95_ms": 1788.762,
+        "median_paired_saving_ms": 47.462,
+        "candidate_faster_cases": 27
+      },
+      "early_held_subset": {
+        "n": 14,
+        "baseline_p50_ms": 854.8365,
+        "candidate_p50_ms": 102.1165,
+        "baseline_p95_ms": 1764.411,
+        "candidate_p95_ms": 111.603,
+        "median_paired_saving_ms": 759.808,
+        "candidate_faster_cases": 14
+      },
+      "all_dispositions": {
+        "n": 120,
+        "baseline_p50_ms": 832.8154999999999,
+        "candidate_p50_ms": 795.9195,
+        "baseline_p95_ms": 1971.021,
+        "candidate_p95_ms": 1932.311,
+        "median_paired_saving_ms": 1.953,
+        "candidate_faster_cases": 65
+      },
+      "different_case_ids": {
+        "policy": [],
+        "detector": [],
+        "pending_review": [],
+        "bundle_on_shared_calls": [],
+        "tokens_on_shared_calls": [],
+        "json_on_shared_calls": []
+      }
+    },
+    "forced": {
+      "jointly_sent": {
+        "n": 72,
+        "baseline_p50_ms": 829.6115,
+        "candidate_p50_ms": 432.0625,
+        "baseline_p95_ms": 2124.679,
+        "candidate_p95_ms": 1020.186,
+        "median_paired_saving_ms": 395.898,
+        "candidate_faster_cases": 61
+      },
+      "jointly_sent_with_qwen": {
+        "n": 52,
+        "baseline_p50_ms": 1124.0225,
+        "candidate_p50_ms": 615.7925,
+        "baseline_p95_ms": 2131.847,
+        "candidate_p95_ms": 1124.542,
+        "median_paired_saving_ms": 541.561,
+        "candidate_faster_cases": 51
+      },
+      "jointly_held": {
+        "n": 39,
+        "baseline_p50_ms": 858.166,
+        "candidate_p50_ms": 462.79,
+        "baseline_p95_ms": 1812.671,
+        "candidate_p95_ms": 1873.184,
+        "median_paired_saving_ms": 405.457,
+        "candidate_faster_cases": 38
+      },
+      "early_held_subset": {
+        "n": 0
+      },
+      "all_dispositions": {
+        "n": 120,
+        "baseline_p50_ms": 832.8154999999999,
+        "candidate_p50_ms": 433.842,
+        "baseline_p95_ms": 1971.021,
+        "candidate_p95_ms": 1007.679,
+        "median_paired_saving_ms": 393.716,
+        "candidate_faster_cases": 103
+      },
+      "different_case_ids": {
+        "policy": [
+          "b_flower"
+        ],
+        "detector": [],
+        "pending_review": [],
+        "bundle_on_shared_calls": [],
+        "tokens_on_shared_calls": [
+          "b_flower",
+          "c_lantern"
+        ],
+        "json_on_shared_calls": [
+          "b_flower"
+        ]
+      }
+    }
+  },
+  "native_decoder_totals": {
+    "baseline": {
+      "valid_outputs": 92,
+      "public_tokens_histogram": {
+        "768": 92
+      },
+      "decode_calls": 6621,
+      "forced_batches": 0,
+      "drafted_tokens": 0,
+      "verified_proposals": 0,
+      "rejected_batches": 0
+    },
+    "early": {
+      "valid_outputs": 78,
+      "public_tokens_histogram": {
+        "768": 78
+      },
+      "decode_calls": 5884,
+      "forced_batches": 0,
+      "drafted_tokens": 0,
+      "verified_proposals": 0,
+      "rejected_batches": 0
+    },
+    "forced": {
+      "valid_outputs": 92,
+      "public_tokens_histogram": {
+        "768": 92
+      },
+      "decode_calls": 1529,
+      "forced_batches": 1003,
+      "drafted_tokens": 5282,
+      "verified_proposals": 5086,
+      "rejected_batches": 164
+    }
+  },
+  "native_paired_model_timings": {
+    "first_token_ms": {
+      "n": 92,
+      "serial_p50": 112.759,
+      "forced_p50": 113.086,
+      "serial_p95": 164.51,
+      "forced_p95": 151.005,
+      "paired_saving_p50": 0.704,
+      "forced_faster_count": 51
+    },
+    "prefill_ms": {
+      "n": 92,
+      "serial_p50": 85.747,
+      "forced_p50": 87.141,
+      "serial_p95": 133.393,
+      "forced_p95": 123.968,
+      "paired_saving_p50": -0.812,
+      "forced_faster_count": 44
+    },
+    "decode_ms": {
+      "n": 92,
+      "serial_p50": 698.181,
+      "forced_p50": 279.614,
+      "serial_p95": 1805.623,
+      "forced_p95": 727.721,
+      "paired_saving_p50": 430.449,
+      "forced_faster_count": 90
+    },
+    "sample_ms": {
+      "n": 92,
+      "serial_p50": 67.017,
+      "forced_p50": 63.221,
+      "serial_p95": 137.361,
+      "forced_p95": 135.571,
+      "paired_saving_p50": 4.114,
+      "forced_faster_count": 70
+    },
+    "total_ms": {
+      "n": 92,
+      "serial_p50": 821.164,
+      "forced_p50": 392.321,
+      "serial_p95": 1957.518,
+      "forced_p95": 897.852,
+      "paired_saving_p50": 435.199,
+      "forced_faster_count": 90
+    }
+  },
+  "fixed_fixtures_pc_only": {
+    "scope": "RTX 4070 SUPER native judge only; published synthetic Galaxy S26 one-/three-mention fixtures; cold loads and warmup excluded",
+    "all_equal_pairs_including_warmup": 8,
+    "measured": {
+      "one": {
+        "serial": {
+          "total_ms": 827.011,
+          "decode_ms": 672.329,
+          "prefill_ms": 120.732,
+          "first_token_ms": 154.446,
+          "sample_ms": 50.953,
+          "decode_calls": 56,
+          "verified_draft_tokens": 0,
+          "rejected_batches": 0,
+          "total_ms_repeats": [
+            827.010884,
+            863.941653,
+            779.071036
+          ],
+          "sampled_tokens_including_eog": [
+            57,
+            57,
+            57
+          ]
+        },
+        "forced": {
+          "total_ms": 410.922,
+          "decode_ms": 258.829,
+          "prefill_ms": 127.956,
+          "first_token_ms": 152.319,
+          "sample_ms": 44.16,
+          "decode_calls": 11,
+          "verified_draft_tokens": 45,
+          "rejected_batches": 0,
+          "total_ms_repeats": [
+            434.454323,
+            410.922451,
+            378.67828
+          ],
+          "sampled_tokens_including_eog": [
+            57,
+            57,
+            57
+          ]
+        },
+        "median_within_pair_saved_ms": 400.393,
+        "forced_faster_count": 3
+      },
+      "three": {
+        "serial": {
+          "total_ms": 2109.348,
+          "decode_ms": 1878.448,
+          "prefill_ms": 201.626,
+          "first_token_ms": 229.314,
+          "sample_ms": 140.939,
+          "decode_calls": 158,
+          "verified_draft_tokens": 0,
+          "rejected_batches": 0,
+          "total_ms_repeats": [
+            2358.392347,
+            2109.348214,
+            2059.009782
+          ],
+          "sampled_tokens_including_eog": [
+            159,
+            159,
+            159
+          ]
+        },
+        "forced": {
+          "total_ms": 1002.376,
+          "decode_ms": 783.835,
+          "prefill_ms": 191.978,
+          "first_token_ms": 219.533,
+          "sample_ms": 142.159,
+          "decode_calls": 31,
+          "verified_draft_tokens": 127,
+          "rejected_batches": 2,
+          "total_ms_repeats": [
+            1051.521073,
+            1002.376247,
+            909.477398
+          ],
+          "sampled_tokens_including_eog": [
+            159,
+            159,
+            159
+          ]
+        },
+        "median_within_pair_saved_ms": 1149.532,
+        "forced_faster_count": 3
+      }
+    }
+  },
+  "targeted_repeat": {
+    "repeats_per_arm_per_case": 2,
+    "all_12_model_outputs_reproduced_own_suite_token_hash": true,
+    "b_flower": "Serial links second mention to m1, forced leaves it unresolved; first differing token at 33 (1-based).",
+    "c_lantern": "Identical JSON with different punctuation tokenization; first differing token at 20 (1-based).",
+    "android_early_routing": "android-early-review-routing-120.json"
+  },
+  "evidence_files_sha256": {
+    "http-baseline/cases-ner.json": "716b614b854e463a9763ab2c81414f612503735387d5a315db813c100b054719",
+    "http-early/cases-ner.json": "14eb9722047ad8bd33ec386c62f9db93fe531cbbb4f093951012eed0afe6eadf",
+    "triplets/rows.jsonl": "7637b7f2c1d09de8a828299542a1b82a8ec46fb141911bf3cdc2a94fc32d36af",
+    "triplets/report.json": "870a443275d4b4d4d9b3f24346986dfd339b22bc977e080ca7f7ff34913bd3b2",
+    "divergence-results.jsonl": "d21ab1a9a1ed15f19237dbde4dfe6b087506f9f25fe53c64eb505d8c3b3a4dba",
+    "s26-repeat/native.jsonl": "3084c3d31bbeb358e2d688ba277d788f2f5292526dd61a4b30cd05b270343357"
+  }
+}

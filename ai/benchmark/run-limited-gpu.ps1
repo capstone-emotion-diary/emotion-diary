@@ -11,7 +11,7 @@ param(
     [ValidateRange(1,10)][int]$Iterations = 3,
     [string]$ResultDir = 'runtime/gpu-compare',
     [string]$DiaryModel,
-    [ValidateSet('qwen','kanana')][string]$DiaryJudgeFamily = 'qwen',
+    [ValidateSet('qwen','kanana','exaone')][string]$DiaryJudgeFamily = 'qwen',
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$DiaryModelSha,
     [switch]$DiaryDevelopment,
     [ValidateSet('blinded-diary-v1','confirmation-diary-v1','confirmation-diary-120-v1')][string]$DiarySuite = 'blinded-diary-v1',
@@ -20,6 +20,7 @@ param(
     [switch]$DiaryNerOnly,
     [switch]$DiaryBothLanes,
     [switch]$DiaryCollisionReview,
+    [switch]$DiaryEarlyCollisionReview,
     [ValidateRange(3,4)][int]$MemoryGiB = 3
 )
 
@@ -92,6 +93,7 @@ foreach ($format in $Mode) {
         }
         if ($DiaryFormats) { $jobArgs += @('--formats') + $DiaryFormats }
         if ($DiaryCollisionReview) { $jobArgs += '--collision-review' }
+        if ($DiaryEarlyCollisionReview) { $jobArgs += '--early-collision-review' }
         if ($DiaryNerOnly) { $jobArgs += '--ner-only' }
         elseif ($DiaryModel -and !$DiaryBothLanes) { $jobArgs += '--gold-only' }
         else { $jobArgs += '--all-ner' }

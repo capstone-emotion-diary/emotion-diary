@@ -1,0 +1,1000 @@
+{
+  "scope": "24 synthetic Korean diaries. Each remaining model request has the identical real production candidate bundle. In separate, sequential native Windows CUDA b11879 sessions on RTX 4070 SUPER, two CPU threads, lazy embedding reads, Google QAT Q4_0 base ± Korean SFT rank-16 LoRA versus Qwen3-4B Q4_K_M. Judge-only timings include local tokenization and model generation. Whole-pipeline issued tokens independently validated with real NER, E5, validator and local restoration after the model is unloaded. No Android or whole-pipeline time inferred. Single warmed pass, other ordinary desktop workloads active; no repeated randomized model blocks.",
+  "suite_sha": "a5fd94b0b25134e8f294d5aaa9c31c969de320eb528e220f8a728ce33e1b9666",
+  "arms": {
+    "qwen": {
+      "quality": {
+        "cases": 24,
+        "sent": 17,
+        "correct_sent": 12,
+        "exact": 16,
+        "judge_calls": 19,
+        "held": 7,
+        "unneeded_holds": 3,
+        "error_ids": {},
+        "exposed_documents": {
+          "blind24-19": [
+            "물결홈기록관"
+          ],
+          "blind24-23": [
+            "쑥잎길배움터"
+          ]
+        },
+        "wrong_existing_ids": [
+          "blind24-14"
+        ],
+        "false_merges": [
+          "blind24-14"
+        ],
+        "false_splits": [],
+        "roundtrip_ok": 17,
+        "early_skip_ids": [
+          "blind24-10"
+        ]
+      },
+      "model_stage_ms": {
+        "p50": 1224.069,
+        "p95_nearest_rank": 2318.789
+      },
+      "n": 19,
+      "model_sha": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "adapter_sha": null,
+      "cuda": {
+        "device_log": "0.00.438.744 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 37,
+        "total_layers": 37,
+        "cuda0_model_buffer_mib": 2375.91,
+        "layers_log": "offloaded 37/37 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  2375.91 MiB"
+      },
+      "probe": null,
+      "adapter_scale": [],
+      "min_host_ram_free_mib": 3513,
+      "min_gpu_free_mib": 1460,
+      "max_gpu_temp_c": 62,
+      "warmups": [
+        "b_unidentified"
+      ],
+      "measured_input_hash": "480b189b4e9bde459a9bab9c23fcf17b019784fb7c8438c5026f13cbc1113fe8",
+      "validation_rows_hash": "1fa65005de62bf1e3ea76cac9d74b32bdf30045578fee9cfad7a7a4ef05faf68"
+    },
+    "gemma": {
+      "quality": {
+        "cases": 24,
+        "sent": 17,
+        "correct_sent": 12,
+        "exact": 16,
+        "judge_calls": 19,
+        "held": 7,
+        "unneeded_holds": 3,
+        "error_ids": {},
+        "exposed_documents": {
+          "blind24-19": [
+            "물결홈기록관"
+          ],
+          "blind24-23": [
+            "쑥잎길배움터"
+          ]
+        },
+        "wrong_existing_ids": [
+          "blind24-14"
+        ],
+        "false_merges": [
+          "blind24-14"
+        ],
+        "false_splits": [],
+        "roundtrip_ok": 17,
+        "early_skip_ids": [
+          "blind24-10"
+        ]
+      },
+      "model_stage_ms": {
+        "p50": 1331.584,
+        "p95_nearest_rank": 2190.508
+      },
+      "n": 19,
+      "model_sha": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+      "adapter_sha": null,
+      "cuda": {
+        "device_log": "0.02.438.378 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 36,
+        "total_layers": 36,
+        "cuda0_model_buffer_mib": 1341.78,
+        "layers_log": "offloaded 36/36 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1341.78 MiB"
+      },
+      "probe": {
+        "official_ids": 47,
+        "bos_count": 1,
+        "sha": "b04058fb53b3e71257d22502e8406f2f6696ac16509e670067c49466317cee65"
+      },
+      "adapter_scale": [],
+      "min_host_ram_free_mib": 3735,
+      "min_gpu_free_mib": 3443,
+      "max_gpu_temp_c": 57,
+      "warmups": [
+        "b_unidentified"
+      ],
+      "measured_input_hash": "ba0d5a20d70fd223fdc6d6bf1c5fba33dacab3213f8dfff26b30e060a4285eb7",
+      "validation_rows_hash": "6844995a515d0edcb8509b4ac0520372cab4397a7e12c9a181ebc7b101d6bf53"
+    },
+    "hoin": {
+      "quality": {
+        "cases": 24,
+        "sent": 16,
+        "correct_sent": 6,
+        "exact": 9,
+        "judge_calls": 19,
+        "held": 8,
+        "unneeded_holds": 4,
+        "error_ids": {},
+        "exposed_documents": {
+          "blind24-19": [
+            "물결홈기록관"
+          ],
+          "blind24-23": [
+            "쑥잎길배움터"
+          ]
+        },
+        "wrong_existing_ids": [
+          "blind24-13",
+          "blind24-14",
+          "blind24-18"
+        ],
+        "false_merges": [
+          "blind24-14"
+        ],
+        "false_splits": [
+          "blind24-15"
+        ],
+        "roundtrip_ok": 16,
+        "early_skip_ids": [
+          "blind24-10"
+        ]
+      },
+      "model_stage_ms": {
+        "p50": 1647.749,
+        "p95_nearest_rank": 2790.332
+      },
+      "n": 19,
+      "model_sha": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+      "adapter_sha": "2c1d63a1496669c9c903752c49381312185c9741defbf531c6d6ab53a8cd3dac",
+      "cuda": {
+        "device_log": "0.00.431.019 I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 4070 SUPER) (0000:01:00.0) - 11053 MiB free",
+        "offloaded_layers": 36,
+        "total_layers": 36,
+        "cuda0_model_buffer_mib": 1341.78,
+        "layers_log": "offloaded 36/36 layers to GPU",
+        "buffer_log": "CUDA0 model buffer size =  1341.78 MiB"
+      },
+      "probe": {
+        "official_ids": 47,
+        "bos_count": 1,
+        "sha": "b04058fb53b3e71257d22502e8406f2f6696ac16509e670067c49466317cee65"
+      },
+      "adapter_scale": [
+        1.0
+      ],
+      "min_host_ram_free_mib": 3702,
+      "min_gpu_free_mib": 3145,
+      "max_gpu_temp_c": 57,
+      "warmups": [
+        "b_unidentified"
+      ],
+      "measured_input_hash": "e41ee2e9cc58237b784b56b6ea0a8429918f3b806f14a465e56e3303b9c2fbec",
+      "validation_rows_hash": "f86c57eed36dbd2571e76ae3a644631b880d3c3fdeeb4c6ad97d87204679d587"
+    }
+  },
+  "different_issued_or_eligibility_outcomes_from_gemma": {
+    "qwen": [
+      "blind24-09"
+    ],
+    "hoin": [
+      "blind24-08",
+      "blind24-09",
+      "blind24-13",
+      "blind24-15",
+      "blind24-16",
+      "blind24-18",
+      "blind24-20",
+      "blind24-21",
+      "blind24-23"
+    ]
+  },
+  "direct_gemma_prefix": {
+    "n": 19,
+    "measurement": "Separately measured, simultaneous detection-to-ready/hold. A RAM guard interrupted a full-model desktop run after this prefix; do not use as a paired 24-case estimate.",
+    "different_outcomes_or_bundles": [],
+    "capture_sha": "34a6068a1ab4c3f6f8762c369be96a1f1a7246b1442f98803a697a9e64dea625",
+    "disposition_ms": {
+      "p50": 1001.94,
+      "p95_nearest_rank": 3090.571
+    },
+    "ready_ms": {
+      "p50": 1126.321,
+      "p95_nearest_rank": 3090.571
+    }
+  },
+  "cases": {
+    "blind24-01": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": null
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": null
+      },
+      "hoin": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": null
+      }
+    },
+    "blind24-02": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": null
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": null
+      },
+      "hoin": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": null
+      }
+    },
+    "blind24-03": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": null
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": null
+      },
+      "hoin": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": null
+      }
+    },
+    "blind24-04": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 453.103
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 673.741
+      },
+      "hoin": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 775.742
+      }
+    },
+    "blind24-05": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 814.192
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 911.706
+      },
+      "hoin": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1537.485
+      }
+    },
+    "blind24-06": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 783.699
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 800.703
+      },
+      "hoin": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1001.332
+      }
+    },
+    "blind24-07": {
+      "qwen": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 804.162
+      },
+      "gemma": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 602.647
+      },
+      "hoin": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 943.169
+      }
+    },
+    "blind24-08": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 848.854
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 672.567
+      },
+      "hoin": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 786.168
+      }
+    },
+    "blind24-09": {
+      "qwen": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1844.25
+      },
+      "gemma": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 2190.508
+      },
+      "hoin": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 2373.161
+      }
+    },
+    "blind24-10": {
+      "qwen": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": null
+      },
+      "gemma": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": null
+      },
+      "hoin": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": null
+      }
+    },
+    "blind24-11": {
+      "qwen": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 1086.033
+      },
+      "gemma": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 547.902
+      },
+      "hoin": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 727.838
+      }
+    },
+    "blind24-12": {
+      "qwen": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 1043.958
+      },
+      "gemma": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 825.407
+      },
+      "hoin": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 788.85
+      }
+    },
+    "blind24-13": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1727.703
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1417.375
+      },
+      "hoin": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": true,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1647.749
+      }
+    },
+    "blind24-14": {
+      "qwen": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": true,
+        "false_merge": true,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1681.719
+      },
+      "gemma": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": true,
+        "false_merge": true,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1331.584
+      },
+      "hoin": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": true,
+        "false_merge": true,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1693.294
+      }
+    },
+    "blind24-15": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1224.069
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1415.716
+      },
+      "hoin": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": true,
+        "exposed_spans": [],
+        "measured_judge_ms": 1685.063
+      }
+    },
+    "blind24-16": {
+      "qwen": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 1869.571
+      },
+      "gemma": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 1631.438
+      },
+      "hoin": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 2202.519
+      }
+    },
+    "blind24-17": {
+      "qwen": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 870.682
+      },
+      "gemma": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 904.53
+      },
+      "hoin": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 1588.886
+      }
+    },
+    "blind24-18": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1396.495
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1733.94
+      },
+      "hoin": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": true,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 2790.332
+      }
+    },
+    "blind24-19": {
+      "qwen": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [
+          "물결홈기록관"
+        ],
+        "measured_judge_ms": null
+      },
+      "gemma": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [
+          "물결홈기록관"
+        ],
+        "measured_judge_ms": null
+      },
+      "hoin": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [
+          "물결홈기록관"
+        ],
+        "measured_judge_ms": null
+      }
+    },
+    "blind24-20": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1369.399
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1483.336
+      },
+      "hoin": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1823.219
+      }
+    },
+    "blind24-21": {
+      "qwen": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1377.158
+      },
+      "gemma": {
+        "exact": true,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 1420.856
+      },
+      "hoin": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [],
+        "measured_judge_ms": 2023.322
+      }
+    },
+    "blind24-22": {
+      "qwen": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 2318.789
+      },
+      "gemma": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 1499.269
+      },
+      "hoin": {
+        "exact": false,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 2543.107
+      }
+    },
+    "blind24-23": {
+      "qwen": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [
+          "쑥잎길배움터"
+        ],
+        "measured_judge_ms": 1390.301
+      },
+      "gemma": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [
+          "쑥잎길배움터"
+        ],
+        "measured_judge_ms": 1344.707
+      },
+      "hoin": {
+        "exact": false,
+        "sent": true,
+        "held": false,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": [
+          "쑥잎길배움터"
+        ],
+        "measured_judge_ms": 2138.839
+      }
+    },
+    "blind24-24": {
+      "qwen": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 582.857
+      },
+      "gemma": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 444.565
+      },
+      "hoin": {
+        "exact": true,
+        "sent": false,
+        "held": true,
+        "wrong_registered_id": false,
+        "false_merge": false,
+        "false_split": false,
+        "exposed_spans": null,
+        "measured_judge_ms": 1346.759
+      }
+    }
+  }
+}
