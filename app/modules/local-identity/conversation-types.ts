@@ -1,5 +1,12 @@
 import type { Payload } from './pipeline-types.ts';
 export type Binding = { entityId: string; canonical: string };
+// 세션 생성 때 고르는 대화 방식. 서버 style 값과 같다(docs/conversation-styles.md).
+export const CONVERSATION_STYLES = [
+  'guided',
+  'listening',
+  'comforting',
+] as const;
+export type ConversationStyle = (typeof CONVERSATION_STYLES)[number];
 export type TurnBody = {
   expected_revision: number;
   message: Payload;
@@ -13,6 +20,8 @@ export type Outbox = {
 };
 export type ChatSession = {
   diaries?: Record<string, Record<string, Binding>>;
+  // 없으면 guided. 이 필드가 생기기 전에 저장된 세션도 guided로 읽는다.
+  style?: ConversationStyle;
   revision: number;
   status: 'active' | 'closed';
   bindings: Record<string, Binding>;
