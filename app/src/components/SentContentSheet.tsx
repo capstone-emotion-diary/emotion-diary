@@ -35,12 +35,12 @@ export function SentContentSheet({
           accessibilityRole="header"
           style={[typography.titleMedium, styles.primary]}
         >
-          {localReview ? '보내기 전 확인한 문장' : '서버에 실제로 보낸 문장'}
+          {localReview ? '대화에 보낸 문장' : '서버에 실제로 보낸 문장'}
         </Text>
       </View>
       <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
         {localReview
-          ? '이 기기에서 메시지를 보낼 때 확인한 내용이에요.'
+          ? '이 기기의 대화에 남은 문장과 가림 결과예요.'
           : '이름·연락처·주소는 가림 표시로, 민감정보는 뜻만 남긴 표현으로 보냈어요. 원문과 대응표는 이 폰에만 있어요.'}
       </Text>
       <MaskedText tap parts={parts} />

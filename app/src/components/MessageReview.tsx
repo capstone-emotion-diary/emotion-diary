@@ -17,6 +17,7 @@ type Props = {
   who?: WhoCheck;
   initialChoice?: WhoChoice;
   initialPickerId?: string;
+  detectionFailed?: boolean;
   onCancel: () => void;
   onConfirm: (content: SentContent) => void;
 };
@@ -27,6 +28,7 @@ export function MessageReview({
   who,
   initialChoice,
   initialPickerId,
+  detectionFailed,
   onCancel,
   onConfirm,
 }: Props) {
@@ -86,6 +88,7 @@ export function MessageReview({
     <>
       <SendCheckSheet
         visible={!selection}
+        detectionFailed={detectionFailed}
         parts={shown}
         items={items}
         who={who}

@@ -28,6 +28,7 @@ const models = androidIdentityModels(runtime, (format) =>
 );
 export const localIdentity = {
   loadModel: models.loadModel,
+  detectEntities: models.detectEntities,
   getLoadedModelInfo: models.getLoadedModelInfo,
   async decide(bundle: LinkBundle, format?: IdentityFormat) {
     validateBundle(bundle);

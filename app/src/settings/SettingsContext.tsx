@@ -27,7 +27,16 @@ export const DEFAULT_SENSITIVE: SensitiveSettings = {
 const STORAGE_KEY = 'emotion-diary/settings/v1';
 const MODES: readonly SensitiveMode[] = ['mask', 'meaning', 'notify'];
 
+export type ReviewMode = 'always' | 'ambiguous';
+export const REVIEW_MODE_LABELS: Record<ReviewMode, string> = {
+  always: '항상 확인',
+  ambiguous: '애매할 때만 확인',
+};
+const REVIEW_MODE_KEY = 'emotion-diary/review-mode/v1';
+
 type SettingsValue = {
+  reviewMode: ReviewMode | null;
+  setReviewMode: (mode: ReviewMode) => Promise<void>;
   sensitive: SensitiveSettings;
   setSensitive: (category: SensitiveCategory, mode: SensitiveMode) => void;
 };
@@ -49,6 +58,28 @@ function parse(raw: string | null): SensitiveSettings {
 }
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [reviewMode, setMode] = useState<ReviewMode | null>(null);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(REVIEW_MODE_KEY)
+      .then((saved) => {
+        if (active)
+          setMode(
+            saved === null || saved === 'ambiguous' ? 'ambiguous' : 'always',
+          );
+      })
+      .catch(() => {
+        if (active) setMode('always');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const setReviewMode = useCallback(async (mode: ReviewMode) => {
+    await AsyncStorage.setItem(REVIEW_MODE_KEY, mode);
+    setMode(mode);
+  }, []);
+
   const [sensitive, setAll] = useState<SensitiveSettings>(DEFAULT_SENSITIVE);
 
   useEffect(() => {
@@ -76,8 +107,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ sensitive, setSensitive }),
-    [sensitive, setSensitive],
+    () => ({ sensitive, setSensitive, reviewMode, setReviewMode }),
+    [sensitive, setSensitive, reviewMode, setReviewMode],
   );
   return (
     <SettingsContext.Provider value={value}>
