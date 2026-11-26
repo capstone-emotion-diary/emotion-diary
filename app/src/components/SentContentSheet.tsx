@@ -41,7 +41,7 @@ export function SentContentSheet({
       <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
         {localReview
           ? '이 기기의 대화에 남은 문장과 가림 결과예요.'
-          : '이름·연락처·주소는 가림 표시로, 민감정보는 뜻만 남긴 표현으로 보냈어요. 원문과 대응표는 이 폰에만 있어요.'}
+          : '가림 표시가 서버에 전송된 형태예요. 가려진 부분의 원문과 대응표는 이 기기에 남아요.'}
       </Text>
       <MaskedText tap parts={parts} />
       {items.length > 0 && (

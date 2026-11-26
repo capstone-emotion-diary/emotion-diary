@@ -17,13 +17,37 @@ type ConversationsValue = {
   lastStyle: ConversationStyle;
   start: (style: ConversationStyle) => string;
   send: (id: string, content: SentContent) => void;
+  deviceConversations: Record<string, DeviceConversation>;
+  updateDeviceConversation: (
+    id: string,
+    update: Partial<DeviceConversation>,
+  ) => void;
+  recordDeviceTurn: (id: string, turn: DeviceTurn) => void;
+  finishDeviceDiary: (sessionId: string) => void;
+};
+
+type DeviceConversation = {
+  sessionId?: string;
+  pending?: { requestId: string; text: string };
+};
+
+type DeviceTurn = {
+  requestId: string;
+  text: string;
+  reply: string;
+  sentContent: SentContent;
+  masked: boolean;
+  memorySources: number;
+  memorySourceIds: string[];
 };
 
 const ConversationsContext = createContext<ConversationsValue | null>(null);
 
-// 대화는 서버 연결 전이라 이번 실행 동안만 메모리에 둔다.
 export function ConversationsProvider({ children }: { children: ReactNode }) {
   const [conversations, setConversations] = useState<LocalConversation[]>([]);
+  const [deviceConversations, setDeviceConversations] = useState<
+    Record<string, DeviceConversation>
+  >({});
   const [lastStyle, setLastStyle] = useState<ConversationStyle>(DEFAULT_STYLE);
 
   const start = useCallback((style: ConversationStyle) => {
@@ -62,9 +86,90 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const updateDeviceConversation = useCallback(
+    (id: string, update: Partial<DeviceConversation>) => {
+      setDeviceConversations((existing) => ({
+        ...existing,
+        [id]: { ...existing[id], ...update },
+      }));
+    },
+    [],
+  );
+
+  const recordDeviceTurn = useCallback((id: string, turn: DeviceTurn) => {
+    setConversations((list) =>
+      list.map((conversation) =>
+        conversation.id === id &&
+        !conversation.messages.some((message) => message.id === turn.requestId)
+          ? {
+              ...conversation,
+              lastAt: new Date(),
+              messages: [
+                ...conversation.messages,
+                {
+                  id: turn.requestId,
+                  from: 'user',
+                  text: turn.text,
+                  masked: turn.masked,
+                  sentContent: turn.sentContent,
+                },
+                {
+                  id: turn.requestId + '-reply',
+                  from: 'ai',
+                  text: turn.reply,
+                  memorySources: turn.memorySources,
+                  memorySourceIds: turn.memorySourceIds,
+                },
+              ],
+            }
+          : conversation,
+      ),
+    );
+  }, []);
+
+  const finishDeviceDiary = useCallback(
+    (sessionId: string) => {
+      const localConversation = Object.entries(deviceConversations).find(
+        ([, device]) => device.sessionId === sessionId,
+      );
+      if (!localConversation) return;
+      const [id] = localConversation;
+      setConversations((list) =>
+        list.map((conversation) =>
+          conversation.id === id
+            ? {
+                ...conversation,
+                status: 'closed',
+                diary: { status: 'confirmed' },
+              }
+            : conversation,
+        ),
+      );
+    },
+    [deviceConversations],
+  );
+
   const value = useMemo(
-    () => ({ conversations, lastStyle, start, send }),
-    [conversations, lastStyle, start, send],
+    () => ({
+      conversations,
+      lastStyle,
+      start,
+      send,
+      deviceConversations,
+      updateDeviceConversation,
+      recordDeviceTurn,
+      finishDeviceDiary,
+    }),
+    [
+      conversations,
+      lastStyle,
+      start,
+      send,
+      deviceConversations,
+      updateDeviceConversation,
+      recordDeviceTurn,
+      finishDeviceDiary,
+    ],
   );
   return (
     <ConversationsContext.Provider value={value}>

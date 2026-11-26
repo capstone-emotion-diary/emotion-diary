@@ -3,19 +3,27 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ChevronIcon from '../assets/icons/chevron-right.svg';
+import { BottomSheet } from '../components/BottomSheet';
+import { Button } from '../components/Button';
 import { CalendarDay } from '../components/CalendarDay';
 import { DiaryCard, diaryStatusInfo } from '../components/DiaryCard';
 import { SegmentedTabs } from '../components/SegmentedTabs';
 import { TopBar } from '../components/TopBar';
+import { BrowserDiaryIdentityPanel } from '../diary/BrowserDiaryIdentityPanel';
+import { useDiaryArchive } from '../diary/DiaryArchive';
 import { sameDay, type DiaryEntry, type DiaryStatus } from '../diary/types';
 import { colors, radius, typography } from '../theme/tokens';
 
 type DiaryView = 'list' | 'calendar';
 
 type DiaryHomeScreenProps = {
-  // 서버 일기 목록. 연결 전에는 빈 배열이다.
   entries: DiaryEntry[];
+  savedId?: string;
   onOpen: (id: string) => void;
+  onWrite?: () => void;
+  loading?: boolean;
+  loadFailed?: boolean;
+  onRetry?: () => void;
   onSettings: () => void;
   // 개발 빌드에서만 넘긴다. Figma 가상 예시를 켜고 끈다.
   devSample?: { showing: boolean; toggle: () => void };
@@ -24,14 +32,28 @@ type DiaryHomeScreenProps = {
 // 04 일기 목록(모아보기)과 04-1 일기 달력. SegmentedTabs로 바꾼다.
 export function DiaryHomeScreen({
   entries,
+  savedId,
   onOpen,
+  onWrite,
+  loading = false,
+  loadFailed = false,
+  onRetry,
   onSettings,
   devSample,
 }: DiaryHomeScreenProps) {
   const [view, setView] = useState<DiaryView>('list');
+  const [identityOpen, setIdentityOpen] = useState(false);
+  const { browserIdentity } = useDiaryArchive();
   const sorted = [...entries].sort(
     (a, b) => b.date.getTime() - a.date.getTime(),
   );
+  const justSaved = savedId
+    ? sorted.find(({ id }) => id === savedId)
+    : undefined;
+  const list = justSaved
+    ? [justSaved, ...sorted.filter(({ id }) => id !== savedId)]
+    : sorted;
+  const showRecords = sorted.length > 0 || (!loading && !loadFailed);
   return (
     // 아래쪽 안전 영역은 하단 탭 바가 맡는다.
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -45,33 +67,62 @@ export function DiaryHomeScreen({
           value={view}
           onChange={setView}
         />
-        {view === 'list' ? (
-          sorted.length === 0 ? (
-            <View style={styles.empty}>
-              <Text style={[typography.bodyLarge, styles.primary]}>
-                아직 일기가 없어요
-              </Text>
-              <Text style={[typography.bodyMedium, styles.emptyText]}>
-                대화를 마치고 일기로 정리하면{'\n'}여기에 모여요.
-              </Text>
-            </View>
-          ) : (
-            sorted.map((entry) => (
-              <DiaryCard
-                key={entry.id}
-                entry={entry}
-                onPress={() => onOpen(entry.id)}
-              />
-            ))
-          )
-        ) : (
-          // 예시를 켜고 끌 때 처음 보는 달을 다시 정하도록 key를 바꾼다.
-          <DiaryCalendar
-            key={sorted[0]?.id ?? 'empty'}
-            entries={sorted}
-            onOpen={onOpen}
+        {browserIdentity?.available && browserIdentity.missing && (
+          <Button
+            variant="ghost"
+            label="이 브라우저에서 이름 보기"
+            onPress={() => setIdentityOpen(true)}
           />
         )}
+        {loadFailed && (
+          <View style={styles.loadNotice}>
+            <Text
+              accessibilityRole="alert"
+              style={[typography.bodyMedium, styles.secondary]}
+            >
+              기록을 불러오지 못했어요.
+            </Text>
+            {onRetry && (
+              <Button variant="ghost" label="다시 불러오기" onPress={onRetry} />
+            )}
+          </View>
+        )}
+        {loading && !sorted.length && (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[typography.bodyMedium, styles.noDiary]}
+          >
+            기록을 불러오는 중이에요.
+          </Text>
+        )}
+        {showRecords &&
+          (view === 'list' ? (
+            sorted.length === 0 ? (
+              <View style={styles.empty}>
+                <Text style={[typography.bodyLarge, styles.primary]}>
+                  아직 일기가 없어요
+                </Text>
+                <Text style={[typography.bodyMedium, styles.emptyText]}>
+                  대화를 마치고 일기로 정리하면{'\n'}여기에 모여요.
+                </Text>
+              </View>
+            ) : (
+              list.map((entry) => (
+                <DiaryCard
+                  key={entry.id}
+                  entry={entry}
+                  onPress={() => onOpen(entry.id)}
+                />
+              ))
+            )
+          ) : (
+            // 예시를 켜고 끌 때 처음 보는 달을 다시 정하도록 key를 바꾼다.
+            <DiaryCalendar
+              key={sorted[0]?.id ?? 'empty'}
+              entries={sorted}
+              onOpen={onOpen}
+            />
+          ))}
         {devSample && (
           <Pressable
             accessibilityRole="button"
@@ -86,6 +137,22 @@ export function DiaryHomeScreen({
           </Pressable>
         )}
       </ScrollView>
+      {identityOpen && (
+        <BottomSheet visible onClose={() => setIdentityOpen(false)}>
+          <BrowserDiaryIdentityPanel />
+          <Button
+            fullWidth
+            variant="ghost"
+            label="완료"
+            onPress={() => setIdentityOpen(false)}
+          />
+        </BottomSheet>
+      )}
+      {onWrite && (
+        <View style={styles.writeAction}>
+          <Button fullWidth label="일기 작성" onPress={onWrite} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -124,7 +191,9 @@ function DiaryCalendar({
   const m = month.getMonth();
   const byDay = (day: number) =>
     entries.find((e) => sameDay(e.date, new Date(year, m, day)));
-  const picked = selected && entries.find((e) => sameDay(e.date, selected));
+  const picked = selected
+    ? entries.filter((entry) => sameDay(entry.date, selected))
+    : [];
   const thisYear = new Date().getFullYear();
   const moveMonth = (delta: number) => {
     const next = new Date(year, m + delta, 1);
@@ -211,15 +280,19 @@ function DiaryCalendar({
           ))}
         </View>
       </View>
-      {picked ? (
-        <DiaryCard entry={picked} onPress={() => onOpen(picked.id)} />
-      ) : (
-        selected && (
-          <Text style={[typography.bodyMedium, styles.noDiary]}>
-            이 날은 일기가 없어요
-          </Text>
-        )
-      )}
+      {picked.length
+        ? picked.map((entry) => (
+            <DiaryCard
+              key={entry.id}
+              entry={entry}
+              onPress={() => onOpen(entry.id)}
+            />
+          ))
+        : selected && (
+            <Text style={[typography.bodyMedium, styles.noDiary]}>
+              이 날은 일기가 없어요
+            </Text>
+          )}
     </>
   );
 }
@@ -237,6 +310,15 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
+  },
+  writeAction: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: colors.bgCanvas,
+  },
+  loadNotice: {
+    gap: 4,
+    alignItems: 'center',
   },
   empty: {
     flex: 1,

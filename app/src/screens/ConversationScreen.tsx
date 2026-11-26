@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -30,6 +30,10 @@ import {
 } from '../conversation/local';
 import type { SentContent } from '../conversation/sendCheck';
 import { errorView } from '../conversation/errors';
+import {
+  revealedReplyEnd,
+  type ReplyRevealPlan,
+} from '../conversation/replyReveal';
 import { styleInfo } from '../conversation/styles';
 import { keepAll } from '../theme/text';
 import { colors, radius, typography } from '../theme/tokens';
@@ -41,6 +45,15 @@ type ConversationScreenProps = {
   onSettings: () => void;
   // 없으면 입력창 대신 안내를 보여준다(끝난 대화·개발용 예시).
   onSend?: (content: SentContent) => void;
+  onSendText?: (text: string) => Promise<boolean>;
+  initialDraft?: string;
+  draftLocked?: boolean;
+  sendNotice?: string;
+  wireContent?: boolean;
+  replyReveal?: { messageId: string; plan: ReplyRevealPlan };
+  onReplyRevealed?: (messageId: string) => void;
+  onOpenDiary?: () => void;
+  memoryDiaryAction?: (ids: string[]) => (() => void) | undefined;
   // 03 시트를 열 때 선택한 말풍선의 ID를 넘긴다.
   onViewSent?: (messageId: string) => void;
   // 서버와 연결되면 넘긴다(05 일기 초안으로 이동). 없으면 준비 중이다.
@@ -53,7 +66,6 @@ type ConversationScreenProps = {
 };
 
 // 01 대화 (F1): 날짜 옆 배지로 이 대화의 방식을 보여 준다.
-// 서버 연결 전이라 지금은 보낸 말만 쌓이고 AI 답변·처리 단계·기억 사용 표시는 오지 않는다.
 // 끝난 대화(status: closed)는 입력창 없이 읽기만 한다.
 export function ConversationScreen({
   conversation,
@@ -61,6 +73,15 @@ export function ConversationScreen({
   onBack,
   onSettings,
   onSend,
+  onSendText,
+  initialDraft,
+  draftLocked,
+  sendNotice,
+  wireContent = false,
+  replyReveal,
+  onReplyRevealed,
+  onOpenDiary,
+  memoryDiaryAction,
   onViewSent,
   onWrapUp,
   onErrorAction,
@@ -93,7 +114,9 @@ export function ConversationScreen({
           style={styles.flex}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
-          onContentSizeChange={() => scroll.current?.scrollToEnd()}
+          onContentSizeChange={() =>
+            scroll.current?.scrollToEnd({ animated: !replyReveal })
+          }
         >
           <View style={styles.dateRow}>
             <Text style={[typography.caption, styles.tertiary]}>
@@ -106,6 +129,17 @@ export function ConversationScreen({
             <Message
               key={message.id}
               message={message}
+              nativeReply={!!onSendText && message.from === 'ai'}
+              reveal={
+                replyReveal?.messageId === message.id
+                  ? replyReveal.plan
+                  : undefined
+              }
+              onReplyRevealed={onReplyRevealed}
+              onOpenMemoryDiary={
+                message.memorySourceIds &&
+                memoryDiaryAction?.(message.memorySourceIds)
+              }
               onViewSent={
                 message.sentContent || (serverHistory && message.masked)
                   ? () => setViewingId(message.id)
@@ -122,29 +156,67 @@ export function ConversationScreen({
           )}
         </ScrollView>
 
+        {sendNotice && (
+          <Text
+            accessibilityRole="alert"
+            style={[typography.caption, styles.notice]}
+          >
+            {sendNotice}
+          </Text>
+        )}
         {serverHistory ? (
-          <Text style={[typography.caption, styles.notice]}>
-            PC에서 보낸 대화 이력 · 읽기 전용
-          </Text>
+          onOpenDiary ? (
+            <View style={styles.wrapUp}>
+              <Button
+                variant="tonal"
+                label="완성한 일기 보기"
+                onPress={onOpenDiary}
+                style={styles.wrapUpButton}
+              />
+            </View>
+          ) : (
+            <Text style={[typography.caption, styles.notice]}>
+              PC에서 보낸 대화 이력 · 읽기 전용
+            </Text>
+          )
         ) : closed ? (
-          <Text style={[typography.caption, styles.notice]}>
-            끝난 대화는 읽기만 할 수 있어요.
-          </Text>
+          onOpenDiary ? (
+            <View style={styles.wrapUp}>
+              <Button
+                variant="tonal"
+                label="완성한 일기 보기"
+                onPress={onOpenDiary}
+                style={styles.wrapUpButton}
+              />
+            </View>
+          ) : (
+            <Text style={[typography.caption, styles.notice]}>
+              끝난 대화는 읽기만 할 수 있어요.
+            </Text>
+          )
         ) : (
           <>
             {hasUserMessage && (
               <View style={styles.wrapUp}>
                 <Button
                   variant="tonal"
-                  label="여기까지, 일기로 정리하기"
+                  label={onSendText ? '일기 완성' : '여기까지, 일기로 정리하기'}
                   disabled={!onWrapUp}
                   onPress={onWrapUp}
                   style={styles.wrapUpButton}
                 />
-                {!onWrapUp && <Badge tone="neutral" label="준비 중" />}
+                {!onWrapUp && !onSendText && (
+                  <Badge tone="neutral" label="준비 중" />
+                )}
               </View>
             )}
-            {onSend ? (
+            {onSendText ? (
+              <Composer
+                onSendText={onSendText}
+                initialDraft={initialDraft}
+                draftLocked={draftLocked}
+              />
+            ) : onSend ? (
               <Composer onSend={onSend} />
             ) : (
               <Text style={[typography.caption, styles.notice]}>
@@ -174,7 +246,7 @@ export function ConversationScreen({
         <SentContentSheet
           key={viewingId}
           visible
-          localReview
+          localReview={!wireContent}
           {...content}
           onClose={() => setViewingId(undefined)}
         />
@@ -185,13 +257,52 @@ export function ConversationScreen({
 
 function Message({
   message,
+  nativeReply,
+  reveal,
+  onReplyRevealed,
   onViewSent,
+  onOpenMemoryDiary,
   onErrorAction,
 }: {
   message: LocalMessage;
+  nativeReply: boolean;
+  reveal?: ReplyRevealPlan;
+  onReplyRevealed?: (messageId: string) => void;
   onViewSent?: () => void;
+  onOpenMemoryDiary?: () => void;
   onErrorAction?: () => void;
 }) {
+  const [progress, setProgress] = useState<{
+    plan: ReplyRevealPlan;
+    end: number;
+  }>();
+  const end = reveal
+    ? progress?.plan === reveal
+      ? progress.end
+      : revealedReplyEnd(reveal, 0)
+    : undefined;
+  const revealing = end !== undefined && end < message.text.length;
+  const { id } = message;
+  useEffect(() => {
+    const plan = reveal;
+    if (!plan) return;
+    let startedAt: number | undefined;
+    let previousEnd = revealedReplyEnd(plan, 0);
+    const tick = (now: number) => {
+      startedAt ??= now;
+      const elapsed = now - startedAt;
+      const nextEnd = revealedReplyEnd(plan, elapsed);
+      if (nextEnd !== previousEnd) {
+        previousEnd = nextEnd;
+        setProgress({ plan, end: nextEnd });
+      }
+      if (elapsed >= plan.duration) onReplyRevealed?.(id);
+      else frame = requestAnimationFrame(tick);
+    };
+    let frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [id, onReplyRevealed, reveal]);
+
   const isUser = message.from === 'user';
   const sources = message.memorySources ?? 0;
   const error = message.error ? errorView(message.error) : undefined;
@@ -293,23 +404,42 @@ function Message({
         <Badge tone="neutral" label="준비 중" />
       </View>
     );
-  else if (!isUser && sources > 0)
+  else if (!isUser && sources > 0 && !revealing)
     meta = (
       <View style={styles.meta}>
         <HistoryIcon width={12} height={12} color={colors.textTertiary} />
-        <Text style={[typography.caption, styles.tertiary]}>
-          지난 대화 {sources}개를 참고했어요
-        </Text>
+        {onOpenMemoryDiary ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="참고한 일기 열기"
+            onPress={onOpenMemoryDiary}
+            hitSlop={6}
+          >
+            <Text style={[typography.caption, styles.link]}>
+              이전 기록 참고
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={[typography.caption, styles.tertiary]}>
+            {nativeReply || message.memorySourceIds?.length
+              ? '이전 기록 참고'
+              : `지난 대화 ${sources}개를 참고했어요`}
+          </Text>
+        )}
       </View>
     );
 
   const blocked = error?.kind === 'blocked' || error?.kind === 'failed';
   const bubble = (
-    <View style={[styles.bubbleWrap, blocked && styles.dimmed]}>
+    <View
+      style={[styles.bubbleWrap, blocked && styles.dimmed]}
+      accessibilityLiveRegion={nativeReply && !revealing ? 'polite' : undefined}
+      importantForAccessibility={revealing ? 'no-hide-descendants' : undefined}
+    >
       <ChatBubble
         hug
         from={message.from}
-        text={message.text}
+        text={revealing ? message.text.slice(0, end) : message.text}
         onPress={
           isUser &&
           !message.checking &&
@@ -321,7 +451,7 @@ function Message({
       />
     </View>
   );
-  if (!meta) return bubble;
+  if (!meta && !(nativeReply && sources > 0)) return bubble;
   return (
     <View style={[styles.withMeta, error && styles.withError]}>
       {bubble}

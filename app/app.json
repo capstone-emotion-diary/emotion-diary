@@ -22,6 +22,10 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-font"]
+    "plugins": [
+      "expo-font",
+      "expo-secure-store",
+      ["expo-build-properties", { "android": { "minSdkVersion": 28 } }]
+    ]
   }
 }

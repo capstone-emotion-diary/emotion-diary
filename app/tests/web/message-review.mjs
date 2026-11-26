@@ -7,7 +7,11 @@ async function openConversation(t) {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await page.goto(process.env.EMOTION_DIARY_WEB_URL ?? 'http://127.0.0.1:8081');
+  const url = new URL(
+    process.env.EMOTION_DIARY_WEB_URL ?? 'http://127.0.0.1:8081',
+  );
+  url.searchParams.set('demo', '1');
+  await page.goto(url.href);
   const button = (name) => page.getByRole('button', { name, exact: true });
   await enterConversation(page);
   const input = page.getByRole('textbox', { name: '메시지 입력' });
@@ -16,10 +20,11 @@ async function openConversation(t) {
 
 async function enterConversation(page) {
   const button = (name) => page.getByRole('button', { name, exact: true });
-  await button('건너뛰기').click();
-  await page.getByLabel('이메일', { exact: true }).fill('example@example.test');
-  await page.getByLabel('비밀번호', { exact: true }).fill('local-test');
-  await button('로그인').click();
+  const skip = button('건너뛰기');
+  const demo = button('시연 화면 열기');
+  await skip.or(demo).first().waitFor();
+  if (await skip.isVisible()) await skip.click();
+  await demo.click();
   await button('새 대화 시작').click();
   await button('이 방식으로 시작').click();
 }

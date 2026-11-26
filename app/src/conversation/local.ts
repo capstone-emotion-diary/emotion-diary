@@ -13,6 +13,7 @@ export type LocalMessage = {
   sentContent?: SentContent;
   // AI 답: 참고한 지난 대화 수(서버 memory.sources 개수, 최대 3)
   memorySources?: number;
+  memorySourceIds?: string[];
   // 내 메시지: 02-1 보내기 전 확인 시트가 열려 있는 동안 true
   checking?: boolean;
   // 09 오류 코드(마스킹 모듈·대화 서버). 문구는 conversation/errors.ts에서 정한다.

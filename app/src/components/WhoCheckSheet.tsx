@@ -20,6 +20,8 @@ import { Button } from './Button';
 type WhoCheckSheetProps = {
   visible: boolean;
   who: WhoCheck;
+  organization?: boolean;
+  allowNotName?: boolean;
   choice?: WhoChoice;
   onChoice: (choice: WhoChoice) => void;
   onCancel: () => void;
@@ -31,6 +33,8 @@ type WhoCheckSheetProps = {
 export function WhoCheckSheet({
   visible,
   who,
+  organization = false,
+  allowNotName = true,
   choice,
   onChoice,
   onCancel,
@@ -46,7 +50,9 @@ export function WhoCheckSheet({
           {quoted(who.surface, '은', '는')} 누구인가요?
         </Text>
         <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
-          같은 이름의 사람이 이미 있어요. 고른 결과는 이 폰에만 저장돼요.
+          {organization
+            ? '어느 기관을 말하는지 확인해 주세요. 고른 결과는 이 폰에만 저장돼요.'
+            : '어느 사람을 말하는지 확인해 주세요. 고른 결과는 이 폰에만 저장돼요.'}
         </Text>
       </View>
       <View style={styles.quote}>
@@ -68,24 +74,28 @@ export function WhoCheckSheet({
         ))}
         <Option
           Icon={UserPlusIcon}
-          label="새로운 사람이에요"
+          label={organization ? '새로운 기관이에요' : '새로운 사람이에요'}
           selected={choice?.kind === 'new'}
           onPress={() => onChoice({ kind: 'new' })}
         />
-        <Option
-          Icon={XIcon}
-          label="사람 이름이 아니에요"
-          muted
-          selected={choice?.kind === 'not_name'}
-          onPress={() => onChoice({ kind: 'not_name' })}
-        />
+        {allowNotName && (
+          <Option
+            Icon={XIcon}
+            label="사람 이름이 아니에요"
+            muted
+            selected={choice?.kind === 'not_name'}
+            onPress={() => onChoice({ kind: 'not_name' })}
+          />
+        )}
       </View>
       <Text style={[typography.caption, styles.tertiary, keepAll]}>
-        후보는 최대 5명까지 보여요. 확인 전에는 아무것도 보내지 않아요.
+        {organization
+          ? '후보는 최대 5곳까지 보여요. 확인 전에는 메시지를 보내지 않아요.'
+          : '후보는 최대 5명까지 보여요. 확인 전에는 메시지를 보내지 않아요.'}
       </Text>
       <Button
         fullWidth
-        label="확인하고 보내기"
+        label={allowNotName ? '확인하고 보내기' : '선택 확인'}
         disabled={!choice}
         onPress={onConfirm}
       />

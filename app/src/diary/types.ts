@@ -27,6 +27,8 @@ export type DiaryEntry = {
   // 초안을 만든 내 발언 수(source_request_ids 개수)
   sourceCount: number;
   restored: RestoredSpan[];
+  browserNamesRestored?: boolean;
+  partialNativeRestore?: boolean;
 };
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];

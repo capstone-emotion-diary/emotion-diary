@@ -1,11 +1,46 @@
+import type { DiaryEntry } from '../diary/types';
 import type { LocalConversation, LocalMessage } from './local';
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-// GET /v1/conversations/{id} (chat show). Project only the two masked texts.
-export function readServerHistory(value: unknown): LocalConversation {
+export type ServerHistory = {
+  conversation: LocalConversation;
+  diary?: DiaryEntry;
+};
+
+function readConfirmedDiary(
+  value: unknown,
+  date: Date,
+  turnIds: Set<string>,
+): DiaryEntry {
+  if (
+    !record(value) ||
+    value.status !== 'confirmed' ||
+    typeof value.entry_id !== 'string' ||
+    !value.entry_id.trim() ||
+    typeof value.masked_text !== 'string' ||
+    !value.masked_text.trim() ||
+    !Array.isArray(value.source_request_ids) ||
+    !value.source_request_ids.length ||
+    value.source_request_ids.some((id) => !turnIds.has(id)) ||
+    new Set(value.source_request_ids).size !== value.source_request_ids.length
+  )
+    throw Error('invalid_diary');
+
+  return {
+    id: value.entry_id,
+    date,
+    body: value.masked_text,
+    status: 'confirmed',
+    sourceCount: value.source_request_ids.length,
+    restored: [],
+  };
+}
+
+// GET /v1/conversations/{id} (chat show), with an optional confirmed diary.
+export function readServerHistory(value: unknown): ServerHistory {
   if (
     !record(value) ||
     typeof value.session_id !== 'string' ||
@@ -38,6 +73,20 @@ export function readServerHistory(value: unknown): LocalConversation {
     )
       throw Error('invalid_turn');
     seen.add(turn.request_id);
+    const memory = turn.memory;
+    const memorySourceIds = new Set<string>();
+    if (record(memory) && memory.status === 'provided') {
+      if (!Array.isArray(memory.sources)) throw Error('invalid_memory_sources');
+      for (const source of memory.sources) {
+        if (
+          !record(source) ||
+          typeof source.request_id !== 'string' ||
+          !source.request_id.trim()
+        )
+          throw Error('invalid_memory_sources');
+        memorySourceIds.add(source.request_id);
+      }
+    }
     messages.push(
       {
         id: 'user-' + turn.request_id,
@@ -49,15 +98,23 @@ export function readServerHistory(value: unknown): LocalConversation {
         id: 'ai-' + turn.request_id,
         from: 'ai',
         text: turn.assistant.masked_reply,
+        memorySources: memorySourceIds.size,
+        memorySourceIds: Array.from(memorySourceIds),
       },
     );
   }
   if (!messages.length) throw Error('empty_history');
   return {
-    id: value.session_id,
-    style: value.style,
-    startedAt,
-    status: value.status,
-    messages,
+    conversation: {
+      id: value.session_id,
+      style: value.style,
+      startedAt,
+      status: value.status,
+      messages,
+    },
+    diary:
+      value.diary === undefined
+        ? undefined
+        : readConfirmedDiary(value.diary, startedAt, seen),
   };
 }

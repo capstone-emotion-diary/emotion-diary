@@ -27,13 +27,13 @@ type SendCheckSheetProps = {
   // 같은 이름 후보가 있을 때만 "누구인지 확인" 블록이 보인다.
   who?: WhoCheck;
   whoChoice?: WhoChoice;
-  onWhoChoice: (choice: WhoChoice) => void;
+  onWhoChoice?: (choice: WhoChoice) => void;
   // 가린 표시 풀기(사람·주소 등), 민감정보 표현 바꾸기
-  onRelease: (id: string) => void;
-  onChangeSensitive: (id: string) => void;
+  onRelease?: (id: string) => void;
+  onChangeSensitive?: (id: string) => void;
   // 놓친 후보·단어를 가리기(02-2 종류 선택을 연다)
-  onMaskSuggestion: (id: string) => void;
-  onMaskWord: (selection: WordSelection) => void;
+  onMaskSuggestion?: (id: string) => void;
+  onMaskWord?: (selection: WordSelection) => void;
   onCancel: () => void;
   onSend: () => void;
 };
@@ -70,8 +70,9 @@ export function SendCheckSheet({
         </Text>
       </View>
       <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
-        이렇게 가려서 보낼게요. 놓친 단어는 길게 눌러 가리고, 잘못 가린 표시는
-        눌러서 풀어요. 보낸 뒤에는 되돌릴 수 없어요.
+        {onRelease
+          ? '이렇게 가려서 보낼게요. 놓친 단어는 길게 눌러 가리고, 잘못 가린 표시는 눌러서 풀어요. 보낸 뒤에는 되돌릴 수 없어요.'
+          : '기기에서 가릴 항목을 확인해 주세요. 문장을 수정하려면 취소하고 입력창에서 고칠 수 있어요.'}
       </Text>
       {detectionFailed && (
         <Text
@@ -87,7 +88,7 @@ export function SendCheckSheet({
         onPressSuggestion={onMaskSuggestion}
         onLongPressWord={onMaskWord}
       />
-      {who && (
+      {who && onWhoChoice && (
         <View style={styles.who}>
           <View style={styles.whoHead}>
             <Text style={[typography.bodyStrong, styles.primary]}>
@@ -134,14 +135,19 @@ export function SendCheckSheet({
       </Text>
       <MaskItemList
         items={items}
-        action={{
-          label: (item) => (item.type === 'SENSITIVE' ? '바꾸기' : '풀기'),
-          onPress: (id) => {
-            const item = items.find((i) => i.id === id);
-            if (item?.type === 'SENSITIVE') onChangeSensitive(id);
-            else onRelease(id);
-          },
-        }}
+        action={
+          onRelease && onChangeSensitive
+            ? {
+                label: (item) =>
+                  item.type === 'SENSITIVE' ? '바꾸기' : '풀기',
+                onPress: (id) => {
+                  const item = items.find((i) => i.id === id);
+                  if (item?.type === 'SENSITIVE') onChangeSensitive(id);
+                  else onRelease(id);
+                },
+              }
+            : undefined
+        }
         suggestions={suggestions}
         onMaskSuggestion={onMaskSuggestion}
       />

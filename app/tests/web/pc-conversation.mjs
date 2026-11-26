@@ -14,9 +14,7 @@ test('PC 이력의 두 턴을 01 대화에서 서버 순서와 좌우 배치로 
   await page.goto(url.href);
   const button = (name) => page.getByRole('button', { name, exact: true });
   await button('건너뛰기').click();
-  await page.getByLabel('이메일', { exact: true }).fill('example@example.test');
-  await page.getByLabel('비밀번호', { exact: true }).fill('local-test');
-  await button('로그인').click();
+  await button('시연 화면 열기').click();
   async function open(value) {
     const [picker] = await Promise.all([
       page.waitForEvent('filechooser'),
@@ -50,6 +48,12 @@ test('PC 이력의 두 턴을 01 대화에서 서버 순서와 좌우 배치로 
         ],
       },
       assistant: { masked_reply: reply },
+      ...(i === 1 && {
+        memory: {
+          status: 'provided',
+          sources: [{ request_id: 'prior-diary' }],
+        },
+      }),
     })),
   };
   await open({
@@ -60,6 +64,10 @@ test('PC 이력의 두 턴을 01 대화에서 서버 순서와 좌우 배치로 
   await open(history);
   const chat = page.getByLabel('대화 메시지', { exact: true });
   const rendered = await chat.innerText();
+  assert.equal(
+    await chat.getByText('이전 기록 참고', { exact: true }).count(),
+    1,
+  );
   let last = -1;
   for (const text of texts.flat()) {
     const pos = rendered.indexOf(text);
@@ -84,4 +92,23 @@ test('PC 이력의 두 턴을 01 대화에서 서버 순서와 좌우 배치로 
   );
   await button('뒤로').last().click();
   await button('새 대화 시작').waitFor();
+
+  const diary = {
+    status: 'confirmed',
+    entry_id: 'diary-1',
+    masked_text: '[PERSON_001]와 발표 연습을 하고 안도했다.',
+    source_request_ids: ['t0', 't1'],
+  };
+  await open({
+    ...history,
+    diary: { ...diary, source_request_ids: ['other-session-turn'] },
+  });
+  await page.getByRole('alert').waitFor();
+  await open({ ...history, diary });
+  await button('완성한 일기 보기').click();
+  await page.getByText(diary.masked_text, { exact: true }).waitFor();
+  await page.getByText('확정됨', { exact: true }).waitFor();
+  assert.equal(await button('일기 확정').count(), 0);
+  await button('뒤로').last().click();
+  await chat.waitFor();
 });

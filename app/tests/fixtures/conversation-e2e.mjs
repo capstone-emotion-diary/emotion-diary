@@ -54,10 +54,16 @@ try {
   );
   assert.equal(confirmed.status, 'confirmed');
   assert.ok(confirmed.restored_text.includes('세 개'));
-  await chat.close(sid, 'close');
+  await chat.closeDiarySession(
+    sid,
+    confirmed.entry_id,
+    confirmed.source_revision,
+  );
   opened.db.close();
   opened = storage(path);
   chat = client();
+  assert.equal((await chat.diarySessions())[0].status, 'closed');
+  assert.deepEqual(await chat.diaryView(sid), confirmed);
   const current = await chat.create('current-session');
   await chat.prepare(
     current,

@@ -7,6 +7,26 @@ export const CONVERSATION_STYLES = [
   'comforting',
 ] as const;
 export type ConversationStyle = (typeof CONVERSATION_STYLES)[number];
+export type DiaryGenerationMode = 'user_excerpt' | 'ai_diary';
+export type DiaryRestoredSpan = {
+  start: number;
+  end: number;
+  type: Payload['entity_refs'][number]['type'];
+  token: string;
+};
+export type DiaryResponse = {
+  draft_id: string;
+  draft_revision: number;
+  source_revision: number;
+  status: 'draft' | 'confirmed';
+  entry_id: string | null;
+  masked_text: string;
+  allowed_entity_refs: Payload['entity_refs'];
+  source_request_ids: string[];
+  generation_mode: DiaryGenerationMode;
+  restored_text: string;
+  restored_spans: DiaryRestoredSpan[];
+};
 export type TurnBody = {
   expected_revision: number;
   message: Payload;
@@ -20,6 +40,12 @@ export type Outbox = {
 };
 export type ChatSession = {
   diaries?: Record<string, Record<string, Binding>>;
+  confirmedDiary?: {
+    entryId: string;
+    sourceRevision: number;
+    bindings: Record<string, Binding>;
+  };
+  createdAt?: string;
   // 없으면 guided. 이 필드가 생기기 전에 저장된 세션도 guided로 읽는다.
   style?: ConversationStyle;
   revision: number;

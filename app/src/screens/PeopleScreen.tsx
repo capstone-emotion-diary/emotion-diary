@@ -1,9 +1,11 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import InfoIcon from '../assets/icons/info.svg';
 import LockIcon from '../assets/icons/lock.svg';
+import { BottomSheet } from '../components/BottomSheet';
+import { BrowserDiaryIdentityPanel } from '../diary/BrowserDiaryIdentityPanel';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { MaskCover } from '../components/MaskCover';
@@ -17,9 +19,11 @@ import {
 import { colors, radius, typography } from '../theme/tokens';
 
 type PeopleScreenProps = {
-  // 폰의 대응표. 마스킹 모듈과 연결되기 전에는 빈 배열이다.
   entities: PeopleEntity[];
   onSettings: () => void;
+  status?: 'loading' | 'ready' | 'failed';
+  onRetry?: () => void;
+  browserIdentity?: boolean;
   // 개발 빌드에서만 넘긴다. 빈 상태에 "예시 보기"·예시 화면에 "예시 닫기"를 보여준다.
   devSample?: { showing: boolean; toggle: () => void };
 };
@@ -29,9 +33,13 @@ type PeopleScreenProps = {
 // 줄을 눌러 들어갈 상세 화면이 아직 없어서 화살표(>)는 그리지 않는다.
 export function PeopleScreen({
   entities,
+  status = 'ready',
+  onRetry,
+  browserIdentity = false,
   onSettings,
   devSample,
 }: PeopleScreenProps) {
+  const [identityOpen, setIdentityOpen] = useState(false);
   const pending = entities.filter((e) => e.status === 'provisional');
   const people = entities.filter(
     (e) => e.status === 'confirmed' && e.type === 'PERSON',
@@ -48,17 +56,42 @@ export function PeopleScreen({
         <View style={styles.localOnly}>
           <LockIcon width={16} height={16} color={colors.textSecondary} />
           <Text style={[typography.caption, styles.localOnlyText]}>
-            이 목록은 폰에서만 보여요. 서버에는 이름 대신{'\n'}가림 표시만 가요.
+            {browserIdentity
+              ? '이 브라우저에 가져온 이름 대응표예요.'
+              : '이 목록은 폰에서만 보여요. 서버에는 이름 대신\n가림 표시만 가요.'}
           </Text>
         </View>
 
-        {entities.length === 0 ? (
+        {browserIdentity && (
+          <Button
+            variant="ghost"
+            label="이름 대응표 관리"
+            onPress={() => setIdentityOpen(true)}
+          />
+        )}
+        {status === 'loading' ? (
+          <Text style={[typography.bodyMedium, styles.secondary]}>
+            인물을 불러오는 중이에요.
+          </Text>
+        ) : status === 'failed' ? (
+          <View style={styles.empty}>
+            <Text
+              accessibilityRole="alert"
+              style={[typography.bodyMedium, styles.primary]}
+            >
+              인물 목록을 불러오지 못했어요.
+            </Text>
+            <Button variant="ghost" label="다시 불러오기" onPress={onRetry} />
+          </View>
+        ) : entities.length === 0 ? (
           <View style={styles.empty}>
             <Text style={[typography.bodyLarge, styles.primary]}>
               아직 저장된 인물이 없어요
             </Text>
             <Text style={[typography.bodyMedium, styles.emptyText]}>
-              대화에서 이름이나 연락처를 가리면{'\n'}여기에 모여요.
+              {browserIdentity
+                ? '원래 기기에서 내보낸 이름 대응표를 가져오면 여기에 보여요.'
+                : '대화에서 이름이나 연락처를 가리면\n여기에 모여요.'}
             </Text>
           </View>
         ) : (
@@ -129,6 +162,17 @@ export function PeopleScreen({
           </Pressable>
         )}
       </ScrollView>
+      {browserIdentity && identityOpen && (
+        <BottomSheet visible onClose={() => setIdentityOpen(false)}>
+          <BrowserDiaryIdentityPanel />
+          <Button
+            fullWidth
+            variant="ghost"
+            label="완료"
+            onPress={() => setIdentityOpen(false)}
+          />
+        </BottomSheet>
+      )}
     </SafeAreaView>
   );
 }

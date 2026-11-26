@@ -21,34 +21,53 @@ import SendIcon from '../assets/icons/send.svg';
 import { colors, radius, typography } from '../theme/tokens';
 
 type ComposerProps = {
-  onSend: (content: SentContent) => void;
   placeholder?: string;
-};
+} & (
+  | {
+      onSend: (content: SentContent) => void;
+      onSendText?: never;
+      initialDraft?: never;
+      draftLocked?: never;
+    }
+  | {
+      onSend?: never;
+      onSendText: (text: string) => Promise<boolean>;
+      initialDraft?: string;
+      draftLocked?: boolean;
+    }
+);
 
 // Figma Composer 컴포넌트: 입력칸 + 보내기 버튼.
 export function Composer({
   onSend,
+  onSendText,
+  initialDraft,
+  draftLocked = false,
   placeholder = '오늘 있었던 일을 들려주세요',
 }: ComposerProps) {
   const [text, setText] = useState('');
+  const draft = draftLocked ? (initialDraft ?? '') : text;
   const { reviewMode } = useSettings();
   const [review, setReview] = useState<SendReview>();
   const [preparing, setPreparing] = useState(false);
   const pending = useRef<object | null>(null);
+  const nativeSend = !!onSendText;
   useFocusEffect(
     useCallback(
       () => () => {
-        pending.current = null;
-        setPreparing(false);
+        if (!nativeSend) {
+          pending.current = null;
+          setPreparing(false);
+        }
         setReview(undefined);
       },
-      [],
+      [nativeSend],
     ),
   );
   const canSend =
-    reviewMode !== null && !preparing && !review && text.trim().length > 0;
+    reviewMode !== null && !preparing && !review && draft.trim().length > 0;
   const send = (content: SentContent) => {
-    onSend(content);
+    onSend?.(content);
     setReview(undefined);
     setText('');
   };
@@ -59,6 +78,11 @@ export function Composer({
     setPreparing(true);
     Keyboard.dismiss();
     try {
+      if (onSendText) {
+        const complete = await onSendText(draft);
+        setText(complete ? '' : draft);
+        return;
+      }
       const result = await prepareSendReview(
         text,
         Platform.OS === 'android' ? localIdentity.detectEntities : undefined,
@@ -81,9 +105,9 @@ export function Composer({
           accessibilityLabel="메시지 입력"
           placeholder={placeholder}
           placeholderTextColor={colors.textTertiary}
-          value={text}
+          value={draft}
           onChangeText={setText}
-          editable={!preparing}
+          editable={!preparing && !draftLocked}
           multiline
           // 웹은 여러 줄 입력칸을 기본 2줄로 그려서 1줄에서 시작하게 한다.
           numberOfLines={Platform.OS === 'web' ? 1 : undefined}

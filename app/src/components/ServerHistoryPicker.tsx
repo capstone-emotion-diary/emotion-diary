@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Platform, Text, View } from 'react-native';
-import type { LocalConversation } from '../conversation/local';
-import { readServerHistory } from '../conversation/serverHistory';
+import {
+  readServerHistory,
+  type ServerHistory,
+} from '../conversation/serverHistory';
 import { Button } from './Button';
 
 export function ServerHistoryPicker({
   onOpen,
 }: {
-  onOpen: (conversation: LocalConversation) => void;
+  onOpen: (history: ServerHistory) => void;
 }) {
   const [error, setError] = useState('');
   if (

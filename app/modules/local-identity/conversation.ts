@@ -3,9 +3,11 @@ import { assertMaskedContacts, contactSpans, stableJson } from './pipeline.ts';
 import type { BackgroundPipeline } from './pipeline.ts';
 import type {
   Confirmation,
+  Finalized,
   MemoryState,
   MemoryStorage,
   Payload,
+  Prepared,
   Span,
 } from './pipeline-types.ts';
 import { CONVERSATION_STYLES } from './conversation-types.ts';
@@ -13,6 +15,9 @@ import type {
   Binding,
   ChatSession,
   ConversationStyle,
+  DiaryGenerationMode,
+  DiaryResponse,
+  DiaryRestoredSpan,
   Outbox,
 } from './conversation-types.ts';
 
@@ -100,6 +105,11 @@ export function conversationTransport(
           'stale_conversation_revision',
           'conversation_closed',
           'conversation_busy',
+          'diary_already_confirmed',
+          'diary_draft_not_found',
+          'diary_source_limit',
+          'no_diary_material',
+          'stale_diary_revision',
         ]);
         let code = `http_status_${response.status}`;
         try {
@@ -230,6 +240,7 @@ export class BackgroundConversation {
         throw new Error('conversation_response_conflict');
       server.creations[requestId] = sid;
       server.sessions[sid] ??= {
+        createdAt: new Date().toISOString(),
         revision: 0,
         status: 'active',
         bindings: {},
@@ -264,6 +275,31 @@ export class BackgroundConversation {
     assertMaskedContacts(row.finalized.payload.masked_text);
     await this.pipeline.checkLegacyPreparation(row.prepared, state.entities);
     return row.finalized.payload;
+  }
+  async sentMasking(
+    sid: string,
+    requestId: string,
+  ): Promise<{ prepared: Prepared; finalized: Finalized }> {
+    id(sid);
+    id(requestId);
+    const { state } = await this.storage.read(this.scope);
+    const outbox =
+      state.conversation?.servers[this.server]?.sessions[sid]?.outbox;
+    const sent = outbox?.[requestId];
+    const record = state.requests.find(
+      (item) => item.prepared.requestId === requestId,
+    );
+    if (
+      !sent?.response ||
+      !record?.finalized ||
+      record.prepared.sessionId !== sid ||
+      stableJson(record.finalized.payload) !== stableJson(sent.body.message)
+    )
+      throw new Error('unknown_local_turn');
+    return {
+      prepared: record.prepared,
+      finalized: { ...record.finalized, payload: sent.body.message },
+    };
   }
   async send(
     sid: string,
@@ -303,9 +339,17 @@ export class BackgroundConversation {
       const bindings = { ...session.bindings };
       this.checkBindings(state, bindings);
       const sent = new Map<string, string>();
-      for (const other of Object.values(this.serverState(state).sessions))
+      for (const other of Object.values(this.serverState(state).sessions)) {
         for (const [token, binding] of Object.entries(other.bindings))
           sent.set(token, binding.entityId);
+        const diary = other.confirmedDiary;
+        if (
+          other.status === 'closed' &&
+          diary?.sourceRevision === other.revision
+        )
+          for (const [token, binding] of Object.entries(diary.bindings))
+            sent.set(token, binding.entityId);
+      }
       const current = new Set(payload.entity_refs.map((r) => r.token));
       for (const entity of state.entities)
         if (
@@ -368,6 +412,8 @@ export class BackgroundConversation {
     text: unknown,
     bindings: Record<string, Binding>,
     allowed: string[],
+    onRestored?: (token: string, start: number, end: number) => void,
+    keepUnbound = false,
   ) {
     if (
       typeof text !== 'string' ||
@@ -379,10 +425,19 @@ export class BackgroundConversation {
       throw new Error('invalid_conversation_reply');
     const { state } = await this.storage.read(this.scope);
     this.checkBindings(state, bindings);
-    return text.replace(tokenPattern, (token) => {
-      if (!allowed.includes(token) || !bindings[token])
+    let offset = 0;
+    return text.replace(tokenPattern, (token, start: number) => {
+      if (!allowed.includes(token))
         throw new Error('generated_token_not_allowed');
-      return bindings[token].canonical;
+      const binding = bindings[token];
+      if (!binding) {
+        if (keepUnbound) return token;
+        throw new Error('generated_token_not_allowed');
+      }
+      const restored = binding.canonical;
+      onRestored?.(token, start + offset, start + offset + restored.length);
+      offset += restored.length - token.length;
+      return restored;
     });
   }
   private async restoreTurn(
@@ -498,25 +553,63 @@ export class BackgroundConversation {
     return { ...row, turns };
   }
   async close(sid: string, requestId: string) {
-    id(requestId);
-    const body = await this.change((state) => {
+    return this.finishClose(sid, requestId);
+  }
+
+  async closeDiarySession(
+    sid: string,
+    entryId: string,
+    sourceRevision: number,
+  ) {
+    id(entryId);
+    revision(sourceRevision);
+    await this.finishClose(sid, undefined, { entryId, sourceRevision });
+  }
+
+  private async finishClose(
+    sid: string,
+    requestId?: string,
+    diary?: { entryId: string; sourceRevision: number },
+  ) {
+    const newId = requestId ?? this.uuid();
+    id(newId);
+    const { body, locallyClosed } = await this.change((state) => {
       const session = this.session(state, sid);
+      if (
+        diary &&
+        (session.revision !== diary.sourceRevision ||
+          session.confirmedDiary?.entryId !== diary.entryId ||
+          session.confirmedDiary.sourceRevision !== diary.sourceRevision)
+      )
+        throw new Error('stale_diary_revision');
       if (Object.values(session.outbox).some((o) => !o.response))
         throw new Error('local_turn_pending');
-      if (session.close && session.close.request_id !== requestId)
+      if (
+        requestId !== undefined &&
+        session.close &&
+        session.close.request_id !== requestId
+      )
         throw new Error('request_id_conflict');
-      return (session.close ??= {
-        request_id: requestId,
+      const body = (session.close ??= {
+        request_id: newId,
         expected_revision: session.revision,
       });
+      return { body, locallyClosed: session.status === 'closed' };
     });
+    if (locallyClosed && requestId === undefined)
+      return {
+        session_id: sid,
+        request_id: body.request_id,
+        status: 'closed',
+        revision: body.expected_revision,
+      };
     const row = fields(
       await this.request('POST', `/v1/conversations/${sid}/close`, body),
       ['session_id', 'request_id', 'status', 'revision'],
     );
     if (
       row.session_id !== sid ||
-      row.request_id !== requestId ||
+      row.request_id !== body.request_id ||
       row.status !== 'closed' ||
       revision(row.revision) !== body.expected_revision
     )
@@ -553,20 +646,168 @@ export class BackgroundConversation {
     requestId: string,
     sourceRequestIds?: string[],
   ) {
+    return this.createDiaryDraft(
+      sid,
+      requestId,
+      'user_excerpt',
+      sourceRequestIds,
+    );
+  }
+
+  async diaryGenerate(
+    sid: string,
+    requestId: string,
+    sourceRequestIds?: string[],
+  ) {
+    return this.createDiaryDraft(sid, requestId, 'ai_diary', sourceRequestIds);
+  }
+
+  private async createDiaryDraft(
+    sid: string,
+    requestId: string,
+    mode: DiaryGenerationMode,
+    sourceRequestIds?: string[],
+  ) {
     id(requestId);
     sourceRequestIds?.forEach(id);
     const expected = await this.change(
       (state) => this.session(state, sid).revision,
     );
-    return this.diaryRequest(sid, 'POST', '/diary-draft', {
-      request_id: requestId,
-      expected_revision: expected,
-      ...(sourceRequestIds ? { source_request_ids: sourceRequestIds } : {}),
-    });
+    return this.diaryRequest(
+      sid,
+      'POST',
+      mode === 'ai_diary' ? '/diary-generate' : '/diary-draft',
+      {
+        request_id: requestId,
+        expected_revision: expected,
+        ...(sourceRequestIds ? { source_request_ids: sourceRequestIds } : {}),
+      },
+      undefined,
+      mode,
+    );
   }
+
+  async diarySessions() {
+    const { state } = await this.storage.read(this.scope);
+    const sessions = state.conversation?.servers[this.server]?.sessions ?? {};
+    return Object.entries(sessions)
+      .filter(([, session]) => Object.keys(session.diaries ?? {}).length > 0)
+      .map(([sessionId, session]) => ({
+        sessionId,
+        createdAt: session.createdAt,
+        status: session.status,
+        revision: session.revision,
+      }));
+  }
+
+  async restoreArchivedDiary(
+    sid: string,
+    registryId: string,
+    confirmedEntryId: string | undefined,
+    body: string,
+    title: string | null,
+    allowedRefs: Payload['entity_refs'],
+  ) {
+    id(sid);
+    const { state } = await this.storage.read(this.scope);
+    if (
+      !registryId ||
+      state.conversation?.registryId !== registryId ||
+      !state.conversation.servers[this.server]?.sessions[sid]
+    )
+      return undefined;
+
+    const visibleTokens =
+      (body + ' ' + (title ?? '')).match(tokenPattern) ?? [];
+    const expected = refs(visibleTokens);
+    if (stableJson(expected) !== stableJson(allowedRefs))
+      throw new Error('invalid_conversation_refs');
+
+    const bindings: Record<string, Binding> = {};
+    const types = new Map(expected.map(({ token, type }) => [token, type]));
+    const allowed = Array.from(types.keys());
+    for (const token of allowed) {
+      const entity = state.entities.find((item) => item.token === token);
+      if (entity)
+        bindings[token] = { entityId: entity.id, canonical: entity.canonical };
+    }
+    const complete = allowed.length === Object.keys(bindings).length;
+    const restored: DiaryRestoredSpan[] = [];
+    const restoredBody = await this.restoreText(
+      body,
+      bindings,
+      allowed,
+      (token, start, end) => {
+        const type = types.get(token);
+        if (type) restored.push({ token, type, start, end });
+      },
+      true,
+    );
+    const restoredTitle = title
+      ? await this.restoreText(title, bindings, allowed, undefined, true)
+      : undefined;
+    const session = state.conversation.servers[this.server].sessions[sid];
+    if (
+      complete &&
+      confirmedEntryId &&
+      session.confirmedDiary?.entryId === confirmedEntryId &&
+      session.confirmedDiary.sourceRevision === session.revision
+    ) {
+      const inBody = new Set(body.match(tokenPattern) ?? []);
+      const memoryBindings = Object.fromEntries(
+        Object.entries(bindings).filter(([token]) => inBody.has(token)),
+      );
+      if (
+        stableJson(memoryBindings) !==
+        stableJson(session.confirmedDiary.bindings)
+      ) {
+        await this.change((latest) => {
+          const current = this.session(latest, sid);
+          if (
+            latest.conversation?.registryId === registryId &&
+            current.confirmedDiary?.entryId === confirmedEntryId &&
+            current.confirmedDiary.sourceRevision === current.revision
+          ) {
+            this.checkBindings(latest, memoryBindings);
+            current.confirmedDiary.bindings = memoryBindings;
+          }
+        });
+      }
+    }
+    return { body: restoredBody, title: restoredTitle, restored, complete };
+  }
+
+  async maskArchivedDiaryField(
+    sid: string,
+    registryId: string,
+    requestId: string,
+    text: string,
+  ): Promise<Payload> {
+    const { state } = await this.storage.read(this.scope);
+    if (!registryId || state.conversation?.registryId !== registryId)
+      throw new Error('local_registry_changed');
+    await this.prepare(sid, requestId, text);
+    await this.pipeline.finalize(this.scope, requestId);
+    const { state: prepared } = await this.storage.read(this.scope);
+    return this.checkedMessage(prepared, requestId);
+  }
+
   async diaryView(sid: string) {
     return this.diaryRequest(sid, 'GET', '/diary-draft');
   }
+
+  async protectDiaryEdit(
+    sid: string,
+    draftId: string,
+    expectedRevision: number,
+    requestId: string,
+    text: string,
+  ) {
+    await this.prepare(sid, requestId, text);
+    await this.pipeline.finalize(this.scope, requestId);
+    return this.diaryEdit(sid, draftId, expectedRevision, requestId);
+  }
+
   async diaryEdit(
     sid: string,
     draftId: string,
@@ -578,6 +819,11 @@ export class BackgroundConversation {
     revision(expectedRevision);
     const message = await this.change((state) => {
       this.session(state, sid);
+      if (
+        state.requests.find((record) => record.prepared.requestId === requestId)
+          ?.prepared.sessionId !== sid
+      )
+        throw new Error('conversation_request_mismatch');
       return this.checkedMessage(state, requestId);
     });
     return this.diaryRequest(
@@ -618,7 +864,8 @@ export class BackgroundConversation {
     path: string,
     body?: unknown,
     message?: Payload,
-  ) {
+    expectedMode?: DiaryGenerationMode,
+  ): Promise<DiaryResponse> {
     const bindings = await this.change((state) => {
       const session = this.session(state, sid);
       const merged = { ...session.bindings };
@@ -649,11 +896,13 @@ export class BackgroundConversation {
     if (typeof row.draft_id !== 'string')
       throw new Error('invalid_conversation_response');
     id(row.draft_id);
-    revision(row.draft_revision);
-    revision(row.source_revision);
+    const draftRevision = revision(row.draft_revision);
+    const sourceRevision = revision(row.source_revision);
     if (
-      row.generation_mode !== 'user_excerpt' ||
-      !['draft', 'confirmed'].includes(String(row.status)) ||
+      (row.generation_mode !== 'user_excerpt' &&
+        row.generation_mode !== 'ai_diary') ||
+      (expectedMode && row.generation_mode !== expectedMode) ||
+      (row.status !== 'draft' && row.status !== 'confirmed') ||
       (row.status === 'confirmed') !== (typeof row.entry_id === 'string') ||
       (row.status === 'draft' && row.entry_id !== null) ||
       !Array.isArray(row.source_request_ids) ||
@@ -663,24 +912,55 @@ export class BackgroundConversation {
       throw new Error('invalid_conversation_response');
     for (const rid of row.source_request_ids) id(String(rid));
     if (typeof row.entry_id === 'string') id(row.entry_id);
-    if (
-      typeof row.masked_text !== 'string' ||
-      stableJson(refs(row.masked_text.match(tokenPattern) ?? [])) !==
-        stableJson(row.allowed_entity_refs)
-    )
+    if (typeof row.masked_text !== 'string')
       throw new Error('invalid_conversation_refs');
+    const references = refs(row.masked_text.match(tokenPattern) ?? []);
+    if (stableJson(references) !== stableJson(row.allowed_entity_refs))
+      throw new Error('invalid_conversation_refs');
+    const referenceTypes = new Map(
+      references.map((ref) => [ref.token, ref.type]),
+    );
+    const restoredSpans: DiaryRestoredSpan[] = [];
     const restored = await this.restoreText(
       row.masked_text,
       bindings,
-      Object.keys(bindings),
+      references.map((ref) => ref.token),
+      (token, start, end) =>
+        restoredSpans.push({
+          token,
+          start,
+          end,
+          type: referenceTypes.get(token)!,
+        }),
     );
+    const entryId = typeof row.entry_id === 'string' ? row.entry_id : null;
     await this.change((state) => {
       const session = this.session(state, sid);
       this.checkBindings(state, bindings);
       session.diaries ??= {};
       session.diaries[String(row.draft_id)] = bindings;
+      if (entryId && sourceRevision === session.revision)
+        session.confirmedDiary = {
+          entryId,
+          sourceRevision,
+          bindings: Object.fromEntries(
+            references.map(({ token }) => [token, bindings[token]]),
+          ),
+        };
     });
-    return { ...row, restored_text: restored };
+    return {
+      draft_id: row.draft_id,
+      draft_revision: draftRevision,
+      source_revision: sourceRevision,
+      status: row.status,
+      entry_id: entryId,
+      masked_text: row.masked_text,
+      allowed_entity_refs: references,
+      source_request_ids: row.source_request_ids.map(String),
+      generation_mode: row.generation_mode,
+      restored_text: restored,
+      restored_spans: restoredSpans,
+    };
   }
   async excludeMemory(sid: string) {
     await this.change((state) => this.session(state, sid));
