@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import { useState, type FC } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SvgProps } from 'react-native-svg';
@@ -11,6 +11,13 @@ import LockIcon from '../assets/icons/lock.svg';
 import ShieldIcon from '../assets/icons/shield.svg';
 import TrashIcon from '../assets/icons/trash.svg';
 import UsersIcon from '../assets/icons/users.svg';
+import { BottomSheet } from '../components/BottomSheet';
+import { ChoicePill } from '../components/ChoicePill';
+import {
+  REVIEW_MODE_LABELS,
+  useSettings,
+  type ReviewMode,
+} from '../settings/SettingsContext';
 import { Badge } from '../components/Badge';
 import { TopBar } from '../components/TopBar';
 import { colors, radius, typography } from '../theme/tokens';
@@ -30,12 +37,29 @@ type SettingsScreenProps = {
   onDevPreview?: () => void;
 };
 
-// 08 설정. 민감정보 처리(08-1)만 화면이 있고, 나머지는 디자인이 나오면 연결한다.
+// 08 설정
 export function SettingsScreen({
   onBack,
   onSensitive,
   onDevPreview,
 }: SettingsScreenProps) {
+  const { reviewMode, setReviewMode } = useSettings();
+  const [choosingMode, setChoosingMode] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  async function selectMode(mode: ReviewMode) {
+    if (saving) return;
+    setSaving(true);
+    setSaveError(false);
+    try {
+      await setReviewMode(mode);
+      setChoosingMode(false);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
+    }
+  }
   const sections: { title: string; rows: Row[] }[] = [
     {
       title: '개인정보 보호',
@@ -52,9 +76,17 @@ export function SettingsScreen({
           Icon: ShieldIcon,
         },
         {
-          title: '보낸 내용 보기',
-          description: '보내기 전: 애매할 때만 · 보낸 뒤: 자물쇠 아이콘',
+          title: '보내기 전 확인 방식',
+          description: reviewMode
+            ? REVIEW_MODE_LABELS[reviewMode]
+            : '설정을 불러오는 중',
           Icon: EyeIcon,
+          onPress: reviewMode
+            ? () => {
+                setSaveError(false);
+                setChoosingMode(true);
+              }
+            : undefined,
         },
         {
           title: '민감정보 처리',
@@ -123,6 +155,37 @@ export function SettingsScreen({
           </View>
         ))}
       </ScrollView>
+      <BottomSheet
+        visible={choosingMode}
+        onClose={() => setChoosingMode(false)}
+      >
+        <Text
+          accessibilityRole="header"
+          style={[typography.titleMedium, styles.title]}
+        >
+          보내기 전 확인 방식
+        </Text>
+        <Text style={[typography.bodyMedium, styles.description]}>
+          애매할 때만 확인하면 누구를 가리키는지 확인이 필요한 표현에서 멈춰요.
+          전화번호와 이메일은 두 방식 모두 가려요.
+        </Text>
+        <View accessibilityRole="radiogroup" style={styles.modeOptions}>
+          {(['always', 'ambiguous'] as const).map((mode) => (
+            <ChoicePill
+              key={mode}
+              label={REVIEW_MODE_LABELS[mode]}
+              selected={reviewMode === mode}
+              disabled={saving}
+              onPress={() => void selectMode(mode)}
+            />
+          ))}
+        </View>
+        {saveError && (
+          <Text accessibilityRole="alert" style={typography.bodyMedium}>
+            설정을 저장하지 못했어요. 다시 선택해 주세요.
+          </Text>
+        )}
+      </BottomSheet>
     </SafeAreaView>
   );
 }
@@ -183,6 +246,8 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 24,
   },
+  title: { color: colors.textPrimary },
+  modeOptions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   section: {
     gap: 8,
   },

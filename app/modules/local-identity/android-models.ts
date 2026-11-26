@@ -185,6 +185,8 @@ export function androidIdentityModels(
 
   return {
     open,
+    detectEntities: (text: string) =>
+      withNER(() => getNative().detectEntities(text)),
     getLoadedModelInfo(): QwenModelInfo | null {
       const info = activeQwen?.value;
       return info ? { ...info } : null;

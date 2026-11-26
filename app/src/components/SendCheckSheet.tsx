@@ -21,6 +21,7 @@ import { MaskItemList } from './MaskItemList';
 
 type SendCheckSheetProps = {
   visible: boolean;
+  detectionFailed?: boolean;
   parts: MaskedPart[];
   items: MaskItem[];
   // 같은 이름 후보가 있을 때만 "누구인지 확인" 블록이 보인다.
@@ -41,6 +42,7 @@ type SendCheckSheetProps = {
 // 마스킹 결과와 고른 값은 props로만 주고받고, 마스킹 모듈 연결은 다음 단계에서 한다.
 export function SendCheckSheet({
   visible,
+  detectionFailed,
   parts,
   items,
   who,
@@ -71,6 +73,14 @@ export function SendCheckSheet({
         이렇게 가려서 보낼게요. 놓친 단어는 길게 눌러 가리고, 잘못 가린 표시는
         눌러서 풀어요. 보낸 뒤에는 되돌릴 수 없어요.
       </Text>
+      {detectionFailed && (
+        <Text
+          accessibilityRole="alert"
+          style={[typography.bodyMedium, styles.primary]}
+        >
+          자동 확인을 마치지 못했어요. 가릴 내용을 직접 확인해 주세요.
+        </Text>
+      )}
       <MaskedText
         parts={parts}
         onPressMask={onRelease}

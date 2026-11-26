@@ -9,14 +9,31 @@ async function openConversation(t) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(process.env.EMOTION_DIARY_WEB_URL ?? 'http://127.0.0.1:8081');
   const button = (name) => page.getByRole('button', { name, exact: true });
+  await enterConversation(page);
+  const input = page.getByRole('textbox', { name: '메시지 입력' });
+  return { page, button, input };
+}
+
+async function enterConversation(page) {
+  const button = (name) => page.getByRole('button', { name, exact: true });
   await button('건너뛰기').click();
   await page.getByLabel('이메일', { exact: true }).fill('example@example.test');
   await page.getByLabel('비밀번호', { exact: true }).fill('local-test');
   await button('로그인').click();
   await button('새 대화 시작').click();
   await button('이 방식으로 시작').click();
-  const input = page.getByRole('textbox', { name: '메시지 입력' });
-  return { page, button, input };
+}
+
+async function chooseReviewMode(page, mode) {
+  await page.getByRole('button', { name: '설정', exact: true }).last().click();
+  await page.getByRole('button', { name: /보내기 전 확인 방식/ }).click();
+  await page.getByRole('radio', { name: mode, exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page
+    .getByRole('button', { name: /보내기 전 확인 방식/ })
+    .getByText(mode, { exact: true })
+    .waitFor();
+  await page.getByRole('button', { name: '뒤로', exact: true }).last().click();
 }
 
 async function longPressWord(page, word, picker) {
@@ -33,6 +50,7 @@ async function longPressWord(page, word, picker) {
 
 test('취소한 원문을 보존하고, 확인한 메시지만 한 번 추가한다', async (t) => {
   const { page, button, input } = await openConversation(t);
+  await chooseReviewMode(page, '항상 확인');
   const draft = '  수정 수정\n두 번째 줄 🙂  ';
   await input.fill(draft);
   await button('보내기').click();
@@ -64,6 +82,7 @@ test('취소한 원문을 보존하고, 확인한 메시지만 한 번 추가한
 
 test('서로 다르게 가린 두 말풍선은 각각 확정한 문장과 가림 항목만 보여준다', async (t) => {
   const { page, button, input } = await openConversation(t);
+  await chooseReviewMode(page, '항상 확인');
   const messages = page.getByLabel('대화 메시지', { exact: true });
   const first = { word: '민지', type: '사람', rest: '첫째 기록' };
   const second = { word: '별빛병원', type: '기관', rest: '둘째 기록' };
@@ -85,7 +104,7 @@ test('서로 다르게 가린 두 말풍선은 각각 확정한 문장과 가림
       .getByRole('button', { name: `${entry.type} ${entry.rest}`, exact: true })
       .click();
     const sheet = page.getByRole('dialog');
-    await sheet.getByText('보내기 전 확인한 문장', { exact: true }).waitFor();
+    await sheet.getByText('대화에 보낸 문장', { exact: true }).waitFor();
     const cover = sheet.getByRole('button', {
       name: `${entry.type}, 가린 표시`,
       exact: true,
@@ -114,4 +133,65 @@ test('서로 다르게 가린 두 말풍선은 각각 확정한 문장과 가림
   await inspect(first, second);
   await inspect(second, first);
   await inspect(first, second);
+});
+
+test('확인 방식 전환과 재시작 후에도 같은 문장에 선택한 동작을 적용한다', async (t) => {
+  const { page, button, input } = await openConversation(t);
+  const messages = page.getByLabel('대화 메시지', { exact: true });
+  const clear = '오늘 푹 쉬었다.';
+  const bubble = messages.getByText(clear, { exact: true });
+  const dialog = page.getByRole('dialog');
+  const send = async (text) => {
+    await input.fill(text);
+    await button('보내기').click();
+  };
+
+  // 새 설치의 기본값. 일반 문장은 바로 추가된다.
+  await send(clear);
+  await bubble.waitFor();
+  assert.equal(await dialog.count(), 0);
+  await chooseReviewMode(page, '항상 확인');
+  await send(clear);
+  await dialog.getByText('보내기 전에 확인해 주세요').waitFor();
+  await button('취소').click();
+  assert.equal(await input.inputValue(), clear);
+  assert.equal(await bubble.count(), 1);
+
+  // UI에서 저장한 설정이 앱 재로딩 뒤 새 대화에도 적용된다.
+  await page.reload();
+  await enterConversation(page);
+  await send(clear);
+  await dialog.getByText('보내기 전에 확인해 주세요').waitFor();
+  assert.equal(await bubble.count(), 0);
+  await button('이대로 보내기').click();
+  await bubble.waitFor();
+
+  await chooseReviewMode(page, '애매할 때만 확인');
+  await send(clear);
+  await bubble.nth(1).waitFor();
+  assert.equal(await dialog.count(), 0);
+
+  const ambiguous = '🙂 그 사람이 연락했다.';
+  await send(ambiguous);
+  await dialog.getByText('그 사람', { exact: true }).waitFor();
+  await button('취소').click();
+  assert.equal(await input.inputValue(), ambiguous);
+  assert.equal(
+    await messages.getByText('🙂 사람이 연락했다.', { exact: true }).count(),
+    0,
+  );
+  await button('보내기').click();
+  await button('이대로 보내기').click();
+  await messages.getByText('🙂 사람이 연락했다.', { exact: true }).waitFor();
+
+  await send('연락처는 me@example.test');
+  const email = messages.getByRole('button', {
+    name: '연락처는 이메일',
+    exact: true,
+  });
+  await email.waitFor();
+  assert.equal(await dialog.count(), 0);
+  await email.click();
+  await dialog.getByText('대화에 보낸 문장', { exact: true }).waitFor();
+  await dialog.getByText('me@example.test', { exact: true }).waitFor();
 });

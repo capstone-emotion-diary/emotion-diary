@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   Keyboard,
   Platform,
@@ -8,6 +9,12 @@ import {
   View,
 } from 'react-native';
 
+import { localIdentity } from '../../modules/local-identity';
+import { useSettings } from '../settings/SettingsContext';
+import {
+  prepareSendReview,
+  type SendReview,
+} from '../conversation/prepareSendReview';
 import type { SentContent } from '../conversation/sendCheck';
 import { MessageReview } from './MessageReview';
 import SendIcon from '../assets/icons/send.svg';
@@ -24,8 +31,48 @@ export function Composer({
   placeholder = '오늘 있었던 일을 들려주세요',
 }: ComposerProps) {
   const [text, setText] = useState('');
-  const [reviewing, setReviewing] = useState(false);
-  const canSend = text.trim().length > 0;
+  const { reviewMode } = useSettings();
+  const [review, setReview] = useState<SendReview>();
+  const [preparing, setPreparing] = useState(false);
+  const pending = useRef<object | null>(null);
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        pending.current = null;
+        setPreparing(false);
+        setReview(undefined);
+      },
+      [],
+    ),
+  );
+  const canSend =
+    reviewMode !== null && !preparing && !review && text.trim().length > 0;
+  const send = (content: SentContent) => {
+    onSend(content);
+    setReview(undefined);
+    setText('');
+  };
+  async function submit() {
+    if (!canSend || pending.current) return;
+    const request = {};
+    pending.current = request;
+    setPreparing(true);
+    Keyboard.dismiss();
+    try {
+      const result = await prepareSendReview(
+        text,
+        Platform.OS === 'android' ? localIdentity.detectEntities : undefined,
+      );
+      if (pending.current !== request) return;
+      if (reviewMode === 'always' || result.needsReview) setReview(result);
+      else send(result.content);
+    } finally {
+      if (pending.current === request) {
+        pending.current = null;
+        setPreparing(false);
+      }
+    }
+  }
 
   return (
     <>
@@ -36,6 +83,7 @@ export function Composer({
           placeholderTextColor={colors.textTertiary}
           value={text}
           onChangeText={setText}
+          editable={!preparing}
           multiline
           // 웹은 여러 줄 입력칸을 기본 2줄로 그려서 1줄에서 시작하게 한다.
           numberOfLines={Platform.OS === 'web' ? 1 : undefined}
@@ -46,24 +94,19 @@ export function Composer({
           accessibilityLabel="보내기"
           accessibilityState={{ disabled: !canSend }}
           disabled={!canSend}
-          onPress={() => {
-            Keyboard.dismiss();
-            setReviewing(true);
-          }}
+          onPress={() => void submit()}
           style={[styles.send, !canSend && styles.sendDisabled]}
         >
           <SendIcon width={22} height={22} color={colors.textOnPrimary} />
         </Pressable>
       </View>
-      {reviewing && (
+      {review && (
         <MessageReview
-          initialParts={[{ kind: 'text', text }]}
-          onCancel={() => setReviewing(false)}
-          onConfirm={(reviewed) => {
-            onSend(reviewed);
-            setReviewing(false);
-            setText('');
-          }}
+          initialParts={review.content.parts}
+          initialItems={review.content.items}
+          detectionFailed={review.detectionFailed}
+          onCancel={() => setReview(undefined)}
+          onConfirm={send}
         />
       )}
     </>
