@@ -8,7 +8,6 @@ import tempfile
 from pathlib import Path
 from zipfile import ZipFile
 
-
 ARCHIVE_SHA256 = "d60d34f44f7ddd4b958269f19c5113243fcfe4b9db026cabdb76b124e201b1ab"
 MANIFEST = (
     Path(__file__).resolve().parents[2]
@@ -30,9 +29,10 @@ def install(archive, destination):
             raise ValueError("Android model ZIP checksum mismatch")
         source.seek(0)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        with ZipFile(source) as bundle, tempfile.TemporaryDirectory(
-            dir=destination.parent
-        ) as temporary:
+        with (
+            ZipFile(source) as bundle,
+            tempfile.TemporaryDirectory(dir=destination.parent) as temporary,
+        ):
             if sorted(bundle.namelist()) != sorted(names):
                 raise ValueError("Unexpected Android model ZIP contents")
             if json.loads(bundle.read("generalization-assets.json")) != expected:
