@@ -1,4 +1,4 @@
-#include <jni.h>
+#include "android-llama-placement.hpp"
 #include <llama.h>
 #include <atomic>
 #include <chrono>
@@ -14,7 +14,7 @@ namespace {
 std::mutex cleaner_gate;
 std::atomic<bool> cleaner_cancelled{false};
 std::atomic<int64_t> cleaner_deadline{0};
-std::once_flag cleaner_initialized;
+android_llama::ModelDevice cleaner_device;
 llama_model * cleaner_model = nullptr;
 llama_context * cleaner_context = nullptr;
 llama_adapter_lora * cleaner_adapter = nullptr;
@@ -82,13 +82,14 @@ std::string generate(const std::string & instruction, const std::string & text) 
 }
 }
 
-extern "C" JNIEXPORT void JNICALL
+extern "C" JNIEXPORT jobject JNICALL
 Java_expo_modules_localidentity_CleanerRuntime_load(JNIEnv * env, jobject, jstring model_path, jstring adapter_path) {
     std::unique_lock<std::mutex> lock(cleaner_gate, std::try_to_lock);
-    if (!lock.owns_lock()) { fail(env, "generalization_runtime_busy"); return; }
+    if (!lock.owns_lock()) { fail(env, "generalization_runtime_busy"); return nullptr; }
+    jobject placement = nullptr;
     try {
         cleaner_cancelled.store(false); cleaner_deadline.store(millis() + 120000);
-        std::call_once(cleaner_initialized, [] { llama_backend_init(); });
+        android_llama::initialize();
         clear();
         const char * m = env->GetStringUTFChars(model_path, nullptr);
         if (!m) throw std::runtime_error("generalization_model_path_failed");
@@ -97,7 +98,7 @@ Java_expo_modules_localidentity_CleanerRuntime_load(JNIEnv * env, jobject, jstri
         if (!a) throw std::runtime_error("generalization_model_path_failed");
         const std::string adapter_file(a); env->ReleaseStringUTFChars(adapter_path, a);
         auto params = llama_model_default_params();
-        params.n_gpu_layers = 0; // Explicit CPU baseline; no implied GPU/NPU acceleration.
+        cleaner_device.select(params);
         params.progress_callback = [](float, void *) { return !abort_cleaner(nullptr); };
         cleaner_model = llama_model_load_from_file(model_file.c_str(), params);
         check();
@@ -110,15 +111,19 @@ Java_expo_modules_localidentity_CleanerRuntime_load(JNIEnv * env, jobject, jstri
         auto cp = llama_context_default_params();
         cp.n_ctx = 4096; cp.n_batch = 256; cp.n_ubatch = 256;
         cp.n_threads = 2; cp.n_threads_batch = 2;
-        cp.offload_kqv = false; cp.op_offload = false; cp.abort_callback = abort_cleaner;
+        cleaner_device.configure(cp);
+        cp.abort_callback = abort_cleaner;
         cleaner_context = llama_init_from_model(cleaner_model, cp);
         if (!cleaner_context) throw std::runtime_error("generalization_context_load_failed");
         float scale = 1.0f;
         if (llama_set_adapters_lora(cleaner_context, &cleaner_adapter, 1, &scale))
             throw std::runtime_error("generalization_adapter_apply_failed");
         check();
+        placement = cleaner_device.report(env, cleaner_context, "generalization_vulkan_weights_not_offloaded");
+        if (!placement) clear();
     } catch (const std::exception & e) { clear(); fail(env, e.what()); }
     cleaner_deadline.store(0);
+    return placement;
 }
 extern "C" JNIEXPORT jbyteArray JNICALL
 Java_expo_modules_localidentity_CleanerRuntime_generate(JNIEnv * env, jobject, jbyteArray instruction, jbyteArray text) {

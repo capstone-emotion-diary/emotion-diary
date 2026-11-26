@@ -15,7 +15,7 @@ class LocalIdentityModule : Module() {
     private val cleaner = CleanerRuntime()
     private var classifier: GeneralizationClassifier? = null
     private var generalizationDirectory: File? = null
-    private var cleanerLoaded = false
+    private var cleanerPlacement: QwenPlacement? = null
 
     private fun generalizationFiles(): File {
         check(!closed.get()) { "identity_module_closed" }
@@ -77,9 +77,8 @@ class LocalIdentityModule : Module() {
         AsyncFunction("cleanGeneralization") { text: String ->
             synchronized(generalizationGate) {
                 val directory = generalizationFiles()
-                if (!cleanerLoaded) {
-                    cleaner.load(File(directory, "cleaner.gguf").absolutePath, File(directory, "cleaner-adapter.gguf").absolutePath)
-                    cleanerLoaded = true
+                if (cleanerPlacement == null) {
+                    cleanerPlacement = cleaner.load(File(directory, "cleaner.gguf").absolutePath, File(directory, "cleaner-adapter.gguf").absolutePath)
                 }
                 check(!closed.get()) { "identity_module_closed" }
                 val instruction = File(directory, "cleaner-instruction.txt").readText().trim()
@@ -88,11 +87,19 @@ class LocalIdentityModule : Module() {
                 output
             }
         }
+        AsyncFunction("getCleanerPlacement") {
+            synchronized(generalizationGate) {
+                cleanerPlacement?.let { placement ->
+                    mapOf("backend" to placement.backend, "device" to placement.device,
+                        "gpuModelBytes" to placement.gpuModelBytes, "fallbackReason" to placement.fallbackReason)
+                }
+            }
+        }
         Function("cancelGeneralization") { cleaner.cancel() }
         AsyncFunction("unloadGeneralization") {
             cleaner.cancel()
             synchronized(generalizationGate) {
-                cleaner.unload(); cleanerLoaded = false
+                cleaner.unload(); cleanerPlacement = null
                 classifier?.close(); classifier = null
                 generalizationDirectory = null
             }
@@ -180,7 +187,7 @@ class LocalIdentityModule : Module() {
             cleaner.cancel()
             Thread {
                 synchronized(generalizationGate) {
-                    cleaner.unload(); cleanerLoaded = false
+                    cleaner.unload(); cleanerPlacement = null
                     classifier?.close(); classifier = null
                     generalizationDirectory = null
                 }

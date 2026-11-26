@@ -4,8 +4,16 @@ on:
   pull_request:
     branches: [develop]
     paths:
-      - 'app/tests/device/**'
-      - 'app/tests/fixtures/device-generalization-cases.json'
+      - 'app/**'
+      - 'ai/scripts/install_pr34_model_bundle.py'
+      - 'ai/scripts/run_s26_transmission_benchmark.py'
+      - '.github/workflows/s26-transmission-benchmark.yml'
+  push:
+    branches: [develop, feat/android-local-generalization]
+    paths:
+      - 'app/**'
+      - 'ai/scripts/install_pr34_model_bundle.py'
+      - 'ai/scripts/run_s26_transmission_benchmark.py'
       - '.github/workflows/s26-transmission-benchmark.yml'
 permissions:
   contents: read
@@ -24,6 +32,8 @@ jobs:
       CI: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version-file: app/.nvmrc
@@ -92,3 +102,53 @@ jobs:
           name: s26-transmission-benchmark
           path: app/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 7
+          if-no-files-found: error
+
+  package-models:
+    name: Package the APK and verified PR 34 models
+    needs: build
+    # Only publish the team weights from a trusted branch of the private upstream repository.
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.repository == 'capstone-emotion-diary/emotion-diary' &&
+      github.event.repository.private &&
+      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/feat/android-local-generalization')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: s26-transmission-benchmark
+          path: delivery
+      - name: Fetch and authenticate the model ZIP from the private release
+        working-directory: delivery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive=android-generalization-pr34-models.zip
+          for suffix in 001 002; do
+            gh release download pr34-models-v1 --repo "$GITHUB_REPOSITORY" \
+              --pattern "$archive.$suffix" --dir "$RUNNER_TEMP"
+            cat "$RUNNER_TEMP/$archive.$suffix" >> "$archive"
+            rm "$RUNNER_TEMP/$archive.$suffix"
+          done
+          echo "d60d34f44f7ddd4b958269f19c5113243fcfe4b9db026cabdb76b124e201b1ab  $archive" | sha256sum --check --strict
+      - name: Check the Android files with the local installer
+        working-directory: ai
+        run: |
+          python3 -m scripts.install_pr34_model_bundle \
+            --archive ../delivery/android-generalization-pr34-models.zip \
+            --out "$RUNNER_TEMP/generalization-models"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s26-transmission-benchmark-with-models
+          path: |
+            delivery/app-release.apk
+            delivery/android-generalization-pr34-models.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3

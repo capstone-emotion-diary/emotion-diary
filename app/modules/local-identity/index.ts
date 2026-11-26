@@ -14,6 +14,7 @@ import {
   androidIdentityModels,
   type IdentityFormat,
   type NativeIdentity,
+  type QwenModelInfo,
 } from './android-models';
 
 function runtime(): NativeIdentity {
@@ -29,6 +30,10 @@ function runtime(): NativeIdentity {
 type NativeGeneralization = {
   classifyGeneralization(text: string): Promise<ClassifierDecision>;
   cleanGeneralization(text: string): Promise<string>;
+  getCleanerPlacement(): Promise<Pick<
+    QwenModelInfo,
+    'backend' | 'device' | 'gpuModelBytes' | 'fallbackReason'
+  > | null>;
   cancelGeneralization(): void;
   unloadGeneralization(): Promise<void>;
 };
@@ -39,6 +44,7 @@ function generalizationRuntime(): NativeGeneralization {
   return module;
 }
 export const localGeneralization = {
+  getCleanerPlacement: () => generalizationRuntime().getCleanerPlacement(),
   cancel: () => generalizationRuntime().cancelGeneralization(),
   unload: () => generalizationRuntime().unloadGeneralization(),
 };

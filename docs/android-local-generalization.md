@@ -4,7 +4,37 @@
 
 ## 모델 준비
 
-큰 가중치와 학습 데이터는 이 저장소에 넣지 않는다. 팀에서 별도로 공유한 `generalization-v13-cleaner-v22-portable`의 모델을 사용한다. 분류기는 FP32 ONNX를 사용하며 INT8은 사용하지 않는다. 4B는 Q4_K_M 원본에 FP16 LoRA 어댑터를 적용한다.
+모델 파일은 비공개 GitHub 저장소의 [`pr34-models-v1` 릴리스](https://github.com/capstone-emotion-diary/emotion-diary/releases/tag/pr34-models-v1)에서 받는다. Android 모델을 사용하는 CI 빌드는 이 릴리스에서 두 조각을 자동으로 내려받아 순서대로 결합하고 검증한다. 개발 빌드에 사용하는 가중치의 출처는 이 릴리스 태그와 아래 체크섬으로 고정한다.
+
+| 용도 | 릴리스 파일 | ZIP 파일 전체의 SHA-256 |
+| --- | --- | --- |
+| Android 설치·실행용. 변환된 모델 5개, 모델 목록, 분류기 검증 사례 포함 | `android-generalization-pr34-models.zip.001`, `android-generalization-pr34-models.zip.002` | `d60d34f44f7ddd4b958269f19c5113243fcfe4b9db026cabdb76b124e201b1ab` |
+| 모델 변환 재현용. 팀이 학습한 v13 분류기, v22 LoRA 어댑터와 지시문 포함 | `generalization-v13-cleaner-v22-portable.zip` | `65b642325055535f7cdcd5242b24ebb6f2b48adbcf2f7d7508fa3aa0934b6192` |
+
+### Android용 파일 설치
+
+PR #34 브랜치를 푸시하면 `S26 transmission benchmark APK` 워크플로가 ARM64 Vulkan 벤치마크 앱을 빌드한다. 완료된 실행의 `s26-transmission-benchmark-with-models`에는 APK와 결합·검증된 Android ZIP이 함께 들어 있다. 이 ZIP은 아래 결합 단계를 건너뛰고 설치 명령에 바로 넣을 수 있다. APK 설치와 앱 전용 저장소에 모델 배치는 별도 단계이며, 아래 S26 벤치마크 명령이 두 작업을 수행한다.
+
+팀이 처음 공유한 파일은 [Android용 ZIP](https://drive.google.com/file/d/1bLY5Bp-BvK0QMVUYs_RYS939zMjBpxmH/view)과 [변환 재현용 원본 ZIP](https://drive.google.com/file/d/1NQ7Gf04zXT-pHFcCxJ07La1RbdMJInPo/view)이다. 자동 빌드는 GitHub Release를 사용하므로 Drive 로그인이 필요 없다.
+
+로컬 기기 테스트에서는 릴리스 파일 `.001`과 `.002`를 같은 폴더에 내려받는다. Windows 명령 프롬프트에서 그 폴더를 열고 다음과 같이 원래 ZIP을 복원한다.
+
+```bat
+copy /b android-generalization-pr34-models.zip.001+android-generalization-pr34-models.zip.002 android-generalization-pr34-models.zip
+```
+
+준비용 PC에서 저장소 루트로 이동해 다음 명령을 실행한다.
+
+```sh
+cd ai
+python -m scripts.install_pr34_model_bundle --archive /path/to/android-generalization-pr34-models.zip --out runtime/pr34-generalization-models
+```
+
+이 명령은 PC에 검증된 모델 디렉터리를 준비한다. Android 개발 빌드를 설치한 뒤 아래 기기 측정 명령의 `--generalization`에 이 디렉터리를 지정하면 측정 앱의 전용 저장소에 모델을 배치한다. APK 빌드와 모델 배치는 별도 단계다.
+
+### 원본에서 Android 모델 다시 만들기
+
+`generalization-v13-cleaner-v22-portable.zip`을 풀고 아래 순서로 진행한다. 분류기는 FP32 ONNX, 4B Cleaner는 Q4_K_M 기본 모델과 FP16 LoRA 어댑터를 사용한다.
 
 1. 준비용 PC에 `ai/requirements-generalization-export.txt`를 설치한다. 추가 학습은 필요 없다.
 2. 공식 llama.cpp의 `convert_lora_to_gguf.py`로 `cleaner-v22/adapter`를 FP16 GGUF로 변환한다. 검증에 사용한 변환기 버전은 b11926이다. 원본은 `nvidia/Privasis-Cleaner-4B` revision `187da88fea4faaaf64566a713dc6b776ec79b820`이다. 원본 GGUF는 `mradermacher/Privasis-Cleaner-4B-GGUF`의 `Privasis-Cleaner-4B.Q4_K_M.gguf`를 사용한다.
@@ -34,7 +64,7 @@ python -m scripts.prepare_generalization_android \
 
 기존 `openBackgroundPipeline()`로 마스킹 준비·확정을 수행하고 그 파이프라인으로 `openBackgroundConversation()`을 연다. `send()`, `amendMemory()`, `diaryEdit()`가 공통 일반화 경계를 거친다. 모델이 없거나 로드/추론/검사에 실패하면 원문으로 대체하지 않고 요청을 중단한다. 사용자 화면은 이 오류를 처리해야 한다.
 
-Android 네이티브 모듈에서 ONNX Runtime CPU로 분류하고, 별도의 llama.cpp CPU 컨텍스트로 4B와 LoRA를 실행한다. GPU/NPU 가속은 이 경로에 켜져 있지 않다. 모델은 첫 필요 시 준비하며 `localGeneralization.cancel()`로 Cleaner를 취소하고 `await localGeneralization.unload()`로 두 모델을 해제한다. 앱 백그라운드 전환/메모리 압박 시 이 해제 API를 연결한다. Qwen/E5/NER와 동시 상주하는 비용은 기기별로 측정해야 한다.
+FP32 분류기는 ONNX Runtime CPU로 실행한다. 4B Cleaner와 LoRA는 실제 Vulkan GPU를 선택해 가중치와 어텐션 연산을 올린다. GPU 메모리에 모델 가중치가 배치된 경우에만 `backend: vulkan`을 보고한다. 지원 GPU가 없거나 CPU 전용 빌드에서는 CPU를 사용하고 이유를 기록한다. 선택한 GPU에서 모델을 불러오지 못하면 오류로 전송을 보류한다. 모델은 첫 필요 시 준비하며 `localGeneralization.cancel()`로 Cleaner를 취소하고 `await localGeneralization.unload()`로 두 모델을 해제한다. 앱 백그라운드 전환/메모리 압박 시 이 해제 API를 연결한다. Qwen/E5/NER와 동시 상주하는 비용은 기기별로 측정해야 한다.
 
 분류기 최대 입력은 특수 토큰 포함 128토큰이다. 문장 경계로 나누되, 한 문장이 제한을 넘으면 뒷부분을 버리지 않고 차단한다. 4B는 4096 문맥, 최대 출력 512토큰, 120초 시간 제한을 사용한다. 토큰의 표기·반복 횟수·순서와 연락처 형식을 검사한다.
 
@@ -102,3 +132,5 @@ Samsung Remote Test Lab에서는 RDB 연결 후 위 명령에 `--rtl`을 추가�
 ## 남은 한계
 
 형식 검사를 통과해도 세부 단서가 남거나 문장의 의미가 바뀔 수 있다. 기기 실행 결과와 의미 평가 결과를 별도로 기록한다.
+
+단말 결과의 `cleanerPlacement`는 Cleaner의 실행 장치, 모델 가중치의 GPU 바이트 수, CPU 대체 사유를 담는다. 해당 모델을 불러오기 전과 해제 후에는 `null`이다. 이름 판정 Qwen의 배치는 별도 `qwen` 필드에 기록한다. Android 계측 테스트를 `-e requireVulkan true`로 실행하면 Cleaner가 실제 GPU에 가중치를 배치하고 토큰을 유지한 답을 생성해야 통과한다.

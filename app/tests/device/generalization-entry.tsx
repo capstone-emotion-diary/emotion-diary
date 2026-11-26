@@ -145,6 +145,7 @@ async function sample(
     classify,
     cleanMs,
     qwen: localIdentity.getLoadedModelInfo(),
+    cleanerPlacement: await localGeneralization.getCleanerPlacement(),
     expectedFacts: probe.expectedFacts,
     forbiddenReversals: probe.forbiddenReversals,
   };
