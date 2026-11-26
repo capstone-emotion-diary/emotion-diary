@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { storage, pipeline } from '../support/background.mjs';
 import { testGeneralizer } from '../support/generalization.mjs';
+import { createLocalGeneralizer } from '../../modules/local-identity/generalization.ts';
 import {
   BackgroundConversation,
   conversationTransport,
@@ -117,6 +118,29 @@ try {
   );
   assert.equal(replacement.revision, 1);
   await limitClient.close(limitSid, 'finished');
+  // A dropped phone token must not leave stale refs that the real API rejects.
+  const tokenClient = client(
+    createLocalGeneralizer({
+      identity: 'http-token-forward',
+      classify: async () => ({ score: 1, truncated: false }),
+      clean: async (text) => text.replace('[PHONE_001]', '연락처'),
+    }),
+  );
+  const tokenSid = await tokenClient.create('token-forward');
+  await tokenClient.prepare(
+    tokenSid,
+    'drop-phone',
+    '합성민수의 연락처는 010-0000-0000이다.',
+    span,
+  );
+  const tokenResult = await tokenClient.finalizeAndSend(tokenSid, 'drop-phone');
+  assert.equal(tokenResult.revision, 1);
+  assert.equal(
+    (await tokenClient.show(tokenSid)).turns[0].user.masked_text.includes(
+      '[PHONE_001]',
+    ),
+    false,
+  );
   console.log(
     JSON.stringify({
       status: 'passed',

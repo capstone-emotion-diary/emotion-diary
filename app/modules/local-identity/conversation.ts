@@ -12,6 +12,7 @@ import type { Binding, ChatSession, Outbox } from './conversation-types.ts';
 import {
   unavailableGeneralizer,
   validateGeneralization,
+  generalizedRefs,
 } from './generalization.ts';
 import type { LocalGeneralizer } from './generalization.ts';
 
@@ -330,10 +331,20 @@ export class BackgroundConversation {
         const current = await this.messageSource(state, sid, requestId);
         if (this.generalizer.identity !== version || current.source !== source)
           throw new Error('request_id_conflict');
-        const message = current.cached?.message ?? candidate;
+        const generated = current.cached?.message ?? candidate;
+        const message = {
+          ...generated,
+          entity_refs: generalizedRefs(generated.masked_text),
+        };
         const input = current.input;
         validateGeneralization(input, message.masked_text);
-        if (stableJson({ ...message, masked_text: input }) !== source)
+        if (
+          stableJson({
+            ...message,
+            masked_text: input,
+            entity_refs: JSON.parse(source).entity_refs,
+          }) !== source
+        )
           throw new Error('invalid_generalization_payload');
         await this.pipeline.assertGeneralizedEntities(
           input,

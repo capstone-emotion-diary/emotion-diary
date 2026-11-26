@@ -182,6 +182,36 @@ test('generalize only the masked payload; persist output across retry and SQLite
   );
 });
 
+test('token loss and casing changes are sent verbatim with rebuilt refs, including retries', async (t) => {
+  for (const changed of ['연락처', '[Phone_001]']) {
+    const generalizer = createLocalGeneralizer({
+      identity: `token-forward-${changed}`,
+      classify: async () => ({ score: 1, truncated: false }),
+      clean: async (text) => text.replace('[PHONE_001]', changed),
+    });
+    const f = setup(t, async () => [], generalizer);
+    const sid = await f.chat.create('create');
+    await f.chat.prepare(
+      sid,
+      'changed-token',
+      '합성민수의 연락처는 010-0000-0000이다.',
+      spans,
+    );
+    await f.chat.finalizeAndSend(sid, 'changed-token');
+    const wire = f.remote.wires.find(
+      (w) => w?.message?.request_id === 'changed-token',
+    );
+    assert.equal(
+      wire.message.masked_text,
+      `[PERSON_001]의 연락처는 ${changed}이다.`,
+    );
+    assert.deepEqual(wire.message.entity_refs, [
+      { type: 'PERSON', token: '[PERSON_001]' },
+    ]);
+    await f.reopen().chat.send(sid, 'changed-token');
+  }
+});
+
 test('generalization failure produces no turn, memory amendment or diary edit HTTP request', async (t) => {
   const f = setup(t, undefined, {
     identity: 'missing-model-test',
