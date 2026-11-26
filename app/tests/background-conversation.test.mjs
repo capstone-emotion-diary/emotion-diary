@@ -142,6 +142,68 @@ function setup(t, detectEntities) {
 }
 const spans = [{ type: 'PERSON', surface: '합성민수', start: 0, end: 4 }];
 
+test('diary render corrects person/org particles only, across draft, view and confirmation', async (t) => {
+  const f = setup(t, async () => []);
+  await f.mask.register('user-a', 'PERSON', '민수');
+  await f.mask.register('user-a', 'ORGANIZATION', '서울대병원');
+  await f.mask.register('user-a', 'PHONE', '010-0000-0002');
+  await f.mask.register('user-a', 'EMAIL', 'sample@example.com');
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '오늘은 기록을 정리했다.', []);
+  const reply = await f.chat.finalizeAndSend(sid, 'turn');
+  assert.equal(reply.restored_text, '민수과 발표했군요.'); // Chat replies are unchanged.
+  const masked =
+    '[PERSON_001]과 [ORG_001]는 조용했다. [PHONE_001]은 [EMAIL_001]으로 적었다.';
+  const expected =
+    '민수와 서울대병원은 조용했다. 010-0000-0002은 sample@example.com으로 적었다.';
+  const refs = [
+    { type: 'EMAIL', token: '[EMAIL_001]' },
+    { type: 'ORGANIZATION', token: '[ORG_001]' },
+    { type: 'PERSON', token: '[PERSON_001]' },
+    { type: 'PHONE', token: '[PHONE_001]' },
+  ];
+  const normal = f.remote.request;
+  f.remote.request = async (method, path, body) => {
+    if (path.includes('/diary-draft'))
+      return {
+        draft_id: 'draft',
+        draft_revision: 1,
+        source_revision: 1,
+        status: path.endsWith('/confirm') ? 'confirmed' : 'draft',
+        entry_id: path.endsWith('/confirm') ? 'entry' : null,
+        masked_text: masked,
+        allowed_entity_refs: refs,
+        source_request_ids: ['turn'],
+        generation_mode: 'user_excerpt',
+      };
+    return normal(method, path, body);
+  };
+  const draft = await f.chat.diaryDraft(sid, 'draft');
+  const { chat } = f.reopen();
+  for (const result of [
+    draft,
+    await chat.diaryView(sid),
+    await chat.diaryConfirm(sid, 'draft', 1, 'confirm', ['turn']),
+  ]) {
+    assert.equal(result.restored_text, expected);
+    assert.equal(result.masked_text, masked);
+    assert.deepEqual(result.allowed_entity_refs, refs);
+  }
+  assert.equal((await chat.diaryView(sid)).restored_text, expected);
+  f.remote.request = async () => ({
+    draft_id: 'draft',
+    draft_revision: 1,
+    source_revision: 1,
+    status: 'draft',
+    entry_id: null,
+    masked_text: '[PERSON_999]과 갔다.',
+    allowed_entity_refs: [{ type: 'PERSON', token: '[PERSON_999]' }],
+    source_request_ids: ['turn'],
+    generation_mode: 'user_excerpt',
+  });
+  await assert.rejects(chat.diaryView(sid), /generated_token_not_allowed/);
+});
+
 test('raw Android turn detects names and organizations, masks contacts and sends only tokens', async (t) => {
   let calls = 0;
   const f = setup(t, async (view) => {

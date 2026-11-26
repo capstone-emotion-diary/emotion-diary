@@ -1,5 +1,6 @@
 /** Headless adapter: raw names and recovery snapshots stay in local SQLite. */
 import { assertMaskedContacts, contactSpans, stableJson } from './pipeline.ts';
+import { restoreDiaryTokens } from './diary-restoration.ts';
 import type { BackgroundPipeline } from './pipeline.ts';
 import type {
   Confirmation,
@@ -368,6 +369,7 @@ export class BackgroundConversation {
     text: unknown,
     bindings: Record<string, Binding>,
     allowed: string[],
+    correctDiaryParticles = false,
   ) {
     if (
       typeof text !== 'string' ||
@@ -379,11 +381,14 @@ export class BackgroundConversation {
       throw new Error('invalid_conversation_reply');
     const { state } = await this.storage.read(this.scope);
     this.checkBindings(state, bindings);
-    return text.replace(tokenPattern, (token) => {
+    const resolve = (token: string) => {
       if (!allowed.includes(token) || !bindings[token])
         throw new Error('generated_token_not_allowed');
       return bindings[token].canonical;
-    });
+    };
+    return correctDiaryParticles
+      ? restoreDiaryTokens(text, resolve)
+      : text.replace(tokenPattern, resolve);
   }
   private async restoreTurn(
     sid: string,
@@ -673,6 +678,7 @@ export class BackgroundConversation {
       row.masked_text,
       bindings,
       Object.keys(bindings),
+      true,
     );
     await this.change((state) => {
       const session = this.session(state, sid);
