@@ -1,3 +1,4 @@
+import type { SentContent } from './sendCheck';
 import type { DiaryStatus } from '../diary/types';
 import type { ConversationStyle } from './styles';
 
@@ -9,6 +10,7 @@ export type LocalMessage = {
   text: string;
   // 내 메시지: 개인정보를 가려서 서버로 보냈으면 true("가려서 보냄")
   masked?: boolean;
+  sentContent?: SentContent;
   // AI 답: 참고한 지난 대화 수(서버 memory.sources 개수, 최대 3)
   memorySources?: number;
   // 내 메시지: 02-1 보내기 전 확인 시트가 열려 있는 동안 true

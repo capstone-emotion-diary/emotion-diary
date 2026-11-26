@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -17,6 +17,7 @@ import LockIcon from '../assets/icons/lock.svg';
 import RefreshIcon from '../assets/icons/refresh.svg';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
+import { SentContentSheet } from '../components/SentContentSheet';
 import { ChatBubble } from '../components/ChatBubble';
 import { Composer } from '../components/Composer';
 import { SafetyCard } from '../components/SafetyCard';
@@ -26,6 +27,7 @@ import {
   type LocalConversation,
   type LocalMessage,
 } from '../conversation/local';
+import type { SentContent } from '../conversation/sendCheck';
 import { errorView } from '../conversation/errors';
 import { styleInfo } from '../conversation/styles';
 import { keepAll } from '../theme/text';
@@ -36,8 +38,8 @@ type ConversationScreenProps = {
   onBack: () => void;
   onSettings: () => void;
   // 없으면 입력창 대신 안내를 보여준다(끝난 대화·개발용 예시).
-  onSend?: (text: string) => void;
-  // 03 보낸 내용 보기가 생기면 넘긴다. 없으면 "보낸 내용 보기"는 준비 중이다.
+  onSend?: (content: SentContent) => void;
+  // 03 시트를 열 때 선택한 말풍선의 ID를 넘긴다.
   onViewSent?: (messageId: string) => void;
   // 서버와 연결되면 넘긴다(05 일기 초안으로 이동). 없으면 준비 중이다.
   onWrapUp?: () => void;
@@ -63,6 +65,10 @@ export function ConversationScreen({
   onCloseSafety,
 }: ConversationScreenProps) {
   const scroll = useRef<ScrollView>(null);
+  const [viewingId, setViewingId] = useState<string>();
+  const content = conversation.messages.find(
+    (m) => m.id === viewingId,
+  )?.sentContent;
   const info = styleInfo(conversation.style);
   const closed = conversation.status === 'closed';
   const hasUserMessage = conversation.messages.some((m) => m.from === 'user');
@@ -98,7 +104,11 @@ export function ConversationScreen({
             <Message
               key={message.id}
               message={message}
-              onViewSent={onViewSent && (() => onViewSent(message.id))}
+              onViewSent={
+                message.sentContent
+                  ? () => setViewingId(message.id)
+                  : onViewSent && (() => onViewSent(message.id))
+              }
               onErrorAction={onErrorAction && (() => onErrorAction(message.id))}
             />
           ))}
@@ -138,6 +148,15 @@ export function ConversationScreen({
           </>
         )}
       </KeyboardAvoidingView>
+      {content && (
+        <SentContentSheet
+          key={viewingId}
+          visible
+          localReview
+          {...content}
+          onClose={() => setViewingId(undefined)}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -226,29 +245,25 @@ function Message({
         </Text>
       </View>
     );
-  else if (isUser && message.masked)
-    meta = (
+  else if (isUser && (message.sentContent || message.masked))
+    meta = onViewSent ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="보낸 내용 보기"
+        onPress={onViewSent}
+        hitSlop={6}
+        style={[styles.meta, styles.metaUser]}
+      >
+        <LockIcon width={12} height={12} color={colors.textTertiary} />
+        <Text style={[typography.caption, styles.link]}>보낸 내용 보기</Text>
+      </Pressable>
+    ) : (
       <View style={[styles.meta, styles.metaUser]}>
         <LockIcon width={12} height={12} color={colors.textTertiary} />
-        <Text style={[typography.caption, styles.tertiary]}>가려서 보냄 ·</Text>
-        {onViewSent ? (
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={onViewSent}
-          >
-            <Text style={[typography.captionStrong, styles.link]}>
-              보낸 내용 보기
-            </Text>
-          </Pressable>
-        ) : (
-          <>
-            <Text style={[typography.caption, styles.tertiary]}>
-              보낸 내용 보기
-            </Text>
-            <Badge tone="neutral" label="준비 중" />
-          </>
-        )}
+        <Text style={[typography.caption, styles.tertiary]}>
+          가려서 보냄 · 보낸 내용 보기
+        </Text>
+        <Badge tone="neutral" label="준비 중" />
       </View>
     );
   else if (!isUser && sources > 0)
@@ -264,7 +279,19 @@ function Message({
   const blocked = error?.kind === 'blocked' || error?.kind === 'failed';
   const bubble = (
     <View style={[styles.bubbleWrap, blocked && styles.dimmed]}>
-      <ChatBubble hug from={message.from} text={message.text} />
+      <ChatBubble
+        hug
+        from={message.from}
+        text={message.text}
+        onPress={
+          isUser &&
+          !message.checking &&
+          !error &&
+          (message.sentContent || message.masked)
+            ? onViewSent
+            : undefined
+        }
+      />
     </View>
   );
   if (!meta) return bubble;

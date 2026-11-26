@@ -4,6 +4,7 @@ import { maskSelection, type WordSelection } from '../conversation/review';
 import type {
   MaskedPart,
   MaskItem,
+  SentContent,
   WhoCheck,
   WhoChoice,
 } from '../conversation/sendCheck';
@@ -17,7 +18,7 @@ type Props = {
   initialChoice?: WhoChoice;
   initialPickerId?: string;
   onCancel: () => void;
-  onConfirm: (text: string) => void;
+  onConfirm: (content: SentContent) => void;
 };
 
 export function MessageReview({
@@ -108,9 +109,12 @@ export function MessageReview({
         onMaskWord={setSelection}
         onCancel={onCancel}
         onSend={() =>
-          onConfirm(
-            shown.map((p) => (p.kind === 'mask' ? p.sent : p.text)).join(''),
-          )
+          onConfirm({
+            parts: shown.map((p) =>
+              p.kind === 'suggestion' ? { kind: 'text', text: p.text } : p,
+            ),
+            items,
+          })
         }
       />
       {selection && (

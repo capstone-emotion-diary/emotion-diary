@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { SentContent } from './sendCheck';
 import { localId, type LocalConversation } from './local';
 import { DEFAULT_STYLE, type ConversationStyle } from './styles';
 
@@ -15,7 +16,7 @@ type ConversationsValue = {
   // 시트를 다시 열면 지난번에 고른 방식이 먼저 선택돼 있다(앱을 껐다 켜면 처음 값).
   lastStyle: ConversationStyle;
   start: (style: ConversationStyle) => string;
-  send: (id: string, text: string) => void;
+  send: (id: string, content: SentContent) => void;
 };
 
 const ConversationsContext = createContext<ConversationsValue | null>(null);
@@ -38,17 +39,23 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
     return conversation.id;
   }, []);
 
-  const send = useCallback((id: string, text: string) => {
+  const send = useCallback((id: string, sentContent: SentContent) => {
+    const text = sentContent.parts
+      .map((p) => (p.kind === 'mask' ? p.sent : p.text))
+      .join('');
+    const message = {
+      id: localId('message'),
+      from: 'user' as const,
+      text,
+      sentContent,
+    };
     setConversations((list) =>
       list.map((c) =>
         c.id === id
           ? {
               ...c,
               lastAt: new Date(),
-              messages: [
-                ...c.messages,
-                { id: localId('message'), from: 'user', text },
-              ],
+              messages: [...c.messages, message],
             }
           : c,
       ),

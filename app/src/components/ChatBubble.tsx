@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { keepAll } from '../theme/text';
 import { colors, typography } from '../theme/tokens';
@@ -8,13 +8,24 @@ type ChatBubbleProps = {
   text: string;
   // 대화 화면처럼 글 길이에 맞춰 줄이고 싶을 때. 기본은 Figma의 고정 너비 248.
   hug?: boolean;
+  onPress?: () => void;
 };
 
 // Figma ChatBubble 컴포넌트: 너비 248, 말한 쪽 아래 모서리만 6.
-export function ChatBubble({ from, text, hug = false }: ChatBubbleProps) {
+export function ChatBubble({
+  from,
+  text,
+  hug = false,
+  onPress,
+}: ChatBubbleProps) {
   const isAi = from === 'ai';
+  const Bubble = onPress ? Pressable : View;
   return (
-    <View
+    <Bubble
+      onPress={onPress}
+      onLongPress={onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityHint={onPress ? '보낸 내용 보기' : undefined}
       style={[styles.bubble, isAi ? styles.ai : styles.user, hug && styles.hug]}
     >
       {/* 한국어가 단어 중간에서 줄바꿈되지 않게 한다(웹 keep-all, iOS hangul-word). */}
@@ -28,7 +39,7 @@ export function ChatBubble({ from, text, hug = false }: ChatBubbleProps) {
       >
         {text}
       </Text>
-    </View>
+    </Bubble>
   );
 }
 
