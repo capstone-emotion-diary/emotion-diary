@@ -1,0 +1,209 @@
+import type { FC } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { SvgProps } from 'react-native-svg';
+
+import AlertIcon from '../assets/icons/alert.svg';
+import ChevronIcon from '../assets/icons/chevron-right.svg';
+import EyeIcon from '../assets/icons/eye.svg';
+import InfoIcon from '../assets/icons/info.svg';
+import LockIcon from '../assets/icons/lock.svg';
+import ShieldIcon from '../assets/icons/shield.svg';
+import TrashIcon from '../assets/icons/trash.svg';
+import UsersIcon from '../assets/icons/users.svg';
+import { Badge } from '../components/Badge';
+import { TopBar } from '../components/TopBar';
+import { colors, radius, typography } from '../theme/tokens';
+
+type Row = {
+  title: string;
+  description: string;
+  Icon: FC<SvgProps>;
+  // 없으면 아직 화면이 없는 항목이라 누를 수 없고 "준비 중"으로 보인다.
+  onPress?: () => void;
+};
+
+type SettingsScreenProps = {
+  onBack: () => void;
+  onSensitive: () => void;
+};
+
+// 08 설정. 민감정보 처리(08-1)만 화면이 있고, 나머지는 디자인이 나오면 연결한다.
+export function SettingsScreen({ onBack, onSensitive }: SettingsScreenProps) {
+  const sections: { title: string; rows: Row[] }[] = [
+    {
+      title: '개인정보 보호',
+      rows: [
+        {
+          title: '인물 확인 방식',
+          description: '문맥 연결 · 모델이 판단하고 애매하면 물어봐요',
+          Icon: UsersIcon,
+        },
+        {
+          title: '위험 내용 안내',
+          description:
+            '힘든 마음이 보이면 상담 창구를 알려줘요 · 폰 안에서만 확인',
+          Icon: ShieldIcon,
+        },
+        {
+          title: '보낸 내용 보기',
+          description: '보내기 전: 애매할 때만 · 보낸 뒤: 자물쇠 아이콘',
+          Icon: EyeIcon,
+        },
+        {
+          title: '민감정보 처리',
+          description: '건강·종교·정치 성향 등 · 기본: 뜻만 남기기',
+          Icon: AlertIcon,
+          onPress: onSensitive,
+        },
+      ],
+    },
+    {
+      title: '계정',
+      rows: [
+        {
+          title: '로그인·계정',
+          description: '로그인한 이메일 · 로그아웃',
+          Icon: LockIcon,
+        },
+      ],
+    },
+    {
+      title: '정보',
+      rows: [
+        {
+          title: '내 이야기는 어디까지 나가나요?',
+          description: '가린 문장만 서버와 AI로 가요',
+          Icon: InfoIcon,
+        },
+        {
+          title: '이 폰의 대응표 지우기',
+          description: '지우면 지난 기억을 이름으로 볼 수 없어요',
+          Icon: TrashIcon,
+        },
+      ],
+    },
+  ];
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <TopBar title="설정" onBack={onBack} />
+      <ScrollView contentContainerStyle={styles.content}>
+        {sections.map((section) => (
+          <View key={section.title} style={styles.section}>
+            <Text style={[typography.captionStrong, styles.sectionTitle]}>
+              {section.title}
+            </Text>
+            <View style={styles.card}>
+              {section.rows.map((row, index) => (
+                <SettingsRow key={row.title} row={row} first={index === 0} />
+              ))}
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function SettingsRow({ row, first }: { row: Row; first: boolean }) {
+  const enabled = Boolean(row.onPress);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !enabled }}
+      disabled={!enabled}
+      onPress={row.onPress}
+      style={({ pressed }) => [
+        styles.row,
+        !first && styles.divider,
+        pressed && styles.pressed,
+      ]}
+    >
+      <row.Icon
+        width={22}
+        height={22}
+        color={enabled ? colors.textSecondary : colors.textTertiary}
+      />
+      <View style={styles.rowText}>
+        <View style={styles.titleRow}>
+          <Text
+            style={[
+              typography.titleSmall,
+              { color: enabled ? colors.textPrimary : colors.textSecondary },
+            ]}
+          >
+            {row.title}
+          </Text>
+          {!enabled && <Badge tone="neutral" label="준비 중" />}
+        </View>
+        <Text style={[typography.caption, styles.description]}>
+          {row.description}
+        </Text>
+      </View>
+      {/* 설명 줄 너비를 Figma와 맞추려고 화살표 자리는 항상 둔다. */}
+      <View style={styles.chevron}>
+        {enabled && (
+          <ChevronIcon width={20} height={20} color={colors.textTertiary} />
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bgCanvas,
+  },
+  content: {
+    gap: 20,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 24,
+  },
+  section: {
+    gap: 8,
+  },
+  sectionTitle: {
+    color: colors.textSecondary,
+  },
+  card: {
+    borderRadius: radius.r16,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    backgroundColor: colors.bgSurface,
+    overflow: 'hidden',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+  divider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.borderDefault,
+  },
+  pressed: {
+    backgroundColor: colors.bgSubtle,
+  },
+  rowText: {
+    flex: 1,
+    gap: 2,
+  },
+  description: {
+    color: colors.textTertiary,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 6,
+    rowGap: 4,
+  },
+  chevron: {
+    width: 20,
+  },
+});

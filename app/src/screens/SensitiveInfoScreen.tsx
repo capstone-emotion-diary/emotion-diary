@@ -1,0 +1,149 @@
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ChoicePill } from '../components/ChoicePill';
+import { MaskCover } from '../components/MaskCover';
+import { TopBar } from '../components/TopBar';
+import {
+  useSettings,
+  type SensitiveCategory,
+  type SensitiveMode,
+} from '../settings/SettingsContext';
+import { colors, radius, typography } from '../theme/tokens';
+
+type Category = {
+  key: SensitiveCategory;
+  title: string;
+  example: string;
+  // 뜻만 남기기를 골랐을 때 서버로 가는 대체 문구.
+  meaning: string;
+};
+
+const CATEGORIES: readonly Category[] = [
+  {
+    key: 'health',
+    title: '건강·정신건강',
+    example: '우울증 약',
+    meaning: '복용 중인 약',
+  },
+  {
+    key: 'religion',
+    title: '종교·신념',
+    example: '○○교회 수련회',
+    meaning: '종교 모임',
+  },
+  {
+    key: 'politics',
+    title: '정치 성향·노조·정당',
+    example: '○○당 집회',
+    meaning: '모임 활동',
+  },
+  {
+    key: 'other',
+    title: '성생활·범죄경력·유전정보 등',
+    example: '(내용)',
+    meaning: '개인적인 일',
+  },
+];
+
+const MODES: readonly { key: SensitiveMode; label: string }[] = [
+  { key: 'mask', label: '가리기' },
+  { key: 'meaning', label: '뜻만 남기기' },
+  { key: 'notify', label: '알려주기만' },
+];
+
+function sentAs(category: Category, mode: SensitiveMode) {
+  if (mode === 'mask') return '[민감정보]';
+  if (mode === 'meaning') return category.meaning;
+  return category.example;
+}
+
+// 08-1 민감정보 처리: 종류마다 서버로 보낼 때 어떻게 바꿀지 고른다.
+export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
+  const { sensitive, setSensitive } = useSettings();
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <TopBar title="민감정보 처리" onBack={onBack} />
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={[typography.bodyMedium, styles.intro]}>
+          건강·종교 같은 정보는 이름보다 더 조심해야 해요. 종류마다 서버로 보낼
+          때 어떻게 바꿀지 고를 수 있어요.
+        </Text>
+        {CATEGORIES.map((category) => {
+          const mode = sensitive[category.key];
+          return (
+            <View key={category.key} style={styles.card}>
+              <Text style={[typography.titleSmall, styles.title]}>
+                {category.title}
+              </Text>
+              <View style={styles.exampleRow}>
+                <Text style={[typography.caption, styles.example]}>
+                  {category.example} →
+                </Text>
+                <MaskCover type="SENSITIVE" label={sentAs(category, mode)} />
+              </View>
+              <View accessibilityRole="radiogroup" style={styles.pills}>
+                {MODES.map((item) => (
+                  <ChoicePill
+                    key={item.key}
+                    label={item.label}
+                    selected={mode === item.key}
+                    onPress={() => setSensitive(category.key, item.key)}
+                  />
+                ))}
+              </View>
+            </View>
+          );
+        })}
+        <Text style={[typography.caption, styles.note]}>
+          찾기는 이 폰 안에서만 해요. 놓친 표현은 보내기 전 확인에서 직접 가릴
+          수 있어요. &quot;알려주기만&quot;은 그대로 보내되 보내기 전에
+          알려줘요.
+        </Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bgCanvas,
+  },
+  content: {
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 24,
+  },
+  intro: {
+    color: colors.textSecondary,
+  },
+  card: {
+    gap: 10,
+    padding: 16,
+    borderRadius: radius.r16,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    backgroundColor: colors.bgSurface,
+  },
+  title: {
+    color: colors.textPrimary,
+  },
+  exampleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  example: {
+    color: colors.textTertiary,
+  },
+  pills: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  note: {
+    color: colors.textTertiary,
+  },
+});
