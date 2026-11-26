@@ -8,33 +8,41 @@ import {
   createNativeStackNavigator,
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 
 import { BottomNav } from '../components/BottomNav';
 import { ConversationStyleSheet } from '../components/ConversationStyleSheet';
 import { useConversations } from '../conversation/ConversationsContext';
-import { ComingSoonScreen } from '../screens/ComingSoonScreen';
 import { ConversationListScreen } from '../screens/ConversationListScreen';
 import { ConversationScreen } from '../screens/ConversationScreen';
+import { DiaryDetailScreen } from '../screens/DiaryDetailScreen';
+import { DiaryHomeScreen } from '../screens/DiaryHomeScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { PeopleScreen } from '../screens/PeopleScreen';
 import { SensitiveInfoScreen } from '../screens/SensitiveInfoScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
-import { samplePeople } from '../dev/samples';
+import { sampleDiaries, samplePeople } from '../dev/samples';
+import type { DiaryEntry } from '../diary/types';
 import { colors } from '../theme/tokens';
 
 // 화면 구조
 // Root(스택): 온보딩 → 로그인 → Main(탭) · 설정 · 민감정보 처리
-// Main(탭): 대화(스택: 10 대화 목록 → 01 대화) · 일기 · 인물(07 인물 목록)
+// Main(탭): 대화(스택: 10 대화 목록 → 01 대화)
+//          · 일기(스택: 04 모아보기·04-1 달력 → 05 일기) · 인물(07 인물 목록)
 export type ChatsStackParamList = {
   ConversationList: undefined;
   Conversation: { id: string };
 };
 
+export type DiariesStackParamList = {
+  DiaryHome: undefined;
+  DiaryDetail: { id: string };
+};
+
 export type MainTabParamList = {
   ChatsTab: NavigatorScreenParams<ChatsStackParamList>;
-  DiariesTab: undefined;
+  DiariesTab: NavigatorScreenParams<DiariesStackParamList>;
   PeopleTab: undefined;
 };
 
@@ -49,6 +57,7 @@ export type RootStackParamList = {
 const Root = createNativeStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<MainTabParamList>();
 const Chats = createNativeStackNavigator<ChatsStackParamList>();
+const Diaries = createNativeStackNavigator<DiariesStackParamList>();
 
 // 화면마다 직접 TopBar를 그리므로 기본 헤더는 끈다.
 const noHeader = { headerShown: false } as const;
@@ -113,20 +122,59 @@ function MainTabs({ navigation }: RootProps<'Main'>) {
       screenOptions={{ ...noHeader, tabBarHideOnKeyboard: true }}
     >
       <Tabs.Screen name="ChatsTab" component={ChatsStack} />
-      <Tabs.Screen name="DiariesTab">
-        {() => (
-          <ComingSoonScreen
-            title="일기"
-            message="일기 목록은 준비 중이에요."
-            onSettings={openSettings}
-          />
-        )}
-      </Tabs.Screen>
+      <Tabs.Screen name="DiariesTab" component={DiariesStack} />
       <Tabs.Screen name="PeopleTab">
         {() => <PeopleRoute onSettings={openSettings} />}
       </Tabs.Screen>
     </Tabs.Navigator>
   );
+}
+
+// 일기 탭. 서버 일기 API와 연결되기 전이라 실제 목록은 비어 있다.
+// 개발 빌드에서만 Figma 가상 예시를 켜고 끌 수 있고, 목록과 05 화면이 같은 예시를 본다.
+const DiarySample = createContext({ showing: false, toggle: () => {} });
+
+function useDiaries(): DiaryEntry[] {
+  const { showing } = useContext(DiarySample);
+  return __DEV__ && showing ? sampleDiaries : [];
+}
+
+type DiariesProps<Name extends keyof DiariesStackParamList> =
+  NativeStackScreenProps<DiariesStackParamList, Name>;
+
+function DiariesStack() {
+  const [showing, setShowing] = useState(false);
+  return (
+    <DiarySample.Provider
+      value={{ showing, toggle: () => setShowing((v) => !v) }}
+    >
+      <Diaries.Navigator screenOptions={noHeader}>
+        <Diaries.Screen name="DiaryHome" component={DiaryHomeRoute} />
+        <Diaries.Screen name="DiaryDetail" component={DiaryDetailRoute} />
+      </Diaries.Navigator>
+    </DiarySample.Provider>
+  );
+}
+
+function DiaryHomeRoute({ navigation }: DiariesProps<'DiaryHome'>) {
+  const sample = useContext(DiarySample);
+  return (
+    <DiaryHomeScreen
+      entries={useDiaries()}
+      onOpen={(id) => navigation.navigate('DiaryDetail', { id })}
+      onSettings={() =>
+        navigation.getParent()?.getParent()?.navigate('Settings')
+      }
+      devSample={__DEV__ ? sample : undefined}
+    />
+  );
+}
+
+// 확정은 서버 연결 전이라 onConfirm을 넘기지 않는다(화면에서 준비 중).
+function DiaryDetailRoute({ navigation, route }: DiariesProps<'DiaryDetail'>) {
+  const entry = useDiaries().find((e) => e.id === route.params.id);
+  if (!entry) return null;
+  return <DiaryDetailScreen entry={entry} onBack={() => navigation.goBack()} />;
 }
 
 // 07 인물 목록. 마스킹 모듈의 대응표와 연결되기 전이라 실제 목록은 비어 있다.

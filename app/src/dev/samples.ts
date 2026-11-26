@@ -1,3 +1,4 @@
+import type { DiaryEntry, RestoredSpan } from '../diary/types';
 import type { PeopleEntity } from '../people/labels';
 
 // 개발용 미리보기 예시. __DEV__ 일 때만 화면에 연결한다.
@@ -52,5 +53,57 @@ export const samplePeople: PeopleEntity[] = [
     token: '[ADDRESS_001]',
     status: 'confirmed',
     aliases: [],
+  },
+];
+
+// 본문에서 text가 처음 나오는 자리를 밑줄 부분으로 표시한다.
+function restoredAt(
+  body: string,
+  text: string,
+  type: RestoredSpan['type'],
+  sentAs: string,
+): RestoredSpan {
+  const start = body.indexOf(text);
+  return { start, end: start + text.length, type, sentAs };
+}
+
+const promiseBody =
+  '어제 수정이가 연락했다. 우울증 때문에 저번에 잡은 약속을 못 가겠다고 한다. ' +
+  '보람이랑 셋이 합정역 3번 출구에서 보기로 했는데 아쉽다. ' +
+  '지난번에도 약속 때문에 서운했던 적이 있어서 그 마음이 다시 올라왔다.\n\n' +
+  '그래도 많이 힘든가 보다. 내일은 먼저 안부를 물어봐야겠다.';
+
+// 04 일기 목록(5:214)·04-1 일기 달력(66:651)·05 일기 초안·확정(5:298).
+// Figma 달력이 2025년 11월(1일이 토요일)이라 같은 날짜를 쓴다.
+export const sampleDiaries: DiaryEntry[] = [
+  {
+    id: 'sample-diary-1112',
+    date: new Date(2025, 10, 12),
+    title: '미뤄진 약속',
+    body: promiseBody,
+    status: 'draft',
+    sourceCount: 6,
+    restored: [
+      restoredAt(promiseBody, '우울증', 'SENSITIVE', '건강 문제'),
+      restoredAt(promiseBody, '합정역 3번 출구', 'ADDRESS', '주소 A'),
+    ],
+  },
+  {
+    id: 'sample-diary-1110',
+    date: new Date(2025, 10, 10),
+    title: '오랜만의 저녁',
+    body: '수정이랑 학교 앞에서 저녁을 먹었다. 다음 주 토요일에 등산 가기로 했다.',
+    status: 'stale',
+    sourceCount: 4,
+    restored: [],
+  },
+  {
+    id: 'sample-diary-1108',
+    date: new Date(2025, 10, 8),
+    title: '조금 지친 하루',
+    body: '과제가 몰려서 하루 종일 도서관에 있었다. 저녁엔 서연이랑 통화하며 기분이 나아졌다.',
+    status: 'confirmed',
+    sourceCount: 5,
+    restored: [],
   },
 ];
