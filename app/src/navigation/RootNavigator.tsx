@@ -22,7 +22,12 @@ import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { PeopleScreen } from '../screens/PeopleScreen';
 import { SensitiveInfoScreen } from '../screens/SensitiveInfoScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
-import { sampleDiaries, samplePeople } from '../dev/samples';
+import {
+  sampleConversations,
+  sampleDiaries,
+  samplePeople,
+} from '../dev/samples';
+import type { LocalConversation } from '../conversation/local';
 import type { DiaryEntry } from '../diary/types';
 import { colors } from '../theme/tokens';
 
@@ -197,27 +202,49 @@ function PeopleRoute({ onSettings }: { onSettings: () => void }) {
 type ChatsProps<Name extends keyof ChatsStackParamList> =
   NativeStackScreenProps<ChatsStackParamList, Name>;
 
+// 대화 탭. 실제 대화는 이번 실행에서 시작한 것만 있다(서버 연결 전).
+// 개발 빌드에서만 Figma 가상 예시(진행 중 1개 + 끝난 대화 3개)를 목록 뒤에 붙인다.
+const ChatSample = createContext({ showing: false, toggle: () => {} });
+
+function useChatList(): LocalConversation[] {
+  const { conversations } = useConversations();
+  const { showing } = useContext(ChatSample);
+  return __DEV__ && showing
+    ? [...conversations, ...sampleConversations]
+    : conversations;
+}
+
 function ChatsStack() {
+  const [showing, setShowing] = useState(false);
   return (
-    <Chats.Navigator screenOptions={noHeader}>
-      <Chats.Screen name="ConversationList" component={ConversationListRoute} />
-      <Chats.Screen name="Conversation" component={ConversationRoute} />
-    </Chats.Navigator>
+    <ChatSample.Provider
+      value={{ showing, toggle: () => setShowing((v) => !v) }}
+    >
+      <Chats.Navigator screenOptions={noHeader}>
+        <Chats.Screen
+          name="ConversationList"
+          component={ConversationListRoute}
+        />
+        <Chats.Screen name="Conversation" component={ConversationRoute} />
+      </Chats.Navigator>
+    </ChatSample.Provider>
   );
 }
 
 function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
-  const { conversations, lastStyle, start } = useConversations();
+  const { lastStyle, start } = useConversations();
+  const sample = useContext(ChatSample);
   const [sheetOpen, setSheetOpen] = useState(false);
   return (
     <>
       <ConversationListScreen
-        conversations={conversations}
+        conversations={useChatList()}
         onStartNew={() => setSheetOpen(true)}
         onOpen={(id) => navigation.navigate('Conversation', { id })}
         onSettings={() =>
           navigation.getParent()?.getParent()?.navigate('Settings')
         }
+        devSample={__DEV__ ? sample : undefined}
       />
       <ConversationStyleSheet
         visible={sheetOpen}
@@ -232,15 +259,22 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
   );
 }
 
+// 보내기는 이번 실행에서 시작한 진행 중 대화에만 연결한다(개발용 예시·끝난 대화 제외).
+// 보낸 내용 보기·일기로 정리하기는 아직 연결할 화면·서버가 없어 넘기지 않는다(준비 중).
 function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
   const { conversations, send } = useConversations();
-  const conversation = conversations.find((c) => c.id === route.params.id);
+  const conversation = useChatList().find((c) => c.id === route.params.id);
   if (!conversation) return null;
+  const mine = conversations.some((c) => c.id === conversation.id);
   return (
     <ConversationScreen
       conversation={conversation}
       onBack={() => navigation.goBack()}
-      onSend={(text) => send(conversation.id, text)}
+      onSend={
+        mine && conversation.status === 'active'
+          ? (text) => send(conversation.id, text)
+          : undefined
+      }
       onSettings={() =>
         navigation.getParent()?.getParent()?.navigate('Settings')
       }
