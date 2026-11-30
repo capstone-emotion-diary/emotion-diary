@@ -279,37 +279,6 @@ export const sampleSentParts: MaskedPart[] = sampleSendParts.map((part) =>
     : part,
 );
 
-export const sampleSentItems: MaskItem[] = [
-  {
-    id: 'p1',
-    label: '사람 A',
-    type: 'PERSON',
-    detail: '김수정 (수정이 · 걔)',
-    note: '폰에만',
-  },
-  {
-    id: 'p3',
-    label: '사람 B',
-    type: 'PERSON',
-    detail: '보람',
-    note: '직접 가림',
-  },
-  {
-    id: 's1',
-    label: '건강 문제',
-    type: 'SENSITIVE',
-    detail: '우울증',
-    note: '뜻만 남김',
-  },
-  {
-    id: 'a1',
-    label: '주소 A',
-    type: 'ADDRESS',
-    detail: '합정역 3번 출구',
-    note: '폰에만',
-  },
-];
-
 // 09 오류·재전송(6:576)
 export const sampleErrorConversation: LocalConversation = {
   id: 'sample-conversation-errors',

@@ -82,15 +82,25 @@ test('취소한 원문을 보존하고, 확인한 메시지만 한 번 추가한
   assert.equal(await bubbles.count(), 1);
   assert.equal(await bubbles.textContent(), revised);
   await bubbles.click();
-  await page.getByText('가린 항목이 없어요.', { exact: true }).waitFor();
+  await page.getByRole('dialog').getByText(revised, { exact: true }).waitFor();
 });
 
 test('서로 다르게 가린 두 말풍선은 각각 확정한 문장과 가림 항목만 보여준다', async (t) => {
   const { page, button, input } = await openConversation(t);
   await chooseReviewMode(page, '항상 확인');
   const messages = page.getByLabel('대화 메시지', { exact: true });
-  const first = { word: '민지', type: '사람', rest: '첫째 기록' };
-  const second = { word: '별빛병원', type: '기관', rest: '둘째 기록' };
+  const first = {
+    word: '민지',
+    type: '사람',
+    token: '[PERSON_001]',
+    rest: '첫째 기록',
+  };
+  const second = {
+    word: '별빛병원',
+    type: '기관',
+    token: '[ORG_001]',
+    rest: '둘째 기록',
+  };
 
   for (const entry of [first, second]) {
     await input.fill(`${entry.word} ${entry.rest}`);
@@ -109,29 +119,16 @@ test('서로 다르게 가린 두 말풍선은 각각 확정한 문장과 가림
       .getByRole('button', { name: `${entry.type} ${entry.rest}`, exact: true })
       .click();
     const sheet = page.getByRole('dialog');
-    await sheet.getByText('대화에 보낸 문장', { exact: true }).waitFor();
-    const cover = sheet.getByRole('button', {
-      name: `${entry.type}, 가린 표시`,
-      exact: true,
-    });
-    await cover.waitFor();
-    assert.ok((await sheet.innerText()).includes(entry.rest.split(' ')[0]));
-    assert.equal(await sheet.getByText(entry.word, { exact: true }).count(), 1);
-    assert.ok(!(await sheet.innerText()).includes(other.word));
-    assert.ok(!(await sheet.innerText()).includes(other.rest.split(' ')[0]));
-    assert.equal(
-      await sheet
-        .getByRole('button', { name: `${other.type}, 가린 표시` })
-        .count(),
-      0,
-    );
-    await cover.click();
+    await sheet.getByText('서버로 나가는 문장', { exact: true }).waitFor();
+    // 서버로 나가는 한 줄만 토큰으로 보이고, 원문·다른 말풍선 내용은 없다.
     await sheet
-      .getByRole('button', { name: `${entry.type}, 전송용 표현` })
-      .click();
-    await sheet
-      .getByRole('button', { name: `${entry.word}, 원문, 이 폰에만` })
+      .getByText(`${entry.token} ${entry.rest}`, { exact: true })
       .waitFor();
+    const shown = await sheet.innerText();
+    assert.ok(!shown.includes(entry.word));
+    assert.ok(!shown.includes(other.word));
+    assert.ok(!shown.includes(other.rest.split(' ')[0]));
+    assert.ok(!shown.includes('가려진 항목'));
     await sheet.getByText('닫기', { exact: true }).click();
     await sheet.waitFor({ state: 'hidden' });
   }
@@ -197,6 +194,7 @@ test('확인 방식 전환과 재시작 후에도 같은 문장에 선택한 동
   await email.waitFor();
   assert.equal(await dialog.count(), 0);
   await email.click();
-  await dialog.getByText('대화에 보낸 문장', { exact: true }).waitFor();
-  await dialog.getByText('me@example.test', { exact: true }).waitFor();
+  await dialog.getByText('서버로 나가는 문장', { exact: true }).waitFor();
+  await dialog.getByText('연락처는 [EMAIL_001]', { exact: true }).waitFor();
+  assert.ok(!(await dialog.innerText()).includes('me@example.test'));
 });

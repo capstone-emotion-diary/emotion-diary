@@ -9,6 +9,7 @@ import {
 
 import type { SentContent } from './sendCheck';
 import { localId, type LocalConversation } from './local';
+import { assignWireTokens } from './wireTokens';
 import { DEFAULT_STYLE, type ConversationStyle } from './styles';
 
 type ConversationsValue = {
@@ -63,26 +64,28 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
     return conversation.id;
   }, []);
 
-  const send = useCallback((id: string, sentContent: SentContent) => {
-    const text = sentContent.parts
-      .map((p) => (p.kind === 'mask' ? p.sent : p.text))
-      .join('');
-    const message = {
-      id: localId('message'),
-      from: 'user' as const,
-      text,
-      sentContent,
-    };
+  // 서버에 연결되지 않은 대화(Expo Go·웹)의 보내기.
+  // 말풍선은 지금처럼 가림 표시("사람", "전화")로 보이고,
+  // 03 보낸 내용 보기에는 서버로 나갈 토큰 형태([PERSON_001])가 담긴다.
+  const send = useCallback((id: string, content: SentContent) => {
+    const messageId = localId('message');
     setConversations((list) =>
-      list.map((c) =>
-        c.id === id
-          ? {
-              ...c,
-              lastAt: new Date(),
-              messages: [...c.messages, message],
-            }
-          : c,
-      ),
+      list.map((c) => {
+        if (c.id !== id) return c;
+        const previous = c.messages.flatMap((m) =>
+          m.sentContent ? [m.sentContent] : [],
+        );
+        const sentContent = assignWireTokens(content, previous);
+        const message = {
+          id: messageId,
+          from: 'user' as const,
+          text: sentContent.parts
+            .map((p) => (p.kind === 'mask' ? p.label : p.text))
+            .join(''),
+          sentContent,
+        };
+        return { ...c, lastAt: new Date(), messages: [...c.messages, message] };
+      }),
     );
   }, []);
 

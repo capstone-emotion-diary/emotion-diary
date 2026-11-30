@@ -14,7 +14,6 @@ import {
   sampleSendItems,
   sampleSendParts,
   sampleSendText,
-  sampleSentItems,
   sampleSentParts,
   sampleWho,
 } from './samples';
@@ -109,7 +108,6 @@ export function DevSceneScreen({
         <SentContentSheet
           visible={sheetOpen}
           parts={sampleSentParts}
-          items={sampleSentItems}
           onClose={() => setSheetOpen(false)}
         />
       )}
