@@ -12,7 +12,13 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
-from conversation.prompts import DEFAULT_STYLE, MEMORY_POLICY, STYLES, policy_for
+from conversation.prompts import (
+    DEFAULT_STYLE,
+    MEMORY_POLICY,
+    STYLES,
+    managed_policy_digest,
+    policy_for,
+)
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "prompts/conversation.bedrock.json"
 MANAGED_FIELDS = ("name", "defaultVariant", "variants")
@@ -39,7 +45,7 @@ def prompt_definition(name, configuration, style=DEFAULT_STYLE):
     cache_policy = configuration.get("cachePolicyPrefix", False)
     if not isinstance(cache_policy, bool):
         raise ValueError("invalid_cache_policy_prefix")
-    policy_blocks = [{"text": policy_for(style)}]
+    policy_blocks = [{"text": policy_for(style)}, {"text": MEMORY_POLICY}]
     if cache_policy:
         # Only shared instructions precede the checkpoint. All session data follows.
         policy_blocks.append({"cachePoint": {"type": "default"}})
@@ -63,10 +69,7 @@ def prompt_definition(name, configuration, style=DEFAULT_STYLE):
                         ],
                         "system": [
                             *policy_blocks,
-                            {
-                                "text": MEMORY_POLICY
-                                + "\n과거 기록 데이터:\n{{memory_context}}"
-                            },
+                            {"text": "과거 기록 데이터:\n{{memory_context}}"},
                             {
                                 "text": "허용 토큰: {{allowed_tokens}}\n"
                                 "{{response_guidance}}"
@@ -216,6 +219,7 @@ def main(argv=None):
                 promptId=version["id"],
                 promptVersion=version["version"],
                 promptVersionArn=version["arn"],
+                policyDigest=managed_policy_digest(version["arn"], args.style),
                 sha256=digest,
                 published=published,
                 supportsMemoryContext=True,

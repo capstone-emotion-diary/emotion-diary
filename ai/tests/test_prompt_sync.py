@@ -113,9 +113,10 @@ class StylePromptDefinitionTest(unittest.TestCase):
             blocks = self.system(prompt_definition(name, enabled, style))
             self.assertEqual(
                 blocks,
-                [original[0], {"cachePoint": {"type": "default"}}, *original[1:]],
+                [*original[:2], {"cachePoint": {"type": "default"}}, *original[2:]],
             )
-            self.assertNotIn("{{", blocks[0]["text"])
+            self.assertTrue(all("{{" not in block["text"] for block in blocks[:2]))
+            self.assertIn("{{memory_context}}", blocks[3]["text"])
 
     def test_style_definitions_carry_style_policy(self):
         for style in ("listening", "comforting"):

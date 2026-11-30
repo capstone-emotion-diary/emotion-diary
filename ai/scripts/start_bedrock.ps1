@@ -34,6 +34,7 @@ $env:AWS_DEFAULT_REGION = $Region
 $env:CONVERSATION_PROVIDER = 'bedrock'
 $env:CONVERSATION_BEDROCK_REGION = $Region
 $env:CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT = 'false'
+$env:CONVERSATION_BEDROCK_POLICY_DIGEST = ''
 if ($EnableMemory) {
     $gpuMemory = $MemoryE5Device -eq 'directml'
     $folder = if ($gpuMemory) { 'multilingual-e5-small-portable' } else { 'multilingual-e5-small' }
@@ -75,6 +76,7 @@ if ($DirectModel) {
         }
         $release = Get-Content -Raw -LiteralPath $releasePath | ConvertFrom-Json
         $PromptVersionArn = $release.promptVersionArn
+        $env:CONVERSATION_BEDROCK_POLICY_DIGEST = [string]$release.policyDigest
         if ($release.supportsMemoryContext) {
             $env:CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT = 'true'
         }

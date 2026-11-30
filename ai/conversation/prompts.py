@@ -1,5 +1,7 @@
 """마스킹된 한국어 일기 대화의 시스템 지침."""
 
+import hashlib
+
 from privmask.protocol import PrivacyError, canonical_json
 
 PROMPT_VERSION = "conversation-ko-v20-guided-recall-paper"
@@ -102,6 +104,12 @@ MEMORY_POLICY = """과거 기록은 같은 사용자의 마스킹된 발언 또�
 검색 결과는 허용된 일부 발췌다. 비어 있거나 답이 없으면 물어본 사실만 지금 확인하기 어렵다고 짧게 답한다. 전체 대화에 기록이 없다거나 사용자에게 들은 적이 없다고 단정하지 않는다.
 일상 대화에서는 우선 지금 한 말에 반응한다. 같은 사건의 후일담이면 예전에 사용자가 말한 내용 하나와 지금의 결과를 짧게 잇는다. 오늘 느낀 감정은 사용자가 직접 말할 때만 담는다. 질문으로 이끄는 중이라면 오늘 이야기에서 이어간다. 같은 사람이나 단어만 겹치면 지금 이야기만 듣는다. 사용자가 먼저 화제를 바꾸면 따라간다.
 동일 인물은 동일 토큰으로만 연결한다. recorded_at은 저장 시각이다. 과거 경험을 오늘 일어난 사실로 바꾸지 않는다."""
+
+
+def managed_policy_digest(version_arn, style):
+    """Identify the immutable version and the exact shared instructions it contains."""
+    value = canonical_json([version_arn, policy_for(style), MEMORY_POLICY])
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def messages_for(turns, text, allowed, memories=None, style=DEFAULT_STYLE):
