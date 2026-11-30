@@ -1,6 +1,7 @@
 """AWS Converse 연결. 인증은 SDK에 맡기고 오류의 원문은 반환하지 않는다."""
 
 import json
+import logging
 import time
 
 from privmask.protocol import PrivacyError, canonical_json
@@ -22,6 +23,19 @@ OUTPUT_SCHEMA = {
     "required": ["reply", "action"],
     "additionalProperties": False,
 }
+
+
+def _log_usage(metadata):
+    usage = metadata.get("usage", {})
+    logging.getLogger("uvicorn.error").info(
+        "bedrock_usage input_tokens=%s output_tokens=%s cache_write_tokens=%s "
+        "cache_read_tokens=%s latency_ms=%s",
+        usage.get("inputTokens"),
+        usage.get("outputTokens"),
+        usage.get("cacheWriteInputTokens", 0),
+        usage.get("cacheReadInputTokens", 0),
+        metadata.get("metrics", {}).get("latencyMs"),
+    )
 
 
 def _stream_text(stream, on_text, deadline):
@@ -55,6 +69,7 @@ def _stream_text(stream, on_text, deadline):
                 stop = event["messageStop"]["stopReason"]
                 continue
             elif "metadata" in event:
+                _log_usage(event["metadata"])
                 continue
             raise PrivacyError("invalid_model_response", stage="generation")
     except (BotoCoreError, ClientError, OSError):
@@ -149,7 +164,9 @@ def converse(
             if on_text is not None:
                 stream = client.converse_stream(**body)["stream"]
                 return _stream_text(stream, on_text, deadline)
-            return client.converse(**body)
+            response = client.converse(**body)
+            _log_usage(response)
+            return response
         except (BotoCoreError, ClientError) as exc:
             if outcome_unknown(exc):
                 raise PrivacyError(

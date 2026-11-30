@@ -105,6 +105,18 @@ class StylePromptDefinitionTest(unittest.TestCase):
         )
         self.assertEqual(self.system(default)[0]["text"], POLICY)
 
+    def test_cache_checkpoint_covers_only_the_shared_policy(self):
+        for style in ("guided", "listening", "comforting"):
+            name = f"diary-dev-{style}"
+            original = self.system(prompt_definition(name, CONFIGURATION, style))
+            enabled = dict(CONFIGURATION, cachePolicyPrefix=True)
+            blocks = self.system(prompt_definition(name, enabled, style))
+            self.assertEqual(
+                blocks,
+                [original[0], {"cachePoint": {"type": "default"}}, *original[1:]],
+            )
+            self.assertNotIn("{{", blocks[0]["text"])
+
     def test_style_definitions_carry_style_policy(self):
         for style in ("listening", "comforting"):
             with self.subTest(style=style):

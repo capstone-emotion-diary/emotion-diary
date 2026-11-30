@@ -19,7 +19,7 @@ MANAGED_FIELDS = ("name", "defaultVariant", "variants")
 
 
 def prompt_definition(name, configuration, style=DEFAULT_STYLE):
-    """style별 관리형 템플릿. guided는 기존과 같은 정의(같은 해시)다."""
+    """대화 방식과 모델 설정으로 버전 발행용 CHAT 템플릿을 만든다."""
     if style not in STYLES:
         raise ValueError("invalid_conversation_style")
     # 다른 방식의 지침으로 기존 guided 프롬프트를 덮어쓰지 않도록 이름을 나눈다.
@@ -36,6 +36,13 @@ def prompt_definition(name, configuration, style=DEFAULT_STYLE):
         raise ValueError("invalid_model_id")
     if type(max_tokens) is not int or not 64 <= max_tokens <= 8192:
         raise ValueError("invalid_max_tokens")
+    cache_policy = configuration.get("cachePolicyPrefix", False)
+    if not isinstance(cache_policy, bool):
+        raise ValueError("invalid_cache_policy_prefix")
+    policy_blocks = [{"text": policy_for(style)}]
+    if cache_policy:
+        # Only shared instructions precede the checkpoint. All session data follows.
+        policy_blocks.append({"cachePoint": {"type": "default"}})
     return {
         "name": name,
         "defaultVariant": variant_name,
@@ -55,7 +62,7 @@ def prompt_definition(name, configuration, style=DEFAULT_STYLE):
                             }
                         ],
                         "system": [
-                            {"text": policy_for(style)},
+                            *policy_blocks,
                             {
                                 "text": MEMORY_POLICY
                                 + "\n과거 기록 데이터:\n{{memory_context}}"
