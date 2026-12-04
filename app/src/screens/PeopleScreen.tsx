@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,6 +8,11 @@ import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { MaskCover } from '../components/MaskCover';
 import { TopBar } from '../components/TopBar';
+import { BottomSheet } from '../components/BottomSheet';
+import type {
+  DirectoryEntry,
+  DirectoryDecision,
+} from '../../modules/local-identity/people';
 import {
   linkQuestion,
   maskLabel,
@@ -17,21 +22,27 @@ import {
 import { colors, radius, typography } from '../theme/tokens';
 
 type PeopleScreenProps = {
-  // 폰의 대응표. 마스킹 모듈과 연결되기 전에는 빈 배열이다.
-  entities: PeopleEntity[];
+  entities: (PeopleEntity | DirectoryEntry)[];
+  notice?: string;
+  busy?: boolean;
+  onReview?: (id: string, decision: DirectoryDecision) => Promise<void>;
   onSettings: () => void;
   // 개발 빌드에서만 넘긴다. 빈 상태에 "예시 보기"·예시 화면에 "예시 닫기"를 보여준다.
   devSample?: { showing: boolean; toggle: () => void };
 };
 
 // 07 인물 목록 (F6). 대응표는 폰에서만 보여주고, 서버에는 가림 표시만 간다.
-// "맞아요 / 아니에요, 나누기"는 마스킹 모듈에 확인·분리 기능이 생기기 전까지 준비 중이다.
 // 줄을 눌러 들어갈 상세 화면이 아직 없어서 화살표(>)는 그리지 않는다.
 export function PeopleScreen({
   entities,
   onSettings,
   devSample,
+  notice,
+  busy,
+  onReview,
 }: PeopleScreenProps) {
+  const [splitId, setSplitId] = useState<string>();
+  const selected = entities.find((e) => e.id === splitId);
   const pending = entities.filter((e) => e.status === 'provisional');
   const people = entities.filter(
     (e) => e.status === 'confirmed' && e.type === 'PERSON',
@@ -45,6 +56,11 @@ export function PeopleScreen({
     <SafeAreaView style={styles.screen} edges={['top']}>
       <TopBar title="인물" onSettings={onSettings} />
       <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
+        {notice && (
+          <Text accessibilityRole="alert" style={typography.bodyMedium}>
+            {notice}
+          </Text>
+        )}
         <View style={styles.localOnly}>
           <LockIcon width={16} height={16} color={colors.textSecondary} />
           <Text style={[typography.caption, styles.localOnlyText]}>
@@ -69,10 +85,31 @@ export function PeopleScreen({
                   <Text style={[typography.captionStrong, styles.secondary]}>
                     확인이 필요해요 · {pending.length}
                   </Text>
-                  <Badge tone="neutral" label="준비 중" />
                 </View>
                 {pending.map((entity) => (
-                  <PendingCard key={entity.id} entity={entity} />
+                  <PendingCard
+                    key={entity.id}
+                    entity={entity}
+                    onConfirm={
+                      !busy &&
+                      onReview &&
+                      'editable' in entity &&
+                      entity.editable
+                        ? () => void onReview(entity.id, { action: 'confirm' })
+                        : undefined
+                    }
+                    onSplit={
+                      !busy &&
+                      onReview &&
+                      'mentions' in entity &&
+                      entity.editable &&
+                      entity.mentions.length > 1 &&
+                      (entity.type === 'PERSON' ||
+                        entity.type === 'ORGANIZATION')
+                        ? () => setSplitId(entity.id)
+                        : undefined
+                    }
+                  />
                 ))}
               </>
             )}
@@ -129,6 +166,35 @@ export function PeopleScreen({
           </Pressable>
         )}
       </ScrollView>
+      {selected && 'mentions' in selected && onReview && (
+        <BottomSheet visible onClose={() => setSplitId(undefined)}>
+          <Text accessibilityRole="header" style={typography.titleMedium}>
+            다른 사람이나 기관을 가리킨 문장을 골라 주세요
+          </Text>
+          <Text style={typography.bodyMedium}>
+            고른 언급을 다음 대화부터 별도 대상으로 구분해요. 전에 보낸 문장과
+            일기의 가림 표시는 그대로 보관해요.
+          </Text>
+          <ScrollView style={{ maxHeight: 300 }}>
+            {selected.mentions.map((mention, i) => (
+              <Button
+                key={mention.requestId + ':' + mention.mentionId}
+                fullWidth
+                variant="secondary"
+                label={`${i + 1}. ${mention.context || mention.surface}`}
+                onPress={() => {
+                  setSplitId(undefined);
+                  void onReview(selected.id, {
+                    action: 'split',
+                    requestId: mention.requestId,
+                    mentionId: mention.mentionId,
+                  });
+                }}
+              />
+            ))}
+          </ScrollView>
+        </BottomSheet>
+      )}
     </SafeAreaView>
   );
 }
@@ -167,7 +233,15 @@ function MaskLine({ entity }: { entity: PeopleEntity }) {
   );
 }
 
-function PendingCard({ entity }: { entity: PeopleEntity }) {
+function PendingCard({
+  entity,
+  onConfirm,
+  onSplit,
+}: {
+  entity: PeopleEntity;
+  onConfirm?: () => void;
+  onSplit?: () => void;
+}) {
   return (
     <View style={styles.pending}>
       <View style={styles.row}>
@@ -190,12 +264,19 @@ function PendingCard({ entity }: { entity: PeopleEntity }) {
       </Text>
       <View style={styles.actions}>
         <Button
-          disabled
+          disabled={!onSplit}
+          onPress={onSplit}
           variant="secondary"
           label="아니에요, 나누기"
           style={styles.action}
         />
-        <Button disabled variant="tonal" label="맞아요" style={styles.action} />
+        <Button
+          disabled={!onConfirm}
+          onPress={onConfirm}
+          variant="tonal"
+          label="맞아요"
+          style={styles.action}
+        />
       </View>
     </View>
   );
