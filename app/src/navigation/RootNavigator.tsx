@@ -1,19 +1,37 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useAuth } from '../auth/AuthContext';
-import { SignupScreen } from '../screens/SignupScreen';
-import { AccountScreen } from '../screens/AccountScreen';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {
+  createBottomTabNavigator,
+  type BottomTabNavigationProp,
+} from '@react-navigation/bottom-tabs';
 import {
   NavigationContainer,
   DefaultTheme,
+  useFocusEffect,
   type NavigatorScreenParams,
 } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { ActivityIndicator, Platform, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAuth } from '../auth/AuthContext';
+import { SignupScreen } from '../screens/SignupScreen';
+import { AccountScreen } from '../screens/AccountScreen';
+import {
+  DiaryWorkflowProvider,
+  useDiaryWorkflow,
+} from '../diary/DiaryWorkflow';
+import { Button } from '../components/Button';
+import { TopBar } from '../components/TopBar';
 
 import { ServerHistoryPicker } from '../components/ServerHistoryPicker';
 import { BottomNav } from '../components/BottomNav';
@@ -37,7 +55,7 @@ import type { LocalConversation } from '../conversation/local';
 import { DevPreviewScreen, type DevScene } from '../dev/DevPreviewScreen';
 import { DevSceneScreen } from '../dev/DevSceneScreen';
 import type { DiaryEntry } from '../diary/types';
-import { colors } from '../theme/tokens';
+import { colors, typography } from '../theme/tokens';
 
 // 화면 구조
 // Root(스택): 온보딩 → 로그인 → Main(탭) · 설정 · 민감정보 처리
@@ -46,10 +64,11 @@ import { colors } from '../theme/tokens';
 export type ChatsStackParamList = {
   ConversationList: undefined;
   Conversation: { id: string };
+  ConversationDiary: { sessionId: string; startedAt: string };
 };
 
 export type DiariesStackParamList = {
-  DiaryHome: undefined;
+  DiaryHome: { savedId: string } | undefined;
   DiaryDetail: { id: string };
 };
 
@@ -210,26 +229,27 @@ function SensitiveInfoRoute({ navigation }: RootProps<'SensitiveInfo'>) {
 function MainTabs({ navigation }: RootProps<'Main'>) {
   const openSettings = () => navigation.navigate('Settings');
   return (
-    <Tabs.Navigator
-      tabBar={(props) => <BottomNav {...props} />}
-      screenOptions={{ ...noHeader, tabBarHideOnKeyboard: true }}
-    >
-      <Tabs.Screen name="ChatsTab" component={ChatsStack} />
-      <Tabs.Screen name="DiariesTab" component={DiariesStack} />
-      <Tabs.Screen name="PeopleTab">
-        {() => <PeopleRoute onSettings={openSettings} />}
-      </Tabs.Screen>
-    </Tabs.Navigator>
+    <DiaryWorkflowProvider>
+      <Tabs.Navigator
+        tabBar={(props) => <BottomNav {...props} />}
+        screenOptions={{ ...noHeader, tabBarHideOnKeyboard: true }}
+      >
+        <Tabs.Screen name="ChatsTab" component={ChatsStack} />
+        <Tabs.Screen name="DiariesTab" component={DiariesStack} />
+        <Tabs.Screen name="PeopleTab">
+          {() => <PeopleRoute onSettings={openSettings} />}
+        </Tabs.Screen>
+      </Tabs.Navigator>
+    </DiaryWorkflowProvider>
   );
 }
 
-// 일기 탭. 서버 일기 API와 연결되기 전이라 실제 목록은 비어 있다.
-// 개발 빌드에서만 Figma 가상 예시를 켜고 끌 수 있고, 목록과 05 화면이 같은 예시를 본다.
 const DiarySample = createContext({ showing: false, toggle: () => {} });
 
 function useDiaries(): DiaryEntry[] {
   const { showing } = useContext(DiarySample);
-  return __DEV__ && showing ? sampleDiaries : [];
+  const { entries } = useDiaryWorkflow();
+  return __DEV__ && showing ? [...entries, ...sampleDiaries] : entries;
 }
 
 type DiariesProps<Name extends keyof DiariesStackParamList> =
@@ -251,23 +271,179 @@ function DiariesStack() {
 
 function DiaryHomeRoute({ navigation }: DiariesProps<'DiaryHome'>) {
   const sample = useContext(DiarySample);
+  const { refresh } = useDiaryWorkflow();
+  const { openConversation } = useAuth();
+  const [error, setError] = useState(false);
+  const loadDiaries = useCallback(() => {
+    let active = true;
+    if (Platform.OS === 'android') {
+      setError(false);
+      void openConversation()
+        .then((client) => {
+          if (active) return refresh(client);
+        })
+        .catch(() => {
+          if (active) setError(true);
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [openConversation, refresh]);
+  useFocusEffect(loadDiaries);
   return (
-    <DiaryHomeScreen
-      entries={useDiaries()}
-      onOpen={(id) => navigation.navigate('DiaryDetail', { id })}
-      onSettings={() =>
-        navigation.getParent()?.getParent()?.navigate('Settings')
-      }
-      devSample={__DEV__ ? sample : undefined}
+    <>
+      {error && (
+        <Button label="일기 목록 다시 불러오기" onPress={loadDiaries} />
+      )}
+      <DiaryHomeScreen
+        entries={useDiaries()}
+        onOpen={(id) => navigation.navigate('DiaryDetail', { id })}
+        onSettings={() =>
+          navigation.getParent()?.getParent()?.navigate('Settings')
+        }
+        devSample={__DEV__ ? sample : undefined}
+      />
+    </>
+  );
+}
+
+function DiaryDetailRoute({ navigation, route }: DiariesProps<'DiaryDetail'>) {
+  const entry = useDiaries().find((e) => e.id === route.params.id);
+  if (!entry) return null;
+  return (
+    <DiaryEntryRoute
+      entry={entry}
+      onBack={() => navigation.goBack()}
+      onSavedAndClosed={(savedId) => navigation.popTo('DiaryHome', { savedId })}
     />
   );
 }
 
-// 확정은 서버 연결 전이라 onConfirm을 넘기지 않는다(화면에서 준비 중).
-function DiaryDetailRoute({ navigation, route }: DiariesProps<'DiaryDetail'>) {
-  const entry = useDiaries().find((e) => e.id === route.params.id);
-  if (!entry) return null;
-  return <DiaryDetailScreen entry={entry} onBack={() => navigation.goBack()} />;
+function DiaryEntryRoute({
+  entry,
+  onBack,
+  onSavedAndClosed,
+}: {
+  entry: DiaryEntry;
+  onBack: () => void;
+  onSavedAndClosed: (id: string) => void;
+}) {
+  const { entries, confirm, busy, error, pendingCloseIds } = useDiaryWorkflow();
+  const { finishDiary } = useConversations();
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      return () => {
+        focused.current = false;
+      };
+    }, []),
+  );
+  const connected = entries.some((item) => item.id === entry.id);
+  return (
+    <DiaryDetailScreen
+      key={entry.id}
+      entry={entry}
+      onBack={onBack}
+      busy={connected && busy}
+      error={connected ? error : undefined}
+      pendingClose={pendingCloseIds.has(entry.id)}
+      onConfirm={
+        connected
+          ? (body) => {
+              void confirm(entry.id, body)
+                .then((id) => {
+                  finishDiary(id);
+                  if (focused.current) onSavedAndClosed(id);
+                })
+                .catch(() => {});
+            }
+          : undefined
+      }
+    />
+  );
+}
+
+function ConversationDiaryRoute({
+  navigation,
+  route,
+}: ChatsProps<'ConversationDiary'>) {
+  const { sessionId, startedAt } = route.params;
+  const { entries, generate, error } = useDiaryWorkflow();
+  const { openConversation } = useAuth();
+  const [ready, setReady] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let focused = true;
+    void openConversation()
+      .then((client) => {
+        if (focused) return generate(client, sessionId, new Date(startedAt));
+      })
+      .then(() => {
+        if (focused) setReady(sessionId);
+      })
+      .catch(() => {
+        if (focused) setFailed(true);
+      });
+    return () => {
+      focused = false;
+    };
+  }, [attempt, generate, openConversation, sessionId, startedAt]);
+
+  const entry = entries.find(({ id }) => id === sessionId);
+  const back = () => navigation.goBack();
+  if (ready === sessionId && entry) {
+    return (
+      <DiaryEntryRoute
+        entry={entry}
+        onBack={back}
+        onSavedAndClosed={(savedId) => {
+          const tabs =
+            navigation.getParent<BottomTabNavigationProp<MainTabParamList>>();
+          navigation.popToTop();
+          tabs?.navigate('DiariesTab', {
+            screen: 'DiaryHome',
+            params: { savedId },
+            pop: true,
+          });
+        }}
+      />
+    );
+  }
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+      <TopBar title="일기 완성" onBack={back} />
+      <View style={{ padding: 24, gap: 16 }}>
+        {failed ? (
+          <>
+            <Text accessibilityRole="alert" style={typography.bodyMedium}>
+              {error ?? '일기를 불러오지 못했어요. 다시 시도해 주세요.'}
+            </Text>
+            <Button
+              label="다시 시도"
+              onPress={() => {
+                setFailed(false);
+                setAttempt((count) => count + 1);
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <ActivityIndicator color={colors.brandPrimary} />
+            <Text
+              accessibilityLiveRegion="polite"
+              style={typography.bodyMedium}
+            >
+              오늘의 대화로 일기를 만들고 있어요.
+            </Text>
+          </>
+        )}
+      </View>
+    </SafeAreaView>
+  );
 }
 
 // 07 인물 목록. 마스킹 모듈의 대응표와 연결되기 전이라 실제 목록은 비어 있다.
@@ -314,6 +490,10 @@ function ChatsStack() {
           component={ConversationListRoute}
         />
         <Chats.Screen name="Conversation" component={ConversationRoute} />
+        <Chats.Screen
+          name="ConversationDiary"
+          component={ConversationDiaryRoute}
+        />
       </Chats.Navigator>
     </ChatSample.Provider>
   );
@@ -402,6 +582,18 @@ function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
   return (
     <ConversationScreen
       conversation={conversation}
+      onWrapUp={
+        active &&
+        !conversation.preview &&
+        !conversation.processing &&
+        !conversation.pendingCount
+          ? () =>
+              navigation.navigate('ConversationDiary', {
+                sessionId: conversation.id,
+                startedAt: conversation.startedAt.toISOString(),
+              })
+          : undefined
+      }
       onBack={() => navigation.goBack()}
       onSend={
         active && !conversation.preview

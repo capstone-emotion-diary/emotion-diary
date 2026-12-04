@@ -1,4 +1,3 @@
-import { useAuth } from '../auth/AuthContext';
 import {
   createContext,
   useCallback,
@@ -12,6 +11,7 @@ import {
 import type { PreparedSend, SentContent } from './sendCheck';
 import { localId, type LocalConversation, type LocalMessage } from './local';
 import { newRequestId } from './runtime';
+import { useAuth } from '../auth/AuthContext';
 import { DEFAULT_STYLE, type ConversationStyle } from './styles';
 
 type ConversationsValue = {
@@ -21,6 +21,7 @@ type ConversationsValue = {
   start: (style: ConversationStyle) => Promise<string>;
   send: (id: string, turn: PreparedSend) => Promise<void>;
   retry: (id: string) => Promise<void>;
+  finishDiary: (id: string) => void;
   startPreview: (style: ConversationStyle) => string;
   sendPreview: (id: string, content: SentContent) => void;
 };
@@ -188,6 +189,17 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
     [send],
   );
 
+  const finishDiary = useCallback(
+    (id: string) => {
+      update(id, (c) => ({
+        ...c,
+        status: 'closed',
+        diary: { status: 'confirmed' },
+      }));
+    },
+    [update],
+  );
+
   const value = useMemo(
     () => ({
       conversations,
@@ -195,10 +207,20 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       start,
       send,
       retry,
+      finishDiary,
       startPreview,
       sendPreview,
     }),
-    [conversations, lastStyle, start, send, retry, startPreview, sendPreview],
+    [
+      conversations,
+      lastStyle,
+      start,
+      send,
+      retry,
+      finishDiary,
+      startPreview,
+      sendPreview,
+    ],
   );
   return (
     <ConversationsContext.Provider value={value}>

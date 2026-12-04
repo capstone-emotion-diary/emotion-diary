@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+import { useAuth } from '../auth/AuthContext';
+import { Button } from '../components/Button';
+import { typography } from '../theme/tokens';
+
+export function DiarySourceReview({
+  sessionId,
+  review,
+  checked,
+  onCheck,
+}: {
+  sessionId: string;
+  review: { draftId: string; requestIds: string[] };
+  checked: boolean;
+  onCheck: () => void;
+}) {
+  const { openConversation } = useAuth();
+  const [sources, setSources] = useState<string[]>();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  async function load() {
+    setLoading(true);
+    setError(false);
+    try {
+      const client = await openConversation();
+      setSources(
+        await client.diarySources(sessionId, review.draftId, review.requestIds),
+      );
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+  return (
+    <View style={{ gap: 8 }}>
+      {sources ? (
+        <>
+          <Text style={typography.titleSmall}>일기에 쓰인 내 발언</Text>
+          {sources.map((text, i) => (
+            <Text
+              key={review.requestIds[i]}
+              selectable
+              style={typography.bodyMedium}
+            >
+              {text}
+            </Text>
+          ))}
+          <Button
+            label={checked ? '발언 확인 완료' : '이 발언들을 확인했어요'}
+            disabled={checked}
+            onPress={onCheck}
+          />
+        </>
+      ) : (
+        <Button
+          variant="secondary"
+          disabled={loading}
+          label={loading ? '발언 불러오는 중…' : '일기에 쓰인 발언 확인'}
+          onPress={() => void load()}
+        />
+      )}
+      {error && (
+        <Text accessibilityRole="alert">
+          발언을 불러오지 못했어요. 다시 확인해 주세요.
+        </Text>
+      )}
+    </View>
+  );
+}
