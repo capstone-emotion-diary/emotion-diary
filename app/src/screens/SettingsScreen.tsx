@@ -65,6 +65,7 @@ export function SettingsScreen({
   const mobileAccount =
     Platform.OS === 'android' && session?.kind === 'account';
   const [choosingMode, setChoosingMode] = useState(false);
+  const [peopleGuideOpen, setPeopleGuideOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   async function selectMode(mode: ReviewMode) {
@@ -88,6 +89,7 @@ export function SettingsScreen({
           title: '인물 확인 방식',
           description: '문맥 연결 · 모델이 판단하고 애매하면 물어봐요',
           Icon: UsersIcon,
+          onPress: () => setPeopleGuideOpen(true),
         },
         {
           title: '위험 내용 안내',
@@ -198,6 +200,31 @@ export function SettingsScreen({
           </Text>
         )}
       </ScrollView>
+      <BottomSheet
+        visible={peopleGuideOpen}
+        onClose={() => setPeopleGuideOpen(false)}
+      >
+        <Text
+          accessibilityRole="header"
+          style={[typography.titleMedium, styles.title]}
+        >
+          인물 확인 방식
+        </Text>
+        <Text style={[typography.bodyMedium, styles.description]}>
+          Android 기기에서 이름과 별칭을 찾고, 보관된 대상과 문맥을 비교해요.
+          같은 이름이 여럿이거나 연결이 분명하지 않으면 보내기 전에 누구를
+          가리키는지 물어요.
+        </Text>
+        <Text style={[typography.bodyMedium, styles.description]}>
+          확인 창에서 기존 사람을 고르거나 ‘새로운 사람이에요’를 선택하세요. 새
+          사람은 별도의 가림 표시를 받아요.
+        </Text>
+        <Text style={[typography.bodyMedium, styles.description]}>
+          인물 탭에서 자동으로 연결된 대상을 확인하고, 다른 사람을 가리킨 언급은
+          따로 나눌 수 있어요. 나눈 뒤에 작성하는 대화부터 새 가림 표시를
+          사용해요.
+        </Text>
+      </BottomSheet>
       {devicePage && (
         <DeviceDataSheet
           page={devicePage}
