@@ -100,3 +100,55 @@ test('a new device restores only verified diary display names and never imports 
     /backup_binding_conflict/,
   );
 });
+
+test('원문 대화에 없던 일기 편집·보관함 제목의 이름까지 같은 세션에서 복원한다', async () => {
+  const owner = {
+    account: 'user-a',
+    authority: 'https://account.test',
+    server: 'https://ai.test',
+  };
+  const draftName = { entityId: 'a', canonical: '가람' };
+  const titleName = { entityId: 'b', canonical: '나래' };
+  const state = emptyMemory();
+  state.entities = [
+    { id: 'a', token: '[PERSON_001]' },
+    { id: 'b', token: '[PERSON_002]' },
+  ];
+  const session = {
+    bindings: {},
+    outbox: {},
+    diaries: { draft: { '[PERSON_001]': draftName } },
+    confirmedDiary: {
+      entryId: 'entry',
+      sourceRevision: 1,
+      bindings: { '[PERSON_001]': draftName },
+      displayBindings: { '[PERSON_001]': draftName, '[PERSON_002]': titleName },
+    },
+  };
+  state.conversation = {
+    registryId: 'registry',
+    servers: { [owner.server]: { sessions: { chat: session } } },
+  };
+  const fresh = storage(':memory:').storage;
+  await importNames(fresh, owner, exportNames(state, owner));
+  const names = (await fresh.read(owner.account)).state.recoveredNames;
+  const row = {
+    session_id: 'chat',
+    registry_id: 'registry',
+    masked_title: '[PERSON_002]의 하루',
+    masked_text: '[PERSON_001]',
+    allowed_entity_refs: [
+      { type: 'PERSON', token: '[PERSON_001]' },
+      { type: 'PERSON', token: '[PERSON_002]' },
+    ],
+  };
+  const restored = recoveredDiary(names, owner, row);
+  assert.equal(restored.complete, true);
+  assert.equal(restored.body, '가람');
+  assert.equal(restored.title, '나래의 하루');
+  session.confirmedDiary.bindings['[PERSON_001]'] = {
+    ...draftName,
+    canonical: '다른이름',
+  };
+  assert.throws(() => exportNames(state, owner), /backup_binding_conflict/);
+});

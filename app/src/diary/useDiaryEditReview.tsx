@@ -16,7 +16,11 @@ import type {
 import { localId } from '../conversation/local';
 import { useSettings } from '../settings/SettingsContext';
 import { policyKey, type SensitiveSettings } from '../settings/sensitivePolicy';
-import { reviewDiaryEdit } from './reviewDiaryEdit';
+import {
+  reviewDiaryEdit,
+  startDiaryEditDispatch,
+  type DiaryEditDispatch,
+} from './reviewDiaryEdit';
 
 type Prompt =
   | {
@@ -134,5 +138,10 @@ export function useDiaryEditReview() {
         }}
       />
     ) : null;
-  return { review, dialog };
+  const beginDispatch = useCallback(
+    (attempt: DiaryEditDispatch) =>
+      startDiaryEditDispatch(attempt, settings.current),
+    [],
+  );
+  return { review, beginDispatch, dialog };
 }

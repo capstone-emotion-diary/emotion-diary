@@ -6,6 +6,8 @@ import {
 
 export type SensitiveEditAttempt = {
   approved?: { policyKey: string; values: string[] };
+  dispatched?: boolean;
+  beforeDispatch?: () => void;
 };
 
 export async function approvedEditValues(
@@ -14,7 +16,7 @@ export async function approvedEditValues(
   getSettings: () => SensitiveSettings | undefined,
   confirm: (message: string) => Promise<boolean>,
 ): Promise<string[]> {
-  if (attempt.approved) return attempt.approved.values;
+  if (attempt.dispatched && attempt.approved) return attempt.approved.values;
   const settings = getSettings();
   if (!settings) throw new Error('privacy_settings_loading');
   const key = policyKey(settings);
@@ -42,6 +44,13 @@ export async function approvedEditValues(
       .map((part) => (part.kind === 'text' ? part.text : part.sent))
       .join(''),
   );
+  attempt.beforeDispatch = () => {
+    if (attempt.dispatched) return;
+    const latest = getSettings();
+    if (!latest || policyKey(latest) !== key)
+      throw new Error('privacy_settings_changed');
+    attempt.dispatched = true;
+  };
   attempt.approved = { policyKey: key, values: protectedValues };
   return protectedValues;
 }
