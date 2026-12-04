@@ -13,6 +13,8 @@ import { MaskTypePicker } from './MaskTypePicker';
 import { SendCheckSheet } from './SendCheckSheet';
 
 type Props = {
+  heading?: string;
+  confirmLabel?: string;
   initialParts: MaskedPart[];
   initialItems?: MaskItem[];
   who?: WhoCheck;
@@ -25,6 +27,8 @@ type Props = {
 };
 
 export function MessageReview({
+  heading,
+  confirmLabel,
   initialParts,
   initialItems = [],
   who,
@@ -102,6 +106,8 @@ export function MessageReview({
   return (
     <>
       <SendCheckSheet
+        heading={heading}
+        confirmLabel={confirmLabel}
         visible={!selection}
         detectionFailed={detectionFailed}
         parts={shown}

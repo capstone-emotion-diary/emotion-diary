@@ -11,10 +11,8 @@ import {
 import type { BackgroundConversation } from '../../modules/local-identity/conversation';
 import type { DiaryResponse } from '../../modules/local-identity/conversation-types';
 import { localId } from '../conversation/local';
-import {
-  useReviewSensitiveEdits,
-  type SensitiveEditAttempt,
-} from '../settings/reviewSensitiveEdits';
+import type { DiaryEditDispatch } from './reviewDiaryEdit';
+import { useDiaryEditReview } from './useDiaryEditReview';
 import type { DiaryEntry } from './types';
 
 type DiaryClient = Pick<
@@ -24,7 +22,9 @@ type DiaryClient = Pick<
   | 'diarySessions'
   | 'diaryView'
   | 'diaryGenerate'
-  | 'protectDiaryEdit'
+  | 'prepare'
+  | 'finalize'
+  | 'diaryEdit'
   | 'diaryConfirm'
   | 'closeDiarySession'
 >;
@@ -35,7 +35,7 @@ type DiaryRecord = {
   pendingClose: boolean;
 };
 
-type SaveAttempt = SensitiveEditAttempt & {
+type SaveAttempt = DiaryEditDispatch & {
   draftId: string;
   revision: number;
   body: string;
@@ -49,6 +49,7 @@ type DiaryWorkflow = {
   pendingCloseIds: ReadonlySet<string>;
   savedDiarySources: ReadonlyMap<string, string>;
   busy: boolean;
+  staleDraftId?: string;
   error?: string;
   clearError: () => void;
   refresh: (client: DiaryClient) => Promise<void>;
@@ -82,6 +83,8 @@ function diaryError(error: unknown) {
       return '일기는 저장했어요. 연결을 확인한 뒤 대화 마치기를 다시 눌러 주세요.';
     case 'diary_saved_source_stale':
       return '일기는 저장했어요. 대화 내용이 바뀌었으니 다음 대화에서 참고하려면 일기를 다시 만들어 주세요.';
+    case 'diary_already_confirmed':
+    case 'diary_draft_not_found':
     case 'stale_diary_revision':
     case 'stale_conversation_revision':
       return '대화 내용이 바뀌었어요. 대화에서 일기를 다시 만들어 주세요.';
@@ -111,6 +114,8 @@ function record(
       sourceCount: response.source_request_ids.length,
       sourceReview: {
         draftId: response.draft_id,
+        draftRevision: response.draft_revision,
+        sourceRevision: response.source_revision,
         requestIds: response.source_request_ids,
       },
       body: response.restored_text,
@@ -127,9 +132,14 @@ function record(
 }
 
 export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
-  const reviewSensitiveEdits = useReviewSensitiveEdits();
+  const {
+    review: reviewIdentities,
+    beginDispatch,
+    dialog,
+  } = useDiaryEditReview();
   const [records, setRecords] = useState(new Map<string, DiaryRecord>());
   const [busy, setBusy] = useState(false);
+  const [staleDraftId, setStaleDraftId] = useState<string>();
   const [error, setError] = useState<string>();
   const clientRef = useRef<DiaryClient | null>(null);
   const recordsRef = useRef(records);
@@ -148,6 +158,7 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
       clientRef.current = client;
       generationIds.current.clear();
       saveAttempts.current.clear();
+      setStaleDraftId(undefined);
       update(new Map());
       clearError();
     },
@@ -178,7 +189,22 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
       const promise = Promise.resolve()
         .then(task)
         .catch((cause: unknown) => {
-          if (errorCode(cause) !== 'sensitive_edit_cancelled')
+          if (
+            key.startsWith('confirm:') &&
+            [
+              'diary_draft_not_found',
+              'diary_already_confirmed',
+              'stale_diary_revision',
+              'stale_conversation_revision',
+              'diary_saved_source_stale',
+            ].includes(errorCode(cause))
+          )
+            setStaleDraftId(key.slice('confirm:'.length));
+          if (
+            !['sensitive_edit_cancelled', 'diary_edit_cancelled'].includes(
+              errorCode(cause),
+            )
+          )
             setError(diaryError(cause));
           throw cause;
         })
@@ -285,6 +311,7 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
           remember(client, sessionId, generated, startedAt);
           generationIds.current.delete(key);
         }
+        setStaleDraftId((id) => (id === sessionId ? undefined : id));
         return sessionId;
       }),
     [activate, remember, run],
@@ -318,16 +345,19 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
           }
           if (!attempt.edited) {
             try {
-              const [protectedBody] = await reviewSensitiveEdits(attempt, [
+              attempt.reviewedEdit ??= await reviewIdentities(
+                client,
+                diaryId,
+                attempt.editId,
                 body,
-              ]);
-              response = await client.protectDiaryEdit(
+              );
+              const reviewedAttempt = attempt;
+              response = await client.diaryEdit(
                 diaryId,
                 response.draft_id,
                 response.draft_revision,
-                attempt.editId,
-                protectedBody,
-                attempt.beforeDispatch,
+                attempt.reviewedEdit.requestId,
+                () => beginDispatch(reviewedAttempt),
               );
             } catch (cause) {
               if (
@@ -375,7 +405,7 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
         remember(client, diaryId, response, saved.entry.date);
         return diaryId;
       }),
-    [remember, reviewSensitiveEdits, run],
+    [remember, reviewIdentities, beginDispatch, run],
   );
   const value = useMemo(
     () => ({
@@ -391,16 +421,29 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
           .map((item) => item.entry.id),
       ),
       busy,
+      staleDraftId,
       error,
       clearError,
       refresh,
       generate,
       confirm,
     }),
-    [busy, clearError, confirm, error, generate, records, refresh],
+    [
+      busy,
+      clearError,
+      confirm,
+      error,
+      generate,
+      records,
+      refresh,
+      staleDraftId,
+    ],
   );
   return (
-    <DiaryContext.Provider value={value}>{children}</DiaryContext.Provider>
+    <DiaryContext.Provider value={value}>
+      {children}
+      {dialog}
+    </DiaryContext.Provider>
   );
 }
 

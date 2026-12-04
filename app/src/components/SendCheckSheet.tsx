@@ -20,6 +20,8 @@ import { MaskedText } from './MaskedText';
 import { MaskItemList } from './MaskItemList';
 
 type SendCheckSheetProps = {
+  heading?: string;
+  confirmLabel?: string;
   visible: boolean;
   detectionFailed?: boolean;
   parts: MaskedPart[];
@@ -40,6 +42,8 @@ type SendCheckSheetProps = {
 
 // 02-1 보내기 전 확인 (F2·F3). 가린 문장을 보여 주고, 사람이 고친 뒤 보낸다.
 export function SendCheckSheet({
+  heading = '보내기 전에 확인해 주세요',
+  confirmLabel = '이대로 보내기',
   visible,
   detectionFailed,
   parts,
@@ -65,7 +69,7 @@ export function SendCheckSheet({
           accessibilityRole="header"
           style={[typography.titleMedium, styles.primary]}
         >
-          보내기 전에 확인해 주세요
+          {heading}
         </Text>
       </View>
       <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
@@ -173,7 +177,7 @@ export function SendCheckSheet({
           style={styles.cancel}
         />
         <Button
-          label="이대로 보내기"
+          label={confirmLabel}
           // 누구인지 확인이 있으면 고른 뒤에 보낼 수 있다.
           disabled={!!who && !whoChoice}
           onPress={onSend}

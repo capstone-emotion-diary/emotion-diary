@@ -12,6 +12,10 @@ import {
   DEFAULT_SENSITIVE,
   policyKey,
 } from '../src/settings/sensitivePolicy.ts';
+import {
+  reviewDiaryEdit,
+  startDiaryEditDispatch,
+} from '../src/diary/reviewDiaryEdit.ts';
 import { reviewFromSpans } from '../src/conversation/prepareSendReview.ts';
 import {
   applyReview,
@@ -465,6 +469,135 @@ test('an ambiguous reviewed mention requires an explicit choice before sending',
     other.token,
   );
   assert.equal(remote.wires.length, 1);
+});
+
+test('diary edits review ambiguous entities, explicit false positives and cancelled reviews locally', async (t) => {
+  const { chat, mask, remote, read } = setup(t, async () => spans);
+  await mask.register('user-a', 'PERSON', '합성민수', '동료');
+  const friend = await mask.register('user-a', 'PERSON', '합성민수', '친구');
+  const sid = await chat.create('create');
+  const original = '합성민수와 발표했다.';
+  const approve = async (content) => content;
+  const existing = await reviewDiaryEdit(
+    chat,
+    sid,
+    'mention',
+    original,
+    approve,
+    async (who) => {
+      assert.equal(who.candidates.length, 2);
+      return { kind: 'existing', entityId: friend.id };
+    },
+    () => 'unused',
+  );
+  const stored = async (id) =>
+    (await read()).state.requests.find(
+      (request) => request.prepared.requestId === id,
+    )?.finalized?.payload;
+  assert.equal(
+    (await stored(existing.requestId)).masked_text,
+    friend.token + '와 발표했다.',
+  );
+  const released = await reviewDiaryEdit(
+    chat,
+    sid,
+    'possible-name',
+    original,
+    approve,
+    async () => ({ kind: 'not_name' }),
+    () => 'reviewed-text',
+  );
+  assert.equal((await stored(released.requestId)).masked_text, original);
+  await assert.rejects(
+    reviewDiaryEdit(
+      chat,
+      sid,
+      'cancelled',
+      original,
+      async () => {
+        throw Error('diary_edit_cancelled');
+      },
+      () => assert.fail('no choice expected'),
+      () => 'unused',
+    ),
+    /diary_edit_cancelled/,
+  );
+  assert.equal(await stored('cancelled'), undefined);
+  assert.equal(remote.wires.length, 1);
+});
+
+test('일기 본문은 민감표현과 이름을 한 번에 검토하고 취소·설정 변경 후에는 새 방식으로 다시 확인한다', async (t) => {
+  const f = setup(t, async () => spans),
+    sid = await f.chat.create('start');
+  const raw = '합성민수와 우울증 약 이야기를 했다.';
+  const settings = { ...DEFAULT_SENSITIVE, health: 'notify' };
+  let active = settings,
+    confirmations = 0;
+  const guarded = () => {
+    if (policyKey(settings) !== policyKey(active))
+      throw Error('privacy_settings_changed');
+  };
+  await assert.rejects(
+    reviewDiaryEdit(
+      f.chat,
+      sid,
+      'cancel',
+      raw,
+      async (content) => {
+        confirmations++;
+        assert.equal(content.parts.filter((p) => p.kind === 'mask').length, 2);
+        assert.ok(content.parts.some((p) => p.sensitiveMode === 'notify'));
+        throw Error('diary_edit_cancelled');
+      },
+      () => assert.fail('취소된 수정'),
+      () => 'unused',
+      settings,
+      guarded,
+    ),
+    /diary_edit_cancelled/,
+  );
+  assert.equal(f.remote.wires.length, 1);
+  await assert.rejects(
+    reviewDiaryEdit(
+      f.chat,
+      sid,
+      'changed',
+      raw,
+      async (c) => {
+        active = { ...settings, health: 'mask' };
+        return c;
+      },
+      () => assert.fail('변경된 설정'),
+      () => 'unused2',
+      settings,
+      guarded,
+    ),
+    /privacy_settings_changed/,
+  );
+  const saved = await reviewDiaryEdit(
+    f.chat,
+    sid,
+    'retry',
+    raw,
+    async (c) => {
+      confirmations++;
+      assert.ok(
+        c.parts.some((p) => p.kind === 'mask' && p.sent === '[민감정보]'),
+      );
+      return c;
+    },
+    () => assert.fail('동명이인 없음'),
+    () => 'retry-protected',
+    active,
+  );
+  assert.equal(confirmations, 2);
+  assert.equal(saved.sentContent.policyKey, policyKey(active));
+  const { state } = await f.read();
+  const payload = state.requests.find(
+    (r) => r.prepared.requestId === saved.requestId,
+  ).finalized.payload;
+  assert.equal(payload.masked_text, '[PERSON_001]와 [민감정보] 이야기를 했다.');
+  assert.equal(f.remote.wires.length, 1);
 });
 
 test('a review belongs to the original text, session and device registry revision', async (t) => {
@@ -1158,4 +1291,60 @@ test('보호 설정이 전송 직전에 변경되면 일기 편집과 기억 정
     /privacy_settings_changed/,
   );
   assert.equal(f.remote.wires.length, before);
+});
+
+test('일기 최종 가림과 실제 전송 사이의 설정 변경은 보류하고 발송 후 응답 유실은 동일 승인으로 복구한다', async (t) => {
+  const f = setup(t, async () => []);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'turn');
+  const draft = await f.chat.diaryGenerate(sid, 'generate');
+  let settings = { ...DEFAULT_SENSITIVE, health: 'notify' };
+  const review = async (id) => ({
+    reviewedEdit: await reviewDiaryEdit(
+      f.chat,
+      sid,
+      id,
+      '우울증 약을 먹었다.',
+      async (content) => content,
+      () => assert.fail('unexpected name'),
+      () => id + '-review',
+      settings,
+    ),
+  });
+  const submit = (attempt) =>
+    f.chat.diaryEdit(
+      sid,
+      draft.draft_id,
+      draft.draft_revision,
+      attempt.reviewedEdit.requestId,
+      () => startDiaryEditDispatch(attempt, settings),
+    );
+  const old = await review('old-edit');
+  const before = f.remote.wires.length;
+  settings = { ...settings, health: 'mask' };
+  await assert.rejects(submit(old), /privacy_settings_changed/);
+  assert.equal(f.remote.wires.length, before);
+  assert.equal(old.dispatched, undefined);
+  const approved = await review('new-edit');
+  const posted = [];
+  const remote = f.remote.request;
+  let committed;
+  f.remote.request = async (method, path, body) => {
+    if (method !== 'PATCH') return remote(method, path, body);
+    posted.push(JSON.stringify(body));
+    if (committed) return committed;
+    committed = await remote(method, path, body);
+    throw Error('response_lost');
+  };
+  await assert.rejects(submit(approved), /response_lost/);
+  assert.equal(approved.dispatched, true);
+  assert.equal(
+    JSON.parse(posted[0]).message.masked_text,
+    '[민감정보]을 먹었다.',
+  );
+  settings = { ...settings, health: 'notify' };
+  await submit(approved);
+  assert.equal(posted.length, 2);
+  assert.equal(posted[0], posted[1]);
 });

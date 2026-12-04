@@ -39,6 +39,8 @@ type DiaryDetailScreenProps = {
   error?: string;
   imported?: boolean;
   pendingClose?: boolean;
+  staleDraft?: boolean;
+  onReloadDraft?: () => Promise<void>;
   syncMasked?: boolean;
   archiveRevision?: number;
   manageMemory?: boolean;
@@ -62,6 +64,8 @@ export function DiaryDetailScreen({
   error,
   imported = false,
   pendingClose = false,
+  staleDraft = false,
+  onReloadDraft,
   syncMasked = false,
   archiveRevision,
   manageMemory = false,
@@ -80,6 +84,28 @@ export function DiaryDetailScreen({
   const [editing, setEditing] = useState(false);
   const [checkedId, setCheckedId] = useState<string>();
   const review = entry.status === 'draft' ? entry.sourceReview : undefined;
+  const reviewVersion =
+    review &&
+    JSON.stringify([
+      entry.id,
+      review.draftId,
+      review.draftRevision,
+      review.sourceRevision,
+    ]);
+  const [sourcesChanged, setSourcesChanged] = useState(false);
+  const reloadRequired = staleDraft || sourcesChanged;
+  async function reload() {
+    if (!onReloadDraft) return;
+    try {
+      await onReloadDraft();
+      setEditedBody(undefined);
+      setCheckedId(undefined);
+      setEditing(false);
+      setSourcesChanged(false);
+    } catch {
+      // The workflow reports the error and keeps the current editor intact.
+    }
+  }
 
   // 입력칸이 글 길이에 맞춰 늘어나게 높이를 기억한다.
   const [inputHeight, setInputHeight] = useState(0);
@@ -252,11 +278,12 @@ export function DiaryDetailScreen({
         )}
         {review && (
           <DiarySourceReview
-            key={review.draftId}
+            key={reviewVersion}
             sessionId={entry.id}
             review={review}
-            checked={checkedId === review.draftId}
-            onCheck={() => setCheckedId(review.draftId)}
+            checked={checkedId === reviewVersion}
+            onCheck={() => setCheckedId(reviewVersion)}
+            onStale={() => setSourcesChanged(true)}
           />
         )}
         <View style={styles.info}>
@@ -330,6 +357,20 @@ export function DiaryDetailScreen({
                 )}
               </View>
             ))}
+          {reloadRequired && onReloadDraft && (
+            <>
+              <Text accessibilityRole="alert" style={typography.bodyMedium}>
+                대화나 초안이 바뀌었어요. 최신 초안을 열면 이 화면에서 수정하던
+                내용은 교체돼요.
+              </Text>
+              <Button
+                variant="secondary"
+                label="최신 초안을 열고 발언 다시 검토"
+                disabled={busy}
+                onPress={() => void reload()}
+              />
+            </>
+          )}
           {showActions && !onConfirm && (
             <View style={styles.pending}>
               <Badge tone="neutral" label="준비 중" />
@@ -346,7 +387,8 @@ export function DiaryDetailScreen({
                 !onConfirm ||
                 busy ||
                 !body.trim() ||
-                (review !== undefined && checkedId !== review.draftId)
+                reloadRequired ||
+                (review !== undefined && checkedId !== reviewVersion)
               }
               onPress={() => {
                 setEditing(false);
