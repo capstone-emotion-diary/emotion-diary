@@ -48,6 +48,8 @@ export type ChatSession = {
     entryId: string;
     sourceRevision: number;
     bindings: Record<string, Binding>;
+    // Includes title-only names that are displayed in the archive but are not used for memory retrieval.
+    displayBindings?: Record<string, Binding>;
   };
   createdAt?: string;
   // 없으면 guided. 이 필드가 생기기 전에 저장된 세션도 guided로 읽는다.

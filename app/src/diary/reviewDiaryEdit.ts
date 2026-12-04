@@ -1,5 +1,6 @@
 import {
   DEFAULT_SENSITIVE,
+  policyKey,
   reviewSensitive,
   type SensitiveSettings,
 } from '../settings/sensitivePolicy.ts';
@@ -12,10 +13,30 @@ import {
   type ReviewClient,
 } from '../conversation/reviewedTurn.ts';
 import type {
+  PreparedSend,
   SentContent,
   WhoCheck,
   WhoChoice,
 } from '../conversation/sendCheck';
+
+export type DiaryEditDispatch = {
+  reviewedEdit?: PreparedSend;
+  dispatched?: boolean;
+};
+
+export function startDiaryEditDispatch(
+  attempt: DiaryEditDispatch,
+  current: SensitiveSettings | undefined,
+) {
+  if (attempt.dispatched) return;
+  if (
+    !current ||
+    attempt.reviewedEdit?.sentContent.policyKey !== policyKey(current)
+  ) {
+    throw new Error('privacy_settings_changed');
+  }
+  attempt.dispatched = true;
+}
 
 export async function reviewDiaryEdit(
   client: ReviewClient,
