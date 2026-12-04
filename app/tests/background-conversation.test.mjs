@@ -31,8 +31,81 @@ import {
 
 import {
   loadDeviceHistory,
+  reconcileFailedTurn,
   sessionCard,
 } from '../src/conversation/deviceHistory.ts';
+
+test('interrupted streaming checks the ledger before recovering or offering another attempt', async (t) => {
+  for (const outcome of ['committed', 'unresolved', 'absent', 'offline']) {
+    await t.test(outcome, async (t) => {
+      const f = setup(t, async () => spans);
+      const sid = await f.chat.create('start');
+      await f.chat.prepare(sid, 'turn', '합성민수와 발표했어요.', spans);
+      const server = f.remote.request;
+      let sent;
+      let interrupted = false;
+      const recoveryRequests = [];
+      f.remote.request = async (method, path, body) => {
+        if (!interrupted && path.endsWith('/turns')) {
+          sent = structuredClone(body);
+          if (outcome === 'committed') await server(method, path, body);
+          interrupted = true;
+          throw Error('conversation_stream_interrupted');
+        }
+        if (interrupted) recoveryRequests.push(method);
+        if (interrupted && outcome === 'offline') throw Error('offline');
+        if (method === 'POST' && interrupted) {
+          assert.equal(outcome, 'committed');
+          assert.deepEqual(body, sent);
+          assert.equal(body.regenerate_after_attempt, undefined);
+        }
+        const response = await server(method, path, body);
+        if (outcome === 'unresolved' && interrupted && method === 'GET')
+          response.pending_generation = {
+            request_id: 'turn',
+            message: sent.message,
+            status: 'unresolved',
+            attempt: 2,
+          };
+        return response;
+      };
+      await assert.rejects(f.chat.finalizeAndSend(sid, 'turn'), /interrupted/);
+      const result = reconcileFailedTurn(
+        f.chat,
+        sid,
+        'turn',
+        'conversation_stream_interrupted',
+      );
+      if (outcome === 'offline') {
+        await assert.rejects(result, /offline/);
+        assert.equal((await f.chat.deviceOutbox(sid))[0].response, undefined);
+      } else {
+        const recovered = await result;
+        assert.equal(recovered.kind, 'history');
+        if (outcome === 'committed') {
+          assert.deepEqual(
+            recovered.history.messages.map((m) => m.id),
+            ['turn', 'turn-reply'],
+          );
+          assert.equal(recovered.history.pending, undefined);
+        } else {
+          assert.equal(recovered.history.pending.requestId, 'turn');
+          assert.deepEqual(
+            recovered.history.recovery,
+            outcome === 'unresolved'
+              ? { kind: 'regenerate', requestId: 'turn', attempt: 2 }
+              : undefined,
+          );
+        }
+      }
+      assert.deepEqual(
+        recoveryRequests,
+        outcome === 'committed' ? ['GET', 'POST'] : ['GET'],
+      );
+      assert.equal(f.remote.replies, outcome === 'committed' ? 1 : 0);
+    });
+  }
+});
 
 test('device restart recovers the committed response and exact reviewed text without generating another reply', async (t) => {
   const f = setup(t, async () => spans);

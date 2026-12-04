@@ -97,3 +97,26 @@ export async function loadDeviceHistory(
     recovery,
   };
 }
+
+export async function reconcileFailedTurn(
+  client: BackgroundConversation,
+  sid: string,
+  requestId: string,
+  code: string,
+) {
+  const queued = (await client.deviceOutbox(sid)).find(
+    (turn) => turn.requestId === requestId,
+  );
+  if (!queued) return { kind: 'notQueued' } as const;
+  const recovery = recoveryAction(
+    requestId,
+    queued.finalized.payload,
+    queued.rejection ?? code,
+  );
+  if (recovery) return { kind: 'rejected', recovery } as const;
+
+  // An interrupted response can already be committed. History replays the
+  // identical cached request only after the server confirms its ID and body.
+  const history = await loadDeviceHistory(client, sid);
+  return { kind: 'history', history } as const;
+}
