@@ -1,3 +1,4 @@
+import { fetch as streamFetch } from 'expo/fetch';
 import { requireOptionalNativeModule } from 'expo';
 
 import contract from './link-contract.json';
@@ -65,7 +66,7 @@ export function openBackgroundConversation(
   const transport =
     'request' in options
       ? options.request
-      : conversationTransport(options.server, options.token);
+      : conversationTransport(options.server, options.token, streamFetch);
   return new BackgroundConversation(
     nativeStorage(native),
     pipeline,

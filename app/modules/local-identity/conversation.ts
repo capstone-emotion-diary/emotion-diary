@@ -1,3 +1,9 @@
+import {
+  editableRejections,
+  terminalRejections,
+  conversationError,
+} from './conversation-errors.ts';
+import { readTurnStream, type PreviewReply } from './stream.ts';
 /** Headless adapter: raw names and recovery snapshots stay in local SQLite. */
 import { assertMaskedContacts, contactSpans, stableJson } from './pipeline.ts';
 import type { BackgroundPipeline } from './pipeline.ts';
@@ -29,20 +35,9 @@ export type ConversationTransport = (
   method: string,
   path: string,
   body?: unknown,
+  preview?: PreviewReply,
 ) => Promise<unknown>;
 const tokenPattern = /\[(?:PERSON|ORG|PHONE|EMAIL)_[0-9]{3,}\]/g;
-const editableRejections = new Set([
-  'conversation_message_too_long',
-  'invalid_text',
-  'unmasked_contact',
-  'invalid_entity_refs',
-  'invalid_conversation_fields',
-]);
-const terminalRejections = new Set([
-  'conversation_closed',
-  'context_limit_reached',
-  'conversation_memory_changed_start_new_session',
-]);
 const marker = /\[(?:PERSON|ORG|PHONE|EMAIL)_/i;
 function id(value: string) {
   if (
@@ -84,6 +79,10 @@ function revision(value: unknown): number {
 export function conversationTransport(
   server: string,
   token: string,
+  streamFetch?: (
+    url: string,
+    init: RequestInit,
+  ) => Promise<Pick<Response, 'ok' | 'status' | 'headers' | 'body' | 'text'>>,
 ): ConversationTransport {
   const base = new URL(server);
   if (
@@ -98,11 +97,11 @@ export function conversationTransport(
       !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))
   )
     throw new Error('invalid_conversation_server');
-  return async (method, path, body) => {
+  return async (method, path, body, preview) => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 260000);
     try {
-      const response = await fetch(base.origin + path, {
+      const init: RequestInit = {
         method,
         redirect: 'error',
         signal: controller.signal,
@@ -111,29 +110,55 @@ export function conversationTransport(
           'Content-Type': 'application/json',
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      });
+      };
+      if (
+        preview &&
+        streamFetch &&
+        path.endsWith('/turns') &&
+        method === 'POST'
+      ) {
+        const response = await streamFetch(base.origin + path + '/stream', {
+          ...init,
+          headers: { ...init.headers, Accept: 'text/event-stream' },
+        });
+        if (response.ok) {
+          if (
+            !response.headers
+              .get('content-type')
+              ?.startsWith('text/event-stream') ||
+            !response.body
+          )
+            throw new Error('invalid_stream_response');
+          return await readTurnStream(response.body.getReader(), preview);
+        }
+        const text = await response.text();
+        if (text.length > 2000000) throw new Error('http_response_too_large');
+        let reason: Record<string, unknown> = {};
+        try {
+          reason = object(JSON.parse(text));
+        } catch {
+          /* non-JSON HTTP error */
+        }
+        const missingEndpoint =
+          response.status === 404 && reason.detail === 'Not Found';
+        if (!(
+          missingEndpoint ||
+          response.status === 405 ||
+          (response.status === 501 &&
+            reason.error === 'streaming_not_supported')
+        ))
+          throw new Error(
+            conversationError(reason.error, 'http_status_' + response.status),
+          );
+      }
+      const response = await fetch(base.origin + path, init);
       const raw = await response.text();
       if (raw.length > 2000000) throw new Error('http_response_too_large');
       if (!response.ok) {
-        const known = new Set([
-          'conversation_memory_changed_start_new_session',
-          'bedrock_outcome_unknown',
-          'stale_regeneration_attempt',
-          ...editableRejections,
-          ...terminalRejections,
-          'stale_conversation_revision',
-          'conversation_closed',
-          'conversation_busy',
-          'diary_already_confirmed',
-          'diary_draft_not_found',
-          'diary_source_limit',
-          'no_diary_material',
-          'stale_diary_revision',
-        ]);
         let code = `http_status_${response.status}`;
         try {
           const error = object(JSON.parse(raw)).error;
-          if (typeof error === 'string' && known.has(error)) code = error;
+          code = conversationError(error, code);
         } catch {
           /* sanitized status */
         }
@@ -413,9 +438,10 @@ export class BackgroundConversation {
     confirmations: Confirmation[] = [],
     useMemory = true,
     review?: Outbox['review'],
+    preview?: PreviewReply,
   ) {
     await this.finalize(sid, requestId, confirmations);
-    return this.send(sid, requestId, useMemory, undefined, review);
+    return this.send(sid, requestId, useMemory, undefined, review, preview);
   }
   private async checkedMessage(state: MemoryState, requestId: string) {
     const row = state.requests.find((r) => r.prepared.requestId === requestId);
@@ -430,6 +456,7 @@ export class BackgroundConversation {
     useMemory = true,
     regenerateAfterAttempt?: number,
     review?: Outbox['review'],
+    preview?: PreviewReply,
   ) {
     if (
       regenerateAfterAttempt !== undefined &&
@@ -516,12 +543,17 @@ export class BackgroundConversation {
       response =
         outbox.response ??
         object(
-          await this.request('POST', `/v1/conversations/${sid}/turns`, {
-            ...outbox.body,
-            ...(regenerateAfterAttempt === undefined
-              ? {}
-              : { regenerate_after_attempt: regenerateAfterAttempt }),
-          }),
+          await this.request(
+            'POST',
+            `/v1/conversations/${sid}/turns`,
+            {
+              ...outbox.body,
+              ...(regenerateAfterAttempt === undefined
+                ? {}
+                : { regenerate_after_attempt: regenerateAfterAttempt }),
+            },
+            preview,
+          ),
         );
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : '';

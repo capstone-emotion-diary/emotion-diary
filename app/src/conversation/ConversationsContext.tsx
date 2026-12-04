@@ -289,6 +289,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       update(id, (c) => ({
         ...c,
         processing: 'waiting',
+        replyPreview: undefined,
         sendError: undefined,
         recovery: undefined,
         editedDraft: undefined,
@@ -306,6 +307,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
           turn.confirmations,
           true,
           turn.sentContent,
+          (replyPreview) => update(id, (c) => ({ ...c, replyPreview })),
         );
         const assistant: LocalMessage = {
           id: `${turn.requestId}-reply`,
@@ -328,6 +330,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         update(id, (c) => ({
           ...c,
           processing: undefined,
+          replyPreview: undefined,
           lastAt: new Date(),
           messages: [
             ...c.messages.filter(
@@ -339,6 +342,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         }));
         pending.current.delete(id);
       } catch (cause) {
+        update(id, (c) => ({ ...c, replyPreview: undefined }));
         await noteFailure(id, turn.requestId, cause);
       } finally {
         sending.current.delete(id);
@@ -359,7 +363,11 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       }
       if (sending.current.has(id)) return;
       sending.current.add(id);
-      update(id, (c) => ({ ...c, processing: 'waiting' }));
+      update(id, (c) => ({
+        ...c,
+        processing: 'waiting',
+        replyPreview: undefined,
+      }));
       let rid = consent?.requestId ?? '';
       try {
         const client = await openConversation();
@@ -373,14 +381,21 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
             saved.requestId,
             saved.useMemory,
             consent?.attempt,
+            undefined,
+            (replyPreview) => update(id, (c) => ({ ...c, replyPreview })),
           );
         }
       } catch (cause) {
+        update(id, (c) => ({ ...c, replyPreview: undefined }));
         await noteFailure(id, rid, cause);
         return;
       } finally {
         sending.current.delete(id);
-        update(id, (c) => ({ ...c, processing: undefined }));
+        update(id, (c) => ({
+          ...c,
+          processing: undefined,
+          replyPreview: undefined,
+        }));
       }
       await openHistory(id);
     },

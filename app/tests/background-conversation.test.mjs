@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -1205,6 +1206,149 @@ test('unknown reply tokens and foreign local sessions fail before committing', a
     /unknown_local_conversation/,
   );
   await assert.rejects(f.chat.create('__proto__'), /invalid_id/);
+});
+
+test('normal send and an explicitly consented retry stream the same reviewed turn and commit only the validated reply', async (t) => {
+  const f = setup(t, async () => spans);
+  const token = 'account-session-token';
+  const posted = [];
+  const paths = [];
+  let mode = 'uncertain';
+  const server = createServer(async (req, res) => {
+    try {
+      assert.equal(req.headers.authorization, 'Bearer ' + token);
+      const bytes = [];
+      for await (const chunk of req) bytes.push(chunk);
+      const body = bytes.length
+        ? JSON.parse(Buffer.concat(bytes).toString())
+        : undefined;
+      const path = req.url;
+      paths.push(path);
+      if (path.endsWith('/turns/stream')) {
+        assert.equal(req.headers.accept, 'text/event-stream');
+        posted.push(body);
+        if (mode === 'rejected') {
+          res.writeHead(413, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ error: 'conversation_message_too_long' }));
+          return;
+        }
+        if (mode === 'unsupported') {
+          res.writeHead(501, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ error: 'streaming_not_supported' }));
+          return;
+        }
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.write('event: delta\ndata: {"text":"확인 중 ["}\n\n');
+        if (mode === 'uncertain') {
+          res.end(
+            'event: error\ndata: {"error":"bedrock_outcome_unknown"}\n\n',
+          );
+          return;
+        }
+        res.write('event: reset\ndata: {}\n\n');
+        const done = await f.remote.request(
+          req.method,
+          path.slice(0, -7),
+          body,
+        );
+        res.end('event: done\ndata: ' + JSON.stringify(done) + '\n\n');
+      } else {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(await f.remote.request(req.method, path, body)));
+      }
+    } catch (cause) {
+      res.destroy(cause);
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const chat = new BackgroundConversation(
+    f.storage,
+    f.mask,
+    'user-a',
+    origin,
+    randomUUID,
+    conversationTransport(origin, token, fetch),
+  );
+  const sid = await chat.create('create');
+  const initial = await chat.prepare(
+    sid,
+    'stream-turn',
+    '합성민수와 발표했다.',
+  );
+  const turn = await applyReview(
+    chat,
+    initial,
+    reviewFromSpans(initial.text, initial.spans).content,
+    () => 'unused',
+  );
+  const reviewed = await finalizeReview(chat, turn, []);
+  const shown = [];
+  await assert.rejects(
+    chat.finalizeAndSend(
+      sid,
+      reviewed.requestId,
+      [],
+      true,
+      reviewed.sentContent,
+      (text) => shown.push(text),
+    ),
+    /bedrock_outcome_unknown/,
+  );
+  assert.deepEqual(shown, ['확인 중 ', '']);
+  const [pending] = await chat.deviceOutbox(sid);
+  assert.equal(pending.response, undefined);
+  assert.deepEqual(pending.review, reviewed.sentContent);
+  mode = 'success';
+  const result = await chat.send(
+    sid,
+    reviewed.requestId,
+    true,
+    3,
+    undefined,
+    (text) => shown.push(text),
+  );
+  assert.equal(result.restored_text, '합성민수과 발표했군요.');
+  assert.deepEqual(
+    posted.map((body) => [
+      body.message.request_id,
+      body.regenerate_after_attempt,
+    ]),
+    [
+      ['stream-turn', undefined],
+      ['stream-turn', 3],
+    ],
+  );
+  assert.equal(JSON.stringify(posted).includes('합성민수'), false);
+  assert.deepEqual(shown, ['확인 중 ', '', '확인 중 ', '']);
+  assert.equal(
+    paths.some((path) => path.endsWith('/turns')),
+    false,
+  );
+  assert.equal(
+    (await chat.deviceOutbox(sid))[0].response.masked_reply,
+    result.masked_reply,
+  );
+  mode = 'rejected';
+  await chat.prepare(sid, 'another', '합성민수와 쉬었다.');
+  await assert.rejects(
+    chat.finalizeAndSend(sid, 'another', [], true, undefined, () => {}),
+    /conversation_message_too_long/,
+  );
+  await chat.discardRejected(sid, 'another');
+  mode = 'unsupported';
+  await chat.prepare(sid, 'fallback', '합성민수와 쉬었다.');
+  const fallback = await chat.finalizeAndSend(
+    sid,
+    'fallback',
+    [],
+    true,
+    undefined,
+    () => assert.fail('non-stream fallback has no preview'),
+  );
+  assert.equal(fallback.revision, 2);
+  assert.equal(paths.filter((path) => path.endsWith('/turns')).length, 1);
 });
 
 test('HTTP transport sends auth, refuses remote cleartext and redirects', async (t) => {
