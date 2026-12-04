@@ -325,6 +325,7 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
           attempt.updates = updates;
         }
         if (!Object.keys(updates).length) return;
+        attempt.beforeDispatch?.();
         const updated = parseRow(
           await request('PATCH', path, {
             ...envelope,
@@ -344,6 +345,7 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
           current.map((item) => (item.row.entry_id === id ? saved : item)),
         );
       } catch (cause) {
+        if (change && !retry.current?.dispatched) retry.current = undefined;
         if (!(
           cause instanceof Error && cause.message === 'sensitive_edit_cancelled'
         ))

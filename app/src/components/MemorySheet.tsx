@@ -194,6 +194,7 @@ export function MemorySheet({
             id,
             row.revision,
             protectedText,
+            attempt.current.beforeDispatch,
           );
         }
       }
@@ -202,6 +203,8 @@ export function MemorySheet({
         reloadView();
       }
     } catch (cause) {
+      if (edit && !removal && !attempt.current?.dispatched)
+        attempt.current = undefined;
       if (
         active.current &&
         !(
