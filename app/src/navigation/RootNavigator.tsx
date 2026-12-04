@@ -44,14 +44,10 @@ import { DiaryDetailScreen } from '../screens/DiaryDetailScreen';
 import { DiaryHomeScreen } from '../screens/DiaryHomeScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
-import { PeopleScreen } from '../screens/PeopleScreen';
+import { DevicePeople } from '../people/DevicePeople';
 import { SensitiveInfoScreen } from '../screens/SensitiveInfoScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
-import {
-  sampleConversations,
-  sampleDiaries,
-  samplePeople,
-} from '../dev/samples';
+import { sampleConversations, sampleDiaries } from '../dev/samples';
 import type { LocalConversation } from '../conversation/local';
 import { DevPreviewScreen, type DevScene } from '../dev/DevPreviewScreen';
 import { DevSceneScreen } from '../dev/DevSceneScreen';
@@ -239,7 +235,7 @@ function MainTabs({ navigation }: RootProps<'Main'>) {
           <Tabs.Screen name="ChatsTab" component={ChatsStack} />
           <Tabs.Screen name="DiariesTab" component={DiariesStack} />
           <Tabs.Screen name="PeopleTab">
-            {() => <PeopleRoute onSettings={openSettings} />}
+            {() => <DevicePeople onSettings={openSettings} />}
           </Tabs.Screen>
         </Tabs.Navigator>
       </DiaryArchiveProvider>
@@ -540,23 +536,6 @@ function ConversationDiaryRoute({
         )}
       </View>
     </SafeAreaView>
-  );
-}
-
-// 07 인물 목록. 마스킹 모듈의 대응표와 연결되기 전이라 실제 목록은 비어 있다.
-// 개발 빌드에서만 Figma 가상 예시를 켜고 끌 수 있다.
-function PeopleRoute({ onSettings }: { onSettings: () => void }) {
-  const [showSample, setShowSample] = useState(false);
-  return (
-    <PeopleScreen
-      entities={__DEV__ && showSample ? samplePeople : []}
-      onSettings={onSettings}
-      devSample={
-        __DEV__
-          ? { showing: showSample, toggle: () => setShowSample((v) => !v) }
-          : undefined
-      }
-    />
   );
 }
 
