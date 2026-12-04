@@ -23,6 +23,10 @@ export type LocalConversation = {
   startedAt: Date;
   // 마지막으로 말한 시각. 아직 보낸 말이 없으면 없다.
   lastAt?: Date;
+  undated?: boolean;
+  historyState?: 'unloaded' | 'loading' | 'failed';
+  closing?: boolean;
+  closeError?: boolean;
   style: ConversationStyle;
   preview?: boolean;
   // active: 진행 중, closed: 끝난 대화(읽기만 가능)

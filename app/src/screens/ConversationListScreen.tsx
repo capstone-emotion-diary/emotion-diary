@@ -16,6 +16,7 @@ import { colors, radius, typography } from '../theme/tokens';
 type ConversationListScreenProps = {
   conversations: LocalConversation[];
   historyPicker?: React.ReactNode;
+  onReload?: () => void;
   onStartNew: () => void;
   onOpen: (id: string) => void;
   onSettings: () => void;
@@ -26,11 +27,12 @@ type ConversationListScreenProps = {
 };
 
 // 10 대화 목록: 대화 탭 첫 화면. "새 대화 시작"은 01-0 방식 선택 시트를 연다.
-// 지금은 이번 실행에서 시작한 대화만 보인다(끝난 대화·서버 목록은 연결 전).
+// 기기에 저장된 세션을 복구하고, 대화를 선택할 때 서버 이력과 대조한다.
 export function ConversationListScreen({
   conversations,
   onStartNew,
   historyPicker,
+  onReload,
   onOpen,
   onSettings,
   onResend,
@@ -43,7 +45,10 @@ export function ConversationListScreen({
     <SafeAreaView style={styles.screen} edges={['top']}>
       <TopBar title="대화" onSettings={onSettings} />
       <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
-        {conversations.length === 0 ? (
+        {onReload && (
+          <Button label="대화 목록 다시 불러오기" onPress={onReload} />
+        )}
+        {conversations.length === 0 && !onReload ? (
           <View style={styles.empty}>
             <Text style={[typography.bodyLarge, styles.primary]}>
               아직 대화가 없어요
@@ -166,7 +171,9 @@ function ConversationCard({
     >
       <View style={styles.cardHead}>
         <Text style={[typography.captionStrong, styles.date]}>
-          {formatDay(conversation.startedAt)}
+          {conversation.undated
+            ? '이전 대화'
+            : formatDay(conversation.startedAt)}
         </Text>
         <Badge tone={badge.tone} label={badge.label} />
       </View>
@@ -179,10 +186,15 @@ function ConversationCard({
         {title}
       </Text>
       <Text numberOfLines={1} style={[typography.bodyMedium, styles.secondary]}>
-        {last ? last.text : '아직 보낸 말이 없어요'}
+        {last
+          ? last.text
+          : conversation.historyState
+            ? '눌러서 대화 내용을 확인하세요'
+            : '아직 보낸 말이 없어요'}
       </Text>
       <Text style={[typography.caption, styles.tertiary]}>
-        발언 {userMessages.length}개{note ? ` · ${note}` : ''}
+        {conversation.historyState ? '' : `발언 ${userMessages.length}개`}
+        {note ? ` · ${note}` : ''}
       </Text>
       {isActive && pending > 0 && (
         <View style={styles.pending}>

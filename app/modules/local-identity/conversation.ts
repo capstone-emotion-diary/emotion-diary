@@ -187,6 +187,44 @@ export class BackgroundConversation {
       )
         throw new Error('local_registry_changed');
   }
+  async deviceSessions() {
+    const { state } = await this.storage.read(this.scope);
+    const sessions = state.conversation?.servers[this.server]?.sessions ?? {};
+    return Object.entries(sessions).map(([id, s]) => ({
+      id,
+      style: s.style ?? 'guided',
+      status: s.status,
+      startedAt: s.createdAt,
+      lastAt: Object.values(s.outbox).at(-1)?.createdAt,
+      pending: Object.entries(s.outbox).find(([, item]) => !item.response)?.[0],
+      confirmedDiary: !!s.confirmedDiary,
+      closePending: s.status === 'active' && !!s.close,
+    }));
+  }
+  async deviceOutbox(sid: string) {
+    const { state } = await this.storage.read(this.scope);
+    const session = this.session(state, sid);
+    return Object.entries(session.outbox).map(([requestId, row]) => {
+      const finalized = state.requests.find(
+        (entry) => entry.prepared.requestId === requestId,
+      )?.finalized;
+      if (
+        !finalized ||
+        stableJson(row.body.message) !== stableJson(finalized.payload)
+      )
+        throw new Error('unknown_local_turn');
+      return {
+        requestId,
+        finalized,
+        review: row.review,
+        response: row.response,
+        useMemory: row.body.use_memory,
+      };
+    });
+  }
+  async resumeClose(sid: string) {
+    return this.finishClose(sid);
+  }
   async sessions() {
     return this.change((state) =>
       Object.entries(this.serverState(state).sessions).map(
@@ -203,6 +241,21 @@ export class BackgroundConversation {
     );
   }
   /** style을 주지 않으면 요청 본문이 이전과 같고 서버는 guided로 만든다. */
+  async startSession(style: ConversationStyle) {
+    if (!CONVERSATION_STYLES.includes(style))
+      throw new Error('invalid_conversation_style');
+    const requestId = await this.change((state) => {
+      const server = this.serverState(state);
+      server.pendingCreations ??= {};
+      return (server.pendingCreations[style] ??= this.uuid());
+    });
+    const sid = await this.create(requestId, style);
+    await this.change((state) => {
+      const pending = this.serverState(state).pendingCreations;
+      if (pending?.[style] === requestId) delete pending[style];
+    });
+    return sid;
+  }
   async create(requestId: string, style?: ConversationStyle) {
     id(requestId);
     if (style !== undefined && !CONVERSATION_STYLES.includes(style))
@@ -276,9 +329,10 @@ export class BackgroundConversation {
     requestId: string,
     confirmations: Confirmation[] = [],
     useMemory = true,
+    review?: Outbox['review'],
   ) {
     await this.finalize(sid, requestId, confirmations);
-    return this.send(sid, requestId, useMemory);
+    return this.send(sid, requestId, useMemory, undefined, review);
   }
   private async checkedMessage(state: MemoryState, requestId: string) {
     const row = state.requests.find((r) => r.prepared.requestId === requestId);
@@ -292,6 +346,7 @@ export class BackgroundConversation {
     requestId: string,
     useMemory = true,
     regenerateAfterAttempt?: number,
+    review?: Outbox['review'],
   ) {
     if (
       regenerateAfterAttempt !== undefined &&
@@ -350,7 +405,16 @@ export class BackgroundConversation {
       const memoryRefs = refs(Object.keys(bindings));
       if (memoryRefs.length > 1000)
         throw new Error('conversation_binding_limit');
+      if (
+        review &&
+        review.parts
+          .map((part) => (part.kind === 'text' ? part.text : part.sent))
+          .join('') !== payload.masked_text
+      )
+        throw new Error('review_payload_mismatch');
       const row: Outbox = {
+        createdAt: new Date().toISOString(),
+        ...(review ? { review } : {}),
         body: {
           expected_revision: session.revision,
           message: payload,
@@ -494,7 +558,7 @@ export class BackgroundConversation {
     }
     return this.restoreText(row.masked_reply, outbox.bindings, tokens);
   }
-  async show(sid: string) {
+  async show(sid: string, recoverCommitted = false) {
     const local = await this.change((state) => this.session(state, sid));
     const row = object(await this.request('GET', `/v1/conversations/${sid}`));
     if (
@@ -509,9 +573,15 @@ export class BackgroundConversation {
       const turn = object(item);
       if (typeof turn.request_id !== 'string')
         throw new Error('invalid_conversation_response');
-      const saved = local.outbox[turn.request_id];
+      let saved = local.outbox[turn.request_id];
       if (!saved || stableJson(turn.user) !== stableJson(saved.body.message))
         throw new Error('unknown_local_turn');
+      // A matching committed server turn allows replay of its original request ID after a lost response.
+      if (!saved.response && recoverCommitted) {
+        await this.send(sid, turn.request_id, saved.body.use_memory);
+        const { state } = await this.storage.read(this.scope);
+        saved = this.session(state, sid).outbox[turn.request_id];
+      }
       if (
         !saved.response ||
         saved.response.masked_reply !== object(turn.assistant).masked_reply
