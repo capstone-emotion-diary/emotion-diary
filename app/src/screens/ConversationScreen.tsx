@@ -20,6 +20,7 @@ import { Button } from '../components/Button';
 import { SentContentSheet } from '../components/SentContentSheet';
 import { BottomSheet } from '../components/BottomSheet';
 import { ChatBubble } from '../components/ChatBubble';
+import { MemorySheet } from '../components/MemorySheet';
 import { Composer } from '../components/Composer';
 import { SafetyCard } from '../components/SafetyCard';
 import { TopBar } from '../components/TopBar';
@@ -37,6 +38,7 @@ import { colors, radius, typography } from '../theme/tokens';
 type ConversationScreenProps = {
   conversation: LocalConversation;
   serverHistory?: boolean;
+  connected?: boolean;
   onBack: () => void;
   onSettings: () => void;
   // 없으면 입력창 대신 안내를 보여준다(끝난 대화·개발용 예시).
@@ -64,6 +66,7 @@ type ConversationScreenProps = {
 export function ConversationScreen({
   conversation,
   serverHistory = false,
+  connected = false,
   onBack,
   onSettings,
   onSend,
@@ -81,6 +84,7 @@ export function ConversationScreen({
   onCloseSafety,
 }: ConversationScreenProps) {
   const scroll = useRef<ScrollView>(null);
+  const [memory, setMemory] = useState<{ turnId?: string }>();
   const [viewingId, setViewingId] = useState<string>();
   const selected = conversation.messages.find((m) => m.id === viewingId);
   const content = selected?.sentContent;
@@ -116,6 +120,13 @@ export function ConversationScreen({
             </Text>
             <Badge tone="neutral" label={info.label} />
           </View>
+          {connected && closed && (
+            <Button
+              variant="secondary"
+              label="대화 기억 관리"
+              onPress={() => setMemory({})}
+            />
+          )}
           {conversation.preview && (
             <Text style={[typography.caption, styles.tertiary]}>
               웹 개발 미리보기 · 메시지는 이 기기에만 표시돼요.
@@ -126,6 +137,13 @@ export function ConversationScreen({
             <Message
               key={message.id}
               message={message}
+              onMemory={
+                connected &&
+                message.from === 'ai' &&
+                message.id.endsWith('-reply')
+                  ? () => setMemory({ turnId: message.id.slice(0, -6) })
+                  : undefined
+              }
               onViewSent={
                 message.sentContent || (serverHistory && message.masked)
                   ? () => setViewingId(message.id)
@@ -254,6 +272,13 @@ export function ConversationScreen({
           </>
         )}
       </KeyboardAvoidingView>
+      {memory && (
+        <MemorySheet
+          sessionId={conversation.id}
+          turnId={memory.turnId}
+          onClose={() => setMemory(undefined)}
+        />
+      )}
       {serverHistory && selected && (
         <BottomSheet visible onClose={() => setViewingId(undefined)}>
           <Text accessibilityRole="header" style={typography.titleMedium}>
@@ -285,10 +310,12 @@ export function ConversationScreen({
 
 function Message({
   message,
+  onMemory,
   onViewSent,
   onErrorAction,
 }: {
   message: LocalMessage;
+  onMemory?: () => void;
   onViewSent?: () => void;
   onErrorAction?: () => void;
 }) {
@@ -395,12 +422,17 @@ function Message({
     );
   else if (!isUser && sources > 0)
     meta = (
-      <View style={styles.meta}>
+      <Pressable
+        style={styles.meta}
+        accessibilityRole="button"
+        disabled={!onMemory}
+        onPress={onMemory}
+      >
         <HistoryIcon width={12} height={12} color={colors.textTertiary} />
         <Text style={[typography.caption, styles.tertiary]}>
-          지난 대화 {sources}개를 참고했어요
+          AI에 제공된 참고 후보 {sources}개
         </Text>
-      </View>
+      </Pressable>
     );
 
   const blocked = error?.kind === 'blocked' || error?.kind === 'failed';

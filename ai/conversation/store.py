@@ -7,7 +7,13 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from privmask.protocol import PrivacyError, canonical_json, fingerprint, tokens_in
+from privmask.protocol import (
+    PrivacyError,
+    canonical_json,
+    fingerprint,
+    tokens_in,
+    valid_id,
+)
 
 from . import registry
 from .evidence import diary_units, recallable_text
@@ -324,6 +330,69 @@ class ConversationStore:
                 }
             )
         return result
+
+    def memory_details(self, scope, session_id, turn_id=None):
+        with self.transaction() as db:
+            session = self.session_row(db, scope, session_id)
+            if turn_id is None:
+                rows = db.execute(
+                    """SELECT t.request_id,COALESCE(a.payload,t.user_payload) AS payload,
+                              COALESCE(a.revision,0) AS revision, COALESCE(a.deleted,0) AS deleted
+                       FROM conversation_turns t LEFT JOIN memory_amendments a
+                       ON a.scope=t.scope AND a.session_id=t.session_id AND a.source_request_id=t.request_id
+                       WHERE t.scope=? AND t.session_id=? ORDER BY t.turn_index""",
+                    (scope, session_id),
+                )
+                return {
+                    "session_id": session_id,
+                    "closed": session["status"] == "closed",
+                    "excluded": bool(session["memory_excluded"]),
+                    "turns": [
+                        {
+                            "request_id": r["request_id"],
+                            "revision": r["revision"],
+                            "masked_text": json.loads(r["payload"])["masked_text"],
+                        }
+                        for r in rows
+                        if not r["deleted"]
+                    ],
+                }
+            row = db.execute(
+                "SELECT response FROM conversation_turns WHERE scope=? AND session_id=? AND request_id=?",
+                (scope, session_id, valid_id(turn_id)),
+            ).fetchone()
+            if row is None:
+                raise PrivacyError("memory_source_not_found")
+            selected = json.loads(row["response"]).get("memory", {}).get("sources", [])
+            registry_id = session["registry_id"]
+        # Re-resolve candidates against the live eligible records. Old replies cannot reveal
+        # material that was removed, superseded or excluded after that response.
+        available = (
+            {r["source_id"]: r for r in self.memory_sources(scope, registry_id)}
+            if selected
+            else {}
+        )
+        records = []
+        for item in selected:
+            current = available.get(item["source_id"])
+            if (
+                current
+                and current["session_id"] == item["session_id"]
+                and current["request_id"] == item["request_id"]
+            ):
+                records.append(
+                    {
+                        k: current[k]
+                        for k in (
+                            "source_id",
+                            "session_id",
+                            "source_kind",
+                            "masked_text",
+                            "recorded_at",
+                        )
+                    }
+                )
+        return {"session_id": session_id, "sources": records}
 
     def amend_memory(self, scope, session_id, request):
         key = fingerprint(request)

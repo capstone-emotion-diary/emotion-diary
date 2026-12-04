@@ -74,6 +74,8 @@ class ConversationRuntime:
             return service.view(scope, session_id)
         if operation == "turn":
             return service.turn(scope, session_id, body)
+        if operation == "memory_details":
+            return service.store.memory_details(scope, session_id, body)
         if operation == "exclude_memory":
             return service.exclude_memory(scope, session_id)
         if operation == "amend_memory":
@@ -203,7 +205,11 @@ def conversation_router(runtime):
             )
             if session_id is not None:
                 valid_id(session_id)
-            body = None
+            body = (
+                request.query_params.get("request_id")
+                if operation == "memory_details"
+                else None
+            )
             if operation not in {
                 "view",
                 "exclude_memory",
@@ -211,6 +217,7 @@ def conversation_router(runtime):
                 "archive_list",
                 "archive_view",
                 "view_diary_sources",
+                "memory_details",
             }:
                 if request.headers.get("Transfer-Encoding"):
                     return JSONResponse(
@@ -247,7 +254,7 @@ def conversation_router(runtime):
             return JSONResponse(
                 content=result,
                 headers={"Cache-Control": "no-store"}
-                if operation.startswith("archive_")
+                if operation.startswith("archive_") or operation == "memory_details"
                 else None,
             )
         except PrivacyError as exc:
@@ -280,6 +287,10 @@ def conversation_router(runtime):
     @router.post("/v1/conversations/{session_id}/close")
     async def close(session_id: str, request: Request):
         return await invoke(request, "close", session_id)
+
+    @router.get("/v1/conversations/{session_id}/memory")
+    async def memory_details(session_id: str, request: Request):
+        return await invoke(request, "memory_details", session_id)
 
     @router.delete("/v1/conversations/{session_id}/memory")
     async def exclude_memory(session_id: str, request: Request):

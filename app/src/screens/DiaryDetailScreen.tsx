@@ -14,6 +14,7 @@ import InfoIcon from '../assets/icons/info.svg';
 import PencilIcon from '../assets/icons/pencil.svg';
 import { DiarySourceReview } from '../diary/DiarySourceReview';
 import { Badge } from '../components/Badge';
+import { MemorySheet } from '../components/MemorySheet';
 import { BottomSheet } from '../components/BottomSheet';
 import { Button } from '../components/Button';
 import { diaryStatusInfo } from '../components/DiaryCard';
@@ -38,6 +39,7 @@ type DiaryDetailScreenProps = {
   pendingClose?: boolean;
   syncMasked?: boolean;
   archiveRevision?: number;
+  manageMemory?: boolean;
   onArchiveUpdate?: (
     change: { title: string; body: string },
     revision: number,
@@ -59,6 +61,7 @@ export function DiaryDetailScreen({
   pendingClose = false,
   syncMasked = false,
   archiveRevision,
+  manageMemory = false,
   onArchiveUpdate,
   onArchiveDelete,
 }: DiaryDetailScreenProps) {
@@ -67,6 +70,7 @@ export function DiaryDetailScreen({
     body: string;
     revision: number;
   }>();
+  const [memoryOpen, setMemoryOpen] = useState(false);
   const [deleteRevision, setDeleteRevision] = useState<number>();
   const [editedBody, setEditedBody] = useState<string>();
   const [editing, setEditing] = useState(false);
@@ -227,6 +231,13 @@ export function DiaryDetailScreen({
           )}
         </View>
 
+        {manageMemory && (
+          <Button
+            variant="secondary"
+            label="이 일기의 대화 기억 관리"
+            onPress={() => setMemoryOpen(true)}
+          />
+        )}
         {review && (
           <DiarySourceReview
             key={review.draftId}
@@ -330,6 +341,12 @@ export function DiaryDetailScreen({
             />
           )}
         </View>
+      )}
+      {memoryOpen && (
+        <MemorySheet
+          sessionId={entry.id}
+          onClose={() => setMemoryOpen(false)}
+        />
       )}
       {deleteRevision !== undefined && (
         <BottomSheet

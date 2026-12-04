@@ -416,6 +416,10 @@ function DiaryEntryRoute({
       syncMasked={!!confirmedOrStale && !confirmedOrStale.onOriginDevice}
       error={archiveActions ? archive.error : connected ? error : undefined}
       onBack={onBack}
+      manageMemory={
+        !!archived ||
+        (connected && entry.status === 'confirmed' && !pendingClose)
+      }
       archiveRevision={confirmedOrStale?.row.revision}
       onArchiveUpdate={
         confirmedOrStale?.canEdit
@@ -698,6 +702,7 @@ function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
   return (
     <ConversationScreen
       conversation={conversation}
+      connected={mine && !conversation.preview}
       onLoadHistory={() => void openHistory(conversation.id)}
       onEditRejected={(edit) => {
         const action = conversation.recovery;
