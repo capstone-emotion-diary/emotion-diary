@@ -7,6 +7,7 @@ import time
 from privmask.protocol import PrivacyError, canonical_json
 
 from .bedrock_retry import BedrockRetryPolicy, outcome_unknown
+from .prompts import policy_for
 
 OUTPUT_SCHEMA = {
     "type": "object",
@@ -86,8 +87,30 @@ def _stream_text(stream, on_text, deadline):
     return "".join(parts)
 
 
+def _direct_system(model_id, system, conversation_style):
+    # Other direct models may reject cachePoint. The app defaults to Sonnet 4.6.
+    if conversation_style is not None and model_id.endswith(
+        "anthropic.claude-sonnet-4-6"
+    ):
+        policy = policy_for(conversation_style)
+        if system.startswith(policy + "\n"):
+            return [
+                {"text": policy},
+                {"cachePoint": {"type": "default"}},
+                {"text": system[len(policy) :]},
+            ]
+    return [{"text": system}]
+
+
 def converse(
-    settings, messages, *, allowed=(), response_guidance="", memories=None, on_text=None
+    settings,
+    messages,
+    *,
+    allowed=(),
+    response_guidance="",
+    memories=None,
+    conversation_style=None,
+    on_text=None,
 ):
     if not settings.bedrock_region or not settings.model_identifier:
         raise PrivacyError("conversation_model_not_configured")
@@ -144,7 +167,11 @@ def converse(
                         "text": memory_context(memories or [])
                     }
             else:
-                body["system"] = [{"text": messages[0]["content"]}]
+                body["system"] = _direct_system(
+                    settings.model_identifier,
+                    messages[0]["content"],
+                    conversation_style,
+                )
                 body["inferenceConfig"] = {"maxTokens": settings.max_output_tokens}
             if settings.bedrock_output_mode == "json_schema":
                 body["outputConfig"] = {

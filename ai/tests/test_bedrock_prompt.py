@@ -10,7 +10,14 @@ from botocore.stub import Stubber
 
 from conversation.bedrock import OUTPUT_SCHEMA, converse
 from conversation.config import ConversationSettings
-from conversation.prompts import GROUNDING_POLICY, MEMORY_POLICY, managed_policy_digest
+from conversation.prompts import (
+    GROUNDING_POLICY,
+    MEMORY_POLICY,
+    STYLES,
+    managed_policy_digest,
+    messages_for,
+    policy_for,
+)
 from conversation.responder import ConversationResponder
 from privmask.protocol import PrivacyError, canonical_json
 
@@ -129,6 +136,36 @@ class ManagedPromptTest(unittest.TestCase):
                 "outputConfig": self.schema(),
             },
         )
+
+    def test_direct_model_caches_only_the_selected_style_policy(self):
+        model = "au.anthropic.claude-sonnet-4-6"
+        allowed_token = "[PERSON_001]"
+        for style in STYLES:
+            with self.subTest(style=style):
+                messages = messages_for([], "첫 발화", {allowed_token}, [], style)
+                system = messages[0]["content"]
+                policy = policy_for(style)
+                suffix = system.removeprefix(policy)
+                self.assertIn(allowed_token, suffix)
+                self.assertIn("과거 기록 데이터", suffix)
+                self.invoke_stubbed(
+                    self.settings(bedrock_prompt_arn="", model_name=model),
+                    messages,
+                    {
+                        "modelId": model,
+                        "messages": [
+                            {"role": "user", "content": [{"text": "첫 발화"}]}
+                        ],
+                        "system": [
+                            {"text": policy},
+                            {"cachePoint": {"type": "default"}},
+                            {"text": suffix},
+                        ],
+                        "inferenceConfig": {"maxTokens": 1024},
+                        "outputConfig": self.schema(),
+                    },
+                    conversation_style=style,
+                )
 
     def test_unversioned_draft_and_cross_region_prompt_are_rejected(self):
         invalid = [

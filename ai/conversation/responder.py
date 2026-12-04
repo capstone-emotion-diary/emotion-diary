@@ -57,6 +57,7 @@ class ConversationResponder:
             memories,
             emit,
             settings=settings,
+            conversation_style=style,
         )
 
     def compose_diary(self, sources):
@@ -154,6 +155,7 @@ class ConversationResponder:
         *,
         deadline=None,
         settings=None,
+        conversation_style=None,
     ):
         settings = settings or self.settings
         settings.validate_service()
@@ -185,6 +187,7 @@ class ConversationResponder:
                     allowed=allowed,
                     response_guidance=response_guidance,
                     memories=memories,
+                    conversation_style=conversation_style,
                     **({"on_text": preview.feed} if preview else {}),
                 )
             else:

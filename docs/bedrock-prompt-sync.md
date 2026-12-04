@@ -118,6 +118,18 @@ AWS DRAFT 수정과 서비스 적용은 다른 단계입니다. 이 워크플로
 [GitHub OIDC](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws),
 [프롬프트 버전 배포](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-deploy.html).
 
+### API 키 직접 호출의 세 페르소나 실측 (2026-12-04)
+
+시드니에서 API 키로 `au.anthropic.claude-sonnet-4-6`을 직접 호출했습니다. 각 방식의 고정 시스템 지침 뒤에 캐시 체크포인트를 두고, 허용 토큰·검색한 기록·턴별 지침과 발화는 그 뒤에 보냅니다.
+
+각 방식에서 빈 대화 이력과 같은 입력 “오늘 발표를 마치고 나니 긴장이 풀렸어.”로 `ConversationResponder.respond`를 연속 두 번 호출했습니다. 관리형 프롬프트 ARN 없이 JSON 스키마 모드로 실행했으며, 여섯 응답 모두 출력 검증을 통과했습니다. 아래 값은 Bedrock Converse 응답의 토큰 수입니다.
+
+| 대화 방식 | 첫 호출 쓰기 | 첫 호출 읽기 | 두 번째 쓰기 | 두 번째 읽기 |
+|---|---:|---:|---:|---:|
+| 같이 떠올리기 (`guided`) | 2,686 | 0 | 0 | 2,686 |
+| 들어주기 (`listening`) | 2,657 | 0 | 0 | 2,657 |
+| 다독이기 (`comforting`) | 2,835 | 0 | 0 | 2,835 |
+
 ### 앱 대화 경로의 버전 3·4 비교 (2026-11-30)
 
 9101 개발 계정, 시드니 리전, 같은 Sonnet 4.6 AU 프로필과 JSON 스키마로 `ConversationResponder.respond`와 `compose_diary`를 호출했습니다. 위의 호출 함수 단독 측정과 달리 앱이 실제로 만드는 요청별 지침을 포함합니다.
