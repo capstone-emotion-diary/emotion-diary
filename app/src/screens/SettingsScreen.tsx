@@ -92,7 +92,7 @@ export function SettingsScreen({
         },
         {
           title: '민감정보 처리',
-          description: '건강·종교·정치 성향 등 · 기본: 뜻만 남기기',
+          description: '건강·종교·정치 성향 등 범주별 전송 방식',
           Icon: AlertIcon,
           onPress: onSensitive,
         },

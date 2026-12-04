@@ -11,6 +11,10 @@ import {
 import type { BackgroundConversation } from '../../modules/local-identity/conversation';
 import type { DiaryResponse } from '../../modules/local-identity/conversation-types';
 import { localId } from '../conversation/local';
+import {
+  useReviewSensitiveEdits,
+  type SensitiveEditAttempt,
+} from '../settings/reviewSensitiveEdits';
 import type { DiaryEntry } from './types';
 
 type DiaryClient = Pick<
@@ -31,7 +35,7 @@ type DiaryRecord = {
   pendingClose: boolean;
 };
 
-type SaveAttempt = {
+type SaveAttempt = SensitiveEditAttempt & {
   draftId: string;
   revision: number;
   body: string;
@@ -69,6 +73,9 @@ function diaryError(error: unknown) {
       return '일기에 담을 이야기가 필요해요. 대화를 조금 더 이어가 주세요.';
     case 'diary_turn_pending':
       return '대화 응답을 받은 뒤 일기를 만들어 주세요.';
+    case 'privacy_settings_changed':
+    case 'privacy_settings_loading':
+      return '민감정보 설정을 확인한 뒤 다시 저장해 주세요.';
     case 'diary_empty':
       return '일기 내용을 한 줄 이상 적어 주세요.';
     case 'diary_saved_close_failed':
@@ -120,6 +127,7 @@ function record(
 }
 
 export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
+  const reviewSensitiveEdits = useReviewSensitiveEdits();
   const [records, setRecords] = useState(new Map<string, DiaryRecord>());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -170,7 +178,8 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
       const promise = Promise.resolve()
         .then(task)
         .catch((cause: unknown) => {
-          setError(diaryError(cause));
+          if (errorCode(cause) !== 'sensitive_edit_cancelled')
+            setError(diaryError(cause));
           throw cause;
         })
         .finally(() => {
@@ -309,15 +318,22 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
           }
           if (!attempt.edited) {
             try {
+              const [protectedBody] = await reviewSensitiveEdits(attempt, [
+                body,
+              ]);
               response = await client.protectDiaryEdit(
                 diaryId,
                 response.draft_id,
                 response.draft_revision,
                 attempt.editId,
-                body,
+                protectedBody,
+                attempt.beforeDispatch,
               );
             } catch (cause) {
-              if (errorCode(cause) === 'stale_registry_prepare_new_request')
+              if (
+                !attempt.dispatched ||
+                errorCode(cause) === 'stale_registry_prepare_new_request'
+              )
                 saveAttempts.current.delete(diaryId);
               throw cause;
             }
@@ -359,7 +375,7 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
         remember(client, diaryId, response, saved.entry.date);
         return diaryId;
       }),
-    [remember, run],
+    [remember, reviewSensitiveEdits, run],
   );
   const value = useMemo(
     () => ({

@@ -1,3 +1,7 @@
+import {
+  useReviewSensitiveEdits,
+  type SensitiveEditAttempt,
+} from '../settings/reviewSensitiveEdits';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Text, TextInput, View } from 'react-native';
 import type { BackgroundConversation } from '../../modules/local-identity/conversation';
@@ -79,6 +83,7 @@ export function MemorySheet({
   turnId?: string;
   onClose: () => void;
 }) {
+  const reviewSensitiveEdits = useReviewSensitiveEdits();
   const { session, openConversation, requestAI } = useAuth();
   const [target, setTarget] = useState({ sid: sessionId, rid: turnId });
   const [result, setResult] = useState<Result>();
@@ -89,7 +94,9 @@ export function MemorySheet({
   const [removal, setRemoval] = useState<Row | 'session'>();
   const device = useRef<BackgroundConversation | undefined>(undefined);
   const active = useRef(true);
-  const attempt = useRef<{ key: string; id: string } | undefined>(undefined);
+  const attempt = useRef<
+    (SensitiveEditAttempt & { key: string; id: string }) | undefined
+  >(undefined);
   const loading = useRef(false);
   const { sid, rid } = target;
   const references = !!rid;
@@ -178,12 +185,16 @@ export function MemorySheet({
           else throw Error('no_device');
         } else {
           if (!device.current) throw Error('no_device');
+          const [protectedText] = await reviewSensitiveEdits(attempt.current, [
+            edit!.text,
+          ]);
           await device.current.correctMemory(
             sid,
             row.id,
             id,
             row.revision,
-            edit!.text,
+            protectedText,
+            attempt.current.beforeDispatch,
           );
         }
       }
@@ -191,8 +202,15 @@ export function MemorySheet({
         attempt.current = undefined;
         reloadView();
       }
-    } catch {
-      if (active.current)
+    } catch (cause) {
+      if (edit && !removal && !attempt.current?.dispatched)
+        attempt.current = undefined;
+      if (
+        active.current &&
+        !(
+          cause instanceof Error && cause.message === 'sensitive_edit_cancelled'
+        )
+      )
         setError(
           '기억을 변경하지 못했어요. 목록을 다시 불러오거나 수정할 문장을 확인해 주세요.',
         );

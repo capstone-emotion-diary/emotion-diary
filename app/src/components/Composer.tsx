@@ -1,5 +1,5 @@
 import { useAuth } from '../auth/AuthContext';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   Keyboard,
@@ -16,6 +16,11 @@ import type {
   Confirmation,
   Prepared,
 } from '../../modules/local-identity';
+import {
+  policyKey,
+  reviewSensitive,
+  type SensitiveSettings,
+} from '../settings/sensitivePolicy';
 import { useSettings } from '../settings/SettingsContext';
 import {
   prepareSendReview,
@@ -67,6 +72,7 @@ export type ComposerProps = {
 );
 
 type Draft = SendReview & {
+  policy?: SensitiveSettings;
   local?: { client: BackgroundConversation; prepared: Prepared };
 };
 type IdentityReview = {
@@ -81,7 +87,18 @@ export function Composer(props: ComposerProps) {
   const [text, setText] = useState(props.initialText ?? '');
   const length = Array.from(text).length;
   const { openConversation } = useAuth();
-  const { reviewMode } = useSettings();
+  const { reviewMode, sensitive, sensitiveReady } = useSettings();
+  const latestPolicy = useRef(sensitive);
+  useLayoutEffect(() => {
+    latestPolicy.current = sensitive;
+  }, [sensitive]);
+  function checkPolicy(draft: Draft) {
+    if (
+      draft.policy &&
+      policyKey(draft.policy) !== policyKey(latestPolicy.current)
+    )
+      throw new Error('privacy_settings_changed');
+  }
   const [review, setReview] = useState<Draft>();
   const [identity, setIdentity] = useState<IdentityReview>();
   const [choice, setChoice] = useState<WhoChoice>();
@@ -104,6 +121,7 @@ export function Composer(props: ComposerProps) {
   const canSend =
     !disabled &&
     reviewMode !== null &&
+    sensitiveReady &&
     !preparing &&
     !review &&
     text.trim().length > 0 &&
@@ -133,16 +151,19 @@ export function Composer(props: ComposerProps) {
         closeReview();
         setError(
           failure instanceof Error &&
-            [
-              'required_mask_released',
-              'contact_span_conflict',
-              'unmasked_contact',
-            ].includes(failure.message)
-            ? '연락처와 필수 가림 표시는 유지해 주세요. 아직 보내지 않았어요.'
+            failure.message === 'privacy_settings_changed'
+            ? '민감정보 설정이 바뀌었어요. 입력한 내용을 다시 확인해 주세요.'
             : failure instanceof Error &&
-                failure.message === 'conversation_message_too_long'
-              ? `가린 문장이 ${wireLimit}자를 넘었어요. 원문을 나누어 보내 주세요.`
-              : '기기에서 가림 처리를 마치지 못했어요. 입력한 내용을 확인하고 다시 시도해 주세요.',
+                [
+                  'required_mask_released',
+                  'contact_span_conflict',
+                  'unmasked_contact',
+                ].includes(failure.message)
+              ? '연락처와 필수 가림 표시는 유지해 주세요. 아직 보내지 않았어요.'
+              : failure instanceof Error &&
+                  failure.message === 'conversation_message_too_long'
+                ? `가린 문장이 ${wireLimit}자를 넘었어요. 원문을 나누어 보내 주세요.`
+                : '기기에서 가림 처리를 마치지 못했어요. 입력한 내용을 확인하고 다시 시도해 주세요.',
         );
       }
     } finally {
@@ -160,6 +181,7 @@ export function Composer(props: ComposerProps) {
     active: () => boolean,
   ) {
     if (!active() || !draft.local || !props.onSend) return;
+    checkPolicy(draft);
     const who = pendingIdentity(turn, confirmations);
     if (who) {
       setReview(draft);
@@ -173,6 +195,7 @@ export function Composer(props: ComposerProps) {
       confirmations,
     );
     if (!active()) return;
+    checkPolicy(draft);
     const masked = message.sentContent.parts
       .map((p) => (p.kind === 'text' ? p.text : p.sent))
       .join('');
@@ -187,6 +210,14 @@ export function Composer(props: ComposerProps) {
     content: SentContent,
     active: () => boolean,
   ) {
+    checkPolicy(draft);
+    const checked = reviewSensitive(content, latestPolicy.current);
+    if (checked.found) {
+      setIdentity(undefined);
+      setReview({ ...draft, content: checked.content });
+      return;
+    }
+    content = checked.content;
     if (props.onPreviewSend) {
       props.onPreviewSend(content);
       closeReview();
@@ -222,7 +253,15 @@ export function Composer(props: ComposerProps) {
         };
       }
       if (!active()) return;
-      if (reviewMode === 'always' || draft.needsReview) setReview(draft);
+      const protectedDraft = reviewSensitive(draft.content, sensitive);
+      draft = { ...draft, content: protectedDraft.content, policy: sensitive };
+      const unresolved = draft.local
+        ? draft.local.prepared.plans.some(
+            (plan) => plan.action === 'unresolved',
+          )
+        : draft.needsReview;
+      if (reviewMode === 'always' || unresolved || protectedDraft.found)
+        setReview(draft);
       else await confirm(draft, draft.content, active);
     });
   }
@@ -292,8 +331,12 @@ export function Composer(props: ComposerProps) {
       </View>
       {review && !identity && (
         <MessageReview
+          key={review.content.parts
+            .map((part) => (part.kind === 'mask' ? part.id : ''))
+            .join('/')}
           initialParts={review.content.parts}
           initialItems={review.content.items}
+          sensitiveSettings={review.policy}
           detectionFailed={review.detectionFailed}
           onCancel={cancelReview}
           onConfirm={(content) =>

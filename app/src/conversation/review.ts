@@ -1,3 +1,8 @@
+import {
+  categoryKeys,
+  sensitiveReplacement,
+  type SensitiveSettings,
+} from '../settings/sensitivePolicy.ts';
 import type { MaskedPart, MaskPick } from './sendCheck';
 
 export type WordSelection = {
@@ -11,10 +16,11 @@ export function maskSelection(
   selection: WordSelection,
   choice: MaskPick,
   id: string,
+  settings?: SensitiveSettings,
 ): MaskedPart[] {
   const { partIndex, start, end } = selection;
   const part = parts[partIndex];
-  if (!part) return parts;
+  if (!part || (part.kind === 'mask' && part.sensitiveMode)) return parts;
   const source = part.kind === 'mask' ? part.original : part.text;
   if (start < 0 || end > source.length || start >= end) return parts;
   const original = source.slice(start, end);
@@ -33,13 +39,19 @@ export function maskSelection(
           EMAIL: '이메일',
           ADDRESS: '주소',
         }[choice.type];
+  const mode =
+    choice.type === 'SENSITIVE'
+      ? settings?.[categoryKeys[choice.category]]
+      : undefined;
+  const sent = mode ? sensitiveReplacement(original, mode, label) : label;
   const mask: MaskedPart = {
     kind: 'mask',
     id,
     original,
     type: choice.type,
-    label,
-    sent: label,
+    label: sent,
+    sent,
+    ...(mode ? { sensitiveMode: mode } : {}),
   };
   const replacement: MaskedPart[] = [];
   if (start) replacement.push({ kind: 'text', text: source.slice(0, start) });
