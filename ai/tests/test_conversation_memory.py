@@ -115,6 +115,38 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(self.service.turn("user-a", current, body), response)
         self.assertEqual(self.responder.respond.call_count, calls)
 
+    def test_memory_details_resolve_only_current_authorized_evidence(self):
+        past = self.past()
+        current = self.session()
+        _, body = self.send(current, "내일 발표 때문에 긴장돼.")
+        rid = body["message"]["request_id"]
+        details = self.store.memory_details("user-a", current, rid)["sources"]
+        self.assertEqual([r["session_id"] for r in details], [past])
+        self.assertIn("발표 연습", details[0]["masked_text"])
+        before = self.store.memory_details("user-a", past)
+        self.assertTrue(before["closed"])
+        with self.assertRaisesRegex(PrivacyError, "conversation_not_found"):
+            self.store.memory_details("user-b", past)
+        turn = before["turns"][0]
+        self.service.amend_memory(
+            "user-a",
+            past,
+            {
+                "source_request_id": turn["request_id"],
+                "request_id": "edit",
+                "expected_memory_revision": turn["revision"],
+                "message": payload("내일 연습한다.", "edit"),
+            },
+        )
+        self.assertEqual(
+            self.store.memory_details("user-a", current, rid)["sources"], []
+        )
+        after = self.store.memory_details("user-a", past)["turns"][0]
+        self.assertEqual(after["masked_text"], "내일 연습한다.")
+        self.assertEqual(after["revision"], 1)
+        self.service.exclude_memory("user-a", past)
+        self.assertTrue(self.store.memory_details("user-a", past)["excluded"])
+
     def test_same_token_in_other_user_or_registry_is_not_same_person(self):
         self.past(scope="user-b")
         self.past(registry="registry-b")

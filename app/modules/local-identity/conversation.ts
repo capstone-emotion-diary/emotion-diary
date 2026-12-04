@@ -725,6 +725,44 @@ export class BackgroundConversation {
     });
     return row;
   }
+  async readMemoryDetails(sid: string, turnId?: string): Promise<unknown> {
+    id(sid);
+    if (turnId !== undefined) id(turnId);
+    await this.change((state) => this.session(state, sid));
+    const path = '/v1/conversations/' + sid + '/memory';
+    return this.request(
+      'GET',
+      turnId ? path + '?request_id=' + encodeURIComponent(turnId) : path,
+    );
+  }
+
+  async restoreMemoryText(sid: string, text: string): Promise<string> {
+    const { state } = await this.storage.read(this.scope);
+    const session = this.session(state, sid);
+    const allowed: string[] = text.match(tokenPattern) ?? [];
+    const bindings = { ...session.bindings };
+    for (const entity of state.entities) {
+      if (allowed.includes(entity.token))
+        bindings[entity.token] = {
+          entityId: entity.id,
+          canonical: entity.canonical,
+        };
+    }
+    return this.restoreText(text, bindings, allowed);
+  }
+
+  async correctMemory(
+    sid: string,
+    sourceId: string,
+    requestId: string,
+    expected: number,
+    text: string,
+  ) {
+    await this.prepare(sid, requestId, text);
+    await this.finalize(sid, requestId);
+    return this.amendMemory(sid, sourceId, requestId, expected);
+  }
+
   async amendMemory(
     sid: string,
     sourceRequestId: string,
@@ -738,6 +776,11 @@ export class BackgroundConversation {
     const message = await this.change((state) => {
       this.session(state, sid);
       if (remove) return undefined;
+      if (
+        state.requests.find((r) => r.prepared.requestId === requestId)?.prepared
+          .sessionId !== sid
+      )
+        throw new Error('conversation_request_mismatch');
       return this.checkedMessage(state, requestId);
     });
     return this.request('POST', `/v1/conversations/${sid}/memory/amendments`, {
