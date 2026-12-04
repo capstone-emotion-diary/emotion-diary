@@ -6,6 +6,12 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { storage, pipeline } from './support/background.mjs';
+import { reviewFromSpans } from '../src/conversation/prepareSendReview.ts';
+import {
+  applyReview,
+  finalizeReview,
+  pendingIdentity,
+} from '../src/conversation/reviewedTurn.ts';
 import {
   BackgroundConversation,
   conversationTransport,
@@ -141,6 +147,113 @@ function setup(t, detectEntities) {
   };
 }
 const spans = [{ type: 'PERSON', surface: '합성민수', start: 0, end: 4 }];
+
+test('reviewed chips match the wire text including manual replacements; only the device restores the name', async (t) => {
+  const { chat, remote } = setup(t, async () => spans);
+  const sid = await chat.create('create', 'comforting');
+  const text = '합성민수와 🙂 비밀주소에서 쉬었다.';
+  const initial = await chat.prepare(sid, 'initial', text);
+  const { content } = reviewFromSpans(text, initial.spans);
+  const address = {
+    kind: 'mask',
+    id: 'address',
+    original: '비밀주소',
+    type: 'ADDRESS',
+    label: '주소',
+    sent: '주소',
+  };
+  content.parts.splice(1, 1, { kind: 'text', text: '와 🙂 ' }, address, {
+    kind: 'text',
+    text: '에서 쉬었다.',
+  });
+  const turn = await applyReview(chat, initial, content, () => 'reviewed');
+  const receipt = await finalizeReview(chat, turn, []);
+  assert.equal(remote.wires.length, 1);
+  assert.equal(remote.wires[0].style, 'comforting');
+  const reply = await chat.finalizeAndSend(
+    sid,
+    receipt.requestId,
+    receipt.confirmations,
+  );
+  const wire = remote.wires[1];
+  assert.equal(wire.message.masked_text, '[PERSON_001]와 🙂 주소에서 쉬었다.');
+  assert.equal(
+    receipt.sentContent.parts
+      .map((p) => (p.kind === 'mask' ? p.sent : p.text))
+      .join(''),
+    wire.message.masked_text,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(wire),
+    /합성민수|비밀주소|original|detail|items/,
+  );
+  assert.equal(reply.restored_text, '합성민수과 발표했군요.');
+});
+
+test('explicit review can release a false name but never a required contact', async (t) => {
+  const { chat, remote } = setup(t, async () => spans);
+  const sid = await chat.create('create');
+  const name = await chat.prepare(sid, 'name', '합성민수');
+  const plain = { parts: [{ kind: 'text', text: '합성민수' }], items: [] };
+  const released = await applyReview(chat, name, plain, () => 'release-name');
+  assert.deepEqual(released.prepared.spans, []);
+  const text = '합성민수에게 010-1234-5678로 연락했다.';
+  const contact = await chat.prepare(sid, 'contact', text);
+  await assert.rejects(
+    applyReview(
+      chat,
+      contact,
+      { parts: [{ kind: 'text', text }], items: [] },
+      () => 'release-phone',
+    ),
+    /required_mask_released/,
+  );
+  assert.equal(remote.wires.length, 1);
+});
+
+test('an ambiguous reviewed mention requires an explicit choice before sending', async (t) => {
+  const { chat, mask, remote } = setup(t, async () => spans);
+  await mask.register('user-a', 'PERSON', '합성민수', '동료');
+  const other = await mask.register('user-a', 'PERSON', '합성민수', '친구');
+  const sid = await chat.create('create');
+  const initial = await chat.prepare(sid, 'ambiguous', '합성민수와 쉬었다.');
+  const { content } = reviewFromSpans(initial.text, initial.spans);
+  const turn = await applyReview(chat, initial, content, () => 'unused');
+  assert.equal(pendingIdentity(turn, []).candidates.length, 2);
+  await assert.rejects(finalizeReview(chat, turn, []), /confirmation_required/);
+  const choices = [{ mentionId: 'm1', action: 'existing', entityId: other.id }];
+  assert.equal(pendingIdentity(turn, choices), undefined);
+  assert.equal(
+    (await finalizeReview(chat, turn, choices)).sentContent.parts[0].sent,
+    other.token,
+  );
+  assert.equal(remote.wires.length, 1);
+});
+
+test('a review belongs to the original text, session and device registry revision', async (t) => {
+  const { chat, mask, remote } = setup(t, async () => spans);
+  const sid = await chat.create('first');
+  const other = await chat.create('second');
+  const original = await chat.prepare(sid, 'original', '합성민수');
+  const plain = (text) => ({ parts: [{ kind: 'text', text }], items: [] });
+  await assert.rejects(
+    applyReview(chat, original, plain('다른 내용'), () => 'changed'),
+    /invalid_review_source/,
+  );
+  await assert.rejects(
+    chat.prepare(other, 'foreign', '합성민수', {
+      reviewOf: 'original',
+      reviewed: [],
+    }),
+    /invalid_review_source/,
+  );
+  await mask.register('user-a', 'PERSON', '다른 사람');
+  await assert.rejects(
+    applyReview(chat, original, plain('합성민수'), () => 'stale'),
+    /stale_registry_prepare_new_request/,
+  );
+  assert.equal(remote.wires.length, 2);
+});
 
 test('raw Android turn detects names and organizations, masks contacts and sends only tokens', async (t) => {
   let calls = 0;

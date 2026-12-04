@@ -11,6 +11,7 @@ import type {
   Payload,
   Prepared,
   PrivacyType,
+  ReviewedSpans,
   Span,
 } from './pipeline-types.ts';
 
@@ -342,20 +343,27 @@ export class BackgroundPipeline {
     requestId: string,
     sessionId: string,
     text: string,
-    supplied?: Span[],
+    supplied?: Span[] | ReviewedSpans,
   ): Promise<Prepared> {
     [scope, requestId, sessionId].forEach(id);
     validateInput(text);
-    const reviewedSpans = supplied?.length
-      ? verifiedSpans(text, supplied)
-      : undefined;
+    // Existing callers use [] for automatic detection. An explicit review can
+    // remove the last false positive. Contact rules still apply in both cases.
+    const explicitReview = supplied !== undefined && !Array.isArray(supplied);
+    const reviewedSpans = explicitReview
+      ? verifiedSpans(text, supplied.reviewed)
+      : supplied?.length
+        ? verifiedSpans(text, supplied)
+        : undefined;
     const inputKey = await this.runtime.hash(
       stableJson([
         scope,
         requestId,
         sessionId,
         text,
-        reviewedSpans ?? 'auto-koelectra-fp32-v1',
+        explicitReview
+          ? { reviewOf: supplied.reviewOf, spans: reviewedSpans }
+          : (reviewedSpans ?? 'auto-koelectra-fp32-v1'),
         this.topK,
         this.runtime.modelIdentity,
         this.runtime.encoderIdentity,
@@ -370,10 +378,28 @@ export class BackgroundPipeline {
         throw new Error('request_id_conflict');
       return previous.prepared;
     }
-    const registry = reviewedSpans ? undefined : confirmedNames(state.entities);
-    const automatic = registry
-      ? await this.automaticSpans(text, registry.names)
-      : undefined;
+    if (explicitReview) {
+      const original = state.requests.find(
+        (row) => row.prepared.requestId === supplied.reviewOf,
+      );
+      if (
+        original?.prepared.spanSource !== 'auto-v1' ||
+        original.prepared.sessionId !== sessionId ||
+        original.finalized ||
+        supplied.reviewOf === requestId
+      )
+        throw new Error('invalid_review_source');
+      if (original.prepared.entityRevision !== state.entityRevision)
+        throw new Error('stale_registry_prepare_new_request');
+    }
+    const registry =
+      !reviewedSpans || explicitReview
+        ? confirmedNames(state.entities)
+        : undefined;
+    const automatic =
+      !reviewedSpans && registry
+        ? await this.automaticSpans(text, registry.names)
+        : undefined;
     const spans = reviewedSpans ?? automatic!.spans;
     const mentions: LinkMention[] = [];
     for (const s of spans) {

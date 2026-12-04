@@ -6,6 +6,7 @@ import type {
   MemoryState,
   MemoryStorage,
   Payload,
+  ReviewedSpans,
   Span,
 } from './pipeline-types.ts';
 import { CONVERSATION_STYLES } from './conversation-types.ts';
@@ -239,15 +240,19 @@ export class BackgroundConversation {
       return sid;
     });
   }
-  async prepare(sid: string, requestId: string, text: string, spans?: Span[]) {
+  async prepare(
+    sid: string,
+    requestId: string,
+    text: string,
+    spans?: Span[] | ReviewedSpans,
+  ) {
     await this.change((state) => this.session(state, sid));
     return this.pipeline.prepare(this.scope, requestId, sid, text, spans);
   }
-  async finalizeAndSend(
+  async finalize(
     sid: string,
     requestId: string,
     confirmations: Confirmation[] = [],
-    useMemory = true,
   ) {
     const { state } = await this.storage.read(this.scope);
     const record = state.requests.find(
@@ -255,7 +260,15 @@ export class BackgroundConversation {
     );
     if (!record || record.prepared.sessionId !== sid)
       throw new Error('conversation_request_mismatch');
-    await this.pipeline.finalize(this.scope, requestId, confirmations);
+    return this.pipeline.finalize(this.scope, requestId, confirmations);
+  }
+  async finalizeAndSend(
+    sid: string,
+    requestId: string,
+    confirmations: Confirmation[] = [],
+    useMemory = true,
+  ) {
+    await this.finalize(sid, requestId, confirmations);
     return this.send(sid, requestId, useMemory);
   }
   private async checkedMessage(state: MemoryState, requestId: string) {
