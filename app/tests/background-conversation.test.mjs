@@ -55,6 +55,98 @@ test('device restart recovers the committed response and exact reviewed text wit
   await chat.resumeClose(sid);
   assert.equal((await chat.deviceSessions())[0].status, 'closed');
 });
+test('definitive validation rejection persists across restart, with editing and safe removal', async (t) => {
+  const f = setup(t, async () => spans),
+    sid = await f.chat.create('account');
+  const request = f.remote.request;
+  f.remote.request = async (method, path, body) => {
+    if (path.endsWith('/turns')) throw Error('conversation_message_too_long');
+    return request(method, path, body);
+  };
+  const prepared = await f.chat.prepare(
+    sid,
+    'reject',
+    '합성민수와 발표했어요.',
+  );
+  const turn = await applyReview(
+    f.chat,
+    prepared,
+    reviewFromSpans(prepared.text, prepared.spans).content,
+    () => 'unused',
+  );
+  const msg = await finalizeReview(f.chat, turn, []);
+  await assert.rejects(
+    f.chat.finalizeAndSend(sid, 'reject', [], true, msg.sentContent),
+    /conversation_message_too_long/,
+  );
+  const { chat } = f.reopen();
+  const restored = await loadDeviceHistory(chat, sid);
+  assert.deepEqual(restored.recovery, { kind: 'edit', requestId: 'reject' });
+  assert.equal(
+    await chat.discardRejected(sid, 'reject'),
+    '합성민수와 발표했어요.',
+  );
+  assert.equal((await chat.deviceOutbox(sid)).length, 0);
+  await assert.rejects(
+    chat.discardRejected(sid, 'unknown'),
+    /request_not_rejected/,
+  );
+  f.remote.request = request;
+  await chat.prepare(sid, 'next', '합성민수와 쉬었어요.', spans);
+  await chat.finalizeAndSend(sid, 'next');
+  await assert.rejects(
+    chat.discardRejected(sid, 'next'),
+    /request_not_rejected/,
+  );
+});
+test('restored uncertain generation exposes only the matching confirmed attempt for model consent', async (t) => {
+  const f = setup(t, async () => spans);
+  const sid = await f.chat.create('create');
+  const original = f.remote.request;
+  let wire, attempt;
+  f.remote.request = async (method, path, body) => {
+    if (path.endsWith('/turns')) {
+      if (body.regenerate_after_attempt !== 3) {
+        wire = body.message;
+        throw Error('bedrock_outcome_unknown');
+      }
+      attempt = body.regenerate_after_attempt;
+    }
+    const data = await original(method, path, body);
+    if (method === 'GET')
+      return {
+        ...data,
+        pending_generation: {
+          status: 'unresolved',
+          attempt: 3,
+          request_id: 'turn',
+          message: wire,
+          duplicate_cost_possible: true,
+        },
+      };
+    return data;
+  };
+  await f.chat.prepare(sid, 'turn', '합성민수와 쉬었어요.', spans);
+  await assert.rejects(
+    f.chat.finalizeAndSend(sid, 'turn'),
+    /bedrock_outcome_unknown/,
+  );
+  const { chat } = f.reopen();
+  const history = await loadDeviceHistory(chat, sid);
+  assert.deepEqual(history.recovery, {
+    kind: 'regenerate',
+    attempt: 3,
+    requestId: 'turn',
+  });
+  assert.equal(attempt, undefined);
+  await assert.rejects(
+    chat.discardRejected(sid, 'turn'),
+    /request_not_rejected/,
+  );
+  await chat.send(sid, 'turn', true, history.recovery.attempt);
+  assert.equal(attempt, 3);
+  assert.equal(f.remote.replies, 1);
+});
 function fakeServer() {
   const sessions = new Map();
   const wires = [];

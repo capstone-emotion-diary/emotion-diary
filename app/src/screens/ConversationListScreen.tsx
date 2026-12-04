@@ -72,7 +72,7 @@ export function ConversationListScreen({
                 conversation={item}
                 onPress={() => onOpen(item.id)}
                 onResend={
-                  item.sendError && onResend
+                  item.sendError && !item.recovery && onResend
                     ? () => onResend(item.id)
                     : undefined
                 }
@@ -215,7 +215,9 @@ function ConversationCard({
               </Text>
             </Pressable>
           ) : (
-            <Badge tone="neutral" label="준비 중" />
+            <Text style={[typography.captionStrong, styles.pendingAction]}>
+              대화를 열어 확인하세요
+            </Text>
           )}
         </View>
       )}

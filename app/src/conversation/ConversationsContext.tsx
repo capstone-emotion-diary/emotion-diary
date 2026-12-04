@@ -11,6 +11,7 @@ import {
 
 import type { PreparedSend, SentContent } from './sendCheck';
 import { localId, type LocalConversation, type LocalMessage } from './local';
+import { failureText, recoveryAction, type TurnRecovery } from './turnRecovery';
 import { Platform } from 'react-native';
 import { loadDeviceHistory, sessionCard } from './deviceHistory';
 import { useAuth } from '../auth/AuthContext';
@@ -26,7 +27,11 @@ type ConversationsValue = {
   lastStyle: ConversationStyle;
   start: (style: ConversationStyle) => Promise<string>;
   send: (id: string, turn: PreparedSend) => Promise<void>;
-  retry: (id: string) => Promise<void>;
+  retry: (
+    id: string,
+    consent?: Extract<TurnRecovery, { kind: 'regenerate' }>,
+  ) => Promise<void>;
+  discard: (id: string, requestId: string, edit: boolean) => Promise<void>;
   finishDiary: (id: string) => void;
   startPreview: (style: ConversationStyle) => string;
   sendPreview: (id: string, content: SentContent) => void;
@@ -107,13 +112,28 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
           historyState: undefined,
           closeError: result.status === 'closed' ? false : c.closeError,
           pendingCount: result.pending ? 1 : 0,
+          recovery: result.recovery,
           sendError: result.pending
-            ? '완료를 확인하지 못한 메시지가 있어요. 같은 요청으로 다시 확인할 수 있어요.'
+            ? failureText(result.pending.rejection, result.recovery)
             : undefined,
         }));
         if (!result.pending) pending.current.delete(id);
-      } catch {
-        update(id, (c) => ({ ...c, historyState: 'failed' }));
+      } catch (cause) {
+        const code = cause instanceof Error ? cause.message : '';
+        const terminal =
+          code === 'conversation_memory_changed_start_new_session' ||
+          code === 'conversation_not_found';
+        update(id, (c) => ({
+          ...c,
+          messages: terminal ? [] : c.messages,
+          historyState: 'failed',
+          ...(terminal
+            ? {
+                recovery: { kind: 'new', requestId: id },
+                sendError: failureText(code, { kind: 'new', requestId: id }),
+              }
+            : {}),
+        }));
       } finally {
         recovering.current.delete(id);
       }
@@ -174,6 +194,83 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
     [update],
   );
 
+  const noteFailure = useCallback(
+    async (id: string, requestId: string, cause: unknown) => {
+      const code = cause instanceof Error ? cause.message : '';
+      let recovery: TurnRecovery | undefined;
+      try {
+        const client = await openConversation();
+        const saved = (await client.deviceOutbox(id)).find(
+          (row) => row.requestId === requestId,
+        );
+        if (saved) {
+          let generation: unknown;
+          if (
+            code === 'bedrock_outcome_unknown' ||
+            code === 'stale_regeneration_attempt'
+          ) {
+            const remote: Record<string, unknown> = await client.show(id);
+            generation = remote.pending_generation;
+          }
+          recovery = recoveryAction(
+            requestId,
+            saved.finalized.payload,
+            saved.rejection ?? code,
+            generation,
+          );
+        } else if (pending.current.has(id)) {
+          // No wire request can have been made before the outbox transaction.
+          recovery = { kind: 'edit', requestId };
+        }
+      } catch {
+        /* Keep the same pending request if status cannot be established. */
+      }
+      update(id, (c) => ({
+        ...c,
+        processing: undefined,
+        pendingCount: 1,
+        recovery,
+        sendError: failureText(code, recovery),
+      }));
+    },
+    [openConversation, update],
+  );
+  const discard = useCallback(
+    async (id: string, requestId: string, edit: boolean) => {
+      if (sending.current.has(id)) return;
+      sending.current.add(id);
+      try {
+        const client = await openConversation();
+        const saved = (await client.deviceOutbox(id)).find(
+          (row) => row.requestId === requestId,
+        );
+        const local = pending.current.get(id);
+        if (!saved && local?.requestId !== requestId) return;
+        const original = saved
+          ? await client.discardRejected(id, requestId)
+          : local!.sentContent.parts
+              .map((p) => (p.kind === 'text' ? p.text : p.original))
+              .join('');
+        pending.current.delete(id);
+        update(id, (c) => ({
+          ...c,
+          messages: c.messages.filter((m) => m.id !== requestId),
+          pendingCount: 0,
+          sendError: undefined,
+          recovery: undefined,
+          editedDraft: edit ? { requestId, text: original } : undefined,
+        }));
+      } catch {
+        update(id, (c) => ({
+          ...c,
+          sendError: '대기 상태를 다시 확인한 후 시도해 주세요.',
+        }));
+      } finally {
+        sending.current.delete(id);
+      }
+    },
+    [openConversation, update],
+  );
   const send = useCallback(
     async (id: string, turn: PreparedSend) => {
       const previous = pending.current.get(id);
@@ -193,6 +290,8 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         ...c,
         processing: 'waiting',
         sendError: undefined,
+        recovery: undefined,
+        editedDraft: undefined,
         pendingCount: 0,
         lastAt: new Date(),
         messages: c.messages.some((m) => m.id === user.id)
@@ -240,51 +339,52 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         }));
         pending.current.delete(id);
       } catch (cause) {
-        const unknown =
-          cause instanceof Error && cause.message === 'bedrock_outcome_unknown';
-        update(id, (c) => ({
-          ...c,
-          processing: undefined,
-          pendingCount: 1,
-          sendError: unknown
-            ? '서버가 답변 생성을 마쳤는지 확인할 수 없어요.'
-            : '답변을 표시하지 못했어요. 같은 메시지로 다시 시도할 수 있어요.',
-        }));
+        await noteFailure(id, turn.requestId, cause);
       } finally {
         sending.current.delete(id);
       }
     },
-    [update, openConversation],
+    [update, openConversation, noteFailure],
   );
 
   const retry = useCallback(
-    async (id: string) => {
+    async (
+      id: string,
+      consent?: Extract<TurnRecovery, { kind: 'regenerate' }>,
+    ) => {
       const turn = pending.current.get(id);
-      if (turn) {
+      if (turn && !consent) {
         await send(id, turn);
         return;
       }
       if (sending.current.has(id)) return;
       sending.current.add(id);
       update(id, (c) => ({ ...c, processing: 'waiting' }));
+      let rid = consent?.requestId ?? '';
       try {
         const client = await openConversation();
         const saved = (await client.deviceOutbox(id)).find(
           (row) => !row.response,
         );
-        if (saved) await client.send(id, saved.requestId, saved.useMemory);
-      } catch {
-        update(id, (c) => ({
-          ...c,
-          sendError: '답변을 확인하지 못했어요. 다시 시도해 주세요.',
-        }));
+        if (saved && (!consent || consent.requestId === saved.requestId)) {
+          rid = saved.requestId;
+          await client.send(
+            id,
+            saved.requestId,
+            saved.useMemory,
+            consent?.attempt,
+          );
+        }
+      } catch (cause) {
+        await noteFailure(id, rid, cause);
+        return;
       } finally {
         sending.current.delete(id);
         update(id, (c) => ({ ...c, processing: undefined }));
       }
       await openHistory(id);
     },
-    [send, openConversation, openHistory, update],
+    [send, openConversation, openHistory, update, noteFailure],
   );
 
   const finishDiary = useCallback(
@@ -310,6 +410,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       send,
       retry,
       finishDiary,
+      discard,
       startPreview,
       sendPreview,
     }),
@@ -324,6 +425,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       send,
       retry,
       finishDiary,
+      discard,
       startPreview,
       sendPreview,
     ],

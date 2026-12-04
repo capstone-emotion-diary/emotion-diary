@@ -26,6 +26,18 @@ export type ConversationTransport = (
   body?: unknown,
 ) => Promise<unknown>;
 const tokenPattern = /\[(?:PERSON|ORG|PHONE|EMAIL)_[0-9]{3,}\]/g;
+const editableRejections = new Set([
+  'conversation_message_too_long',
+  'invalid_text',
+  'unmasked_contact',
+  'invalid_entity_refs',
+  'invalid_conversation_fields',
+]);
+const terminalRejections = new Set([
+  'conversation_closed',
+  'context_limit_reached',
+  'conversation_memory_changed_start_new_session',
+]);
 const marker = /\[(?:PERSON|ORG|PHONE|EMAIL)_/i;
 function id(value: string) {
   if (
@@ -101,6 +113,9 @@ export function conversationTransport(
         const known = new Set([
           'conversation_memory_changed_start_new_session',
           'bedrock_outcome_unknown',
+          'stale_regeneration_attempt',
+          ...editableRejections,
+          ...terminalRejections,
           'stale_conversation_revision',
           'conversation_closed',
           'conversation_busy',
@@ -219,7 +234,30 @@ export class BackgroundConversation {
         review: row.review,
         response: row.response,
         useMemory: row.body.use_memory,
+        rejection: row.rejection,
       };
+    });
+  }
+  async discardRejected(sid: string, requestId: string) {
+    return this.change((state) => {
+      const session = this.session(state, sid);
+      const outbox = session.outbox[requestId];
+      if (
+        !outbox ||
+        outbox.response ||
+        !editableRejections.has(outbox.rejection ?? '')
+      )
+        throw new Error('request_not_rejected');
+      const entry = state.requests.find(
+        (r) => r.prepared.requestId === requestId,
+      );
+      if (!entry) throw new Error('unknown_local_turn');
+      const original =
+        outbox.review?.parts
+          .map((p) => (p.kind === 'text' ? p.text : p.original))
+          .join('') ?? entry.prepared.text;
+      delete session.outbox[requestId];
+      return original;
     });
   }
   async resumeClose(sid: string) {
@@ -427,16 +465,28 @@ export class BackgroundConversation {
       return row;
     });
     if (outbox.response) await this.show(sid); // memory epoch also guards cached replies
-    const response =
-      outbox.response ??
-      object(
-        await this.request('POST', `/v1/conversations/${sid}/turns`, {
-          ...outbox.body,
-          ...(regenerateAfterAttempt === undefined
-            ? {}
-            : { regenerate_after_attempt: regenerateAfterAttempt }),
-        }),
-      );
+    let response: Record<string, unknown>;
+    try {
+      response =
+        outbox.response ??
+        object(
+          await this.request('POST', `/v1/conversations/${sid}/turns`, {
+            ...outbox.body,
+            ...(regenerateAfterAttempt === undefined
+              ? {}
+              : { regenerate_after_attempt: regenerateAfterAttempt }),
+          }),
+        );
+    } catch (cause) {
+      const code = cause instanceof Error ? cause.message : '';
+      if (editableRejections.has(code) || terminalRejections.has(code)) {
+        await this.change((state) => {
+          const saved = this.session(state, sid).outbox[requestId];
+          if (saved && !saved.response) saved.rejection = code;
+        });
+      }
+      throw cause;
+    }
     const restored = await this.restoreTurn(sid, requestId, outbox, response);
     await this.change((state) => {
       const session = this.session(state, sid);

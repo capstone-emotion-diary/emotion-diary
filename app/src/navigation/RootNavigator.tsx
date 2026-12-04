@@ -63,7 +63,7 @@ import { colors, typography } from '../theme/tokens';
 // Main(탭): 대화(스택: 10 대화 목록 → 01 대화)
 //          · 일기(스택: 04 모아보기·04-1 달력 → 05 일기) · 인물(07 인물 목록)
 export type ChatsStackParamList = {
-  ConversationList: undefined;
+  ConversationList: { chooseStyle?: boolean } | undefined;
   Conversation: { id: string };
   ConversationDiary: { sessionId: string; startedAt: string };
 };
@@ -585,7 +585,10 @@ function ChatsStack() {
   );
 }
 
-function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
+function ConversationListRoute({
+  navigation,
+  route,
+}: ChatsProps<'ConversationList'>) {
   const {
     lastStyle,
     start,
@@ -597,7 +600,9 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
     conversations: deviceAndPreview,
   } = useConversations();
   const sample = useContext(ChatSample);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetOpen = route.params?.chooseStyle === true;
+  const setSheetOpen = (chooseStyle: boolean) =>
+    navigation.setParams({ chooseStyle });
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string>();
   const startingRef = useRef(false);
@@ -677,8 +682,15 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
 
 // 기기에서 소유한 진행 중 대화에 전송을 연결한다.
 function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
-  const { conversations, send, retry, sendPreview, openHistory, close } =
-    useConversations();
+  const {
+    conversations,
+    send,
+    retry,
+    sendPreview,
+    openHistory,
+    close,
+    discard,
+  } = useConversations();
   const conversation = useChatList().find((c) => c.id === route.params.id);
   if (!conversation) return null;
   const mine = conversations.some((c) => c.id === conversation.id);
@@ -687,6 +699,18 @@ function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
     <ConversationScreen
       conversation={conversation}
       onLoadHistory={() => void openHistory(conversation.id)}
+      onEditRejected={(edit) => {
+        const action = conversation.recovery;
+        if (action?.kind === 'edit')
+          void discard(conversation.id, action.requestId, edit);
+      }}
+      onRegenerate={() => {
+        const action = conversation.recovery;
+        if (action?.kind === 'regenerate') void retry(conversation.id, action);
+      }}
+      onNewConversation={() =>
+        navigation.navigate('ConversationList', { chooseStyle: true })
+      }
       onCloseSession={
         active && !conversation.preview
           ? () => void close(conversation.id)
