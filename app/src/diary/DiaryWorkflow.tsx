@@ -327,9 +327,13 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
                 response.draft_revision,
                 attempt.editId,
                 protectedBody,
+                attempt.beforeDispatch,
               );
             } catch (cause) {
-              if (errorCode(cause) === 'stale_registry_prepare_new_request')
+              if (
+                !attempt.dispatched ||
+                errorCode(cause) === 'stale_registry_prepare_new_request'
+              )
                 saveAttempts.current.delete(diaryId);
               throw cause;
             }

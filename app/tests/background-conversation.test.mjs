@@ -1102,3 +1102,38 @@ test('conversation style is sent only when chosen and kept per local session', a
   );
   assert.equal(creates().length, 2);
 });
+
+test('보호 설정이 전송 직전에 변경되면 일기 편집과 기억 정정은 HTTP 요청을 보내지 않는다', async (t) => {
+  const f = setup(t, async () => []);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'turn');
+  const draft = await f.chat.diaryGenerate(sid, 'generate');
+  const before = f.remote.wires.length;
+  const rejectChangedPolicy = () => {
+    throw Error('privacy_settings_changed');
+  };
+  await assert.rejects(
+    f.chat.protectDiaryEdit(
+      sid,
+      draft.draft_id,
+      draft.draft_revision,
+      'edit-1',
+      '바꾼 문장',
+      rejectChangedPolicy,
+    ),
+    /privacy_settings_changed/,
+  );
+  await assert.rejects(
+    f.chat.correctMemory(
+      sid,
+      'turn',
+      'amend-1',
+      1,
+      '정정한 문장',
+      rejectChangedPolicy,
+    ),
+    /privacy_settings_changed/,
+  );
+  assert.equal(f.remote.wires.length, before);
+});
