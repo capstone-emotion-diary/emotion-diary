@@ -22,6 +22,9 @@ LATEST_ENTRIES = """
 """
 
 
+MOOD_LABELS = {"기쁨", "평온", "설렘", "슬픔", "불안", "분노", "지침", "복합적"}
+
+
 class DiaryArchive:
     def __init__(self, store, memory=None):
         self.store = store
@@ -46,6 +49,19 @@ class DiaryArchive:
             )
 
     def edit(self, scope, entry_id, body):
+        if isinstance(body, dict) and "mood" in body:
+            fields(body, {"request_id", "expected_revision", "mood"})
+            mood = body["mood"]
+            if mood is not None:
+                fields(mood, {"score", "label"})
+                if (
+                    type(mood["score"]) is not int
+                    or not 1 <= mood["score"] <= 5
+                    or not isinstance(mood["label"], str)
+                    or mood["label"] not in MOOD_LABELS
+                ):
+                    raise PrivacyError("invalid_diary_mood")
+            return self._mutate(scope, entry_id, body, delete=False)
         expected = {"request_id", "expected_revision", "registry_id"}
         if isinstance(body, dict):
             expected |= {"title", "message"} & body.keys()
@@ -97,6 +113,9 @@ class DiaryArchive:
             "registry_id": row["registry_id"],
             "status": "confirmed" if diary_source_current(row, amendments) else "stale",
             "revision": row["archive_revision"],
+            "mood": {"score": row["mood_score"], "label": row["mood_label"]}
+            if row["mood_score"] is not None
+            else None,
             "started_at": row["started_at"],
             "created_at": row["created_at"],
             "updated_at": row["archive_updated_at"] or row["created_at"],
@@ -159,6 +178,16 @@ class DiaryArchive:
         return response
 
     def _edit(self, db, scope, entry, body, cleanup_id):
+        if "mood" in body:
+            mood = body["mood"]
+            score, label = (mood["score"], mood["label"]) if mood else (None, None)
+            if (entry["mood_score"], entry["mood_label"]) != (score, label):
+                db.execute(
+                    "UPDATE diary_entries SET mood_score=?,mood_label=?,"
+                    "archive_revision=archive_revision+1,archive_updated_at=? WHERE scope=? AND entry_id=?",
+                    (score, label, timestamp(), scope, entry["entry_id"]),
+                )
+            return self._entry(db, scope, entry["entry_id"])
         if not entry["registry_id"] or body["registry_id"] != entry["registry_id"]:
             raise PrivacyError("diary_registry_mismatch")
         entry_id = entry["entry_id"]

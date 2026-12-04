@@ -4,17 +4,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ChevronIcon from '../assets/icons/chevron-right.svg';
 import { CalendarDay } from '../components/CalendarDay';
+import { MonthlyMood } from '../diary/MoodViews';
 import { DiaryCard, diaryStatusInfo } from '../components/DiaryCard';
 import { SegmentedTabs } from '../components/SegmentedTabs';
 import { TopBar } from '../components/TopBar';
 import { sameDay, type DiaryEntry, type DiaryStatus } from '../diary/types';
 import { colors, radius, typography } from '../theme/tokens';
 
-type DiaryView = 'list' | 'calendar';
+type DiaryView = 'list' | 'calendar' | 'mood';
 
 type DiaryHomeScreenProps = {
   // 서버 일기 목록. 연결 전에는 빈 배열이다.
   entries: DiaryEntry[];
+  moodEntries?: DiaryEntry[];
   onOpen: (id: string) => void;
   onSettings: () => void;
   // 개발 빌드에서만 넘긴다. Figma 가상 예시를 켜고 끈다.
@@ -24,6 +26,7 @@ type DiaryHomeScreenProps = {
 // 04 일기 목록(모아보기)과 04-1 일기 달력. SegmentedTabs로 바꾼다.
 export function DiaryHomeScreen({
   entries,
+  moodEntries,
   onOpen,
   onSettings,
   devSample,
@@ -41,11 +44,16 @@ export function DiaryHomeScreen({
           tabs={[
             { key: 'list', label: '모아보기' },
             { key: 'calendar', label: '달력' },
+            ...(moodEntries
+              ? [{ key: 'mood' as const, label: '감정 통계' }]
+              : []),
           ]}
           value={view}
           onChange={setView}
         />
-        {view === 'list' ? (
+        {view === 'mood' && moodEntries ? (
+          <MonthlyMood entries={moodEntries} />
+        ) : view === 'list' ? (
           sorted.length === 0 ? (
             <View style={styles.empty}>
               <Text style={[typography.bodyLarge, styles.primary]}>

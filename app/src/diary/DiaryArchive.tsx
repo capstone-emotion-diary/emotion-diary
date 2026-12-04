@@ -13,6 +13,7 @@ import { assertMaskedContacts } from '../../modules/local-identity/pipeline';
 import type { Payload } from '../../modules/local-identity/pipeline-types';
 import { useAuth } from '../auth/AuthContext';
 import { localId } from '../conversation/local';
+import { isMood, type DiaryMood } from './mood';
 import type { DiaryEntry } from './types';
 
 type ArchiveRow = {
@@ -26,6 +27,7 @@ type ArchiveRow = {
   created_at: string;
   started_at?: string;
   revision: number;
+  mood?: DiaryMood | null;
   status: 'confirmed' | 'stale';
 };
 
@@ -49,6 +51,11 @@ type ArchiveValue = {
   refreshEntry: (id: string) => Promise<void>;
   update: (id: string, revision: number, change: Change) => Promise<void>;
   remove: (id: string, revision: number) => Promise<void>;
+  setMood: (
+    id: string,
+    revision: number,
+    mood: DiaryMood | null,
+  ) => Promise<void>;
 };
 
 const ArchiveContext = createContext<ArchiveValue | null>(null);
@@ -76,6 +83,7 @@ function parseRow(value: unknown): ArchiveRow {
     !Number.isFinite(Date.parse(row.started_at ?? row.created_at)) ||
     typeof row.revision !== 'number' ||
     !Number.isSafeInteger(row.revision) ||
+    (row.mood != null && !isMood(row.mood)) ||
     (row.status !== 'confirmed' && row.status !== 'stale')
   ) {
     throw new Error('invalid_diary_archive');
@@ -158,6 +166,7 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
           title: local?.title ?? row.masked_title ?? undefined,
           body: local?.body ?? row.masked_text,
           status: row.status,
+          mood: row.mood ?? null,
           sourceCount: row.source_request_ids.length,
           partialNativeRestore: !!local && !complete,
           restored:
@@ -221,7 +230,12 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
   );
 
   const modify = useCallback(
-    async (id: string, revision: number, change?: Change) => {
+    async (
+      id: string,
+      revision: number,
+      change?: Change,
+      mood?: DiaryMood | null,
+    ) => {
       const existing = diaries.find(({ row }) => row.entry_id === id);
       if (!request || !existing || mutation.current)
         throw new Error('diary_archive_unavailable');
@@ -233,7 +247,7 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
         const { row, entry, canEdit } = existing;
         if (row.revision !== revision) throw new Error('stale_diary_revision');
         const path = '/v1/diaries/' + row.entry_id;
-        const key = JSON.stringify([id, row.revision, change]);
+        const key = JSON.stringify([id, row.revision, change, mood]);
         const attempt =
           retry.current?.key === key
             ? retry.current
@@ -243,6 +257,23 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
           request_id: attempt.requestId,
           expected_revision: row.revision,
         };
+        if (mood !== undefined) {
+          const updated = parseRow(
+            await request('PATCH', path, { ...envelope, mood }),
+          );
+          if (
+            updated.entry_id !== row.entry_id ||
+            updated.session_id !== row.session_id ||
+            updated.registry_id !== row.registry_id
+          )
+            throw Error('invalid_diary_archive');
+          const saved = await materialize(updated, await openDevice());
+          setDiaries((items) =>
+            items.map((item) => (item.row.entry_id === id ? saved : item)),
+          );
+          retry.current = undefined;
+          return;
+        }
         if (!change) {
           const response = (await request('DELETE', path, envelope)) as {
             entry_id?: string;
@@ -318,6 +349,7 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
       refreshEntry,
       update: (id, revision, change) => modify(id, revision, change),
       remove: (id, revision) => modify(id, revision),
+      setMood: (id, revision, mood) => modify(id, revision, undefined, mood),
     }),
     [
       busy,
