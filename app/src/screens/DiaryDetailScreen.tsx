@@ -362,7 +362,9 @@ export function DiaryDetailScreen({
             이 일기를 삭제할까요?
           </Text>
           <Text style={[typography.bodyMedium, styles.metaText]}>
-            삭제한 일기는 기록 목록과 다음 대화의 기억에서 제거돼요.
+            보관함에서 이 일기를 삭제해요. 앞으로 AI는 이 일기와 일기를 만든
+            대화의 모든 발언을 기억에 사용하지 않아요. 원래 대화는 대화 목록에서
+            다시 읽을 수 있어요.
           </Text>
           {error && (
             <Text accessibilityRole="alert" style={styles.error}>
