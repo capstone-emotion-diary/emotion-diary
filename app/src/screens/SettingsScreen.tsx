@@ -1,3 +1,4 @@
+import { useSafetyPreferences } from '../settings/SafetyPreferences';
 import { useState, type FC } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -45,6 +46,7 @@ export function SettingsScreen({
   onAccount,
   onDevPreview,
 }: SettingsScreenProps) {
+  const safety = useSafetyPreferences();
   const { reviewMode, setReviewMode } = useSettings();
   const [choosingMode, setChoosingMode] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -73,8 +75,15 @@ export function SettingsScreen({
         },
         {
           title: '위험 내용 안내',
-          description:
-            '힘든 마음이 보이면 상담 창구를 알려줘요 · 폰 안에서만 확인',
+          description: safety.enabled
+            ? '켜짐 · 기기에서 도움을 요청하는 표현을 확인해요'
+            : '꺼짐',
+          onPress: safety.toggle
+            ? () => {
+                setSaveError(false);
+                void safety.toggle?.().catch(() => setSaveError(true));
+              }
+            : undefined,
           Icon: ShieldIcon,
         },
         {
@@ -157,6 +166,11 @@ export function SettingsScreen({
             </View>
           </View>
         ))}
+        {saveError && !choosingMode && (
+          <Text accessibilityRole="alert">
+            설정을 저장하지 못했어요. 다시 눌러 주세요.
+          </Text>
+        )}
       </ScrollView>
       <BottomSheet
         visible={choosingMode}
