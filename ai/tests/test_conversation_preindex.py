@@ -225,19 +225,25 @@ class PreindexTest(unittest.TestCase):
             )
             self.chat.responder.respond.assert_called_once()
 
-    def test_replay_after_limit_is_lowered_preserves_accepted_and_unresolved_turns(self):
+    def test_replay_after_limit_is_lowered_preserves_accepted_and_unresolved_turns(
+        self,
+    ):
         from privmask.protocol import PrivacyError
 
         sid, message = self.session("🌱" * 2100)
         self.chat.settings = replace(self.settings, max_message_chars=100)
-        replay = self.chat.turn("user", sid, {"expected_revision": 0, "message": message})
+        replay = self.chat.turn(
+            "user", sid, {"expected_revision": 0, "message": message}
+        )
         self.assertEqual(replay["revision"], 1)
         self.chat.responder.respond.assert_called_once()
         next_turn = {"expected_revision": 1, "message": payload("가" * 101)}
         with self.assertRaisesRegex(PrivacyError, "conversation_message_too_long"):
             self.chat.turn("user", sid, next_turn)
         self.chat.settings = self.settings
-        self.chat.responder.respond.side_effect = PrivacyError("bedrock_outcome_unknown")
+        self.chat.responder.respond.side_effect = PrivacyError(
+            "bedrock_outcome_unknown"
+        )
         with self.assertRaisesRegex(PrivacyError, "bedrock_outcome_unknown"):
             self.chat.turn("user", sid, next_turn)
         self.chat.settings = replace(self.settings, max_message_chars=100)

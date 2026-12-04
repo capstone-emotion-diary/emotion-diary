@@ -79,7 +79,39 @@ test('취소한 원문을 보존하고, 확인한 메시지만 한 번 추가한
   assert.equal(await bubbles.count(), 1);
   assert.equal(await bubbles.textContent(), revised);
   await bubbles.click();
-  await page.getByText('가린 항목이 없어요.', { exact: true }).waitFor();
+  await page.getByText('확인한 항목이 없어요.', { exact: true }).waitFor();
+});
+
+test('일반 대화의 도움 안내를 설정에서 끄고 켜며 현재 안내만 닫을 수 있다', async (t) => {
+  const { page, button, input } = await openConversation(t);
+  const messages = page.getByLabel('대화 메시지', { exact: true });
+  const support = page.getByText('혼자 견디지 않아도 돼요', { exact: true });
+  const signal = '스스로를 해치고 싶어요.';
+  const preference = page.getByRole('button', { name: /위험 내용 안내/ });
+  async function switchSupport(from, to) {
+    await button('설정').last().click();
+    await preference.getByText(from, { exact: true }).waitFor();
+    await preference.click();
+    await preference.getByText(to, { exact: true }).waitFor();
+    await button('뒤로').last().click();
+  }
+  async function send(text) {
+    await input.fill(text);
+    await button('보내기').click();
+    await messages.getByText(text, { exact: true }).waitFor();
+  }
+  const enabled = '켜짐 · 기기에서 도움을 요청하는 표현을 확인해요';
+  await switchSupport(enabled, '꺼짐');
+  await send(signal);
+  assert.equal(await support.count(), 0);
+  await switchSupport('꺼짐', enabled);
+  await support.waitFor();
+  await button('닫기').click();
+  await support.waitFor({ state: 'hidden' });
+  await send('잠깐 쉬었어요.');
+  assert.equal(await support.count(), 0);
+  await send('지금 ' + signal);
+  await support.waitFor();
 });
 
 test('서로 다르게 가린 두 말풍선은 각각 확정한 문장과 가림 항목만 보여준다', async (t) => {
