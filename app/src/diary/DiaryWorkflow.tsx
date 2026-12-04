@@ -11,10 +11,7 @@ import {
 import type { BackgroundConversation } from '../../modules/local-identity/conversation';
 import type { DiaryResponse } from '../../modules/local-identity/conversation-types';
 import { localId } from '../conversation/local';
-import {
-  useReviewSensitiveEdits,
-  type SensitiveEditAttempt,
-} from '../settings/reviewSensitiveEdits';
+import type { PreparedSend } from '../conversation/sendCheck';
 import { useDiaryEditReview } from './useDiaryEditReview';
 import type { DiaryEntry } from './types';
 
@@ -38,13 +35,13 @@ type DiaryRecord = {
   pendingClose: boolean;
 };
 
-type SaveAttempt = SensitiveEditAttempt & {
+type SaveAttempt = {
   draftId: string;
   revision: number;
   body: string;
   edited: boolean;
   editId: string;
-  reviewedEditId?: string;
+  reviewedEdit?: PreparedSend;
   confirmId: string;
 };
 
@@ -136,7 +133,6 @@ function record(
 }
 
 export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
-  const reviewSensitiveEdits = useReviewSensitiveEdits();
   const { review: reviewIdentities, dialog } = useDiaryEditReview();
   const [records, setRecords] = useState(new Map<string, DiaryRecord>());
   const [busy, setBusy] = useState(false);
@@ -346,23 +342,26 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
           }
           if (!attempt.edited) {
             try {
-              const [protectedBody] = await reviewSensitiveEdits(attempt, [
-                body,
-              ]);
-              attempt.reviewedEditId ??= await reviewIdentities(
+              attempt.reviewedEdit ??= await reviewIdentities(
                 client,
                 diaryId,
                 attempt.editId,
-                protectedBody,
+                body,
               );
               response = await client.diaryEdit(
                 diaryId,
                 response.draft_id,
                 response.draft_revision,
-                attempt.reviewedEditId,
+                attempt.reviewedEdit.requestId,
               );
             } catch (cause) {
-              if (errorCode(cause) === 'stale_registry_prepare_new_request')
+              if (
+                [
+                  'stale_registry_prepare_new_request',
+                  'diary_edit_cancelled',
+                  'privacy_settings_changed',
+                ].includes(errorCode(cause))
+              )
                 saveAttempts.current.delete(diaryId);
               throw cause;
             }
@@ -404,7 +403,7 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
         remember(client, diaryId, response, saved.entry.date);
         return diaryId;
       }),
-    [remember, reviewIdentities, reviewSensitiveEdits, run],
+    [remember, reviewIdentities, run],
   );
   const value = useMemo(
     () => ({
