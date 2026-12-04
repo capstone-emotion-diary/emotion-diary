@@ -13,6 +13,10 @@ import { assertMaskedContacts } from '../../modules/local-identity/pipeline';
 import type { Payload } from '../../modules/local-identity/pipeline-types';
 import { useAuth } from '../auth/AuthContext';
 import { localId } from '../conversation/local';
+import {
+  useReviewSensitiveEdits,
+  type SensitiveEditAttempt,
+} from '../settings/reviewSensitiveEdits';
 import { isMood, type DiaryMood } from './mood';
 import type { DiaryEntry } from './types';
 
@@ -95,6 +99,9 @@ function parseRow(value: unknown): ArchiveRow {
 
 function archiveError(cause: unknown) {
   switch (cause instanceof Error ? cause.message : '') {
+    case 'privacy_settings_loading':
+    case 'privacy_settings_changed':
+      return '민감정보 설정을 확인한 뒤 다시 저장해 주세요.';
     case 'http_status_401':
       return '로그인이 만료됐어요. 다시 로그인해 주세요.';
     case 'stale_diary_revision':
@@ -111,6 +118,7 @@ function archiveError(cause: unknown) {
 }
 
 export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
+  const reviewSensitiveEdits = useReviewSensitiveEdits();
   const { session, requestAI, openConversation } = useAuth();
   const request = session?.kind === 'account' ? requestAI : undefined;
   const [diaries, setDiaries] = useState<ArchivedDiary[]>([]);
@@ -119,11 +127,13 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
     new Set(),
   );
   const published = useRef(new Set<string>());
-  const retry = useRef<{
-    key: string;
-    requestId: string;
-    updates?: MaskedChange;
-  }>(undefined);
+  const retry = useRef<
+    SensitiveEditAttempt & {
+      key: string;
+      requestId: string;
+      updates?: MaskedChange;
+    }
+  >(undefined);
   const rememberDeleted = useCallback((ids: string[]) => {
     if (ids.length)
       setDeletedSessions((previous) => new Set([...previous, ...ids]));
@@ -248,7 +258,7 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
         if (row.revision !== revision) throw new Error('stale_diary_revision');
         const path = '/v1/diaries/' + row.entry_id;
         const key = JSON.stringify([id, row.revision, change, mood]);
-        const attempt =
+        const attempt: NonNullable<typeof retry.current> =
           retry.current?.key === key
             ? retry.current
             : { key, requestId: localId('archive-change') };
@@ -294,19 +304,24 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
         if (!device) throw new Error('diary_archive_unavailable');
         const title = change.title.trim();
         const body = change.body;
-        const mask = (text: string) =>
-          device.maskArchivedDiaryField(
-            row.session_id,
-            row.registry_id,
-            localId('archive-mask'),
-            text,
-          );
-        let updates = attempt.updates;
-        if (!updates) {
-          updates = {};
-          if (title !== (entry.title ?? ''))
-            updates.title = title ? await mask(title) : null;
-          if (body !== entry.body) updates.message = await mask(body);
+        const updates = attempt.updates ?? {};
+        if (!attempt.updates) {
+          const titleChanged = title !== (entry.title ?? '');
+          const bodyChanged = body !== entry.body;
+          const [safeTitle, safeBody] = await reviewSensitiveEdits(attempt, [
+            titleChanged ? title : '',
+            bodyChanged ? body : '',
+          ]);
+          const mask = (field: string, text: string) =>
+            device.maskArchivedDiaryField(
+              row.session_id,
+              row.registry_id,
+              attempt.requestId + '-' + field,
+              text,
+            );
+          if (titleChanged)
+            updates.title = safeTitle ? await mask('title', safeTitle) : null;
+          if (bodyChanged) updates.message = await mask('body', safeBody);
           attempt.updates = updates;
         }
         if (!Object.keys(updates).length) return;
@@ -329,14 +344,24 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
           current.map((item) => (item.row.entry_id === id ? saved : item)),
         );
       } catch (cause) {
-        setError(archiveError(cause));
+        if (!(
+          cause instanceof Error && cause.message === 'sensitive_edit_cancelled'
+        ))
+          setError(archiveError(cause));
         throw cause;
       } finally {
         setBusy(false);
         mutation.current = false;
       }
     },
-    [diaries, materialize, openDevice, rememberDeleted, request],
+    [
+      diaries,
+      materialize,
+      openDevice,
+      rememberDeleted,
+      request,
+      reviewSensitiveEdits,
+    ],
   );
   const value = useMemo<ArchiveValue>(
     () => ({

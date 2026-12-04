@@ -39,7 +39,6 @@ type SendCheckSheetProps = {
 };
 
 // 02-1 보내기 전 확인 (F2·F3). 가린 문장을 보여 주고, 사람이 고친 뒤 보낸다.
-// 마스킹 결과와 고른 값은 props로만 주고받고, 마스킹 모듈 연결은 다음 단계에서 한다.
 export function SendCheckSheet({
   visible,
   detectionFailed,
@@ -70,9 +69,20 @@ export function SendCheckSheet({
         </Text>
       </View>
       <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
-        이렇게 가려서 보낼게요. 놓친 단어는 길게 눌러 가리고, 잘못 가린 표시는
-        눌러서 풀어요. 보낸 뒤에는 되돌릴 수 없어요.
+        보낼 문장을 확인해 주세요. 놓친 단어는 길게 눌러 가리고, 잘못 찾은
+        이름은 눌러서 풀 수 있어요.
       </Text>
+      {parts.some(
+        (part) => part.kind === 'mask' && part.sensitiveMode === 'notify',
+      ) && (
+        <Text
+          accessibilityRole="alert"
+          style={[typography.bodyStrong, styles.primary]}
+        >
+          ‘알려주기만’으로 선택한 민감표현은 원문 그대로 전송돼요. 전송할 문장을
+          확인해 주세요.
+        </Text>
+      )}
       {detectionFailed && (
         <Text
           accessibilityRole="alert"
@@ -135,7 +145,17 @@ export function SendCheckSheet({
       <MaskItemList
         items={items}
         action={{
-          label: (item) => (item.type === 'SENSITIVE' ? '바꾸기' : '풀기'),
+          label: (item) =>
+            parts.some(
+              (part) =>
+                part.kind === 'mask' &&
+                part.id === item.id &&
+                part.sensitiveMode,
+            )
+              ? undefined
+              : item.type === 'SENSITIVE'
+                ? '바꾸기'
+                : '풀기',
           onPress: (id) => {
             const item = items.find((i) => i.id === id);
             if (item?.type === 'SENSITIVE') onChangeSensitive(id);

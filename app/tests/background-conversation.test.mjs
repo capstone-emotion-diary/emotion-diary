@@ -6,6 +6,11 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { storage, pipeline } from './support/background.mjs';
+import {
+  reviewSensitive,
+  DEFAULT_SENSITIVE,
+  policyKey,
+} from '../src/settings/sensitivePolicy.ts';
 import { reviewFromSpans } from '../src/conversation/prepareSendReview.ts';
 import {
   applyReview,
@@ -147,6 +152,61 @@ test('restored uncertain generation exposes only the matching confirmed attempt 
   assert.equal(attempt, 3);
   assert.equal(f.remote.replies, 1);
 });
+test('민감정보 확인을 마친 전송은 앱 재시작 후에도 같은 요청·본문·검토 설정을 사용한다', async (t) => {
+  const f = setup(t, async () => spans);
+  const sid = await f.chat.create('start', 'comforting');
+  const raw = '합성민수와 우울증 약, 범죄경력, 불교를 언급했다.';
+  const prepared = await f.chat.prepare(sid, 'initial', raw);
+  const settings = { ...DEFAULT_SENSITIVE, religion: 'notify' };
+  const protectedReview = reviewSensitive(
+    reviewFromSpans(raw, prepared.spans).content,
+    settings,
+  );
+  const review = await applyReview(
+    f.chat,
+    prepared,
+    protectedReview.content,
+    () => 'fixed',
+  );
+  const receipt = await finalizeReview(f.chat, review, []);
+  const normal = f.remote.request;
+  f.remote.request = async (...args) => {
+    const reply = await normal(...args);
+    if (args[1].endsWith('/turns')) throw Error('connection_lost');
+    return reply;
+  };
+  await assert.rejects(
+    f.chat.finalizeAndSend(
+      sid,
+      receipt.requestId,
+      [],
+      true,
+      receipt.sentContent,
+    ),
+    /connection_lost/,
+  );
+  f.remote.request = normal;
+  const { chat } = f.reopen();
+  await chat.send(sid, receipt.requestId);
+  const wires = f.remote.wires.filter(
+    (value) => value?.message?.request_id === 'fixed',
+  );
+  assert.equal(wires.length, 2);
+  assert.deepEqual(wires[0], wires[1]);
+  assert.equal(
+    wires[0].message.masked_text,
+    '[PERSON_001]와 약, [민감정보], 불교를 언급했다.',
+  );
+  assert.doesNotMatch(
+    JSON.stringify(wires),
+    /합성민수|우울증 약|범죄경력|policyKey/,
+  );
+  const history = await loadDeviceHistory(chat, sid);
+  assert.deepEqual(history.messages[0].sentContent, receipt.sentContent);
+  assert.equal(history.messages[0].sentContent.policyKey, policyKey(settings));
+  assert.equal(f.remote.replies, 1);
+});
+
 function fakeServer() {
   const sessions = new Map();
   const wires = [];

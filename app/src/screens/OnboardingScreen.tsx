@@ -139,10 +139,10 @@ function StepPrivacy() {
         <ShieldIcon width={28} height={28} />
       </IconCircle>
       <Badge label="개인정보 보호" />
-      <Heading lines={['다 털어놔도 괜찮아요,', '개인정보는 폰에서 가려요']} />
+      <Heading lines={['대화를 보내기 전에', '개인정보를 확인해요']} />
       <Description>
-        민감한 개인정보는 보내기 전에 이 폰에서 먼저 가려요. AI에게는 ‘사람
-        A’처럼 가린 채로만 전해져요.
+        찾아낸 이름은 ‘사람 A’처럼 바꿔요. 등록된 민감표현은 내가 고른 방식으로
+        처리하고, 보내기 전 확인 화면에서 놓친 단어를 직접 가릴 수 있어요.
       </Description>
       <ExampleCard variant="privacy">
         <Text style={[typography.captionStrong, styles.tertiaryText]}>

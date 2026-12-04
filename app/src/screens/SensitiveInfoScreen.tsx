@@ -24,7 +24,7 @@ const CATEGORIES: readonly Category[] = [
     key: 'health',
     title: '건강·정신건강',
     example: '우울증 약',
-    meaning: '복용 중인 약',
+    meaning: '약',
   },
   {
     key: 'religion',
@@ -41,7 +41,7 @@ const CATEGORIES: readonly Category[] = [
   {
     key: 'other',
     title: '성생활·범죄경력·유전정보 등',
-    example: '(내용)',
+    example: '범죄경력',
     meaning: '개인적인 일',
   },
 ];
@@ -60,7 +60,7 @@ function sentAs(category: Category, mode: SensitiveMode) {
 
 // 08-1 민감정보 처리: 종류마다 서버로 보낼 때 어떻게 바꿀지 고른다.
 export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
-  const { sensitive, setSensitive } = useSettings();
+  const { sensitive, sensitiveReady, setSensitive } = useSettings();
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <TopBar title="민감정보 처리" onBack={onBack} />
@@ -88,7 +88,9 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
                     key={item.key}
                     label={item.label}
                     selected={mode === item.key}
-                    onPress={() => setSensitive(category.key, item.key)}
+                    onPress={() => {
+                      if (sensitiveReady) setSensitive(category.key, item.key);
+                    }}
                   />
                 ))}
               </View>
@@ -96,9 +98,9 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
           );
         })}
         <Text style={[typography.caption, styles.note]}>
-          찾기는 이 폰 안에서만 해요. 놓친 표현은 보내기 전 확인에서 직접 가릴
-          수 있어요. &quot;알려주기만&quot;은 그대로 보내되 보내기 전에
-          알려줘요.
+          대화와 수정한 일기·기억에서 등록된 표현을 찾아요. ‘알려주기만’은
+          확인한 뒤 원문을 보내요. 대화에서는 ‘항상 확인’을 켜면 목록에 없는
+          단어도 직접 가릴 수 있어요.
         </Text>
       </ScrollView>
     </SafeAreaView>

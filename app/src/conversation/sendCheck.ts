@@ -15,6 +15,7 @@ export type MaskedPart =
       // 서버에 보낸 값. 예: "[PERSON_001]", 민감정보는 바꾼 표현 그대로
       sent: string;
       original: string;
+      sensitiveMode?: 'mask' | 'meaning' | 'notify';
     }
   // 모델이 놓친 것 같은 후보(아직 가리지 않음)
   | { kind: 'suggestion'; id: string; text: string };
@@ -31,6 +32,7 @@ export type MaskItem = {
 };
 
 export type SentContent = {
+  policyKey?: string;
   parts: Exclude<MaskedPart, { kind: 'suggestion' }>[];
   items: MaskItem[];
 };

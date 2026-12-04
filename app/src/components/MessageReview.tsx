@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { SensitiveSettings } from '../settings/sensitivePolicy';
 import { localId } from '../conversation/local';
 import { maskSelection, type WordSelection } from '../conversation/review';
 import type {
@@ -18,6 +19,7 @@ type Props = {
   initialChoice?: WhoChoice;
   initialPickerId?: string;
   detectionFailed?: boolean;
+  sensitiveSettings?: SensitiveSettings;
   onCancel: () => void;
   onConfirm: (content: SentContent) => void;
 };
@@ -29,6 +31,7 @@ export function MessageReview({
   initialChoice,
   initialPickerId,
   detectionFailed,
+  sensitiveSettings,
   onCancel,
   onConfirm,
 }: Props) {
@@ -65,6 +68,7 @@ export function MessageReview({
   for (const part of shown) {
     if (part.kind !== 'mask') continue;
     const seed =
+      part.type !== 'SENSITIVE' &&
       part.sent.startsWith('[') &&
       initialParts.find((p) => p.kind === 'mask' && p.sent === part.sent);
     const key = seed && seed.kind === 'mask' ? seed.id : part.id;
@@ -81,7 +85,18 @@ export function MessageReview({
         ? [candidate.name, ...candidate.aliases].join(' · ')
         : part.original;
     }
-    items.push({ id: part.id, type: part.type, label: part.label, detail });
+    items.push({
+      id: part.id,
+      type: part.type,
+      label: part.label,
+      detail,
+      note:
+        part.sensitiveMode === 'notify'
+          ? '확인 후 원문 전송'
+          : part.sensitiveMode
+            ? '민감정보 설정'
+            : initialItems.find((item) => item.id === key)?.note,
+    });
   }
 
   return (
@@ -96,12 +111,14 @@ export function MessageReview({
         onWhoChoice={setChoice}
         onRelease={(id) => {
           const target = shown.find((p) => p.kind === 'mask' && p.id === id);
-          if (target?.kind !== 'mask') return;
+          if (target?.kind !== 'mask' || target.sensitiveMode) return;
           setParts(
             parts.map((p) =>
               p.kind === 'mask' &&
               (p.id === id ||
-                (target.sent.startsWith('[') && p.sent === target.sent))
+                (target.type !== 'SENSITIVE' &&
+                  target.sent.startsWith('[') &&
+                  p.sent === target.sent))
                 ? { kind: 'text', text: p.original }
                 : p,
             ),
@@ -125,7 +142,15 @@ export function MessageReview({
           word={word}
           onSkip={() => setSelection(undefined)}
           onPick={(pick) => {
-            setParts(maskSelection(parts, selection, pick, localId('mask')));
+            setParts(
+              maskSelection(
+                parts,
+                selection,
+                pick,
+                localId('mask'),
+                sensitiveSettings,
+              ),
+            );
             setSelection(undefined);
           }}
         />

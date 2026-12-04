@@ -10,7 +10,10 @@ import { MaskSuggestion } from './MaskSuggestion';
 type MaskItemListProps = {
   items: MaskItem[];
   // 02-1: 오른쪽 동작(풀기·바꾸기). 없으면 03처럼 note만 보인다.
-  action?: { label: (item: MaskItem) => string; onPress: (id: string) => void };
+  action?: {
+    label: (item: MaskItem) => string | undefined;
+    onPress: (id: string) => void;
+  };
   // 02-1: 놓친 것 같은 후보 줄
   suggestions?: { id: string; text: string }[];
   onMaskSuggestion?: (id: string) => void;
@@ -34,7 +37,7 @@ export function MaskItemList({
             <Text style={[typography.bodyStrong, styles.detail]}>
               {item.detail}
             </Text>
-            {action ? (
+            {action?.label(item) ? (
               <Pressable
                 accessibilityRole="button"
                 hitSlop={8}

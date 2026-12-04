@@ -41,7 +41,7 @@ export function SentContentSheet({
       <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
         {localReview
           ? '이 기기의 대화에 남은 문장과 가림 결과예요.'
-          : '이름·연락처·주소는 가림 표시로, 민감정보는 뜻만 남긴 표현으로 보냈어요. 원문과 대응표는 이 폰에만 있어요.'}
+          : '전송 당시의 표현을 보여줘요. ‘알려주기만’을 선택해 확인한 민감표현은 원문으로 보냈어요.'}
       </Text>
       <MaskedText tap parts={parts} />
       {items.length > 0 && (
@@ -51,13 +51,13 @@ export function SentContentSheet({
         </Text>
       )}
       <Text style={[typography.captionStrong, styles.secondary]}>
-        가려진 항목
+        전송 시 확인한 항목
       </Text>
       {items.length ? (
         <MaskItemList items={items} />
       ) : (
         <Text style={[typography.bodyMedium, styles.secondary]}>
-          가린 항목이 없어요.
+          확인한 항목이 없어요.
         </Text>
       )}
       <Button fullWidth variant="secondary" label="닫기" onPress={onClose} />

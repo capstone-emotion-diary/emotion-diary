@@ -127,6 +127,6 @@ export async function finalizeReview(
   return {
     requestId,
     confirmations,
-    sentContent: { parts, items: content.items },
+    sentContent: { ...content, parts },
   };
 }
