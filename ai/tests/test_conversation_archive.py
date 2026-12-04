@@ -252,6 +252,79 @@ class DiaryArchiveTest(unittest.TestCase):
         with self.store.transaction() as db:
             self.assertGreater(self.store.epoch(db, self.scope, self.registry), epoch)
 
+    def test_regenerate_stale_entry_review_edit_retry_and_reopen(self):
+        _, session, original, _ = self._seed()
+        corrected = "발표는 목요일이었다."
+        self._post(
+            session + "/memory/amendments",
+            {
+                "request_id": "correct-date",
+                "source_request_id": "turn",
+                "expected_memory_revision": 0,
+                "message": payload(corrected, "correct-date"),
+            },
+        )
+        archive = "/v1/diaries"
+        self.assertEqual(
+            self.http.get(archive, headers=self.owner).json()["entries"][0]["status"],
+            "stale",
+        )
+        generate = {"request_id": "regenerate", "expected_revision": 1}
+        with patch(
+            "conversation.diary.ConversationResponder.compose_diary",
+            return_value=corrected,
+        ) as model:
+            draft = self._post(session + "/diary-generate", generate)
+            self.assertEqual(self._post(session + "/diary-generate", generate), draft)
+            self.assertEqual(model.call_count, 1)
+            self.assertEqual(model.call_args.args[0][0]["text"], corrected)
+        evidence = self.http.get(
+            session + "/diary-draft/sources", headers=self.owner
+        ).json()
+        self.assertEqual(
+            evidence["sources"], [{"request_id": "turn", "masked_text": corrected}]
+        )
+        body = "목요일에 [PERSON_001]과 발표했다."
+        edit = {
+            "request_id": "revision",
+            "draft_id": draft["draft_id"],
+            "expected_draft_revision": draft["draft_revision"],
+            "message": payload(body, "revision"),
+        }
+        changed = self.http.patch(
+            session + "/diary-draft", headers=self.owner, json=edit
+        )
+        self.assertEqual(changed.status_code, 200, changed.text)
+        self.assertEqual(
+            self.http.patch(
+                session + "/diary-draft", headers=self.owner, json=edit
+            ).json(),
+            changed.json(),
+        )
+        confirm = {
+            "request_id": "confirm-again",
+            "draft_id": draft["draft_id"],
+            "expected_draft_revision": changed.json()["draft_revision"],
+            "confirmed": True,
+            "reviewed_source_ids": [item["request_id"] for item in evidence["sources"]],
+        }
+        restored = self._post(session + "/diary-draft/confirm", confirm)
+        self.assertEqual(
+            self._post(session + "/diary-draft/confirm", confirm), restored
+        )
+        self.assertNotEqual(original["entry_id"], restored["entry_id"])
+        latest = self.http.get(archive, headers=self.owner).json()["entries"]
+        self.assertEqual(
+            [(row["entry_id"], row["status"]) for row in latest],
+            [(restored["entry_id"], "confirmed")],
+        )
+        self.assertEqual(
+            self.http.get(
+                archive + "/" + restored["entry_id"], headers=self.owner
+            ).json()["masked_text"],
+            body,
+        )
+
     def test_stale_sources_stay_stale_and_deletion_never_revives_prior_snapshots(self):
         sid, session, old_entry, _ = self._seed()
         old_path = f"/v1/diaries/{old_entry['entry_id']}"

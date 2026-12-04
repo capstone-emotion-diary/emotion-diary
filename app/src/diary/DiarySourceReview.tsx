@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
+import type { DiaryEntry } from './types';
 import { Button } from '../components/Button';
 import { typography } from '../theme/tokens';
 
@@ -9,11 +10,13 @@ export function DiarySourceReview({
   review,
   checked,
   onCheck,
+  onStale,
 }: {
   sessionId: string;
-  review: { draftId: string; requestIds: string[] };
+  review: NonNullable<DiaryEntry['sourceReview']>;
   checked: boolean;
   onCheck: () => void;
+  onStale: () => void;
 }) {
   const { openConversation } = useAuth();
   const [sources, setSources] = useState<string[]>();
@@ -27,14 +30,25 @@ export function DiarySourceReview({
       setSources(
         await client.diarySources(sessionId, review.draftId, review.requestIds),
       );
-    } catch {
-      setError(true);
+    } catch (cause) {
+      if (
+        cause instanceof Error &&
+        ['stale_diary_revision', 'diary_draft_not_found'].includes(
+          cause.message,
+        )
+      )
+        onStale();
+      else setError(true);
     } finally {
       setLoading(false);
     }
   }
   return (
     <View style={{ gap: 8 }}>
+      <Text selectable style={typography.caption}>
+        원본 대화 {sessionId} · 대화 버전 {review.sourceRevision} · 초안 버전{' '}
+        {review.draftRevision}
+      </Text>
       {sources ? (
         <>
           <Text style={typography.titleSmall}>일기에 쓰인 내 발언</Text>

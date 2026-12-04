@@ -6,6 +6,7 @@ import type {
 } from '../../modules/local-identity/pipeline-types.ts';
 import type { PreparedSend, SentContent, WhoCheck } from './sendCheck';
 
+export type ReviewClient = Pick<BackgroundConversation, 'prepare' | 'finalize'>;
 type Part = SentContent['parts'][number];
 
 function entityType(part: Part): Span['type'] | undefined {
@@ -26,7 +27,7 @@ export type ReviewedTurn = {
 };
 
 export async function applyReview(
-  client: BackgroundConversation,
+  client: ReviewClient,
   initial: Prepared,
   content: SentContent,
   newId: () => string,
@@ -104,7 +105,7 @@ export function pendingIdentity(
 }
 
 export async function finalizeReview(
-  client: BackgroundConversation,
+  client: ReviewClient,
   turn: ReviewedTurn,
   confirmations: Confirmation[],
 ): Promise<PreparedSend> {

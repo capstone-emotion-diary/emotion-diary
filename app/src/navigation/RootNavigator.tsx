@@ -381,7 +381,16 @@ function DiaryEntryRoute({
   onSavedAndClosed: (savedId: string) => void;
   onRegenerate?: () => void;
 }) {
-  const { entries, confirm, busy, error, pendingCloseIds } = useDiaryWorkflow();
+  const {
+    entries,
+    confirm,
+    generate,
+    staleDraftId,
+    busy,
+    error,
+    pendingCloseIds,
+  } = useDiaryWorkflow();
+  const { openConversation } = useAuth();
   const { finishDiary } = useConversations();
   const archive = useDiaryArchive();
   const archived = archive.diaries.find(
@@ -406,8 +415,16 @@ function DiaryEntryRoute({
       : undefined;
   return (
     <DiaryDetailScreen
-      key={entry.id}
+      key={entry.sourceReview?.draftId ?? entry.id}
       entry={entry}
+      staleDraft={staleDraftId === entry.id}
+      onReloadDraft={
+        connected
+          ? async () => {
+              await generate(await openConversation(), entry.id, entry.date);
+            }
+          : undefined
+      }
       busy={!!((connected && busy) || (archiveActions && archive.busy))}
       pendingClose={pendingClose}
       syncMasked={!!confirmedOrStale && !confirmedOrStale.onOriginDevice}

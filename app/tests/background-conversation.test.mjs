@@ -11,6 +11,7 @@ import {
   DEFAULT_SENSITIVE,
   policyKey,
 } from '../src/settings/sensitivePolicy.ts';
+import { reviewDiaryEdit } from '../src/diary/reviewDiaryEdit.ts';
 import { reviewFromSpans } from '../src/conversation/prepareSendReview.ts';
 import {
   applyReview,
@@ -463,6 +464,61 @@ test('an ambiguous reviewed mention requires an explicit choice before sending',
     (await finalizeReview(chat, turn, choices)).sentContent.parts[0].sent,
     other.token,
   );
+  assert.equal(remote.wires.length, 1);
+});
+
+test('diary edits review ambiguous entities, explicit false positives and cancelled reviews locally', async (t) => {
+  const { chat, mask, remote, read } = setup(t, async () => spans);
+  await mask.register('user-a', 'PERSON', '합성민수', '동료');
+  const friend = await mask.register('user-a', 'PERSON', '합성민수', '친구');
+  const sid = await chat.create('create');
+  const original = '합성민수와 발표했다.';
+  const approve = async (content) => content;
+  const existing = await reviewDiaryEdit(
+    chat,
+    sid,
+    'mention',
+    original,
+    approve,
+    async (who) => {
+      assert.equal(who.candidates.length, 2);
+      return { kind: 'existing', entityId: friend.id };
+    },
+    () => 'unused',
+  );
+  const stored = async (id) =>
+    (await read()).state.requests.find(
+      (request) => request.prepared.requestId === id,
+    )?.finalized?.payload;
+  assert.equal(
+    (await stored(existing)).masked_text,
+    friend.token + '와 발표했다.',
+  );
+  const released = await reviewDiaryEdit(
+    chat,
+    sid,
+    'possible-name',
+    original,
+    approve,
+    async () => ({ kind: 'not_name' }),
+    () => 'reviewed-text',
+  );
+  assert.equal((await stored(released)).masked_text, original);
+  await assert.rejects(
+    reviewDiaryEdit(
+      chat,
+      sid,
+      'cancelled',
+      original,
+      async () => {
+        throw Error('diary_edit_cancelled');
+      },
+      () => assert.fail('no choice expected'),
+      () => 'unused',
+    ),
+    /diary_edit_cancelled/,
+  );
+  assert.equal(await stored('cancelled'), undefined);
   assert.equal(remote.wires.length, 1);
 });
 
