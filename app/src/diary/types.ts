@@ -1,3 +1,4 @@
+import type { DiaryMood } from './mood';
 import type { MaskType } from '../theme/tokens';
 
 // draft: 검토 중 초안, confirmed: 확정됨,
@@ -28,6 +29,7 @@ export type DiaryEntry = {
   sourceCount: number;
   sourceReview?: { draftId: string; requestIds: string[] };
   restored: RestoredSpan[];
+  mood?: DiaryMood | null;
   partialNativeRestore?: boolean;
 };
 

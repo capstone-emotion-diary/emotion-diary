@@ -289,7 +289,7 @@ function DiariesStack() {
 function DiaryHomeRoute({ navigation, route }: DiariesProps<'DiaryHome'>) {
   const sample = useContext(DiarySample);
   const { refresh } = useDiaryWorkflow();
-  const { refresh: refreshArchive } = useDiaryArchive();
+  const { refresh: refreshArchive, diaries } = useDiaryArchive();
   const { openConversation, session } = useAuth();
   const account = session?.kind === 'account';
   const [error, setError] = useState(false);
@@ -320,6 +320,7 @@ function DiaryHomeRoute({ navigation, route }: DiariesProps<'DiaryHome'>) {
       )}
       <DiaryHomeScreen
         entries={useDiaries(route.params?.savedId)}
+        moodEntries={account ? diaries.map(({ entry }) => entry) : undefined}
         onOpen={(id) => navigation.navigate('DiaryDetail', { id })}
         onSettings={() =>
           navigation.getParent()?.getParent()?.navigate('Settings')
@@ -421,6 +422,12 @@ function DiaryEntryRoute({
         (connected && entry.status === 'confirmed' && !pendingClose)
       }
       archiveRevision={confirmedOrStale?.row.revision}
+      onMoodSave={
+        confirmedOrStale
+          ? (mood, revision) =>
+              archive.setMood(confirmedOrStale.row.entry_id, revision, mood)
+          : undefined
+      }
       onArchiveUpdate={
         confirmedOrStale?.canEdit
           ? (change, revision) =>
