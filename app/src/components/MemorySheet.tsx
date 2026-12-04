@@ -161,7 +161,8 @@ export function MemorySheet({
           sid,
           row.id,
           row.revision,
-          removal ? 'delete' : edit!.text,
+          removal ? 'delete' : 'correct',
+          edit?.text,
         ]);
         if (attempt.current?.key !== key)
           attempt.current = { key, id: localId('memory-change') };

@@ -637,7 +637,7 @@ test('diary edits review ambiguous entities, explicit false positives and cancel
       (request) => request.prepared.requestId === id,
     )?.finalized?.payload;
   assert.equal(
-    (await stored(existing)).masked_text,
+    (await stored(existing.requestId)).masked_text,
     friend.token + '와 발표했다.',
   );
   const released = await reviewDiaryEdit(
@@ -649,7 +649,7 @@ test('diary edits review ambiguous entities, explicit false positives and cancel
     async () => ({ kind: 'not_name' }),
     () => 'reviewed-text',
   );
-  assert.equal((await stored(released)).masked_text, original);
+  assert.equal((await stored(released.requestId)).masked_text, original);
   await assert.rejects(
     reviewDiaryEdit(
       chat,
@@ -666,6 +666,80 @@ test('diary edits review ambiguous entities, explicit false positives and cancel
   );
   assert.equal(await stored('cancelled'), undefined);
   assert.equal(remote.wires.length, 1);
+});
+
+test('일기 본문은 민감표현과 이름을 한 번에 검토하고 취소·설정 변경 후에는 새 방식으로 다시 확인한다', async (t) => {
+  const f = setup(t, async () => spans),
+    sid = await f.chat.create('start');
+  const raw = '합성민수와 우울증 약 이야기를 했다.';
+  const settings = { ...DEFAULT_SENSITIVE, health: 'notify' };
+  let active = settings,
+    confirmations = 0;
+  const guarded = () => {
+    if (policyKey(settings) !== policyKey(active))
+      throw Error('privacy_settings_changed');
+  };
+  await assert.rejects(
+    reviewDiaryEdit(
+      f.chat,
+      sid,
+      'cancel',
+      raw,
+      async (content) => {
+        confirmations++;
+        assert.equal(content.parts.filter((p) => p.kind === 'mask').length, 2);
+        assert.ok(content.parts.some((p) => p.sensitiveMode === 'notify'));
+        throw Error('diary_edit_cancelled');
+      },
+      () => assert.fail('취소된 수정'),
+      () => 'unused',
+      settings,
+      guarded,
+    ),
+    /diary_edit_cancelled/,
+  );
+  assert.equal(f.remote.wires.length, 1);
+  await assert.rejects(
+    reviewDiaryEdit(
+      f.chat,
+      sid,
+      'changed',
+      raw,
+      async (c) => {
+        active = { ...settings, health: 'mask' };
+        return c;
+      },
+      () => assert.fail('변경된 설정'),
+      () => 'unused2',
+      settings,
+      guarded,
+    ),
+    /privacy_settings_changed/,
+  );
+  const saved = await reviewDiaryEdit(
+    f.chat,
+    sid,
+    'retry',
+    raw,
+    async (c) => {
+      confirmations++;
+      assert.ok(
+        c.parts.some((p) => p.kind === 'mask' && p.sent === '[민감정보]'),
+      );
+      return c;
+    },
+    () => assert.fail('동명이인 없음'),
+    () => 'retry-protected',
+    active,
+  );
+  assert.equal(confirmations, 2);
+  assert.equal(saved.sentContent.policyKey, policyKey(active));
+  const { state } = await f.read();
+  const payload = state.requests.find(
+    (r) => r.prepared.requestId === saved.requestId,
+  ).finalized.payload;
+  assert.equal(payload.masked_text, '[PERSON_001]와 [민감정보] 이야기를 했다.');
+  assert.equal(f.remote.wires.length, 1);
 });
 
 test('a review belongs to the original text, session and device registry revision', async (t) => {

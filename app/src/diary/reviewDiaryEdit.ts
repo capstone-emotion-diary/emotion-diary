@@ -1,3 +1,8 @@
+import {
+  DEFAULT_SENSITIVE,
+  reviewSensitive,
+  type SensitiveSettings,
+} from '../settings/sensitivePolicy.ts';
 import type { Confirmation } from '../../modules/local-identity/pipeline-types';
 import { reviewFromSpans } from '../conversation/prepareSendReview.ts';
 import {
@@ -20,10 +25,24 @@ export async function reviewDiaryEdit(
   review: (content: SentContent) => Promise<SentContent>,
   identify: (who: WhoCheck) => Promise<WhoChoice>,
   newId: () => string,
-): Promise<string> {
+  settings: SensitiveSettings = DEFAULT_SENSITIVE,
+  checkPolicy: () => void = () => {},
+) {
   const initial = await client.prepare(sessionId, requestId, text);
-  let content = await review(reviewFromSpans(text, initial.spans).content);
+  const protectedDraft = reviewSensitive(
+    reviewFromSpans(text, initial.spans).content,
+    settings,
+  );
+  let content = await review(protectedDraft.content);
   while (true) {
+    checkPolicy();
+    const checked = reviewSensitive(content, settings);
+    if (checked.found) {
+      // Releasing a false positive can expose a previously hidden sensitive expression.
+      content = await review(checked.content);
+      continue;
+    }
+    content = checked.content;
     const turn = await applyReview(client, initial, content, newId);
     const confirmations: Confirmation[] = [];
     let who = pendingIdentity(turn, confirmations);
@@ -50,7 +69,11 @@ export async function reviewDiaryEdit(
       );
       who = pendingIdentity(turn, confirmations);
     }
-    if (!who)
-      return (await finalizeReview(client, turn, confirmations)).requestId;
+    if (!who) {
+      checkPolicy();
+      const received = await finalizeReview(client, turn, confirmations);
+      checkPolicy();
+      return received;
+    }
   }
 }
