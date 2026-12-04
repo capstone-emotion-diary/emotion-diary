@@ -5,34 +5,74 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   TextInput,
   View,
 } from 'react-native';
 
-import { localIdentity } from '../../modules/local-identity';
+import type {
+  BackgroundConversation,
+  Confirmation,
+  Prepared,
+} from '../../modules/local-identity';
 import { useSettings } from '../settings/SettingsContext';
 import {
   prepareSendReview,
+  reviewFromSpans,
   type SendReview,
 } from '../conversation/prepareSendReview';
-import type { SentContent } from '../conversation/sendCheck';
+import type {
+  PreparedSend,
+  SentContent,
+  WhoCheck,
+  WhoChoice,
+} from '../conversation/sendCheck';
+import {
+  applyReview,
+  finalizeReview,
+  pendingIdentity,
+  type ReviewedTurn,
+} from '../conversation/reviewedTurn';
+import { getConversationClient, newRequestId } from '../conversation/runtime';
 import { MessageReview } from './MessageReview';
+import { WhoCheckSheet } from './WhoCheckSheet';
 import SendIcon from '../assets/icons/send.svg';
 import { colors, radius, typography } from '../theme/tokens';
 
-type ComposerProps = {
-  onSend: (content: SentContent) => void;
+export type ComposerProps = {
   placeholder?: string;
+  disabled?: boolean;
+} & (
+  | {
+      sessionId: string;
+      onSend: (turn: PreparedSend) => Promise<void>;
+      onPreviewSend?: never;
+    }
+  | {
+      sessionId?: never;
+      onSend?: never;
+      onPreviewSend: (content: SentContent) => void;
+    }
+);
+
+type Draft = SendReview & {
+  local?: { client: BackgroundConversation; prepared: Prepared };
+};
+type IdentityReview = {
+  turn: ReviewedTurn;
+  confirmations: Confirmation[];
+  who: WhoCheck;
 };
 
 // Figma Composer 컴포넌트: 입력칸 + 보내기 버튼.
-export function Composer({
-  onSend,
-  placeholder = '오늘 있었던 일을 들려주세요',
-}: ComposerProps) {
+export function Composer(props: ComposerProps) {
+  const { placeholder = '오늘 있었던 일을 들려주세요', disabled } = props;
   const [text, setText] = useState('');
   const { reviewMode } = useSettings();
-  const [review, setReview] = useState<SendReview>();
+  const [review, setReview] = useState<Draft>();
+  const [identity, setIdentity] = useState<IdentityReview>();
+  const [choice, setChoice] = useState<WhoChoice>();
+  const [error, setError] = useState('');
   const [preparing, setPreparing] = useState(false);
   const pending = useRef<object | null>(null);
   useFocusEffect(
@@ -41,41 +81,161 @@ export function Composer({
         pending.current = null;
         setPreparing(false);
         setReview(undefined);
+        setIdentity(undefined);
+        setChoice(undefined);
+        setError('');
       },
       [],
     ),
   );
   const canSend =
-    reviewMode !== null && !preparing && !review && text.trim().length > 0;
-  const send = (content: SentContent) => {
-    onSend(content);
+    !disabled &&
+    reviewMode !== null &&
+    !preparing &&
+    !review &&
+    text.trim().length > 0;
+
+  function closeReview() {
     setReview(undefined);
-    setText('');
-  };
-  async function submit() {
-    if (!canSend || pending.current) return;
+    setIdentity(undefined);
+    setChoice(undefined);
+  }
+  function cancelReview() {
+    pending.current = null;
+    setPreparing(false);
+    closeReview();
+  }
+  async function run(operation: (active: () => boolean) => Promise<void>) {
+    if (pending.current || disabled) return;
     const request = {};
     pending.current = request;
     setPreparing(true);
-    Keyboard.dismiss();
+    setError('');
+    const active = () => pending.current === request;
     try {
-      const result = await prepareSendReview(
-        text,
-        Platform.OS === 'android' ? localIdentity.detectEntities : undefined,
-      );
-      if (pending.current !== request) return;
-      if (reviewMode === 'always' || result.needsReview) setReview(result);
-      else send(result.content);
+      await operation(active);
+    } catch (failure) {
+      if (active()) {
+        closeReview();
+        setError(
+          failure instanceof Error &&
+            [
+              'required_mask_released',
+              'contact_span_conflict',
+              'unmasked_contact',
+            ].includes(failure.message)
+            ? '연락처와 필수 가림 표시는 유지해 주세요. 아직 보내지 않았어요.'
+            : '기기에서 가림 처리를 마치지 못했어요. 입력한 내용을 확인하고 다시 시도해 주세요.',
+        );
+      }
     } finally {
-      if (pending.current === request) {
+      if (active()) {
         pending.current = null;
         setPreparing(false);
       }
     }
   }
 
+  async function finish(
+    draft: Draft,
+    turn: ReviewedTurn,
+    confirmations: Confirmation[],
+    active: () => boolean,
+  ) {
+    if (!active() || !draft.local || !props.onSend) return;
+    const who = pendingIdentity(turn, confirmations);
+    if (who) {
+      setReview(draft);
+      setIdentity({ turn, confirmations, who });
+      setChoice(undefined);
+      return;
+    }
+    const message = await finalizeReview(
+      draft.local.client,
+      turn,
+      confirmations,
+    );
+    if (!active()) return;
+    closeReview();
+    setText('');
+    await props.onSend(message);
+  }
+  async function confirm(
+    draft: Draft,
+    content: SentContent,
+    active: () => boolean,
+  ) {
+    if (props.onPreviewSend) {
+      props.onPreviewSend(content);
+      closeReview();
+      setText('');
+    } else if (draft.local) {
+      const turn = await applyReview(
+        draft.local.client,
+        draft.local.prepared,
+        content,
+        newRequestId,
+      );
+      await finish(draft, turn, [], active);
+    }
+  }
+  function submit() {
+    if (!canSend) return;
+    Keyboard.dismiss();
+    void run(async (active) => {
+      let draft: Draft;
+      if (props.onPreviewSend) {
+        draft = await prepareSendReview(text);
+      } else {
+        const client = await getConversationClient();
+        if (!active()) return;
+        const prepared = await client.prepare(
+          props.sessionId,
+          newRequestId(),
+          text,
+        );
+        draft = {
+          ...reviewFromSpans(text, prepared.spans),
+          local: { prepared, client },
+        };
+      }
+      if (!active()) return;
+      if (reviewMode === 'always' || draft.needsReview) setReview(draft);
+      else await confirm(draft, draft.content, active);
+    });
+  }
+  function confirmIdentity() {
+    if (!identity || !choice || !review) return;
+    const { turn, who, confirmations } = identity;
+    void run(async (active) => {
+      if (choice.kind === 'not_name') {
+        const content = {
+          parts: turn.content.parts.map((p) =>
+            p.kind === 'mask' && p.id === who.partId
+              ? { kind: 'text' as const, text: p.original }
+              : p,
+          ),
+          items: turn.content.items.filter((item) => item.id !== who.partId),
+        };
+        await confirm(review, content, active);
+        return;
+      }
+      const mentionId =
+        turn.prepared.spans[turn.partIds.indexOf(who.partId)].mentionId;
+      const confirmation: Confirmation =
+        choice.kind === 'new'
+          ? { mentionId, action: 'new' }
+          : { mentionId, action: 'existing', entityId: choice.entityId };
+      await finish(review, turn, [...confirmations, confirmation], active);
+    });
+  }
   return (
     <>
+      {!!error && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {error}
+        </Text>
+      )}
       <View style={styles.bar}>
         <TextInput
           accessibilityLabel="메시지 입력"
@@ -83,7 +243,7 @@ export function Composer({
           placeholderTextColor={colors.textTertiary}
           value={text}
           onChangeText={setText}
-          editable={!preparing}
+          editable={!preparing && !disabled}
           multiline
           // 웹은 여러 줄 입력칸을 기본 2줄로 그려서 1줄에서 시작하게 한다.
           numberOfLines={Platform.OS === 'web' ? 1 : undefined}
@@ -100,13 +260,25 @@ export function Composer({
           <SendIcon width={22} height={22} color={colors.textOnPrimary} />
         </Pressable>
       </View>
-      {review && (
+      {review && !identity && (
         <MessageReview
           initialParts={review.content.parts}
           initialItems={review.content.items}
           detectionFailed={review.detectionFailed}
-          onCancel={() => setReview(undefined)}
-          onConfirm={send}
+          onCancel={cancelReview}
+          onConfirm={(content) =>
+            void run((active) => confirm(review, content, active))
+          }
+        />
+      )}
+      {identity && (
+        <WhoCheckSheet
+          visible
+          who={identity.who}
+          choice={choice}
+          onChoice={setChoice}
+          onCancel={cancelReview}
+          onConfirm={confirmIdentity}
         />
       )}
     </>
@@ -114,6 +286,12 @@ export function Composer({
 }
 
 const styles = StyleSheet.create({
+  error: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    paddingHorizontal: 12,
+    paddingTop: 4,
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'flex-end',

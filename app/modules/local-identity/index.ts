@@ -39,6 +39,15 @@ export const localIdentity = {
 };
 export const openBackgroundPipeline = models.open;
 
+export function conversationNative() {
+  const native = requireOptionalNativeModule<
+    NativeIdentity & { readConversationConfig(): Promise<string | null> }
+  >('LocalIdentity');
+  if (!native?.readConversationConfig)
+    throw new Error('conversation_native_unavailable');
+  return native;
+}
+
 export type { QwenModelInfo } from './android-models';
 export type { LinkBundle, LinkPlan } from './types';
 export type { Confirmation, Payload, Prepared, Span } from './pipeline-types';

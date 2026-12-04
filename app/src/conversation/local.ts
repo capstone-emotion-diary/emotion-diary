@@ -2,8 +2,7 @@ import type { SentContent } from './sendCheck';
 import type { DiaryStatus } from '../diary/types';
 import type { ConversationStyle } from './styles';
 
-// 화면용 대화 상태. 서버(BackgroundConversation) 연결 전이라 지금은 앱 메모리에만 있다.
-// 아래 선택 항목들은 서버 응답이 있어야 생기는 값이라 지금 앱에서 만든 대화에는 없다.
+// 대화 목록과 메시지 화면에 표시하는 상태.
 export type LocalMessage = {
   id: string;
   from: 'user' | 'ai';
@@ -25,6 +24,7 @@ export type LocalConversation = {
   // 마지막으로 말한 시각. 아직 보낸 말이 없으면 없다.
   lastAt?: Date;
   style: ConversationStyle;
+  preview?: boolean;
   // active: 진행 중, closed: 끝난 대화(읽기만 가능)
   status: 'active' | 'closed';
   messages: LocalMessage[];
@@ -32,6 +32,7 @@ export type LocalConversation = {
   processing?: 'masking' | 'waiting';
   // 보내지 못한 메시지 수(서버 pending_request_ids)
   pendingCount?: number;
+  sendError?: string;
   // 이 대화로 만든 일기. none은 일기로 정리하지 않은 끝난 대화.
   diary?: { status: DiaryStatus | 'none'; title?: string };
 };

@@ -8,6 +8,7 @@ export type Span = {
   start: number;
   end: number;
 };
+export type ReviewedSpans = { reviewOf: string; reviewed: Span[] };
 export type Alias = {
   surface: string;
   source: 'model_predicted' | 'user_confirmed';

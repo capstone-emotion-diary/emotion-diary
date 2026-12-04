@@ -66,7 +66,11 @@ export function ConversationListScreen({
                 key={item.id}
                 conversation={item}
                 onPress={() => onOpen(item.id)}
-                onResend={onResend && (() => onResend(item.id))}
+                onResend={
+                  item.sendError && onResend
+                    ? () => onResend(item.id)
+                    : undefined
+                }
               />
             ))}
             {closed.length > 0 && (
@@ -184,7 +188,9 @@ function ConversationCard({
         <View style={styles.pending}>
           <RefreshIcon width={16} height={16} color={colors.statusWarning} />
           <Text style={[typography.caption, styles.pendingText]}>
-            보내지 못한 메시지 {pending}개가 있어요
+            {conversation.sendError
+              ? '답변을 기다리는 메시지가 있어요'
+              : `보내지 못한 메시지 ${pending}개가 있어요`}
           </Text>
           {onResend ? (
             <Pressable

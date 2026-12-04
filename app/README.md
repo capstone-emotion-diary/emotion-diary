@@ -44,4 +44,17 @@ Expo 관련 패키지는 `npx expo install 패키지명`으로 SDK와 호환되�
 ## 로컬 대상 연결 네이티브 모듈
 
 `modules/local-identity`는 Android 개발 빌드용 Qwen3 JNI 모듈입니다. Expo Go에서는 실행되지 않습니다.
-현재 일기 화면·E5 검색·SQLite 마스킹 연결은 후속이며, [실행 계약과 제한](../docs/android-identity-runtime.md)을 참고합니다.
+Android 개발 빌드의 새 대화는 선택한 방식으로 서버 세션을 만들고, 기기에서 가림을 확정한 문장을 전송합니다. 답변 속 인물 표기는 같은 기기의 대응표로 복원합니다. 개발용 웹 화면에서는 서버 전송 없이 가림과 화면 동작을 미리 볼 수 있습니다.
+
+### Android 개발 서버 연결
+
+1. ARM64 기기에 `com.capstone.emotiondiary` 개발 빌드를 설치합니다. [모델 내보내기](../docs/background-pipeline.md)로 `ai/runtime/android-models/`에 모델 파일과 `manifest.json`을 준비합니다.
+2. [대화 서버 실행 절차](../docs/conversation.md)에 따라 개발 서버를 시작합니다. 기기를 설정하는 터미널에도 해당 서버의 `CONVERSATION_SERVER_TOKEN`과 `CONVERSATION_SERVER_SCOPE`를 설정합니다. 기본 scope는 `demo`입니다. 관리형 Bedrock 프롬프트를 쓰는 서버는 세 방식에 해당하는 프롬프트를 구성해야 합니다.
+3. PC에서 실행한 서버가 포트 8000을 사용한다면 아래 명령을 `ai/`에서 실행합니다. 설정 도구는 검증된 모델과 연결 설정을 기기의 개발 앱 전용 공간에 설치합니다. 토큰은 앱 번들에 포함되지 않습니다.
+
+```sh
+adb reverse tcp:8000 tcp:8000
+python -m scripts.configure_android_conversation
+```
+
+HTTPS 개발 서버를 쓰면 `--server https://서버주소`를 지정합니다. 여러 기기가 연결되어 있으면 `adb -s SERIAL reverse …`와 `--serial SERIAL`로 같은 기기를 선택합니다. 앱을 다시 실행한 뒤 **새 대화 시작**에서 방식을 고릅니다. 현재 로그인 화면은 계정 토큰을 발급하지 않으므로 개발 서버에는 기기에 설정한 계정 범위로 접속합니다.

@@ -1,7 +1,8 @@
 import type { MaskType } from '../theme/tokens';
+import type { Confirmation } from '../../modules/local-identity/pipeline-types';
 
 // 02-1 보내기 전 확인·03 보낸 내용 보기가 그리는 "가린 문장".
-// 마스킹 결과(Prepared·Finalized)를 화면용으로 옮긴 모양이다. 아직 마스킹 모듈과 연결하지 않았다.
+// 기기에서 검토하고 확정한 가림 결과를 화면용으로 옮긴 모양이다.
 // 원문(original)은 이 폰 화면에만 쓰고 로그·서버로 보내지 않는다.
 export type MaskedPart =
   | { kind: 'text'; text: string }
@@ -32,6 +33,12 @@ export type MaskItem = {
 export type SentContent = {
   parts: Exclude<MaskedPart, { kind: 'suggestion' }>[];
   items: MaskItem[];
+};
+
+export type PreparedSend = {
+  requestId: string;
+  confirmations: Confirmation[];
+  sentContent: SentContent;
 };
 
 // 02 인물 확인: 같은 이름 후보.

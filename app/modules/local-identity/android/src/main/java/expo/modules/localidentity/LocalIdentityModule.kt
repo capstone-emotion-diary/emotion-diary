@@ -46,6 +46,12 @@ class LocalIdentityModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("LocalIdentity")
 
+        AsyncFunction("readConversationConfig") {
+            val context = requireNotNull(appContext.reactContext)
+            val config = File(context.noBackupFilesDir, "conversation.json")
+            if (config.isFile && config.length() <= 16 * 1024) config.readText() else null
+        }
+
         AsyncFunction("detectEntities") { text: String ->
             synchronized(nerGate) {
                 check(!closed.get()) { "identity_module_closed" }

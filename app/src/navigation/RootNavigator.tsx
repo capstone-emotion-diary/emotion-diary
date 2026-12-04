@@ -8,7 +8,8 @@ import {
   createNativeStackNavigator,
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { ServerHistoryPicker } from '../components/ServerHistoryPicker';
 import { BottomNav } from '../components/BottomNav';
@@ -236,7 +237,7 @@ function PeopleRoute({ onSettings }: { onSettings: () => void }) {
 type ChatsProps<Name extends keyof ChatsStackParamList> =
   NativeStackScreenProps<ChatsStackParamList, Name>;
 
-// 대화 탭. 실제 대화는 이번 실행에서 시작한 것만 있다(서버 연결 전).
+// 대화 탭에는 이번 실행에서 시작한 세션을 보여 준다.
 // 개발 빌드에서만 Figma 가상 예시(진행 중 1개 + 끝난 대화 3개)를 목록 뒤에 붙인다.
 const ChatSample = createContext({ showing: false, toggle: () => {} });
 
@@ -266,9 +267,13 @@ function ChatsStack() {
 }
 
 function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
-  const { lastStyle, start } = useConversations();
+  const { lastStyle, start, startPreview, retry } = useConversations();
   const sample = useContext(ChatSample);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string>();
+  const startingRef = useRef(false);
+  const preview = __DEV__ && Platform.OS === 'web';
   const [history, setHistory] = useState<LocalConversation>();
   const conversations = useChatList();
   const openSettings = () =>
@@ -287,18 +292,47 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
       <ConversationListScreen
         conversations={conversations}
         historyPicker={<ServerHistoryPicker onOpen={setHistory} />}
-        onStartNew={() => setSheetOpen(true)}
+        onStartNew={() => {
+          setStartError(undefined);
+          setSheetOpen(true);
+        }}
         onOpen={(id) => navigation.navigate('Conversation', { id })}
+        onResend={(id) => void retry(id)}
         onSettings={openSettings}
         devSample={__DEV__ ? sample : undefined}
       />
       <ConversationStyleSheet
         visible={sheetOpen}
         initialStyle={lastStyle}
-        onCancel={() => setSheetOpen(false)}
-        onStart={(style) => {
-          setSheetOpen(false);
-          navigation.navigate('Conversation', { id: start(style) });
+        starting={starting}
+        error={startError}
+        preview={preview}
+        onCancel={() => {
+          if (!startingRef.current) setSheetOpen(false);
+        }}
+        onStart={async (style) => {
+          if (startingRef.current) return;
+          startingRef.current = true;
+          setStarting(true);
+          setStartError(undefined);
+          try {
+            const id = preview ? startPreview(style) : await start(style);
+            setSheetOpen(false);
+            navigation.navigate('Conversation', { id });
+          } catch (cause) {
+            const code = cause instanceof Error ? cause.message : '';
+            setStartError(
+              code === 'conversation_config_missing' ||
+                code === 'conversation_config_invalid'
+                ? '기기의 대화 서버 연결 설정을 확인해 주세요.'
+                : code === 'conversation_native_unavailable'
+                  ? 'Android 개발 빌드에서 대화를 시작해 주세요.'
+                  : '대화를 시작하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.',
+            );
+          } finally {
+            startingRef.current = false;
+            setStarting(false);
+          }
         }}
       />
     </>
@@ -307,17 +341,28 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
 
 // 보내기는 이번 실행에서 시작한 진행 중 대화에만 연결한다(개발용 예시·끝난 대화 제외).
 function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
-  const { conversations, send } = useConversations();
+  const { conversations, send, retry, sendPreview } = useConversations();
   const conversation = useChatList().find((c) => c.id === route.params.id);
   if (!conversation) return null;
   const mine = conversations.some((c) => c.id === conversation.id);
+  const active = mine && conversation.status === 'active';
   return (
     <ConversationScreen
       conversation={conversation}
       onBack={() => navigation.goBack()}
       onSend={
-        mine && conversation.status === 'active'
-          ? (content) => send(conversation.id, content)
+        active && !conversation.preview
+          ? (turn) => send(conversation.id, turn)
+          : undefined
+      }
+      onRetry={
+        active && !conversation.preview
+          ? () => void retry(conversation.id)
+          : undefined
+      }
+      onPreviewSend={
+        active && conversation.preview
+          ? (content) => sendPreview(conversation.id, content)
           : undefined
       }
       onSettings={() =>
