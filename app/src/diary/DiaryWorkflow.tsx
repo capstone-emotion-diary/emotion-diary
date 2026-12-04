@@ -11,7 +11,7 @@ import {
 import type { BackgroundConversation } from '../../modules/local-identity/conversation';
 import type { DiaryResponse } from '../../modules/local-identity/conversation-types';
 import { localId } from '../conversation/local';
-import type { PreparedSend } from '../conversation/sendCheck';
+import type { DiaryEditDispatch } from './reviewDiaryEdit';
 import { useDiaryEditReview } from './useDiaryEditReview';
 import type { DiaryEntry } from './types';
 
@@ -35,13 +35,12 @@ type DiaryRecord = {
   pendingClose: boolean;
 };
 
-type SaveAttempt = {
+type SaveAttempt = DiaryEditDispatch & {
   draftId: string;
   revision: number;
   body: string;
   edited: boolean;
   editId: string;
-  reviewedEdit?: PreparedSend;
   confirmId: string;
 };
 
@@ -133,7 +132,11 @@ function record(
 }
 
 export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
-  const { review: reviewIdentities, dialog } = useDiaryEditReview();
+  const {
+    review: reviewIdentities,
+    beginDispatch,
+    dialog,
+  } = useDiaryEditReview();
   const [records, setRecords] = useState(new Map<string, DiaryRecord>());
   const [busy, setBusy] = useState(false);
   const [staleDraftId, setStaleDraftId] = useState<string>();
@@ -348,19 +351,18 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
                 attempt.editId,
                 body,
               );
+              const reviewedAttempt = attempt;
               response = await client.diaryEdit(
                 diaryId,
                 response.draft_id,
                 response.draft_revision,
                 attempt.reviewedEdit.requestId,
+                () => beginDispatch(reviewedAttempt),
               );
             } catch (cause) {
               if (
-                [
-                  'stale_registry_prepare_new_request',
-                  'diary_edit_cancelled',
-                  'privacy_settings_changed',
-                ].includes(errorCode(cause))
+                !attempt.dispatched ||
+                errorCode(cause) === 'stale_registry_prepare_new_request'
               )
                 saveAttempts.current.delete(diaryId);
               throw cause;
@@ -403,7 +405,7 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
         remember(client, diaryId, response, saved.entry.date);
         return diaryId;
       }),
-    [remember, reviewIdentities, run],
+    [remember, reviewIdentities, beginDispatch, run],
   );
   const value = useMemo(
     () => ({

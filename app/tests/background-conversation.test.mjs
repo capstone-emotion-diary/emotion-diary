@@ -11,13 +11,17 @@ import {
   conversationInputError,
   MaskedMessageTooLong,
 } from '../modules/local-identity/conversationLimits.ts';
+import { exportNames } from '../modules/local-identity/recovery.ts';
 import { storage, pipeline } from './support/background.mjs';
 import {
   reviewSensitive,
   DEFAULT_SENSITIVE,
   policyKey,
 } from '../src/settings/sensitivePolicy.ts';
-import { reviewDiaryEdit } from '../src/diary/reviewDiaryEdit.ts';
+import {
+  reviewDiaryEdit,
+  startDiaryEditDispatch,
+} from '../src/diary/reviewDiaryEdit.ts';
 import { reviewFromSpans } from '../src/conversation/prepareSendReview.ts';
 import {
   applyReview,
@@ -31,8 +35,81 @@ import {
 
 import {
   loadDeviceHistory,
+  reconcileFailedTurn,
   sessionCard,
 } from '../src/conversation/deviceHistory.ts';
+
+test('interrupted streaming checks the ledger before recovering or offering another attempt', async (t) => {
+  for (const outcome of ['committed', 'unresolved', 'absent', 'offline']) {
+    await t.test(outcome, async (t) => {
+      const f = setup(t, async () => spans);
+      const sid = await f.chat.create('start');
+      await f.chat.prepare(sid, 'turn', '합성민수와 발표했어요.', spans);
+      const server = f.remote.request;
+      let sent;
+      let interrupted = false;
+      const recoveryRequests = [];
+      f.remote.request = async (method, path, body) => {
+        if (!interrupted && path.endsWith('/turns')) {
+          sent = structuredClone(body);
+          if (outcome === 'committed') await server(method, path, body);
+          interrupted = true;
+          throw Error('conversation_stream_interrupted');
+        }
+        if (interrupted) recoveryRequests.push(method);
+        if (interrupted && outcome === 'offline') throw Error('offline');
+        if (method === 'POST' && interrupted) {
+          assert.equal(outcome, 'committed');
+          assert.deepEqual(body, sent);
+          assert.equal(body.regenerate_after_attempt, undefined);
+        }
+        const response = await server(method, path, body);
+        if (outcome === 'unresolved' && interrupted && method === 'GET')
+          response.pending_generation = {
+            request_id: 'turn',
+            message: sent.message,
+            status: 'unresolved',
+            attempt: 2,
+          };
+        return response;
+      };
+      await assert.rejects(f.chat.finalizeAndSend(sid, 'turn'), /interrupted/);
+      const result = reconcileFailedTurn(
+        f.chat,
+        sid,
+        'turn',
+        'conversation_stream_interrupted',
+      );
+      if (outcome === 'offline') {
+        await assert.rejects(result, /offline/);
+        assert.equal((await f.chat.deviceOutbox(sid))[0].response, undefined);
+      } else {
+        const recovered = await result;
+        assert.equal(recovered.kind, 'history');
+        if (outcome === 'committed') {
+          assert.deepEqual(
+            recovered.history.messages.map((m) => m.id),
+            ['turn', 'turn-reply'],
+          );
+          assert.equal(recovered.history.pending, undefined);
+        } else {
+          assert.equal(recovered.history.pending.requestId, 'turn');
+          assert.deepEqual(
+            recovered.history.recovery,
+            outcome === 'unresolved'
+              ? { kind: 'regenerate', requestId: 'turn', attempt: 2 }
+              : undefined,
+          );
+        }
+      }
+      assert.deepEqual(
+        recoveryRequests,
+        outcome === 'committed' ? ['GET', 'POST'] : ['GET'],
+      );
+      assert.equal(f.remote.replies, outcome === 'committed' ? 1 : 0);
+    });
+  }
+});
 
 test('device restart recovers the committed response and exact reviewed text without generating another reply', async (t) => {
   const f = setup(t, async () => spans);
@@ -1043,7 +1120,7 @@ test('archive restores known names without changing memory bindings for an incom
   const known = await f.mask.register('user-a', 'PERSON', '합성나래');
   assert.equal(known.token, '[PERSON_002]');
 
-  const { chat } = f.reopen();
+  const { chat, mask } = f.reopen();
   const body = '🎵[PERSON_003]에게 얘기를 듣고 [PERSON_002]와 연습했다.';
   const title = '[PERSON_002]의 기록과 [PERSON_004]';
   const knownRef = { type: 'PERSON', token: known.token };
@@ -1099,6 +1176,27 @@ test('archive restores known names without changing memory bindings for an incom
   assert.equal(full.title, '합성나래는요');
   assert.equal(full.body, '합성나래와 연습했다.');
   assert.deepEqual(Object.keys(await bindings()), ['[PERSON_002]']);
+
+  const titleOnly = await mask.register('user-a', 'PERSON', '합성두리');
+  const owner = {
+    account: 'user-a',
+    authority: 'https://account.test',
+    server: 'https://conversation.example',
+  };
+  await chat.restoreArchivedDiary(
+    sid,
+    registry,
+    confirmed.entry_id,
+    '연습했다.',
+    titleOnly.token + '의 일기',
+    [{ type: 'PERSON', token: titleOnly.token }],
+  );
+  assert.deepEqual(await bindings(), {});
+  const backup = JSON.parse(exportNames((await f.read()).state, owner));
+  assert.equal(
+    backup.entries.find((row) => row.sessionId === sid).names[titleOnly.token],
+    '합성두리',
+  );
 });
 
 test('an AI generation request refuses an extractive or unknown result', async (t) => {
@@ -1530,4 +1628,95 @@ test('conversation style is sent only when chosen and kept per local session', a
     /invalid_conversation_style/,
   );
   assert.equal(creates().length, 2);
+});
+
+test('보호 설정이 전송 직전에 변경되면 일기 편집과 기억 정정은 HTTP 요청을 보내지 않는다', async (t) => {
+  const f = setup(t, async () => []);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'turn');
+  const draft = await f.chat.diaryGenerate(sid, 'generate');
+  const before = f.remote.wires.length;
+  const rejectChangedPolicy = () => {
+    throw Error('privacy_settings_changed');
+  };
+  await assert.rejects(
+    f.chat.protectDiaryEdit(
+      sid,
+      draft.draft_id,
+      draft.draft_revision,
+      'edit-1',
+      '바꾼 문장',
+      rejectChangedPolicy,
+    ),
+    /privacy_settings_changed/,
+  );
+  await assert.rejects(
+    f.chat.correctMemory(
+      sid,
+      'turn',
+      'amend-1',
+      1,
+      '정정한 문장',
+      rejectChangedPolicy,
+    ),
+    /privacy_settings_changed/,
+  );
+  assert.equal(f.remote.wires.length, before);
+});
+
+test('일기 최종 가림과 실제 전송 사이의 설정 변경은 보류하고 발송 후 응답 유실은 동일 승인으로 복구한다', async (t) => {
+  const f = setup(t, async () => []);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'turn');
+  const draft = await f.chat.diaryGenerate(sid, 'generate');
+  let settings = { ...DEFAULT_SENSITIVE, health: 'notify' };
+  const review = async (id) => ({
+    reviewedEdit: await reviewDiaryEdit(
+      f.chat,
+      sid,
+      id,
+      '우울증 약을 먹었다.',
+      async (content) => content,
+      () => assert.fail('unexpected name'),
+      () => id + '-review',
+      settings,
+    ),
+  });
+  const submit = (attempt) =>
+    f.chat.diaryEdit(
+      sid,
+      draft.draft_id,
+      draft.draft_revision,
+      attempt.reviewedEdit.requestId,
+      () => startDiaryEditDispatch(attempt, settings),
+    );
+  const old = await review('old-edit');
+  const before = f.remote.wires.length;
+  settings = { ...settings, health: 'mask' };
+  await assert.rejects(submit(old), /privacy_settings_changed/);
+  assert.equal(f.remote.wires.length, before);
+  assert.equal(old.dispatched, undefined);
+  const approved = await review('new-edit');
+  const posted = [];
+  const remote = f.remote.request;
+  let committed;
+  f.remote.request = async (method, path, body) => {
+    if (method !== 'PATCH') return remote(method, path, body);
+    posted.push(JSON.stringify(body));
+    if (committed) return committed;
+    committed = await remote(method, path, body);
+    throw Error('response_lost');
+  };
+  await assert.rejects(submit(approved), /response_lost/);
+  assert.equal(approved.dispatched, true);
+  assert.equal(
+    JSON.parse(posted[0]).message.masked_text,
+    '[민감정보]을 먹었다.',
+  );
+  settings = { ...settings, health: 'notify' };
+  await submit(approved);
+  assert.equal(posted.length, 2);
+  assert.equal(posted[0], posted[1]);
 });

@@ -838,10 +838,18 @@ export class BackgroundConversation {
     requestId: string,
     expected: number,
     text: string,
+    beforeDispatch?: () => void,
   ) {
     await this.prepare(sid, requestId, text);
     await this.finalize(sid, requestId);
-    return this.amendMemory(sid, sourceId, requestId, expected);
+    return this.amendMemory(
+      sid,
+      sourceId,
+      requestId,
+      expected,
+      false,
+      beforeDispatch,
+    );
   }
 
   async amendMemory(
@@ -850,6 +858,7 @@ export class BackgroundConversation {
     requestId: string,
     expectedMemoryRevision = 0,
     remove = false,
+    beforeDispatch?: () => void,
   ) {
     id(sourceRequestId);
     id(requestId);
@@ -864,6 +873,7 @@ export class BackgroundConversation {
         throw new Error('conversation_request_mismatch');
       return this.checkedMessage(state, requestId);
     });
+    beforeDispatch?.();
     return this.request('POST', `/v1/conversations/${sid}/memory/amendments`, {
       request_id: requestId,
       source_request_id: sourceRequestId,
@@ -986,7 +996,9 @@ export class BackgroundConversation {
       );
       if (
         stableJson(memoryBindings) !==
-        stableJson(session.confirmedDiary.bindings)
+          stableJson(session.confirmedDiary.bindings) ||
+        stableJson(bindings) !==
+          stableJson(session.confirmedDiary.displayBindings ?? {})
       ) {
         await this.change((latest) => {
           const current = this.session(latest, sid);
@@ -995,8 +1007,9 @@ export class BackgroundConversation {
             current.confirmedDiary?.entryId === confirmedEntryId &&
             current.confirmedDiary.sourceRevision === current.revision
           ) {
-            this.checkBindings(latest, memoryBindings);
+            this.checkBindings(latest, bindings);
             current.confirmedDiary.bindings = memoryBindings;
+            current.confirmedDiary.displayBindings = bindings;
           }
         });
       }
@@ -1060,10 +1073,17 @@ export class BackgroundConversation {
     expectedRevision: number,
     requestId: string,
     text: string,
+    beforeDispatch?: () => void,
   ) {
     await this.prepare(sid, requestId, text);
     await this.pipeline.finalize(this.scope, requestId);
-    return this.diaryEdit(sid, draftId, expectedRevision, requestId);
+    return this.diaryEdit(
+      sid,
+      draftId,
+      expectedRevision,
+      requestId,
+      beforeDispatch,
+    );
   }
 
   async diaryEdit(
@@ -1071,6 +1091,7 @@ export class BackgroundConversation {
     draftId: string,
     expectedRevision: number,
     requestId: string,
+    beforeDispatch?: () => void,
   ) {
     id(draftId);
     id(requestId);
@@ -1095,6 +1116,8 @@ export class BackgroundConversation {
         message,
       },
       message,
+      undefined,
+      beforeDispatch,
     );
   }
   async diaryConfirm(
@@ -1123,6 +1146,7 @@ export class BackgroundConversation {
     body?: unknown,
     message?: Payload,
     expectedMode?: DiaryGenerationMode,
+    beforeDispatch?: () => void,
   ): Promise<DiaryResponse> {
     const bindings = await this.change((state) => {
       const session = this.session(state, sid);
@@ -1137,6 +1161,7 @@ export class BackgroundConversation {
       this.checkBindings(state, merged);
       return merged;
     });
+    beforeDispatch?.();
     const row = fields(
       await this.request(method, `/v1/conversations/${sid}${path}`, body),
       [
