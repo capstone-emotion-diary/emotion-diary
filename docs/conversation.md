@@ -49,6 +49,18 @@ Windows에서는 서버와 CLI를 실행하는 각 터미널에 `PYTHONUTF8=1`�
 
 ### 이 PC에서 Sonnet 4.6 실행
 
+**동료 PC에서 Bedrock API 키로 실행하기.** `ai/`의 가상환경에 `requirements.txt`를 설치한 뒤 PowerShell에서 아래 명령을 실행합니다. 첫 줄은 입력을 숨기며 키는 현재 터미널의 환경 변수에만 둡니다.
+
+```powershell
+$env:AWS_BEARER_TOKEN_BEDROCK = [System.Net.NetworkCredential]::new('', (Read-Host 'Bedrock API 키' -AsSecureString)).Password
+.\scripts\start_bedrock.ps1 -CheckAccess
+.\scripts\start_bedrock.ps1
+```
+
+키 모드의 `-CheckAccess`는 기본 시드니 리전에서 선택한 모델에 짧은 요청을 한 번 보내며 호출 비용이 발생합니다. 시작 시에는 키를 환경에서 읽어 직접 모델을 호출하므로 AWS CLI 로그인이나 프롬프트 release 파일이 필요하지 않습니다. 다른 리전이나 모델을 사용할 때는 두 명령에 같은 `-Region`과 `-ModelId`를 지정합니다. 앱이 PC에 접속할 때 사용하는 `CONVERSATION_SERVER_TOKEN`은 별도입니다. 작업 후에는 `Remove-Item Env:AWS_BEARER_TOKEN_BEDROCK`으로 현재 터미널의 키를 지울 수 있습니다. [AWS API 키 사용법](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-use.html)
+
+**AWS CLI 프로필로 실행하기.**
+
 `capstone-management-9101` AWS CLI 프로필과 `ap-southeast-2` 리전을 사용하는 실행 스크립트를 제공합니다.
 기본 실행은 AWS 관리형 프롬프트의 번호 버전 ARN을 호출합니다.
 등록된 프롬프트가 `au.anthropic.claude-sonnet-4-6`을 사용하므로 요청은 시드니에서 시작하며,

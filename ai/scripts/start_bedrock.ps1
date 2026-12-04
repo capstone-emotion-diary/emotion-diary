@@ -1,4 +1,4 @@
-# AWS CLI 로그인 프로필을 사용해 로컬 대화 서버를 실행합니다.
+# Bedrock API 키 또는 AWS CLI 로그인 프로필로 로컬 대화 서버를 실행합니다.
 [CmdletBinding()]
 param(
     [string] $ProfileName = 'capstone-management-9101',
@@ -24,12 +24,13 @@ $pythonPath = Join-Path $aiDirectory '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $pythonPath)) {
     throw 'ai/.venv 가상환경이 없습니다. docs/conversation.md의 설치 절차를 먼저 실행하세요.'
 }
-if ($env:AWS_ACCESS_KEY_ID -or $env:AWS_SECRET_ACCESS_KEY -or $env:AWS_SESSION_TOKEN) {
+$useApiKey = -not [string]::IsNullOrWhiteSpace($env:AWS_BEARER_TOKEN_BEDROCK)
+if (-not $useApiKey -and ($env:AWS_ACCESS_KEY_ID -or $env:AWS_SECRET_ACCESS_KEY -or $env:AWS_SESSION_TOKEN)) {
     throw '현재 터미널의 AWS 임시 키가 프로필보다 우선합니다. 키 환경변수가 없는 터미널에서 실행하세요.'
 }
 
 $env:PYTHONUTF8 = '1'
-$env:AWS_PROFILE = $ProfileName
+if (-not $useApiKey) { $env:AWS_PROFILE = $ProfileName }
 $env:AWS_DEFAULT_REGION = $Region
 $env:CONVERSATION_PROVIDER = 'bedrock'
 $env:CONVERSATION_BEDROCK_REGION = $Region
@@ -58,6 +59,10 @@ if ($EnableMemory) {
     $env:CONVERSATION_MEMORY_E5_DIR = $MemoryE5Directory
     $env:CONVERSATION_MEMORY_E5_FILE = $MemoryE5File
     $env:CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT = 'true'
+}
+if ($useApiKey -and -not $PromptVersionArn) { $DirectModel = $true }
+if ($useApiKey -and -not $DirectModel -and $EnableMemory) {
+    throw '관리형 프롬프트의 기억 변수 확인에는 GetPrompt 권한이 있는 AWS 프로필이 필요합니다. API 키로 기억을 사용하려면 -DirectModel을 지정하세요.'
 }
 if ($DirectModel) {
     $env:CONVERSATION_BEDROCK_PROMPT_ARN = ''
@@ -91,11 +96,12 @@ if ($OutputMode -eq 'json_schema' -and -not $env:CONVERSATION_TIMEOUT_SECONDS) {
     $env:CONVERSATION_TIMEOUT_SECONDS = '120'
 }
 
-# 키 자체는 출력하지 않고 SDK가 로그인 프로필을 읽는지만 확인합니다.
+# API 키는 SDK가 환경에서 읽는다. STS는 프로필 인증에만 사용한다.
 $credentialCheck = @'
 import json
 import os
 import sys
+from contextlib import closing
 
 import boto3
 from botocore.config import Config
@@ -103,6 +109,20 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 try:
     session = boto3.Session()
+    if os.environ.get("AWS_BEARER_TOKEN_BEDROCK", "").strip():
+        if sys.argv[1] == "check":
+            with closing(session.client(
+                "bedrock-runtime",
+                region_name=os.environ["CONVERSATION_BEDROCK_REGION"],
+                config=Config(connect_timeout=5, read_timeout=60, retries={"total_max_attempts": 1}),
+            )) as runtime:
+                runtime.converse(
+                    modelId=sys.argv[2],
+                    messages=[{"role": "user", "content": [{"text": "OK"}]}],
+                    inferenceConfig={"maxTokens": 1},
+                )
+            print("Bedrock model invocation OK")
+        sys.exit(0)
     client = session.client(
         "sts",
         config=Config(
@@ -134,11 +154,14 @@ except (BotoCoreError, ClientError) as exc:
     print("AWS 인증 실패: " + type(exc).__name__, file=sys.stderr)
     sys.exit(2)
 '@
-& $pythonPath -c $credentialCheck
+$checkMode = if ($CheckAccess) { 'check' } else { 'start' }
+& $pythonPath -c $credentialCheck $checkMode $ModelId
 if ($LASTEXITCODE -ne 0) {
+    if ($useApiKey) { throw 'Bedrock API 키의 유효 기간, 리전과 모델 호출 권한을 확인하세요.' }
     throw "AWS 인증을 확인하세요: aws login --profile $ProfileName --region $Region"
 }
 if ($CheckAccess) {
+    if ($useApiKey) { return }
     Write-Host 'AWS 인증 확인 완료. 모델 호출 가능 여부는 별도 실제 호출로 확인해야 합니다.'
     return
 }
@@ -164,7 +187,8 @@ if ($env:CONVERSATION_SERVER_TOKEN.Length -lt 16) {
     throw 'CONVERSATION_SERVER_TOKEN은 16자 이상이어야 합니다.'
 }
 
-Write-Host "프로필: $ProfileName / 리전: $Region"
+if ($useApiKey) { Write-Host "Bedrock API 키 인증 / 리전: $Region" }
+else { Write-Host "프로필: $ProfileName / 리전: $Region" }
 if ($DirectModel) { Write-Host "모델: $ModelId" } else { Write-Host "관리형 프롬프트: $PromptVersionArn" }
 Write-Host "로컬 서버: http://127.0.0.1:$Port / 중지: Ctrl+C"
 Push-Location $aiDirectory
