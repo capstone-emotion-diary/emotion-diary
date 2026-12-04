@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import InfoIcon from '../assets/icons/info.svg';
 import { keepAll } from '../theme/text';
 import { colors, radius, typography } from '../theme/tokens';
-import { Badge } from './Badge';
 import { Button } from './Button';
 
 type SafetyCardProps = {
@@ -15,14 +15,19 @@ const CONTACTS = [
     name: '자살예방 상담전화 109',
     detail: '24시간 · 국번 없이 109',
     action: '전화',
+    url: 'tel:109',
   },
-  { name: 'SNS 상담 마들랜', detail: '24시간 · 글로 상담', action: '열기' },
+  {
+    name: '상담 이용 안내',
+    detail: '109 공식 안내',
+    action: '열기',
+    url: 'https://www.129.go.kr/109',
+  },
 ];
 
 // 11 위험 내용 안내 (F7) 카드. 대화를 막지 않고 메시지 사이에 보이며 닫을 수 있다.
-// 언제 보일지는 부모가 정한다(위험 감지 로직은 docs/safety-policy.md 검토 뒤에 만든다).
-// 전화·열기는 연결 방식이 정해질 때까지 준비 중이다.
 export function SafetyCard({ onClose }: SafetyCardProps) {
+  const [error, setError] = useState('');
   return (
     <View accessibilityRole="summary" style={styles.card}>
       <View style={styles.header}>
@@ -42,19 +47,25 @@ export function SafetyCard({ onClose }: SafetyCardProps) {
             </Text>
           </View>
           <Button
-            disabled
+            onPress={() => {
+              setError('');
+              void Linking.openURL(c.url).catch(() =>
+                setError(
+                  '열 수 없어요. 전화 앱이나 웹 브라우저에서 직접 이용해 주세요.',
+                ),
+              );
+            }}
             variant="tonal"
             label={c.action}
             style={styles.contactButton}
           />
         </View>
       ))}
-      <View style={styles.pending}>
-        <Badge tone="neutral" label="준비 중" />
-        <Text style={[typography.caption, styles.tertiary]}>
-          전화·링크 연결은 준비 중이에요
+      {!!error && (
+        <Text accessibilityRole="alert" style={typography.caption}>
+          {error}
         </Text>
-      </View>
+      )}
       <Text style={[typography.caption, styles.secondary, keepAll]}>
         위급하면 119·112에 바로 연락하세요. 이 안내는 폰 안에서 판단했고, 서버로
         따로 보내지 않아요.

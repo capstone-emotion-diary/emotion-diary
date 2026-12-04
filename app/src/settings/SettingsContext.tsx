@@ -1,3 +1,4 @@
+import { SafetyPreferences } from './SafetyPreferences';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   createContext,
@@ -142,7 +143,9 @@ export function SettingsProvider({
   );
   return (
     <SettingsContext.Provider value={value}>
-      {children}
+      <SafetyPreferences key={accountScope} accountScope={accountScope}>
+        {children}
+      </SafetyPreferences>
     </SettingsContext.Provider>
   );
 }

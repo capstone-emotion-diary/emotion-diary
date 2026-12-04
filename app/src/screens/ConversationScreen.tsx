@@ -1,3 +1,5 @@
+import { useSafetyPreferences } from '../settings/SafetyPreferences';
+import { shouldOfferSupport } from '../conversation/safety';
 import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -88,6 +90,23 @@ export function ConversationScreen({
   const [viewingId, setViewingId] = useState<string>();
   const selected = conversation.messages.find((m) => m.id === viewingId);
   const content = selected?.sentContent;
+  const { enabled: safetyEnabled } = useSafetyPreferences();
+  const [dismissed, setDismissed] = useState<string>();
+  const latest = [...conversation.messages]
+    .reverse()
+    .find((message) => message.from === 'user');
+  const localText =
+    latest?.sentContent?.parts
+      .map((p) => (p.kind === 'text' ? p.text : p.original))
+      .join('') ??
+    latest?.text ??
+    '';
+  const offerSupport =
+    !serverHistory &&
+    latest &&
+    latest.id !== dismissed &&
+    safetyEnabled &&
+    shouldOfferSupport(localText);
   const info = styleInfo(conversation.style);
   const closed = conversation.status === 'closed';
   const hasUserMessage = conversation.messages.some((m) => m.from === 'user');
@@ -152,8 +171,13 @@ export function ConversationScreen({
               onErrorAction={onErrorAction && (() => onErrorAction(message.id))}
             />
           ))}
-          {showSafety && onCloseSafety && (
-            <SafetyCard onClose={onCloseSafety} />
+          {(offerSupport || (showSafety && onCloseSafety)) && (
+            <SafetyCard
+              onClose={() => {
+                setDismissed(latest?.id);
+                onCloseSafety?.();
+              }}
+            />
           )}
           {!closed && conversation.processing && (
             <Processing step={conversation.processing} />
