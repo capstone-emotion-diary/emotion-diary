@@ -17,6 +17,23 @@ def timestamp():
     return datetime.now(timezone.utc).isoformat()
 
 
+def diary_source_current(entry, amendments):
+    if entry["conversation_revision"] != entry["current_conversation_revision"]:
+        return False
+    versions = json.loads(entry["memory_versions"])
+    return all(
+        amendments.get((entry["session_id"], source["request_id"]), 0)
+        == versions.get(source["request_id"], 0)
+        for source in json.loads(entry["sources"])
+    )
+
+
+def diary_source_id(scope, registry_id, entry):
+    return fingerprint(
+        [scope, registry_id, entry["session_id"], "diary", entry["entry_id"]]
+    )
+
+
 class ConversationStore:
     def __init__(self, path):
         self.path = str(path)
@@ -96,6 +113,21 @@ class ConversationStore:
                         SELECT source_revision FROM diary_drafts d WHERE d.scope=diary_entries.scope
                         AND d.session_id=diary_entries.session_id AND d.draft_id=diary_entries.draft_id
                     ),-1)""")
+            for name, definition in {
+                "masked_title": "TEXT",
+                "archive_revision": "INTEGER NOT NULL DEFAULT 1",
+                "archive_updated_at": "TEXT",
+            }.items():
+                if name not in diary_columns:
+                    db.execute(
+                        f"ALTER TABLE diary_entries ADD COLUMN {name} {definition}"
+                    )
+            db.execute("""CREATE INDEX IF NOT EXISTS diary_entries_session_latest
+                ON diary_entries(scope,session_id,created_at DESC,entry_id DESC)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS diary_archive_operations(
+                scope TEXT NOT NULL,entry_id TEXT NOT NULL,request_id TEXT NOT NULL,
+                input_hash TEXT NOT NULL,session_id TEXT NOT NULL,result_revision INTEGER,
+                PRIMARY KEY(scope,entry_id,request_id))""")
             db.execute("""CREATE TABLE IF NOT EXISTS memory_cleanup(
                 scope TEXT NOT NULL,session_id TEXT NOT NULL,request_id TEXT NOT NULL,
                 chunk_id TEXT NOT NULL,PRIMARY KEY(scope,session_id,request_id,chunk_id))""")
@@ -244,18 +276,10 @@ class ConversationStore:
             # omitted utterances. An amendment invalidates it without reviving an
             # older diary or recalling a deleted fact.
             diary_sessions.add(sid)
-            if entry["conversation_revision"] != entry["current_conversation_revision"]:
-                continue
-            versions = json.loads(entry["memory_versions"])
-            sources = json.loads(entry["sources"])
-            if any(
-                amendments.get((sid, src["request_id"]), 0)
-                != versions.get(src["request_id"], 0)
-                for src in sources
-            ):
+            if not diary_source_current(entry, amendments):
                 continue
             text = entry["masked_text"]
-            parent = fingerprint([scope, registry_id, sid, "diary", entry["entry_id"]])
+            parent = diary_source_id(scope, registry_id, entry)
             for unit_id, excerpt in diary_units(parent, text):
                 result.append(
                     {
@@ -266,7 +290,7 @@ class ConversationStore:
                         "recorded_at": entry["created_at"],
                         "masked_text": excerpt,
                         "turn_index": -1,
-                        "memory_revision": 1,
+                        "memory_revision": entry["archive_revision"],
                         "context_people": sorted(people(excerpt)),
                         "required_tokens": sorted(tokens_in(text)),
                     }
@@ -368,15 +392,7 @@ class ConversationStore:
                     for src in json.loads(entry["sources"])
                 ):
                     continue
-                diary_source = fingerprint(
-                    [
-                        scope,
-                        session["registry_id"],
-                        session_id,
-                        "diary",
-                        entry["entry_id"],
-                    ]
-                )
+                diary_source = diary_source_id(scope, session["registry_id"], entry)
                 db.executemany(
                     "INSERT OR IGNORE INTO memory_cleanup VALUES (?,?,?,?)",
                     [
@@ -477,22 +493,33 @@ class ConversationStore:
             session = self.session_row(db, scope, session_id)
             if session["status"] != "closed":
                 raise PrivacyError("memory_source_must_be_closed")
-            if not session["memory_excluded"]:
-                db.execute(
-                    "DELETE FROM conversation_memory_preferences WHERE scope=? AND registry_id=? AND session_id=?",
-                    (scope, session["registry_id"], session_id),
-                )
-                registry.advance(db, scope, session["registry_id"])
-                db.execute(
-                    "UPDATE conversations SET memory_excluded=1 WHERE scope=? AND session_id=?",
-                    (scope, session_id),
-                )
-                db.execute(
-                    """INSERT INTO memory_epochs VALUES (?,?,1)
-                    ON CONFLICT(scope,registry_id) DO UPDATE SET epoch=epoch+1""",
-                    (scope, session["registry_id"]),
-                )
+            self.exclude_memory_in_transaction(db, scope, session)
             return {"session_id": session_id, "memory_excluded": True}
+
+    @staticmethod
+    def invalidate_memory(db, scope, registry_id):
+        if not registry_id:
+            return
+        registry.advance(db, scope, registry_id)
+        db.execute(
+            """INSERT INTO memory_epochs VALUES (?,?,1)
+            ON CONFLICT(scope,registry_id) DO UPDATE SET epoch=epoch+1""",
+            (scope, registry_id),
+        )
+
+    @classmethod
+    def exclude_memory_in_transaction(cls, db, scope, session):
+        if session["memory_excluded"]:
+            return
+        db.execute(
+            "DELETE FROM conversation_memory_preferences WHERE scope=? AND registry_id=? AND session_id=?",
+            (scope, session["registry_id"], session["session_id"]),
+        )
+        db.execute(
+            "UPDATE conversations SET memory_excluded=1 WHERE scope=? AND session_id=?",
+            (scope, session["session_id"]),
+        )
+        cls.invalidate_memory(db, scope, session["registry_id"])
 
     def snapshot(self, scope, session_id):
         # 세션의 버전과 턴을 같은 읽기 트랜잭션에서 조회한다.

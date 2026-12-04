@@ -109,7 +109,10 @@ class DiaryService:
         if previous["input_hash"] != key:
             raise PrivacyError("request_id_conflict")
         response = json.loads(previous["response"])
-        if self.result(db, scope, sid)["draft_id"] != response["draft_id"]:
+        if (
+            response is None
+            or self.result(db, scope, sid)["draft_id"] != response["draft_id"]
+        ):
             raise PrivacyError("stale_diary_revision")
         return session, response
 

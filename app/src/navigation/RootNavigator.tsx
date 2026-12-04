@@ -39,6 +39,7 @@ import { ConversationStyleSheet } from '../components/ConversationStyleSheet';
 import { useConversations } from '../conversation/ConversationsContext';
 import { ConversationListScreen } from '../screens/ConversationListScreen';
 import { ConversationScreen } from '../screens/ConversationScreen';
+import { DiaryArchiveProvider, useDiaryArchive } from '../diary/DiaryArchive';
 import { DiaryDetailScreen } from '../screens/DiaryDetailScreen';
 import { DiaryHomeScreen } from '../screens/DiaryHomeScreen';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -230,26 +231,42 @@ function MainTabs({ navigation }: RootProps<'Main'>) {
   const openSettings = () => navigation.navigate('Settings');
   return (
     <DiaryWorkflowProvider>
-      <Tabs.Navigator
-        tabBar={(props) => <BottomNav {...props} />}
-        screenOptions={{ ...noHeader, tabBarHideOnKeyboard: true }}
-      >
-        <Tabs.Screen name="ChatsTab" component={ChatsStack} />
-        <Tabs.Screen name="DiariesTab" component={DiariesStack} />
-        <Tabs.Screen name="PeopleTab">
-          {() => <PeopleRoute onSettings={openSettings} />}
-        </Tabs.Screen>
-      </Tabs.Navigator>
+      <DiaryArchiveProvider>
+        <Tabs.Navigator
+          tabBar={(props) => <BottomNav {...props} />}
+          screenOptions={{ ...noHeader, tabBarHideOnKeyboard: true }}
+        >
+          <Tabs.Screen name="ChatsTab" component={ChatsStack} />
+          <Tabs.Screen name="DiariesTab" component={DiariesStack} />
+          <Tabs.Screen name="PeopleTab">
+            {() => <PeopleRoute onSettings={openSettings} />}
+          </Tabs.Screen>
+        </Tabs.Navigator>
+      </DiaryArchiveProvider>
     </DiaryWorkflowProvider>
   );
 }
 
 const DiarySample = createContext({ showing: false, toggle: () => {} });
 
-function useDiaries(): DiaryEntry[] {
+function useDiaries(recentId?: string): DiaryEntry[] {
   const { showing } = useContext(DiarySample);
-  const { entries } = useDiaryWorkflow();
-  return __DEV__ && showing ? [...entries, ...sampleDiaries] : entries;
+  const { entries, pendingCloseIds } = useDiaryWorkflow();
+  const { diaries, loaded, deletedSessions } = useDiaryArchive();
+  const visible = new Map(diaries.map(({ entry }) => [entry.id, entry]));
+  for (const entry of entries) {
+    if (deletedSessions.has(entry.id)) continue;
+    const optimistic = entry.id === recentId && !visible.has(entry.id);
+    if (
+      !loaded ||
+      optimistic ||
+      entry.status !== 'confirmed' ||
+      pendingCloseIds.has(entry.id)
+    )
+      visible.set(entry.id, entry);
+  }
+  const combined = Array.from(visible.values());
+  return __DEV__ && showing ? [...combined, ...sampleDiaries] : combined;
 }
 
 type DiariesProps<Name extends keyof DiariesStackParamList> =
@@ -269,27 +286,32 @@ function DiariesStack() {
   );
 }
 
-function DiaryHomeRoute({ navigation }: DiariesProps<'DiaryHome'>) {
+function DiaryHomeRoute({ navigation, route }: DiariesProps<'DiaryHome'>) {
   const sample = useContext(DiarySample);
   const { refresh } = useDiaryWorkflow();
-  const { openConversation } = useAuth();
+  const { refresh: refreshArchive } = useDiaryArchive();
+  const { openConversation, session } = useAuth();
+  const account = session?.kind === 'account';
   const [error, setError] = useState(false);
   const loadDiaries = useCallback(() => {
     let active = true;
-    if (Platform.OS === 'android') {
-      setError(false);
-      void openConversation()
-        .then((client) => {
-          if (active) return refresh(client);
-        })
-        .catch(() => {
-          if (active) setError(true);
-        });
-    }
+    setError(false);
+    const native =
+      Platform.OS === 'android'
+        ? openConversation().then((client) => {
+            if (active) return refresh(client);
+          })
+        : Promise.resolve();
+    const lists = account
+      ? Promise.all([refreshArchive(), native.catch(() => {})])
+      : native;
+    void lists.catch(() => {
+      if (active) setError(true);
+    });
     return () => {
       active = false;
     };
-  }, [openConversation, refresh]);
+  }, [account, openConversation, refresh, refreshArchive]);
   useFocusEffect(loadDiaries);
   return (
     <>
@@ -297,7 +319,7 @@ function DiaryHomeRoute({ navigation }: DiariesProps<'DiaryHome'>) {
         <Button label="일기 목록 다시 불러오기" onPress={loadDiaries} />
       )}
       <DiaryHomeScreen
-        entries={useDiaries()}
+        entries={useDiaries(route.params?.savedId)}
         onOpen={(id) => navigation.navigate('DiaryDetail', { id })}
         onSettings={() =>
           navigation.getParent()?.getParent()?.navigate('Settings')
@@ -309,13 +331,44 @@ function DiaryHomeRoute({ navigation }: DiariesProps<'DiaryHome'>) {
 }
 
 function DiaryDetailRoute({ navigation, route }: DiariesProps<'DiaryDetail'>) {
-  const entry = useDiaries().find((e) => e.id === route.params.id);
-  if (!entry) return null;
+  const entry = useDiaries(route.params.id).find(
+    (e) => e.id === route.params.id,
+  );
+  const { refreshEntry, diaries } = useDiaryArchive();
+  const archiveId = diaries.find(({ entry }) => entry.id === route.params.id)
+    ?.row.entry_id;
+  useFocusEffect(
+    useCallback(() => {
+      if (archiveId) void refreshEntry(archiveId).catch(() => {});
+    }, [archiveId, refreshEntry]),
+  );
+  if (!entry) {
+    return (
+      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+        <TopBar title="일기" onBack={() => navigation.goBack()} />
+        <Text style={[typography.bodyMedium, { padding: 24 }]}>
+          이 일기를 찾을 수 없어요.
+        </Text>
+      </SafeAreaView>
+    );
+  }
   return (
     <DiaryEntryRoute
       entry={entry}
       onBack={() => navigation.goBack()}
       onSavedAndClosed={(savedId) => navigation.popTo('DiaryHome', { savedId })}
+      onRegenerate={() => {
+        navigation
+          .getParent<BottomTabNavigationProp<MainTabParamList>>()
+          ?.navigate('ChatsTab', {
+            screen: 'ConversationDiary',
+            params: {
+              sessionId: entry.id,
+              startedAt: entry.date.toISOString(),
+            },
+            initial: false,
+          });
+      }}
     />
   );
 }
@@ -324,13 +377,19 @@ function DiaryEntryRoute({
   entry,
   onBack,
   onSavedAndClosed,
+  onRegenerate,
 }: {
   entry: DiaryEntry;
   onBack: () => void;
-  onSavedAndClosed: (id: string) => void;
+  onSavedAndClosed: (savedId: string) => void;
+  onRegenerate?: () => void;
 }) {
   const { entries, confirm, busy, error, pendingCloseIds } = useDiaryWorkflow();
   const { finishDiary } = useConversations();
+  const archive = useDiaryArchive();
+  const archived = archive.diaries.find(
+    ({ entry: record }) => record.id === entry.id,
+  );
   const focused = useRef(false);
   useFocusEffect(
     useCallback(() => {
@@ -340,26 +399,53 @@ function DiaryEntryRoute({
       };
     }, []),
   );
-  const connected = entries.some((item) => item.id === entry.id);
+  const connected = entries.some(({ id }) => id === entry.id);
+  const pendingClose = pendingCloseIds.has(entry.id);
+  const archiveActions = archived && entry.status !== 'draft' && !pendingClose;
+  const confirmedOrStale = archiveActions ? archived : undefined;
+  const regenerate =
+    entry.status === 'stale'
+      ? confirmedOrStale?.canRestoreAll && onRegenerate
+      : undefined;
   return (
     <DiaryDetailScreen
       key={entry.id}
       entry={entry}
+      busy={!!((connected && busy) || (archiveActions && archive.busy))}
+      pendingClose={pendingClose}
+      syncMasked={!!confirmedOrStale && !confirmedOrStale.onOriginDevice}
+      error={archiveActions ? archive.error : connected ? error : undefined}
       onBack={onBack}
-      busy={connected && busy}
-      error={connected ? error : undefined}
-      pendingClose={pendingCloseIds.has(entry.id)}
-      onConfirm={
-        connected
-          ? (body) => {
-              void confirm(entry.id, body)
-                .then((id) => {
-                  finishDiary(id);
-                  if (focused.current) onSavedAndClosed(id);
-                })
-                .catch(() => {});
-            }
+      archiveRevision={confirmedOrStale?.row.revision}
+      onArchiveUpdate={
+        confirmedOrStale?.canEdit
+          ? (change, revision) =>
+              archive.update(confirmedOrStale.row.entry_id, revision, change)
           : undefined
+      }
+      onArchiveDelete={
+        confirmedOrStale
+          ? (revision) =>
+              archive
+                .remove(confirmedOrStale.row.entry_id, revision)
+                .then(() => {
+                  if (focused.current) onBack();
+                })
+          : undefined
+      }
+      onConfirm={
+        entry.status === 'stale'
+          ? regenerate || undefined
+          : connected
+            ? (body) => {
+                void confirm(entry.id, body)
+                  .then((savedId) => {
+                    finishDiary(savedId);
+                    if (focused.current) onSavedAndClosed(savedId);
+                  })
+                  .catch(() => {});
+              }
+            : undefined
       }
     />
   );
