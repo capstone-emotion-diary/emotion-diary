@@ -9,6 +9,11 @@ import type {
   ReviewedSpans,
   Span,
 } from './pipeline-types.ts';
+import {
+  assertMaskedLength,
+  CONVERSATION_ORIGINAL_LIMIT,
+  LEGACY_MASKED_LIMIT,
+} from './conversationLimits.ts';
 import { CONVERSATION_STYLES } from './conversation-types.ts';
 import type {
   Binding,
@@ -148,6 +153,7 @@ export class BackgroundConversation {
   private server: string;
   private uuid: () => string;
   private request: ConversationTransport;
+  private limitCache?: { expires: number; value: Promise<number> };
   constructor(
     storage: MemoryStorage,
     pipeline: BackgroundPipeline,
@@ -340,6 +346,45 @@ export class BackgroundConversation {
       return sid;
     });
   }
+  async maskedMessageLimit(): Promise<number> {
+    const now = Date.now();
+    if (this.limitCache && now < this.limitCache.expires)
+      return this.limitCache.value;
+    const value = this.request('GET', '/v1/conversations/limits')
+      .then((response) => {
+        const row = object(response);
+        const max = row.max_masked_code_points;
+        if (
+          row.max_original_code_points !== CONVERSATION_ORIGINAL_LIMIT ||
+          typeof max !== 'number' ||
+          !Number.isSafeInteger(max) ||
+          max < 1 ||
+          max > 20000
+        )
+          throw Error('invalid_conversation_limits');
+        return max;
+      })
+      .catch((cause) => {
+        if (
+          cause instanceof Error &&
+          [
+            'http_status_404',
+            'http_status_405',
+            'conversation_not_found',
+          ].includes(cause.message)
+        )
+          return LEGACY_MASKED_LIMIT;
+        if (this.limitCache?.value === value) this.limitCache = undefined;
+        throw Error('conversation_limits_unavailable', { cause });
+      });
+    this.limitCache = { expires: now + 60000, value };
+    return value;
+  }
+  async prepareTurn(sid: string, requestId: string, text: string) {
+    if (Array.from(text).length > CONVERSATION_ORIGINAL_LIMIT)
+      throw Error('conversation_original_too_long');
+    return this.prepare(sid, requestId, text);
+  }
   async prepare(
     sid: string,
     requestId: string,
@@ -415,6 +460,7 @@ export class BackgroundConversation {
       if (session.close) throw new Error('local_close_pending');
       if (Object.values(session.outbox).some((o) => !o.response))
         throw new Error('local_turn_pending');
+      assertMaskedLength(payload.masked_text, await this.maskedMessageLimit());
       const bindings = { ...session.bindings };
       this.checkBindings(state, bindings);
       const sent = new Map<string, string>();
@@ -479,6 +525,7 @@ export class BackgroundConversation {
         );
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : '';
+      if (code === 'conversation_message_too_long') this.limitCache = undefined;
       if (editableRejections.has(code) || terminalRejections.has(code)) {
         await this.change((state) => {
           const saved = this.session(state, sid).outbox[requestId];

@@ -45,15 +45,12 @@ import { WhoCheckSheet } from './WhoCheckSheet';
 import SendIcon from '../assets/icons/send.svg';
 import { colors, radius, typography } from '../theme/tokens';
 
-const configuredLimit = Number(
-  process.env.EXPO_PUBLIC_CONVERSATION_MAX_MESSAGE_CHARS ?? 2000,
-);
-const wireLimit =
-  Number.isSafeInteger(configuredLimit) &&
-  configuredLimit > 0 &&
-  configuredLimit <= 20000
-    ? configuredLimit
-    : 2000;
+import {
+  assertMaskedLength,
+  conversationInputError,
+  CONVERSATION_ORIGINAL_LIMIT,
+  DEFAULT_MASKED_LIMIT,
+} from '../../modules/local-identity/conversationLimits';
 export type ComposerProps = {
   placeholder?: string;
   initialText?: string;
@@ -125,7 +122,7 @@ export function Composer(props: ComposerProps) {
     !preparing &&
     !review &&
     text.trim().length > 0 &&
-    length <= 2200;
+    length <= CONVERSATION_ORIGINAL_LIMIT;
 
   function closeReview() {
     setReview(undefined);
@@ -149,22 +146,7 @@ export function Composer(props: ComposerProps) {
     } catch (failure) {
       if (active()) {
         closeReview();
-        setError(
-          failure instanceof Error &&
-            failure.message === 'privacy_settings_changed'
-            ? '민감정보 설정이 바뀌었어요. 입력한 내용을 다시 확인해 주세요.'
-            : failure instanceof Error &&
-                [
-                  'required_mask_released',
-                  'contact_span_conflict',
-                  'unmasked_contact',
-                ].includes(failure.message)
-              ? '연락처와 필수 가림 표시는 유지해 주세요. 아직 보내지 않았어요.'
-              : failure instanceof Error &&
-                  failure.message === 'conversation_message_too_long'
-                ? `가린 문장이 ${wireLimit}자를 넘었어요. 원문을 나누어 보내 주세요.`
-                : '기기에서 가림 처리를 마치지 못했어요. 입력한 내용을 확인하고 다시 시도해 주세요.',
-        );
+        setError(conversationInputError(failure));
       }
     } finally {
       if (active()) {
@@ -199,8 +181,9 @@ export function Composer(props: ComposerProps) {
     const masked = message.sentContent.parts
       .map((p) => (p.kind === 'text' ? p.text : p.sent))
       .join('');
-    if (Array.from(masked).length > wireLimit)
-      throw Error('conversation_message_too_long');
+    assertMaskedLength(masked, await draft.local.client.maskedMessageLimit());
+    if (!active()) return;
+    checkPolicy(draft);
     closeReview();
     setText('');
     await props.onSend(message);
@@ -219,6 +202,12 @@ export function Composer(props: ComposerProps) {
     }
     content = checked.content;
     if (props.onPreviewSend) {
+      assertMaskedLength(
+        content.parts
+          .map((p) => (p.kind === 'text' ? p.text : p.sent))
+          .join(''),
+        DEFAULT_MASKED_LIMIT,
+      );
       props.onPreviewSend(content);
       closeReview();
       setText('');
@@ -242,7 +231,7 @@ export function Composer(props: ComposerProps) {
       } else {
         const client = await openConversation();
         if (!active()) return;
-        const prepared = await client.prepare(
+        const prepared = await client.prepareTurn(
           props.sessionId,
           newRequestId(),
           text,
@@ -302,7 +291,8 @@ export function Composer(props: ComposerProps) {
           accessibilityLiveRegion="polite"
           style={[typography.caption, styles.counter]}
         >
-          {length} / 2200자{length > 2200 ? ' · 나누어 보내 주세요' : ''}
+          {length} / {CONVERSATION_ORIGINAL_LIMIT}자
+          {length > CONVERSATION_ORIGINAL_LIMIT ? ' · 나누어 보내 주세요' : ''}
         </Text>
       )}
       <View style={styles.bar}>

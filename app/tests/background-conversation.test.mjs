@@ -5,6 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import test from 'node:test';
+import {
+  assertMaskedLength,
+  conversationInputError,
+  MaskedMessageTooLong,
+} from '../modules/local-identity/conversationLimits.ts';
 import { exportNames } from '../modules/local-identity/recovery.ts';
 import { storage, pipeline } from './support/background.mjs';
 import {
@@ -212,6 +217,143 @@ test('민감정보 확인을 마친 전송은 앱 재시작 후에도 같은 요
   assert.equal(f.remote.replies, 1);
 });
 
+test('새 대화 원문 2,000자와 서버 마스킹 상한은 코드 포인트로 판정하고 일기·구버전 준비를 보존한다', async (t) => {
+  const f = setup(t, async () => []);
+  const sid = await f.chat.create('start');
+  const original = (length) =>
+    '🌱한'.repeat(Math.floor(length / 2)) + (length % 2 ? '🙂' : '');
+  for (const n of [1999, 2000])
+    assert.equal(
+      (await f.chat.prepareTurn(sid, 't' + n, original(n))).text,
+      original(n),
+    );
+  await assert.rejects(
+    f.chat.prepareTurn(sid, 'over', original(2001)),
+    /conversation_original_too_long/,
+  );
+  assert.equal(
+    (await f.chat.prepare(sid, 'existing', original(2200))).text,
+    original(2200),
+  );
+  const limit = await f.chat.maskedMessageLimit();
+  assert.equal(limit, 3000);
+  for (const n of [2999, 3000])
+    assert.doesNotThrow(() => assertMaskedLength(original(n), limit));
+  assert.throws(
+    () => assertMaskedLength(original(3001), limit),
+    MaskedMessageTooLong,
+  );
+});
+
+test('구버전 서버에서는 2,000자, 실제 설정에서는 전용 한도를 사용하고 오류 응답은 재조회한다', async (t) => {
+  const f = setup(t);
+  let n = 0;
+  f.remote.request = async (_method, path) => {
+    assert.equal(path, '/v1/conversations/limits');
+    n++;
+    throw Error('http_status_404');
+  };
+  assert.deepEqual(
+    await Promise.all([
+      f.chat.maskedMessageLimit(),
+      f.chat.maskedMessageLimit(),
+    ]),
+    [2000, 2000],
+  );
+  assert.equal(n, 1);
+  const { chat } = f.reopen();
+  f.remote.request = async () => ({
+    max_original_code_points: 2000,
+    max_masked_code_points: '3000',
+  });
+  await assert.rejects(
+    chat.maskedMessageLimit(),
+    /conversation_limits_unavailable/,
+  );
+  f.remote.request = async () => ({
+    max_original_code_points: 2000,
+    max_masked_code_points: 1750,
+  });
+  assert.equal(await chat.maskedMessageLimit(), 1750);
+});
+
+test('이름 밀집으로 1.5배가 넘게 늘어난 발언은 대기 전 보류하고 원문을 수정해 같은 대화를 마친다', async (t) => {
+  const names = ['가', '나', '다', '라', '마', '바', '사', '아'];
+  const detect = async (text) =>
+    Array.from(text).flatMap((surface, start) =>
+      names.includes(surface)
+        ? [{ type: 'PERSON', surface, start, end: start + 1 }]
+        : [],
+    );
+  const f = setup(t, detect);
+  const sid = await f.chat.create('start');
+  const ordinary = f.remote.request;
+  f.remote.request = (method, path, body) =>
+    path === '/v1/conversations/limits'
+      ? Promise.resolve({
+          max_original_code_points: 2000,
+          max_masked_code_points: 25,
+        })
+      : ordinary(method, path, body);
+  const raw = names.join(' ');
+  await f.chat.prepareTurn(sid, 'dense', raw);
+  const masked = await f.chat.finalize(sid, 'dense');
+  assert.ok(
+    Array.from(masked.masked_text).length > Array.from(raw).length * 1.5,
+  );
+  await assert.rejects(
+    f.chat.send(sid, 'dense'),
+    /conversation_message_too_long/,
+  );
+  assert.equal((await f.chat.deviceOutbox(sid)).length, 0);
+  assert.equal(await f.mask.roundtrip('user-a', 'dense'), raw);
+  const tooMany = raw + ' 아';
+  await assert.rejects(
+    f.chat.prepareTurn(sid, 'crowded', tooMany),
+    (e) =>
+      e.message === 'link_input_budget_exceeded' &&
+      conversationInputError(e).includes('입력을 보존'),
+  );
+  assert.equal(f.remote.replies, 0);
+  await f.chat.prepareTurn(sid, 'edited', '가 👋');
+  await f.chat.finalizeAndSend(sid, 'edited');
+  await f.chat.resumeClose(sid);
+  assert.equal(f.remote.replies, 1);
+  assert.equal((await f.chat.deviceSessions())[0].status, 'closed');
+});
+
+test('한 창을 넘는 옛 2,200자 원문은 단일 발언으로 복원되고 기존 대기함 재시도는 바뀐 한도 조회를 건너뛴다', async (t) => {
+  const raw = '🌱'.repeat(508) + '합성민수' + '한'.repeat(1688);
+  assert.equal(Array.from(raw).length, 2200);
+  const f = setup(t, async () => [
+    { type: 'PERSON', surface: '합성민수', start: 508, end: 512 },
+  ]);
+  const sid = await f.chat.create('start');
+  await f.chat.prepare(sid, 'legacy', raw);
+  const p = await f.chat.finalize(sid, 'legacy');
+  const ordinary = f.remote.request;
+  f.remote.request = async (...args) => {
+    const result = await ordinary(...args);
+    if (args[1].endsWith('/turns')) throw Error('connection_lost');
+    return result;
+  };
+  await assert.rejects(f.chat.send(sid, 'legacy'), /connection_lost/);
+  const { chat, mask } = f.reopen();
+  f.remote.request = (...args) => {
+    assert.notEqual(args[1], '/v1/conversations/limits');
+    return ordinary(...args);
+  };
+  await chat.send(sid, 'legacy');
+  assert.equal(await mask.roundtrip('user-a', 'legacy'), raw);
+  assert.deepEqual(
+    (await chat.deviceOutbox(sid)).map((o) => o.finalized.payload),
+    [p],
+  );
+  assert.equal(f.remote.replies, 1);
+  const draft = await chat.diaryDraft(sid, 'draft');
+  assert.deepEqual(draft.source_request_ids, ['legacy']);
+});
+
 function fakeServer() {
   const sessions = new Map();
   const wires = [];
@@ -219,6 +361,8 @@ function fakeServer() {
   let replies = 0;
   let changed = false;
   const request = async (method, path, body) => {
+    if (path === '/v1/conversations/limits')
+      return { max_original_code_points: 2000, max_masked_code_points: 3000 };
     wires.push(structuredClone(body));
     if (path === '/v1/conversations') {
       if (!creations.has(body.request_id)) {
