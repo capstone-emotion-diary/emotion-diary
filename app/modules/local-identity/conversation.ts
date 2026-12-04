@@ -918,7 +918,9 @@ export class BackgroundConversation {
       );
       if (
         stableJson(memoryBindings) !==
-        stableJson(session.confirmedDiary.bindings)
+          stableJson(session.confirmedDiary.bindings) ||
+        stableJson(bindings) !==
+          stableJson(session.confirmedDiary.displayBindings ?? {})
       ) {
         await this.change((latest) => {
           const current = this.session(latest, sid);
@@ -927,8 +929,9 @@ export class BackgroundConversation {
             current.confirmedDiary?.entryId === confirmedEntryId &&
             current.confirmedDiary.sourceRevision === current.revision
           ) {
-            this.checkBindings(latest, memoryBindings);
+            this.checkBindings(latest, bindings);
             current.confirmedDiary.bindings = memoryBindings;
+            current.confirmedDiary.displayBindings = bindings;
           }
         });
       }

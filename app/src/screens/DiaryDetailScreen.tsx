@@ -264,11 +264,13 @@ export function DiaryDetailScreen({
           <Text style={[typography.bodyMedium, styles.infoText]}>
             {entry.partialNativeRestore
               ? '이 기기에서 확인할 수 있는 이름만 표시했어요. 가려진 내용이 남아 있어 읽기 전용으로 볼 수 있어요.'
-              : imported || syncMasked
-                ? '서버에 저장된 가림 상태의 일기예요.'
-                : pendingClose
-                  ? '대화를 마치면 다음 대화에서 이 일기를 참고할 수 있어요.'
-                  : restoredNotice(restored)}
+              : entry.recoveredNames
+                ? '백업에서 복원한 이름을 표시했어요. 이 일기는 새 기기에서 읽기 전용이에요.'
+                : imported || syncMasked
+                  ? '서버에 저장된 가림 상태의 일기예요.'
+                  : pendingClose
+                    ? '대화를 마치면 다음 대화에서 이 일기를 참고할 수 있어요.'
+                    : restoredNotice(restored)}
           </Text>
         </View>
       </ScrollView>

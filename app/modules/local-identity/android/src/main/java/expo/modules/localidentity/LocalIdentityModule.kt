@@ -2,6 +2,11 @@ package expo.modules.localidentity
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
+import expo.modules.kotlin.functions.Coroutine
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
@@ -45,6 +50,30 @@ class LocalIdentityModule : Module() {
 
     override fun definition() = ModuleDefinition {
         Name("LocalIdentity")
+        lateinit var recoveryDocument: AppContextActivityResultLauncher<String, Uri?>
+        RegisterActivityContracts {
+            recoveryDocument = registerForActivityResult(RecoveryDocument())
+        }
+        AsyncFunction("exportIdentityBackup") Coroutine { owner: String, password: String, json: String ->
+            val resolver = requireNotNull(appContext.reactContext).contentResolver
+            val encrypted = withContext(Dispatchers.Default) { RecoveryCipher.encrypt(json.toByteArray(Charsets.UTF_8), owner, password) }
+            val uri = recoveryDocument.launch("export")
+            if (uri == null) false else withContext(Dispatchers.IO) {
+                requireNotNull(resolver.openOutputStream(uri, "wt")).use { it.write(encrypted) }
+                true
+            }
+        }
+        AsyncFunction("importIdentityBackup") Coroutine { owner: String, password: String ->
+            val resolver = requireNotNull(appContext.reactContext).contentResolver
+            val uri = recoveryDocument.launch("import")
+            if (uri == null) null else withContext(Dispatchers.IO) {
+                val encrypted = requireNotNull(resolver.openInputStream(uri)).use { RecoveryDocument.readBounded(it) }
+                RecoveryCipher.decrypt(encrypted, owner, password).toString(Charsets.UTF_8)
+            }
+        }
+        AsyncFunction("eraseIdentityMemory") { scope: String, emptyState: String ->
+            withMemory { it.erase(scope, emptyState) }
+        }
 
         AsyncFunction("readConversationConfig") {
             val context = requireNotNull(appContext.reactContext)

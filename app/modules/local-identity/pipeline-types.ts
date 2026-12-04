@@ -72,6 +72,13 @@ export type Finalized = {
   }[];
 };
 export type RequestRecord = { prepared: Prepared; finalized?: Finalized };
+export type RecoveredNames = {
+  authority: string;
+  server: string;
+  registryId: string;
+  sessionId: string;
+  names: Record<string, string>;
+};
 export type MemoryState = {
   version: 1;
   observationContextVersion?: 2;
@@ -80,6 +87,7 @@ export type MemoryState = {
   entities: Entity[];
   counters: Partial<Record<PrivacyType, number>>;
   requests: RequestRecord[];
+  recoveredNames?: RecoveredNames[];
 };
 export interface MemoryStorage {
   read(scope: string): Promise<{ revision: number; state: MemoryState }>;

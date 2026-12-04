@@ -31,6 +31,7 @@ export type DiaryEntry = {
   restored: RestoredSpan[];
   mood?: DiaryMood | null;
   partialNativeRestore?: boolean;
+  recoveredNames?: boolean;
 };
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
