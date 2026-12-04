@@ -94,6 +94,14 @@ class DiaryTest(unittest.TestCase):
                 http.post(path + "/diary-generate", json=body).json(), value
             )
             self.assertEqual(http.get(path + "/diary-draft").json(), value)
+            evidence = http.get(path + "/diary-draft/sources").json()
+            self.assertEqual(evidence["draft_id"], value["draft_id"])
+            self.assertEqual(
+                [item["request_id"] for item in evidence["sources"]],
+                value["source_request_ids"],
+            )
+            self.assertTrue(all(item["masked_text"] for item in evidence["sources"]))
+
             model.assert_called_once()
             self.assertEqual(model.call_args.kwargs["allowed"], {"[PERSON_001]"})
             self.assertNotIn("확인되지 않은 AI", str(model.call_args.args[1]))

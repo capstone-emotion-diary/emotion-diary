@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AlertIcon from '../assets/icons/alert.svg';
 import InfoIcon from '../assets/icons/info.svg';
 import PencilIcon from '../assets/icons/pencil.svg';
+import { DiarySourceReview } from '../diary/DiarySourceReview';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { diaryStatusInfo } from '../components/DiaryCard';
@@ -31,6 +32,9 @@ type DiaryDetailScreenProps = {
   onBack: () => void;
   // 서버와 연결되면 넘긴다. 없으면 확정 버튼은 "준비 중"으로 누를 수 없다.
   onConfirm?: (body: string) => void;
+  busy?: boolean;
+  error?: string;
+  pendingClose?: boolean;
 };
 
 // 05 일기 초안·확정 (F4).
@@ -41,12 +45,17 @@ export function DiaryDetailScreen({
   entry,
   onBack,
   onConfirm,
+  busy = false,
+  error,
+  pendingClose = false,
 }: DiaryDetailScreenProps) {
   const [body, setBody] = useState(entry.body);
   const [editing, setEditing] = useState(false);
+  const [checkedId, setCheckedId] = useState<string>();
+  const review = entry.status === 'draft' ? entry.sourceReview : undefined;
   // 입력칸이 글 길이에 맞춰 늘어나게 높이를 기억한다.
   const [inputHeight, setInputHeight] = useState(0);
-  const editable = entry.status === 'draft';
+  const editable = entry.status === 'draft' && !busy;
   // 고친 뒤에는 밑줄 위치가 맞지 않으므로 밑줄을 그리지 않는다.
   const restored = body === entry.body ? entry.restored : [];
   const status = diaryStatusInfo[entry.status];
@@ -148,6 +157,15 @@ export function DiaryDetailScreen({
           )}
         </View>
 
+        {review && (
+          <DiarySourceReview
+            key={review.draftId}
+            sessionId={entry.id}
+            review={review}
+            checked={checkedId === review.draftId}
+            onCheck={() => setCheckedId(review.draftId)}
+          />
+        )}
         <View style={styles.info}>
           <InfoIcon width={18} height={18} color={colors.brandOnContainer} />
           <Text style={[typography.bodyMedium, styles.infoText]}>
@@ -156,8 +174,13 @@ export function DiaryDetailScreen({
         </View>
       </ScrollView>
 
-      {entry.status !== 'confirmed' && (
+      {(entry.status !== 'confirmed' || pendingClose || error) && (
         <View style={styles.actions}>
+          {error && (
+            <Text accessibilityRole="alert" style={typography.bodyMedium}>
+              {error}
+            </Text>
+          )}
           {!onConfirm && (
             <View style={styles.pending}>
               <Badge tone="neutral" label="준비 중" />
@@ -168,8 +191,21 @@ export function DiaryDetailScreen({
           )}
           <Button
             fullWidth
-            label={entry.status === 'stale' ? '다시 확정' : '일기 확정'}
-            disabled={!onConfirm}
+            label={
+              busy
+                ? '저장 중…'
+                : pendingClose
+                  ? '대화 마치기'
+                  : entry.status === 'stale'
+                    ? '다시 확정'
+                    : '일기 확정'
+            }
+            disabled={
+              !onConfirm ||
+              busy ||
+              !body.trim() ||
+              (review !== undefined && checkedId !== review.draftId)
+            }
             onPress={() => onConfirm?.(body)}
           />
         </View>

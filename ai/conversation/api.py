@@ -77,9 +77,9 @@ class ConversationRuntime:
             return service.exclude_memory(scope, session_id)
         if operation == "amend_memory":
             return service.amend_memory(scope, session_id, body)
-        if operation == "view_diary":
+        if operation in {"view_diary", "view_diary_sources"}:
             return DiaryService(service.store, self.settings, service.memory).view(
-                scope, session_id
+                scope, session_id, with_sources=operation == "view_diary_sources"
             )
         if operation == "generate_diary":
             with service.session_lock(scope, session_id):
@@ -188,7 +188,12 @@ def conversation_router(runtime):
             if session_id is not None:
                 valid_id(session_id)
             body = None
-            if operation not in {"view", "exclude_memory", "view_diary"}:
+            if operation not in {
+                "view",
+                "exclude_memory",
+                "view_diary",
+                "view_diary_sources",
+            }:
                 if request.headers.get("Transfer-Encoding"):
                     return JSONResponse(
                         status_code=400,
@@ -272,6 +277,10 @@ def conversation_router(runtime):
     @router.get("/v1/conversations/{session_id}/diary-draft")
     async def view_diary(session_id: str, request: Request):
         return await invoke(request, "view_diary", session_id)
+
+    @router.get("/v1/conversations/{session_id}/diary-draft/sources")
+    async def diary_sources(session_id: str, request: Request):
+        return await invoke(request, "view_diary_sources", session_id)
 
     @router.patch("/v1/conversations/{session_id}/diary-draft")
     async def edit_draft(session_id: str, request: Request):

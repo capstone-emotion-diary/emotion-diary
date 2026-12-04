@@ -47,14 +47,20 @@ function fakeServer() {
     if (changed)
       throw new Error('conversation_memory_changed_start_new_session');
     if (path.endsWith('/close')) {
+      if (session.closeBody) {
+        assert.deepEqual(body, session.closeBody);
+        return session.closeResponse;
+      }
+      assert.equal(body.expected_revision, session.revision);
       session.status = 'closed';
-      return {
-        ...body,
-        expected_revision: undefined,
+      session.closeBody = body;
+      session.closeResponse = {
+        request_id: body.request_id,
         session_id: sid,
         status: 'closed',
         revision: body.expected_revision,
       };
+      return session.closeResponse;
     }
     if (path.endsWith('/turns')) {
       const old = session.turns.find(
@@ -90,6 +96,46 @@ function fakeServer() {
       });
       replies++;
       return response;
+    }
+    if (method === 'POST' && /\/diary-(generate|draft)$/.test(path)) {
+      assert.equal(body.expected_revision, session.revision);
+      session.diary = {
+        draft_id: 'draft-id',
+        draft_revision: 1,
+        source_revision: session.revision,
+        status: 'draft',
+        entry_id: null,
+        masked_text: '📓[PERSON_001]와 리허설했다. [PERSON_001]도 안심했다.',
+        allowed_entity_refs: [{ type: 'PERSON', token: '[PERSON_001]' }],
+        source_request_ids: session.turns.map((turn) => turn.request_id),
+        generation_mode: path.endsWith('/diary-generate')
+          ? 'ai_diary'
+          : 'user_excerpt',
+      };
+      return session.diary;
+    }
+    if (path.endsWith('/diary-draft') && method === 'GET') {
+      if (!session.diary) throw new Error('diary_draft_not_found');
+      return session.diary;
+    }
+    if (
+      (path.endsWith('/diary-draft') && method === 'PATCH') ||
+      path.endsWith('/diary-draft/confirm')
+    ) {
+      const diary = session.diary;
+      assert.equal(body.draft_id, diary.draft_id);
+      assert.equal(body.expected_draft_revision, diary.draft_revision);
+      diary.draft_revision++;
+      if (method === 'PATCH') {
+        diary.masked_text = body.message.masked_text;
+        diary.allowed_entity_refs = body.message.entity_refs;
+      } else {
+        assert.equal(body.confirmed, true);
+        assert.deepEqual(body.reviewed_source_ids, diary.source_request_ids);
+        diary.status = 'confirmed';
+        diary.entry_id = 'entry-id';
+      }
+      return diary;
     }
     return {
       session_id: sid,
@@ -378,6 +424,213 @@ test('SQLite restart, registry stability, session recall, local history and toke
     chat.send(second, 'turn-b'),
     /conversation_memory_changed/,
   );
+});
+
+test('AI diary generates, restores token offsets, protects edits, confirms and reopens', async (t) => {
+  let available = true;
+  const f = setup(t, async () => {
+    if (!available) throw new Error('ner_model_missing');
+    return [];
+  });
+  const sid = await f.chat.create('create');
+  const second = await f.chat.create('second');
+  await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'turn');
+  await assert.rejects(f.chat.diaryView(sid), /diary_draft_not_found/);
+  assert.deepEqual(await f.chat.diarySessions(), []);
+
+  const excerpt = await f.chat.diaryDraft(sid, 'excerpt');
+  assert.equal(excerpt.generation_mode, 'user_excerpt');
+  const draft = await f.chat.diaryGenerate(sid, 'generate', ['turn']);
+  assert.equal(draft.generation_mode, 'ai_diary');
+  assert.equal(f.remote.wires.at(-1).expected_revision, 1);
+  assert.deepEqual(f.remote.wires.at(-1).source_request_ids, ['turn']);
+  assert.equal(draft.restored_spans[0].start, '📓'.length);
+  assert.deepEqual(
+    draft.restored_spans.map(({ start, end }) =>
+      draft.restored_text.slice(start, end),
+    ),
+    ['합성민수', '합성민수'],
+  );
+
+  const rawEdit = '연습 자료를 demo@example.test로 보냈다.';
+  available = false;
+  const beforeEdit = f.remote.wires.length;
+  await assert.rejects(
+    f.chat.protectDiaryEdit(
+      sid,
+      draft.draft_id,
+      draft.draft_revision,
+      'blocked-edit',
+      rawEdit,
+    ),
+    /ner_model_missing/,
+  );
+  assert.equal(f.remote.wires.length, beforeEdit);
+  available = true;
+  const edited = await f.chat.protectDiaryEdit(
+    sid,
+    draft.draft_id,
+    draft.draft_revision,
+    'edit',
+    rawEdit,
+  );
+  assert.equal(edited.restored_text, rawEdit);
+  assert.equal(edited.generation_mode, 'ai_diary');
+  assert.match(f.remote.wires.at(-1).message.masked_text, /\[EMAIL_001\]/);
+  assert.ok(!JSON.stringify(f.remote.wires).includes('demo@example.test'));
+  await assert.rejects(
+    f.chat.diaryEdit(second, draft.draft_id, draft.draft_revision, 'edit'),
+    /conversation_request_mismatch/,
+  );
+
+  const saved = await f.chat.diaryConfirm(
+    sid,
+    edited.draft_id,
+    edited.draft_revision,
+    'save',
+    edited.source_request_ids,
+  );
+  const { chat } = f.reopen();
+  assert.equal(saved.status, 'confirmed');
+  assert.deepEqual(await chat.diaryView(sid), saved);
+  const sessions = await chat.diarySessions();
+  assert.equal(sessions.length, 1);
+  assert.equal(sessions[0].sessionId, sid);
+  assert.ok(!Number.isNaN(Date.parse(sessions[0].createdAt)));
+});
+
+test('an AI generation request refuses an extractive or unknown result', async (t) => {
+  const f = setup(t);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'turn');
+  const request = f.remote.request;
+  for (const mode of ['user_excerpt', 'unknown']) {
+    f.remote.request = async (...args) => ({
+      ...(await request(...args)),
+      generation_mode: mode,
+    });
+    await assert.rejects(
+      f.chat.diaryGenerate(sid, 'generate'),
+      /invalid_conversation_response/,
+    );
+  }
+});
+
+test('confirmed diary reopens and retries the exact close after an interrupted response', async (t) => {
+  const f = setup(t, async () => [
+    { type: 'ORGANIZATION', surface: '단풍공방', start: 0, end: 4 },
+  ]);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'turn');
+  const draft = await f.chat.diaryGenerate(sid, 'generate');
+  const edited = await f.chat.protectDiaryEdit(
+    sid,
+    draft.draft_id,
+    draft.draft_revision,
+    'edit',
+    '단풍공방에서 발표 연습을 했다.',
+  );
+  const saved = await f.chat.diaryConfirm(
+    sid,
+    edited.draft_id,
+    edited.draft_revision,
+    'save',
+    edited.source_request_ids,
+  );
+
+  const next = await f.chat.create('next');
+  await f.chat.prepare(next, 'turn-next', '합성민수와 다시 만났다.', spans);
+  await f.chat.finalizeAndSend(next, 'turn-next');
+  assert.ok(
+    !f.remote.wires
+      .at(-1)
+      .memory_entity_refs.some(({ token }) => token === '[ORG_001]'),
+  );
+  const checkState = await f.read();
+  assert.equal(
+    checkState.state.entities.find(({ token }) => token === '[ORG_001]').status,
+    'provisional',
+  );
+
+  const request = f.remote.request;
+  let dropClose = true;
+  f.remote.request = async (...args) => {
+    const response = await request(...args);
+    if (dropClose && args[1].endsWith('/close')) {
+      dropClose = false;
+      throw new Error('connection_lost');
+    }
+    return response;
+  };
+  await assert.rejects(
+    f.chat.closeDiarySession(sid, saved.entry_id, saved.source_revision),
+    /connection_lost/,
+  );
+  assert.equal(f.remote.sessions.get(sid).status, 'closed');
+
+  const { chat } = f.reopen();
+  const reopenable = (await chat.diarySessions()).find(
+    ({ sessionId }) => sessionId === sid,
+  );
+  assert.equal(reopenable.status, 'active');
+  assert.deepEqual(await chat.diaryView(sid), saved);
+  await chat.closeDiarySession(sid, saved.entry_id, saved.source_revision);
+  assert.equal(
+    (await chat.sessions()).find(({ session_id }) => session_id === sid).status,
+    'closed',
+  );
+  const closes = f.remote.wires.filter(
+    (body) =>
+      body?.request_id === f.remote.sessions.get(sid).closeBody.request_id,
+  );
+  assert.equal(closes.length, 2);
+  assert.deepEqual(closes[0], closes[1]);
+  assert.equal(f.remote.wires.filter((body) => body?.confirmed).length, 1);
+  assert.equal(
+    f.remote.wires.filter((body) => body?.request_id === 'generate').length,
+    1,
+  );
+  const wireCount = f.remote.wires.length;
+  await chat.closeDiarySession(sid, saved.entry_id, saved.source_revision);
+  assert.equal(f.remote.wires.length, wireCount);
+
+  const later = await chat.create('later');
+  await chat.prepare(later, 'turn-later', '합성민수와 발표를 했지?', spans);
+  await chat.finalizeAndSend(later, 'turn-later');
+  assert.ok(
+    f.remote.wires
+      .at(-1)
+      .memory_entity_refs.some(({ token }) => token === '[ORG_001]'),
+  );
+  assert.ok(!JSON.stringify(f.remote.wires).includes('단풍공방'));
+});
+
+test('diary close does not use a saved diary for an outdated conversation revision', async (t) => {
+  const f = setup(t);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'turn');
+  const draft = await f.chat.diaryGenerate(sid, 'generate');
+  const saved = await f.chat.diaryConfirm(
+    sid,
+    draft.draft_id,
+    draft.draft_revision,
+    'save',
+    draft.source_request_ids,
+  );
+  await f.chat.prepare(sid, 'another', '합성민수와 다시 연습했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'another');
+  const wireCount = f.remote.wires.length;
+  await assert.rejects(
+    f.chat.closeDiarySession(sid, saved.entry_id, saved.source_revision),
+    /stale_diary_revision/,
+  );
+  assert.equal(f.remote.wires.length, wireCount);
+  assert.equal((await f.chat.sessions())[0].status, 'active');
+  assert.deepEqual(await f.chat.diaryView(sid), saved);
 });
 
 test('lost response persists identical outbox for retry and blocks another turn or close', async (t) => {

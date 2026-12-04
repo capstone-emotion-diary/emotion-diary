@@ -121,7 +121,7 @@ class DiaryService:
         ).fetchone()
         return tuple(row) if row else None
 
-    def view(self, scope, sid):
+    def view(self, scope, sid, *, with_sources=False):
         with self.store.transaction() as db:
             session = self.store.session_row(db, scope, sid)
             if session["status"] != "closed":
@@ -131,7 +131,22 @@ class DiaryService:
                 (scope, sid),
             ).fetchone():
                 raise PrivacyError("diary_draft_not_found")
-            return self.result(db, scope, sid)
+            result = self.result(db, scope, sid)
+            if not with_sources:
+                return result
+            if result["source_revision"] != session["revision"]:
+                raise PrivacyError("stale_diary_revision")
+            row = db.execute(
+                "SELECT sources FROM diary_drafts WHERE scope=? AND session_id=?",
+                (scope, sid),
+            ).fetchone()
+            return {
+                "draft_id": result["draft_id"],
+                "sources": [
+                    {"request_id": item["request_id"], "masked_text": item["text"]}
+                    for item in json.loads(row["sources"])
+                ],
+            }
 
     def sources(self, db, scope, sid, session, request, *, compose=False):
         expected = {"request_id", "expected_revision"}
