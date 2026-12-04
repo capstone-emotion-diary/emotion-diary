@@ -1,3 +1,4 @@
+import { mockAccountLogin } from './auth-fixture.mjs';
 // Run against the local Expo web app, e.g. npm start -- --web.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -7,6 +8,7 @@ async function openConversation(t) {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mockAccountLogin(page);
   await page.goto(process.env.EMOTION_DIARY_WEB_URL ?? 'http://127.0.0.1:8081');
   const button = (name) => page.getByRole('button', { name, exact: true });
   await enterConversation(page);
@@ -14,9 +16,9 @@ async function openConversation(t) {
   return { page, button, input };
 }
 
-async function enterConversation(page) {
+async function enterConversation(page, firstLaunch = true) {
   const button = (name) => page.getByRole('button', { name, exact: true });
-  await button('건너뛰기').click();
+  if (firstLaunch) await button('건너뛰기').click();
   await page.getByLabel('이메일', { exact: true }).fill('example@example.test');
   await page.getByLabel('비밀번호', { exact: true }).fill('local-test');
   await button('로그인').click();
@@ -159,7 +161,7 @@ test('확인 방식 전환과 재시작 후에도 같은 문장에 선택한 동
 
   // UI에서 저장한 설정이 앱 재로딩 뒤 새 대화에도 적용된다.
   await page.reload();
-  await enterConversation(page);
+  await enterConversation(page, false);
   await send(clear);
   await dialog.getByText('보내기 전에 확인해 주세요').waitFor();
   assert.equal(await bubble.count(), 0);

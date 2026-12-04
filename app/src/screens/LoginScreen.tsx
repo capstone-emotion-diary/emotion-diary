@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
-  Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,26 +13,83 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import BookIcon from '../assets/icons/book-28.svg';
 import LockIcon from '../assets/icons/lock-14-tertiary.svg';
-import { Badge } from '../components/Badge';
+import { useAuth } from '../auth/AuthContext';
+import { authErrorText } from '../auth/authClient';
 import { Button } from '../components/Button';
 import { IconCircle } from '../components/IconCircle';
 import { TextField } from '../components/TextField';
-import { colors, radius, typography } from '../theme/tokens';
+import { TopBar } from '../components/TopBar';
+import { colors, typography } from '../theme/tokens';
 
 type LoginScreenProps = {
-  // 로그인 성공 또는 개발용 건너뛰기 → 10 대화 목록
-  onLoggedIn: () => void;
+  onLoggedIn?: () => void;
+  onSignup: () => void;
+  onEnterDemo?: () => void;
 };
 
-// 00 로그인: 이메일·비밀번호 로그인.
-// 백엔드 로그인 API 가 아직 없어서, 지금은 두 칸이 모두 채워지면 통과시킨다.
-export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
+export function LoginScreen({
+  onLoggedIn,
+  onSignup,
+  onEnterDemo,
+}: LoginScreenProps) {
+  return (
+    <CredentialsScreen
+      mode="login"
+      onSuccess={onLoggedIn}
+      onSignup={onSignup}
+      onEnterDemo={onEnterDemo}
+    />
+  );
+}
+
+export function CredentialsScreen({
+  mode,
+  onSuccess,
+  onSignup,
+  onBack,
+  onEnterDemo,
+}: {
+  mode: 'login' | 'signup';
+  onSuccess?: () => void;
+  onSignup?: () => void;
+  onBack?: () => void;
+  onEnterDemo?: () => void;
+}) {
+  const { signIn, signUp, serverConfigured, restoreFailed } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const canSubmit = email.trim().length > 0 && password.length > 0;
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const pending = useRef(false);
+  const signingUp = mode === 'signup';
+  const title = signingUp ? '회원가입' : '로그인';
+  const showForm = serverConfigured || !onEnterDemo;
+  const canSubmit =
+    serverConfigured &&
+    !submitting &&
+    email.trim().length > 0 &&
+    Array.from(password).length >= (signingUp ? 8 : 1);
+
+  async function submit() {
+    if (!canSubmit || pending.current) return;
+    pending.current = true;
+    setSubmitting(true);
+    setError('');
+    Keyboard.dismiss();
+    try {
+      await (signingUp ? signUp : signIn)(email, password);
+      onSuccess?.();
+    } catch (cause) {
+      setError(authErrorText(cause));
+    } finally {
+      setSubmitting(false);
+      pending.current = false;
+    }
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      {onBack && <TopBar title={title} onBack={onBack} />}
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -46,84 +104,107 @@ export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
               <BookIcon width={28} height={28} />
             </IconCircle>
             <Text style={[typography.titleLarge, styles.title]}>
-              다시 만나서 반가워요
+              {signingUp ? '처음 만나서 반가워요' : '다시 만나서 반가워요'}
             </Text>
             <Text style={[typography.bodyLarge, styles.description]}>
-              로그인하고 오늘 이야기를 이어가세요.
+              {signingUp
+                ? '이메일로 계정을 만들고 오늘의 기록을 시작하세요.'
+                : showForm
+                  ? '로그인하고 오늘 이야기를 이어가세요.'
+                  : '시연 화면에서 준비한 대화와 일기를 볼 수 있어요.'}
             </Text>
 
-            <View style={styles.form}>
-              <TextField
-                label="이메일"
-                placeholder="name@example.com"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                textContentType="emailAddress"
-              />
-              <TextField
-                label="비밀번호"
-                placeholder="비밀번호 입력"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                autoComplete="password"
-                textContentType="password"
-              />
-              <Button
-                fullWidth
-                label="로그인"
-                disabled={!canSubmit}
-                onPress={onLoggedIn}
-              />
-              <View style={styles.signUp}>
-                <Text style={[typography.bodyMedium, styles.description]}>
-                  계정이 없나요?
-                </Text>
-                <Text
-                  accessibilityRole="button"
-                  style={[typography.bodyStrong, styles.link]}
-                  onPress={() =>
-                    Alert.alert('준비 중', '회원가입은 준비 중이에요.')
+            {showForm && (
+              <View style={styles.form}>
+                <TextField
+                  label="이메일"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChangeText={(text) => {
+                    setEmail(text);
+                    setError('');
+                  }}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  editable={!submitting}
+                  maxLength={254}
+                />
+                <TextField
+                  label="비밀번호"
+                  placeholder={
+                    signingUp ? '비밀번호 8자 이상' : '비밀번호 입력'
                   }
-                >
-                  가입하기
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.privacyNote}>
-              <LockIcon width={14} height={14} />
-              <Text style={[typography.caption, styles.tertiary]}>
-                로그인해도 이름·연락처 대응표는 이 폰에만 남아요
-              </Text>
-            </View>
-          </View>
-
-          {__DEV__ && (
-            <View style={styles.footer}>
-              {/* 개발 빌드 전용. 출시 빌드(__DEV__ = false)에서는 렌더하지 않는다. */}
-              <View style={styles.devBox}>
-                <View style={styles.devHead}>
-                  <Badge label="개발용" tone="warning" />
-                  <Text style={[typography.bodyStrong, styles.title]}>
-                    개발 빌드에서만 보여요
+                  value={password}
+                  onChangeText={(text) => {
+                    setPassword(text);
+                    setError('');
+                  }}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete={signingUp ? 'new-password' : 'password'}
+                  textContentType={signingUp ? 'newPassword' : 'password'}
+                  editable={!submitting}
+                  onSubmitEditing={() => void submit()}
+                />
+                {(error || !serverConfigured || restoreFailed) && (
+                  <Text
+                    accessibilityRole="alert"
+                    style={[typography.caption, styles.error]}
+                  >
+                    {error ||
+                      (!serverConfigured
+                        ? '계정에 연결할 서버 주소를 확인해 주세요.'
+                        : '저장된 로그인을 확인하지 못했어요. 다시 로그인해 주세요.')}
                   </Text>
-                </View>
-                <Text style={[typography.caption, styles.description]}>
-                  테스트 계정 없이 바로 대화 목록으로 들어가요. 출시 버전에는 이
-                  상자가 없어요.
-                </Text>
+                )}
                 <Button
                   fullWidth
-                  variant="secondary"
-                  label="로그인 건너뛰기"
-                  onPress={onLoggedIn}
+                  label={
+                    submitting ? (signingUp ? '가입 중…' : '로그인 중…') : title
+                  }
+                  disabled={!canSubmit}
+                  onPress={() => void submit()}
                 />
+                {onSignup && (
+                  <View style={styles.signUp}>
+                    <Text style={[typography.bodyMedium, styles.description]}>
+                      계정이 없나요?
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={submitting}
+                      onPress={onSignup}
+                    >
+                      <Text style={[typography.bodyStrong, styles.link]}>
+                        가입하기
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
               </View>
+            )}
+
+            {showForm && (
+              <View style={styles.privacyNote}>
+                <LockIcon width={14} height={14} />
+                <Text style={[typography.caption, styles.tertiary]}>
+                  이름·연락처 대응표는 이 기기에 저장돼요
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {onEnterDemo && (
+            <View style={styles.footer}>
+              <Button
+                fullWidth
+                variant="secondary"
+                label="시연 화면 열기"
+                disabled={submitting}
+                onPress={onEnterDemo}
+              />
             </View>
           )}
         </ScrollView>
@@ -185,18 +266,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 32,
   },
-  devBox: {
-    padding: 14,
-    gap: 10,
-    borderRadius: radius.r12,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.statusWarning,
-    backgroundColor: colors.statusWarningContainer,
-  },
-  devHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  error: {
+    color: colors.statusDanger,
   },
 });

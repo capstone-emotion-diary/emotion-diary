@@ -55,7 +55,11 @@ class MemoryRuntime:
         self._lock = threading.Lock()
 
     def authenticate(self, header: str):
+        # Internal single-scope service only. Account access tokens cannot
+        # select or impersonate the legacy registry.
         if len(self.settings.token) < 16:
+            raise PrivacyError("memory_not_configured")
+        if self.settings.scope.startswith("account_"):
             raise PrivacyError("memory_not_configured")
         expected = ("Bearer " + self.settings.token).encode("utf-8")
         if not hmac.compare_digest(header.encode("utf-8"), expected):

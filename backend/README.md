@@ -1,5 +1,15 @@
 # 서비스 서버
 
+## 앱 계정과 AI 접근
+
+앱은 Spring의 `POST /api/auth/register`와 `POST /api/auth/login`에 `email`, `password`를 보내고 `user`, `access_token`, `token_type`, `expires_in`, `refresh_token`을 받습니다. `POST /api/auth/refresh`는 `{"refresh_token": "..."}`을 한 번만 수락해 두 토큰을 교체합니다. 같은 형식의 `POST /api/auth/logout`은 해당 기기의 갱신 세션 전체를 폐기합니다. `GET /api/auth/me`는 Bearer 접근 토큰으로 계정을 확인합니다. 계정, 세션, 해시한 갱신 자격, 서명키는 Flyway가 관리하는 PostgreSQL `diary_accounts` 스키마에 보관됩니다. 운영 DB와 백업에 대한 접근은 서명키 접근 권한으로 관리합니다.
+
+FastAPI는 `AUTH_JWKS_URL`이 가리키는 Spring `/.well-known/jwks.json`의 공개키로 서명, 발행자, 대상, 유효시간과 권한을 검사합니다. 운영 서버 간에는 HTTPS 주소를 지정합니다. 앱은 접근 토큰만 FastAPI에 보냅니다. 접근 토큰은 10분 동안 유효합니다. 로그아웃 이후 갱신할 수 없으며 이미 발급된 접근 토큰은 FastAPI에서 만료 시까지 유효합니다. 웹 앱 출처는 두 서버의 `AUTH_ALLOWED_ORIGINS`에 쉼표로 구분하여 등록합니다.
+
+서명키 교체 시 새 키 ID를 먼저 `AUTH_ADDITIONAL_KEY_IDS`에 넣어 공개합니다. JWKS 캐시 시간인 60초가 지난 뒤 `AUTH_SIGNING_KEY_ID`를 새 키로 바꾸고 기존 키를 추가 키 목록에 남깁니다. 마지막 이전 토큰의 만료 후 기존 키를 목록에서 제거합니다. 여러 Spring 인스턴스는 DB와 키 설정을 공유합니다.
+
+기존 한 사용자 CLI는 명시적으로 설정한 `CONVERSATION_SERVER_TOKEN`과 기존 범위로 동작합니다. 계정 ID의 `account_` 접두사는 예약되어 있어 기존 시연 데이터가 신규 계정으로 귀속되지 않습니다. 독립된 `/v1/memory` API는 내부 서비스용 `PRIVMASK_SERVER_TOKEN`만 수락합니다.
+
 - Java 21 / Spring Boot 3.5.16
 - Gradle Wrapper 8.14.3 / Groovy
 - 기본 패키지: `com.capstone.emotiondiary`

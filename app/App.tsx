@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { ConversationsProvider } from './src/conversation/ConversationsContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { SettingsProvider } from './src/settings/SettingsContext';
@@ -24,16 +25,32 @@ export default function App() {
     return <View style={styles.loading} />;
   }
 
-  // 온보딩을 봤는지는 아직 저장하지 않아 매 실행마다 온보딩부터 시작한다.
   return (
     <SafeAreaProvider>
-      <SettingsProvider>
-        <ConversationsProvider>
-          <RootNavigator />
-        </ConversationsProvider>
-      </SettingsProvider>
+      <AuthProvider>
+        <AccountWorkspace />
+      </AuthProvider>
       <StatusBar style="dark" />
     </SafeAreaProvider>
+  );
+}
+
+function AccountWorkspace() {
+  const { ready, session } = useAuth();
+  if (!ready) return <View style={styles.loading} />;
+  const accountKey =
+    session?.kind === 'account'
+      ? `${session.server}/${session.user.id}`
+      : (session?.kind ?? 'signed-out');
+  return (
+    <SettingsProvider
+      key={accountKey}
+      accountScope={session?.kind === 'account' ? accountKey : undefined}
+    >
+      <ConversationsProvider>
+        <RootNavigator />
+      </ConversationsProvider>
+    </SettingsProvider>
   );
 }
 

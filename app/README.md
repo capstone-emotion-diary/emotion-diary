@@ -49,12 +49,13 @@ Android 개발 빌드의 새 대화는 선택한 방식으로 서버 세션을 �
 ### Android 개발 서버 연결
 
 1. ARM64 기기에 `com.capstone.emotiondiary` 개발 빌드를 설치합니다. [모델 내보내기](../docs/background-pipeline.md)로 `ai/runtime/android-models/`에 모델 파일과 `manifest.json`을 준비합니다.
-2. [대화 서버 실행 절차](../docs/conversation.md)에 따라 개발 서버를 시작합니다. 기기를 설정하는 터미널에도 해당 서버의 `CONVERSATION_SERVER_TOKEN`과 `CONVERSATION_SERVER_SCOPE`를 설정합니다. 기본 scope는 `demo`입니다. 관리형 Bedrock 프롬프트를 쓰는 서버는 세 방식에 해당하는 프롬프트를 구성해야 합니다.
+2. [대화 서버 실행 절차](../docs/conversation.md)에 따라 개발 서버를 시작합니다. Spring 계정 서버도 함께 실행합니다. Android 계정 로그인은 Spring이 발급한 액세스 토큰으로 AI 서버에 연결합니다. 개발용 시연 모드는 별도의 `CONVERSATION_SERVER_TOKEN`과 `CONVERSATION_SERVER_SCOPE`를 사용합니다. 관리형 Bedrock 프롬프트를 쓰는 서버는 세 방식에 해당하는 프롬프트를 구성해야 합니다.
 3. PC에서 실행한 서버가 포트 8000을 사용한다면 아래 명령을 `ai/`에서 실행합니다. 설정 도구는 검증된 모델과 연결 설정을 기기의 개발 앱 전용 공간에 설치합니다. 토큰은 앱 번들에 포함되지 않습니다.
 
 ```sh
+adb reverse tcp:8080 tcp:8080
 adb reverse tcp:8000 tcp:8000
 python -m scripts.configure_android_conversation
 ```
 
-HTTPS 개발 서버를 쓰면 `--server https://서버주소`를 지정합니다. 여러 기기가 연결되어 있으면 `adb -s SERIAL reverse …`와 `--serial SERIAL`로 같은 기기를 선택합니다. 앱을 다시 실행한 뒤 **새 대화 시작**에서 방식을 고릅니다. 현재 로그인 화면은 계정 토큰을 발급하지 않으므로 개발 서버에는 기기에 설정한 계정 범위로 접속합니다.
+다른 환경에서는 `--service-server`에 Spring 주소, `--server`에 AI 서버 주소를 지정합니다. Expo의 `EXPO_PUBLIC_API_URL`과 `EXPO_PUBLIC_AI_URL`은 각 주소를 재정의합니다. 여러 기기가 연결되어 있으면 `adb -s SERIAL reverse …`와 `--serial SERIAL`로 같은 기기를 선택합니다. 앱을 다시 실행한 뒤 **새 대화 시작**에서 방식을 고릅니다. 회원가입·로그인 뒤 기기에는 갱신 토큰을 OS 보안 저장소에 보관하고, 앱 재시작 시 Spring에서 새 액세스 토큰을 발급받습니다. 로그아웃하면 해당 갱신 세션을 폐기합니다. 웹은 새로고침하면 다시 로그인합니다. Android는 계정별 로컬 저장소에 개인정보 대응표와 메시지를 보관합니다.
