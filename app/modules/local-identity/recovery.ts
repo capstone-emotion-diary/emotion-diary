@@ -1,3 +1,4 @@
+import { restoreDiaryTokens } from './diary-restoration.ts';
 import type {
   MemoryState,
   MemoryStorage,
@@ -173,26 +174,26 @@ export function recoveredDiary(
     type: 'PERSON' | 'ORGANIZATION' | 'EMAIL' | 'PHONE';
   }[] = [];
   function restore(text: string, track: boolean) {
-    let offset = 0;
-    return text.replace(
-      /\[(PERSON|ORG|PHONE|EMAIL)_\d{3,}\]/g,
-      (mark: string, prefix: string, index: number) => {
+    return restoreDiaryTokens(
+      text,
+      (mark, prefix) => {
         const type = refs.get(mark);
         const name = record!.names[mark];
         if (!name || type !== kinds[prefix]) {
           complete = false;
-          return mark;
+          return undefined;
         }
-        if (track)
-          restored.push({
-            start: index + offset,
-            end: index + offset + name.length,
-            token: mark,
-            type: type as (typeof restored)[number]['type'],
-          });
-        offset += name.length - mark.length;
         return name;
       },
+      track
+        ? (token, start, end) =>
+            restored.push({
+              token,
+              start,
+              end,
+              type: refs.get(token) as (typeof restored)[number]['type'],
+            })
+        : undefined,
     );
   }
   const body = restore(row.masked_text, true),

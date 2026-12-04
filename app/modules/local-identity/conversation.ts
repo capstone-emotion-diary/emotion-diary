@@ -5,6 +5,7 @@ import {
 } from './conversation-errors.ts';
 import { readTurnStream, type PreviewReply } from './stream.ts';
 /** Headless adapter: raw names and recovery snapshots stay in local SQLite. */
+import { restoreDiaryTokens } from './diary-restoration.ts';
 import { assertMaskedContacts, contactSpans, stableJson } from './pipeline.ts';
 import type { BackgroundPipeline } from './pipeline.ts';
 import type {
@@ -591,8 +592,10 @@ export class BackgroundConversation {
     text: unknown,
     bindings: Record<string, Binding>,
     allowed: string[],
-    onRestored?: (token: string, start: number, end: number) => void,
-    keepUnbound = false,
+    diary?: {
+      onRestored?: (token: string, start: number, end: number) => void;
+      keepUnbound?: boolean;
+    },
   ) {
     if (
       typeof text !== 'string' ||
@@ -604,20 +607,19 @@ export class BackgroundConversation {
       throw new Error('invalid_conversation_reply');
     const { state } = await this.storage.read(this.scope);
     this.checkBindings(state, bindings);
-    let offset = 0;
-    return text.replace(tokenPattern, (token, start: number) => {
+    const resolve = (token: string) => {
       if (!allowed.includes(token))
         throw new Error('generated_token_not_allowed');
       const binding = bindings[token];
       if (!binding) {
-        if (keepUnbound) return token;
+        if (diary?.keepUnbound) return undefined;
         throw new Error('generated_token_not_allowed');
       }
-      const restored = binding.canonical;
-      onRestored?.(token, start + offset, start + offset + restored.length);
-      offset += restored.length - token.length;
-      return restored;
-    });
+      return binding.canonical;
+    };
+    return diary
+      ? restoreDiaryTokens(text, resolve, diary.onRestored)
+      : text.replace(tokenPattern, (token) => resolve(token)!);
   }
   private async restoreTurn(
     sid: string,
@@ -961,18 +963,15 @@ export class BackgroundConversation {
     }
     const complete = allowed.length === Object.keys(bindings).length;
     const restored: DiaryRestoredSpan[] = [];
-    const restoredBody = await this.restoreText(
-      body,
-      bindings,
-      allowed,
-      (token, start, end) => {
+    const restoredBody = await this.restoreText(body, bindings, allowed, {
+      keepUnbound: true,
+      onRestored: (token, start, end) => {
         const type = types.get(token);
         if (type) restored.push({ token, type, start, end });
       },
-      true,
-    );
+    });
     const restoredTitle = title
-      ? await this.restoreText(title, bindings, allowed, undefined, true)
+      ? await this.restoreText(title, bindings, allowed, { keepUnbound: true })
       : undefined;
     const session = state.conversation.servers[this.server].sessions[sid];
     if (
@@ -1184,13 +1183,15 @@ export class BackgroundConversation {
       row.masked_text,
       bindings,
       references.map((ref) => ref.token),
-      (token, start, end) =>
-        restoredSpans.push({
-          token,
-          start,
-          end,
-          type: referenceTypes.get(token)!,
-        }),
+      {
+        onRestored: (token, start, end) =>
+          restoredSpans.push({
+            token,
+            start,
+            end,
+            type: referenceTypes.get(token)!,
+          }),
+      },
     );
     const entryId = typeof row.entry_id === 'string' ? row.entry_id : null;
     await this.change((state) => {
