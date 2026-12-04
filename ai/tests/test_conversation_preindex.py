@@ -3,6 +3,7 @@
 import tempfile
 import unittest
 import uuid
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -223,6 +224,32 @@ class PreindexTest(unittest.TestCase):
                 },
             )
             self.chat.responder.respond.assert_called_once()
+
+    def test_replay_after_limit_is_lowered_preserves_accepted_and_unresolved_turns(self):
+        from privmask.protocol import PrivacyError
+
+        sid, message = self.session("🌱" * 2100)
+        self.chat.settings = replace(self.settings, max_message_chars=100)
+        replay = self.chat.turn("user", sid, {"expected_revision": 0, "message": message})
+        self.assertEqual(replay["revision"], 1)
+        self.chat.responder.respond.assert_called_once()
+        next_turn = {"expected_revision": 1, "message": payload("가" * 101)}
+        with self.assertRaisesRegex(PrivacyError, "conversation_message_too_long"):
+            self.chat.turn("user", sid, next_turn)
+        self.chat.settings = self.settings
+        self.chat.responder.respond.side_effect = PrivacyError("bedrock_outcome_unknown")
+        with self.assertRaisesRegex(PrivacyError, "bedrock_outcome_unknown"):
+            self.chat.turn("user", sid, next_turn)
+        self.chat.settings = replace(self.settings, max_message_chars=100)
+        self.chat.responder.respond.side_effect = None
+        with self.assertRaisesRegex(PrivacyError, "bedrock_outcome_unknown"):
+            self.chat.turn("user", sid, next_turn)
+        self.assertEqual(self.chat.responder.respond.call_count, 2)
+        accepted = self.chat.turn(
+            "user", sid, {**next_turn, "regenerate_after_attempt": 1}
+        )
+        self.assertEqual(accepted["revision"], 2)
+        self.assertEqual(self.chat.responder.respond.call_count, 3)
 
     def test_onnx_failure_keeps_saved_diary_and_retry_repairs(self):
         try:

@@ -35,6 +35,27 @@ def test_preview_only_releases_safe_complete_text():
         assert all("[PERSON_" not in delta or "[PERSON_001]" in delta for delta in seen)
 
 
+def test_negotiated_limits_match_the_active_configuration(tmp_path):
+    settings = ConversationSettings(
+        database=str(tmp_path / "sessions.sqlite3"),
+        server_token="synthetic-service-token",
+        max_message_chars=1735,
+    )
+    app = create_app(conversation_settings=settings)
+    with TestClient(app) as client:
+        assert client.get("/v1/conversations/limits").status_code == 401
+        result = client.get(
+            "/v1/conversations/limits",
+            headers={"Authorization": "Bearer " + settings.server_token},
+        )
+        assert result.status_code == 200
+        assert result.json() == {
+            "max_original_code_points": 2000,
+            "max_masked_code_points": 1735,
+        }
+    assert ConversationSettings().max_message_chars == 3000
+
+
 def setup_turn(tmp_path):
     settings = ConversationSettings(
         database=str(tmp_path / "chat.db"),

@@ -66,6 +66,11 @@ class ConversationRuntime:
             store.session_row(db, scope, session_id)
 
     def dispatch(self, operation, session_id, body, *, scope=None):
+        if operation == "limits":
+            return {
+                "max_original_code_points": 2000,
+                "max_masked_code_points": self.settings.max_message_chars,
+            }
         service = self.service()
         scope = self.settings.scope if scope is None else scope
         if operation == "create":
@@ -211,6 +216,7 @@ def conversation_router(runtime):
                 else None
             )
             if operation not in {
+                "limits",
                 "view",
                 "exclude_memory",
                 "view_diary",
@@ -271,6 +277,10 @@ def conversation_router(runtime):
     @router.post("/v1/conversations")
     async def create(request: Request):
         return await invoke(request, "create")
+
+    @router.get("/v1/conversations/limits")
+    async def limits(request: Request):
+        return await invoke(request, "limits")
 
     @router.get("/v1/conversations/{session_id}")
     async def view(session_id: str, request: Request):

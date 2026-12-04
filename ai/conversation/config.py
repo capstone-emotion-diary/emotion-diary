@@ -30,7 +30,7 @@ class ConversationSettings:
     output_mode: str = "json_object"
     timeout_seconds: float = 60
     max_output_tokens: int = 1024
-    max_message_chars: int = 2000
+    max_message_chars: int = 3000
     max_prompt_chars: int = 20000
     max_reply_chars: int = 2000
     max_turns: int = 100
@@ -116,7 +116,7 @@ class ConversationSettings:
         limits = {
             "timeout_seconds": ("CONVERSATION_TIMEOUT_SECONDS", 60, 1, 120),
             "max_output_tokens": ("CONVERSATION_MAX_OUTPUT_TOKENS", 1024, 64, 8192),
-            "max_message_chars": ("CONVERSATION_MAX_MESSAGE_CHARS", 2000, 1, 20000),
+            "max_message_chars": ("CONVERSATION_MAX_MESSAGE_CHARS", 3000, 1, 20000),
             "max_prompt_chars": ("CONVERSATION_MAX_PROMPT_CHARS", 20000, 1000, 200000),
             "max_reply_chars": ("CONVERSATION_MAX_REPLY_CHARS", 2000, 1, 20000),
             "max_turns": ("CONVERSATION_MAX_TURNS", 100, 1, 1000),

@@ -59,7 +59,9 @@ class ConversationService:
     def turn(self, scope, session_id, request, *, emit=None):
         valid_id(scope)
         valid_id(session_id)
-        turn_request(request, self.settings.max_message_chars)
+        # The current admission limit applies only to new turns, including after a
+        # deployment lowers it. Already accepted and unresolved requests keep their identity.
+        turn_request(request, 20000)
         consent = request.get("regenerate_after_attempt")
         request = {k: v for k, v in request.items() if k != "regenerate_after_attempt"}
         key = fingerprint(request)
@@ -82,6 +84,14 @@ class ConversationService:
             if len(turns) >= self.settings.max_turns:
                 raise PrivacyError("context_limit_reached")
             text = request["message"]["masked_text"]
+            if len(text) > self.settings.max_message_chars:
+                pending = self.store.pending_generation(scope, session_id)
+                if not pending or pending["request_id"] != request_id:
+                    raise PrivacyError(
+                        "conversation_message_too_long", stage="request_validation"
+                    )
+                if pending["message"] != request["message"]:
+                    raise PrivacyError("request_id_conflict")
             first_recall = next(
                 (
                     i
