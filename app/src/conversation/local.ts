@@ -26,6 +26,8 @@ export type LocalConversation = {
   undated?: boolean;
   historyState?: 'unloaded' | 'loading' | 'failed';
   closing?: boolean;
+  recovery?: import('./turnRecovery').TurnRecovery;
+  editedDraft?: { text: string; requestId: string };
   closeError?: boolean;
   style: ConversationStyle;
   preview?: boolean;

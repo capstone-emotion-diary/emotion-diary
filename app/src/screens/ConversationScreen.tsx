@@ -49,6 +49,9 @@ type ConversationScreenProps = {
   onWrapUp?: () => void;
   onCloseSession?: () => void;
   onLoadHistory?: () => void;
+  onEditRejected?: (edit: boolean) => void;
+  onRegenerate?: () => void;
+  onNewConversation?: () => void;
   // 09 오류 줄의 동작(메시지 고치기·다시 시도). 없으면 준비 중이다.
   onErrorAction?: (messageId: string) => void;
   // 11 위험 내용 안내 카드. 언제 보일지는 부모가 정한다.
@@ -70,6 +73,9 @@ export function ConversationScreen({
   onWrapUp,
   onCloseSession,
   onLoadHistory,
+  onEditRejected,
+  onRegenerate,
+  onNewConversation,
   onErrorAction,
   showSafety = false,
   onCloseSafety,
@@ -151,7 +157,36 @@ export function ConversationScreen({
               >
                 {conversation.sendError}
               </Text>
-              <Button label="다시 시도" variant="secondary" onPress={onRetry} />
+              {conversation.recovery?.kind === 'regenerate' ? (
+                <Button
+                  label={`추가 비용 가능성에 동의하고 다시 생성 (시도 ${conversation.recovery.attempt})`}
+                  variant="secondary"
+                  disabled={!!conversation.processing}
+                  onPress={onRegenerate}
+                />
+              ) : conversation.recovery?.kind === 'edit' ? (
+                <>
+                  <Button
+                    label="메시지 고치기"
+                    variant="secondary"
+                    onPress={() => onEditRejected?.(true)}
+                  />
+                  <Button
+                    label="이 메시지 취소"
+                    variant="ghost"
+                    onPress={() => onEditRejected?.(false)}
+                  />
+                </>
+              ) : conversation.recovery?.kind === 'new' ? (
+                <Button label="새 대화 시작" onPress={onNewConversation} />
+              ) : (
+                <Button
+                  label="다시 시도"
+                  variant="secondary"
+                  disabled={!!conversation.processing}
+                  onPress={onRetry}
+                />
+              )}
             </View>
           )}
         </ScrollView>
@@ -197,6 +232,8 @@ export function ConversationScreen({
             )}
             {onSend ? (
               <Composer
+                key={conversation.editedDraft?.requestId ?? 'composer'}
+                initialText={conversation.editedDraft?.text}
                 sessionId={conversation.id}
                 onSend={onSend}
                 disabled={Boolean(

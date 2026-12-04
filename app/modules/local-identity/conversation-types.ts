@@ -37,6 +37,7 @@ export type Outbox = {
   // Local review data is kept off the wire.
   review?: import('../../src/conversation/sendCheck').SentContent;
   createdAt?: string;
+  rejection?: string;
   body: TurnBody;
   bindings: Record<string, Binding>;
   response?: Record<string, unknown>;

@@ -40,8 +40,18 @@ import { WhoCheckSheet } from './WhoCheckSheet';
 import SendIcon from '../assets/icons/send.svg';
 import { colors, radius, typography } from '../theme/tokens';
 
+const configuredLimit = Number(
+  process.env.EXPO_PUBLIC_CONVERSATION_MAX_MESSAGE_CHARS ?? 2000,
+);
+const wireLimit =
+  Number.isSafeInteger(configuredLimit) &&
+  configuredLimit > 0 &&
+  configuredLimit <= 20000
+    ? configuredLimit
+    : 2000;
 export type ComposerProps = {
   placeholder?: string;
+  initialText?: string;
   disabled?: boolean;
 } & (
   | {
@@ -68,7 +78,8 @@ type IdentityReview = {
 // Figma Composer 컴포넌트: 입력칸 + 보내기 버튼.
 export function Composer(props: ComposerProps) {
   const { placeholder = '오늘 있었던 일을 들려주세요', disabled } = props;
-  const [text, setText] = useState('');
+  const [text, setText] = useState(props.initialText ?? '');
+  const length = Array.from(text).length;
   const { openConversation } = useAuth();
   const { reviewMode } = useSettings();
   const [review, setReview] = useState<Draft>();
@@ -95,7 +106,8 @@ export function Composer(props: ComposerProps) {
     reviewMode !== null &&
     !preparing &&
     !review &&
-    text.trim().length > 0;
+    text.trim().length > 0 &&
+    length <= 2200;
 
   function closeReview() {
     setReview(undefined);
@@ -127,7 +139,10 @@ export function Composer(props: ComposerProps) {
               'unmasked_contact',
             ].includes(failure.message)
             ? '연락처와 필수 가림 표시는 유지해 주세요. 아직 보내지 않았어요.'
-            : '기기에서 가림 처리를 마치지 못했어요. 입력한 내용을 확인하고 다시 시도해 주세요.',
+            : failure instanceof Error &&
+                failure.message === 'conversation_message_too_long'
+              ? `가린 문장이 ${wireLimit}자를 넘었어요. 원문을 나누어 보내 주세요.`
+              : '기기에서 가림 처리를 마치지 못했어요. 입력한 내용을 확인하고 다시 시도해 주세요.',
         );
       }
     } finally {
@@ -158,6 +173,11 @@ export function Composer(props: ComposerProps) {
       confirmations,
     );
     if (!active()) return;
+    const masked = message.sentContent.parts
+      .map((p) => (p.kind === 'text' ? p.text : p.sent))
+      .join('');
+    if (Array.from(masked).length > wireLimit)
+      throw Error('conversation_message_too_long');
     closeReview();
     setText('');
     await props.onSend(message);
@@ -238,6 +258,14 @@ export function Composer(props: ComposerProps) {
           {error}
         </Text>
       )}
+      {length > 0 && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[typography.caption, styles.counter]}
+        >
+          {length} / 2200자{length > 2200 ? ' · 나누어 보내 주세요' : ''}
+        </Text>
+      )}
       <View style={styles.bar}>
         <TextInput
           accessibilityLabel="메시지 입력"
@@ -288,6 +316,11 @@ export function Composer(props: ComposerProps) {
 }
 
 const styles = StyleSheet.create({
+  counter: {
+    textAlign: 'right',
+    paddingHorizontal: 16,
+    color: colors.textSecondary,
+  },
   error: {
     ...typography.caption,
     color: colors.textPrimary,

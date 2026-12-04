@@ -63,7 +63,7 @@ import { colors, typography } from '../theme/tokens';
 // Main(탭): 대화(스택: 10 대화 목록 → 01 대화)
 //          · 일기(스택: 04 모아보기·04-1 달력 → 05 일기) · 인물(07 인물 목록)
 export type ChatsStackParamList = {
-  ConversationList: undefined;
+  ConversationList: { chooseStyle?: boolean } | undefined;
   Conversation: { id: string };
   ConversationDiary: { sessionId: string; startedAt: string };
 };
@@ -292,36 +292,31 @@ function DiaryHomeRoute({ navigation, route }: DiariesProps<'DiaryHome'>) {
   const { refresh: refreshArchive } = useDiaryArchive();
   const { openConversation, session } = useAuth();
   const account = session?.kind === 'account';
-  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      setError(false);
-      const native =
-        Platform.OS === 'android'
-          ? openConversation().then((client) => {
-              if (active) return refresh(client);
-            })
-          : Promise.resolve();
-      const lists = account
-        ? Promise.all([refreshArchive(), native.catch(() => {})])
-        : native;
-      void lists.catch(() => {
-        if (active) setError(true);
-      });
-      return () => {
-        active = false;
-      };
-    }, [account, attempt, openConversation, refresh, refreshArchive]),
-  );
+  const loadDiaries = useCallback(() => {
+    let active = true;
+    setError(false);
+    const native =
+      Platform.OS === 'android'
+        ? openConversation().then((client) => {
+            if (active) return refresh(client);
+          })
+        : Promise.resolve();
+    const lists = account
+      ? Promise.all([refreshArchive(), native.catch(() => {})])
+      : native;
+    void lists.catch(() => {
+      if (active) setError(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [account, openConversation, refresh, refreshArchive]);
+  useFocusEffect(loadDiaries);
   return (
     <>
       {error && (
-        <Button
-          label="일기 목록 다시 불러오기"
-          onPress={() => setAttempt((n) => n + 1)}
-        />
+        <Button label="일기 목록 다시 불러오기" onPress={loadDiaries} />
       )}
       <DiaryHomeScreen
         entries={useDiaries(route.params?.savedId)}
@@ -590,7 +585,10 @@ function ChatsStack() {
   );
 }
 
-function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
+function ConversationListRoute({
+  navigation,
+  route,
+}: ChatsProps<'ConversationList'>) {
   const {
     lastStyle,
     start,
@@ -602,7 +600,9 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
     conversations: deviceAndPreview,
   } = useConversations();
   const sample = useContext(ChatSample);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetOpen = route.params?.chooseStyle === true;
+  const setSheetOpen = (chooseStyle: boolean) =>
+    navigation.setParams({ chooseStyle });
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string>();
   const startingRef = useRef(false);
@@ -682,8 +682,15 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
 
 // 기기에서 소유한 진행 중 대화에 전송을 연결한다.
 function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
-  const { conversations, send, retry, sendPreview, openHistory, close } =
-    useConversations();
+  const {
+    conversations,
+    send,
+    retry,
+    sendPreview,
+    openHistory,
+    close,
+    discard,
+  } = useConversations();
   const conversation = useChatList().find((c) => c.id === route.params.id);
   if (!conversation) return null;
   const mine = conversations.some((c) => c.id === conversation.id);
@@ -692,6 +699,18 @@ function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
     <ConversationScreen
       conversation={conversation}
       onLoadHistory={() => void openHistory(conversation.id)}
+      onEditRejected={(edit) => {
+        const action = conversation.recovery;
+        if (action?.kind === 'edit')
+          void discard(conversation.id, action.requestId, edit);
+      }}
+      onRegenerate={() => {
+        const action = conversation.recovery;
+        if (action?.kind === 'regenerate') void retry(conversation.id, action);
+      }}
+      onNewConversation={() =>
+        navigation.navigate('ConversationList', { chooseStyle: true })
+      }
       onCloseSession={
         active && !conversation.preview
           ? () => void close(conversation.id)

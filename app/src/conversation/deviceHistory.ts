@@ -1,3 +1,4 @@
+import { recoveryAction } from './turnRecovery.ts';
 import type { BackgroundConversation } from '../../modules/local-identity/conversation';
 import { sentDeviceMasking } from './deviceSentContent.ts';
 import type { LocalConversation, LocalMessage } from './local';
@@ -75,6 +76,14 @@ export async function loadDeviceHistory(
         .join(''),
     });
   }
+  const recovery = pending
+    ? recoveryAction(
+        pending.requestId,
+        pending.finalized.payload,
+        pending.rejection,
+        remote.pending_generation,
+      )
+    : undefined;
   const startedAt =
     typeof remote.created_at === 'string'
       ? new Date(remote.created_at)
@@ -85,5 +94,6 @@ export async function loadDeviceHistory(
     lastAt,
     startedAt,
     pending,
+    recovery,
   };
 }
