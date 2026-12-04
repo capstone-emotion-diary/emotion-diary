@@ -28,6 +28,7 @@ export type DiaryEntry = {
   sourceCount: number;
   sourceReview?: { draftId: string; requestIds: string[] };
   restored: RestoredSpan[];
+  partialNativeRestore?: boolean;
 };
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];

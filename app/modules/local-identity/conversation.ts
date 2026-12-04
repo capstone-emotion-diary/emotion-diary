@@ -399,6 +399,7 @@ export class BackgroundConversation {
     bindings: Record<string, Binding>,
     allowed: string[],
     onRestored?: (token: string, start: number, end: number) => void,
+    keepUnbound = false,
   ) {
     if (
       typeof text !== 'string' ||
@@ -415,7 +416,10 @@ export class BackgroundConversation {
       if (!allowed.includes(token))
         throw new Error('generated_token_not_allowed');
       const binding = bindings[token];
-      if (!binding) throw new Error('generated_token_not_allowed');
+      if (!binding) {
+        if (keepUnbound) return token;
+        throw new Error('generated_token_not_allowed');
+      }
       const restored = binding.canonical;
       onRestored?.(token, start + offset, start + offset + restored.length);
       offset += restored.length - token.length;
@@ -680,6 +684,98 @@ export class BackgroundConversation {
         status: session.status,
         revision: session.revision,
       }));
+  }
+
+  async restoreArchivedDiary(
+    sid: string,
+    registryId: string,
+    confirmedEntryId: string | undefined,
+    body: string,
+    title: string | null,
+    allowedRefs: Payload['entity_refs'],
+  ) {
+    id(sid);
+    const { state } = await this.storage.read(this.scope);
+    if (
+      !registryId ||
+      state.conversation?.registryId !== registryId ||
+      !state.conversation.servers[this.server]?.sessions[sid]
+    )
+      return undefined;
+
+    const visibleTokens =
+      (body + ' ' + (title ?? '')).match(tokenPattern) ?? [];
+    const expected = refs(visibleTokens);
+    if (stableJson(expected) !== stableJson(allowedRefs))
+      throw new Error('invalid_conversation_refs');
+
+    const bindings: Record<string, Binding> = {};
+    const types = new Map(expected.map(({ token, type }) => [token, type]));
+    const allowed = Array.from(types.keys());
+    for (const token of allowed) {
+      const entity = state.entities.find((item) => item.token === token);
+      if (entity)
+        bindings[token] = { entityId: entity.id, canonical: entity.canonical };
+    }
+    const complete = allowed.length === Object.keys(bindings).length;
+    const restored: DiaryRestoredSpan[] = [];
+    const restoredBody = await this.restoreText(
+      body,
+      bindings,
+      allowed,
+      (token, start, end) => {
+        const type = types.get(token);
+        if (type) restored.push({ token, type, start, end });
+      },
+      true,
+    );
+    const restoredTitle = title
+      ? await this.restoreText(title, bindings, allowed, undefined, true)
+      : undefined;
+    const session = state.conversation.servers[this.server].sessions[sid];
+    if (
+      complete &&
+      confirmedEntryId &&
+      session.confirmedDiary?.entryId === confirmedEntryId &&
+      session.confirmedDiary.sourceRevision === session.revision
+    ) {
+      const inBody = new Set(body.match(tokenPattern) ?? []);
+      const memoryBindings = Object.fromEntries(
+        Object.entries(bindings).filter(([token]) => inBody.has(token)),
+      );
+      if (
+        stableJson(memoryBindings) !==
+        stableJson(session.confirmedDiary.bindings)
+      ) {
+        await this.change((latest) => {
+          const current = this.session(latest, sid);
+          if (
+            latest.conversation?.registryId === registryId &&
+            current.confirmedDiary?.entryId === confirmedEntryId &&
+            current.confirmedDiary.sourceRevision === current.revision
+          ) {
+            this.checkBindings(latest, memoryBindings);
+            current.confirmedDiary.bindings = memoryBindings;
+          }
+        });
+      }
+    }
+    return { body: restoredBody, title: restoredTitle, restored, complete };
+  }
+
+  async maskArchivedDiaryField(
+    sid: string,
+    registryId: string,
+    requestId: string,
+    text: string,
+  ): Promise<Payload> {
+    const { state } = await this.storage.read(this.scope);
+    if (!registryId || state.conversation?.registryId !== registryId)
+      throw new Error('local_registry_changed');
+    await this.prepare(sid, requestId, text);
+    await this.pipeline.finalize(this.scope, requestId);
+    const { state: prepared } = await this.storage.read(this.scope);
+    return this.checkedMessage(prepared, requestId);
   }
 
   async diarySources(

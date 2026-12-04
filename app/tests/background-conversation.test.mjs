@@ -500,6 +500,131 @@ test('AI diary generates, restores token offsets, protects edits, confirms and r
   assert.ok(!Number.isNaN(Date.parse(sessions[0].createdAt)));
 });
 
+test('archive edits mask both fields and restore originals only for the local registry', async (t) => {
+  const f = setup(t, async () => []);
+  const sid = await f.chat.create('create');
+  const registry = f.remote.wires[0].registry_id;
+  const rawTitle = '연락처 title@example.test';
+  const rawBody = 'body@example.test에 자료를 보냈다.';
+  const title = await f.chat.maskArchivedDiaryField(
+    sid,
+    registry,
+    'archive-title',
+    rawTitle,
+  );
+  const body = await f.chat.maskArchivedDiaryField(
+    sid,
+    registry,
+    'archive-body',
+    rawBody,
+  );
+  assert.equal(title.masked_text, '연락처 [EMAIL_001]');
+  assert.equal(body.masked_text, '[EMAIL_002]에 자료를 보냈다.');
+  assert.equal(f.remote.wires.length, 1);
+
+  const { chat } = f.reopen();
+  const allowed = [...title.entity_refs, ...body.entity_refs];
+  const restore = (registryId, refs) =>
+    chat.restoreArchivedDiary(
+      sid,
+      registryId,
+      undefined,
+      body.masked_text,
+      title.masked_text,
+      refs,
+    );
+  assert.equal(await restore(randomUUID(), allowed), undefined);
+  await assert.rejects(
+    restore(registry, body.entity_refs),
+    /invalid_conversation_refs/,
+  );
+  const restored = await restore(registry, allowed);
+  assert.equal(restored.complete, true);
+  assert.equal(restored.title, rawTitle);
+  assert.equal(restored.body, rawBody);
+  assert.equal(restored.restored.length, 1);
+  const { start, end } = restored.restored[0];
+  assert.equal(restored.body.slice(start, end), 'body@example.test');
+});
+
+test('archive restores known names without changing memory bindings for an incomplete record', async (t) => {
+  const f = setup(t);
+  const sid = await f.chat.create('create');
+  const registry = f.remote.wires[0].registry_id;
+  await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'turn');
+  const draft = await f.chat.diaryGenerate(sid, 'generate');
+  const confirmed = await f.chat.diaryConfirm(
+    sid,
+    draft.draft_id,
+    draft.draft_revision,
+    'confirm',
+    draft.source_request_ids,
+  );
+  await f.chat.closeDiarySession(
+    sid,
+    confirmed.entry_id,
+    confirmed.source_revision,
+  );
+  const known = await f.mask.register('user-a', 'PERSON', '합성나래');
+  assert.equal(known.token, '[PERSON_002]');
+
+  const { chat } = f.reopen();
+  const body = '🎵[PERSON_003]에게 얘기를 듣고 [PERSON_002]와 연습했다.';
+  const title = '[PERSON_002]의 기록과 [PERSON_004]';
+  const knownRef = { type: 'PERSON', token: known.token };
+  const refs = [
+    knownRef,
+    { type: 'PERSON', token: '[PERSON_003]' },
+    { type: 'PERSON', token: '[PERSON_004]' },
+  ];
+  const bindings = async () =>
+    (await f.read()).state.conversation.servers['https://conversation.example']
+      .sessions[sid].confirmedDiary.bindings;
+  const before = await bindings();
+  assert.deepEqual(Object.keys(before), ['[PERSON_001]']);
+  assert.equal(
+    await chat.restoreArchivedDiary(
+      'unlinked-session',
+      registry,
+      confirmed.entry_id,
+      body,
+      title,
+      refs,
+    ),
+    undefined,
+  );
+  const partial = await chat.restoreArchivedDiary(
+    sid,
+    registry,
+    confirmed.entry_id,
+    body,
+    title,
+    refs,
+  );
+  assert.equal(partial.complete, false);
+  assert.equal(
+    partial.body,
+    '🎵[PERSON_003]에게 얘기를 듣고 합성나래와 연습했다.',
+  );
+  assert.equal(partial.title, '합성나래의 기록과 [PERSON_004]');
+  assert.equal(partial.restored.length, 1);
+  const { start, end } = partial.restored[0];
+  assert.equal(partial.body.slice(start, end), '합성나래');
+  assert.deepEqual(await bindings(), before);
+
+  const full = await chat.restoreArchivedDiary(
+    sid,
+    registry,
+    confirmed.entry_id,
+    '[PERSON_002]와 연습했다.',
+    null,
+    [knownRef],
+  );
+  assert.equal(full.complete, true);
+  assert.deepEqual(Object.keys(await bindings()), ['[PERSON_002]']);
+});
+
 test('an AI generation request refuses an extractive or unknown result', async (t) => {
   const f = setup(t);
   const sid = await f.chat.create('create');

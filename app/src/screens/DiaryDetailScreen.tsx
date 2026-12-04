@@ -14,6 +14,7 @@ import InfoIcon from '../assets/icons/info.svg';
 import PencilIcon from '../assets/icons/pencil.svg';
 import { DiarySourceReview } from '../diary/DiarySourceReview';
 import { Badge } from '../components/Badge';
+import { BottomSheet } from '../components/BottomSheet';
 import { Button } from '../components/Button';
 import { diaryStatusInfo } from '../components/DiaryCard';
 import { TopBar } from '../components/TopBar';
@@ -30,15 +31,22 @@ import { colors, maskColors, radius, typography } from '../theme/tokens';
 type DiaryDetailScreenProps = {
   entry: DiaryEntry;
   onBack: () => void;
-  // 서버와 연결되면 넘긴다. 없으면 확정 버튼은 "준비 중"으로 누를 수 없다.
   onConfirm?: (body: string) => void;
   busy?: boolean;
   error?: string;
+  imported?: boolean;
   pendingClose?: boolean;
+  syncMasked?: boolean;
+  archiveRevision?: number;
+  onArchiveUpdate?: (
+    change: { title: string; body: string },
+    revision: number,
+  ) => Promise<void>;
+  onArchiveDelete?: (revision: number) => Promise<void>;
 };
 
 // 05 일기 초안·확정 (F4).
-// - 초안: 본문을 누르면 입력칸으로 바뀌어 고칠 수 있다(화면 상태에만 남음).
+// - 초안: 본문을 누르면 입력칸으로 바뀌고 확정할 때 수정 내용도 보낸다.
 // - 다시 확정 필요: 경고 줄과 "다시 확정" 버튼, 본문은 읽기 전용.
 // - 확정됨: 읽기 전용, 아래 버튼 없음.
 export function DiaryDetailScreen({
@@ -47,20 +55,49 @@ export function DiaryDetailScreen({
   onConfirm,
   busy = false,
   error,
+  imported = false,
   pendingClose = false,
+  syncMasked = false,
+  archiveRevision,
+  onArchiveUpdate,
+  onArchiveDelete,
 }: DiaryDetailScreenProps) {
-  const [body, setBody] = useState(entry.body);
+  const [archiveDraft, setArchiveDraft] = useState<{
+    title: string;
+    body: string;
+    revision: number;
+  }>();
+  const [deleteRevision, setDeleteRevision] = useState<number>();
+  const [editedBody, setEditedBody] = useState<string>();
   const [editing, setEditing] = useState(false);
   const [checkedId, setCheckedId] = useState<string>();
   const review = entry.status === 'draft' ? entry.sourceReview : undefined;
+
   // 입력칸이 글 길이에 맞춰 늘어나게 높이를 기억한다.
   const [inputHeight, setInputHeight] = useState(0);
-  const editable = entry.status === 'draft' && !busy;
+  const editable = entry.status === 'draft' && !busy && !imported;
+  const body =
+    entry.status === 'draft' && !imported
+      ? (editedBody ?? entry.body)
+      : entry.body;
   // 고친 뒤에는 밑줄 위치가 맞지 않으므로 밑줄을 그리지 않는다.
   const restored = body === entry.body ? entry.restored : [];
   const status = diaryStatusInfo[entry.status];
   const when = sameDay(entry.date, new Date()) ? '오늘' : '그날';
   const d = entry.date;
+  const showActions =
+    !imported &&
+    (pendingClose ||
+      entry.status === 'draft' ||
+      (entry.status === 'stale' && !!onConfirm));
+  const showArchiveActions =
+    !imported &&
+    !pendingClose &&
+    archiveRevision !== undefined &&
+    !!(onArchiveUpdate || onArchiveDelete);
+  const saveLabel = entry.status === 'stale' ? '다시 확정' : '일기 확정';
+  const actionLabel = pendingClose ? '대화 마치기' : saveLabel;
+  const busyLabel = pendingClose ? '대화 마치는 중…' : '일기 저장 중…';
 
   return (
     // 아래쪽 안전 영역은 하단 탭 바가 맡는다.
@@ -86,23 +123,56 @@ export function DiaryDetailScreen({
             <AlertIcon width={16} height={16} color={colors.statusWarning} />
             <Text style={[typography.caption, styles.staleText]}>
               확정 뒤 대화가 바뀌어 지금은 기억에 쓰이지 않아요.{'\n'}
-              바뀐 대화로 다시 확정해 주세요.
+              {onConfirm
+                ? '바뀐 대화로 다시 확정해 주세요.'
+                : '대화가 저장된 기기에서 다시 확정할 수 있어요.'}
             </Text>
           </View>
         )}
 
         <View style={[styles.editor, editable && styles.editorActive]}>
-          <Text style={[typography.titleMedium, styles.primary]}>
-            {diaryTitle(entry)}
-          </Text>
+          {archiveDraft ? (
+            <TextInput
+              accessibilityLabel="일기 제목"
+              placeholder={diaryTitle(entry)}
+              value={archiveDraft.title}
+              editable={!busy}
+              maxLength={120}
+              onChangeText={(title) =>
+                setArchiveDraft({ ...archiveDraft, title })
+              }
+              style={[typography.titleMedium, styles.primary, noWebOutline]}
+            />
+          ) : (
+            <Text style={[typography.titleMedium, styles.primary]}>
+              {diaryTitle(entry)}
+            </Text>
+          )}
           <View style={styles.divider} />
-          {editing ? (
+          {archiveDraft ? (
+            <TextInput
+              multiline
+              accessibilityLabel="일기 본문"
+              value={archiveDraft.body}
+              editable={!busy}
+              onChangeText={(body) =>
+                setArchiveDraft({ ...archiveDraft, body })
+              }
+              style={[
+                typography.bodyLarge,
+                styles.primary,
+                styles.input,
+                keepAll,
+                noWebOutline,
+              ]}
+            />
+          ) : editing && editable ? (
             <TextInput
               autoFocus
               multiline
               accessibilityLabel="일기 본문"
               value={body}
-              onChangeText={setBody}
+              onChangeText={setEditedBody}
               onBlur={() => setEditing(false)}
               onContentSizeChange={(e) =>
                 setInputHeight(e.nativeEvent.contentSize.height)
@@ -169,19 +239,73 @@ export function DiaryDetailScreen({
         <View style={styles.info}>
           <InfoIcon width={18} height={18} color={colors.brandOnContainer} />
           <Text style={[typography.bodyMedium, styles.infoText]}>
-            {restoredNotice(restored)}
+            {entry.partialNativeRestore
+              ? '이 기기에서 확인할 수 있는 이름만 표시했어요. 가려진 내용이 남아 있어 읽기 전용으로 볼 수 있어요.'
+              : imported || syncMasked
+                ? '서버에 저장된 가림 상태의 일기예요.'
+                : pendingClose
+                  ? '대화를 마치면 다음 대화에서 이 일기를 참고할 수 있어요.'
+                  : restoredNotice(restored)}
           </Text>
         </View>
       </ScrollView>
 
-      {(entry.status !== 'confirmed' || pendingClose || error) && (
+      {!imported && (showActions || showArchiveActions || error) && (
         <View style={styles.actions}>
           {error && (
-            <Text accessibilityRole="alert" style={typography.bodyMedium}>
+            <Text accessibilityRole="alert" style={styles.error}>
               {error}
             </Text>
           )}
-          {!onConfirm && (
+          {showArchiveActions &&
+            (archiveDraft ? (
+              <View style={styles.archiveActions}>
+                <Button
+                  variant="secondary"
+                  label="취소"
+                  disabled={busy}
+                  onPress={() => setArchiveDraft(undefined)}
+                />
+                <Button
+                  label={busy ? '저장 중…' : '수정 저장'}
+                  disabled={busy || !archiveDraft.body.trim()}
+                  onPress={() => {
+                    void onArchiveUpdate?.(
+                      { title: archiveDraft.title, body: archiveDraft.body },
+                      archiveDraft.revision,
+                    )
+                      .then(() => setArchiveDraft(undefined))
+                      .catch(() => {});
+                  }}
+                />
+              </View>
+            ) : (
+              <View style={styles.archiveActions}>
+                {onArchiveUpdate && (
+                  <Button
+                    variant="secondary"
+                    label="일기 수정"
+                    disabled={busy}
+                    onPress={() =>
+                      setArchiveDraft({
+                        title: entry.title ?? '',
+                        body: entry.body,
+                        revision: archiveRevision,
+                      })
+                    }
+                  />
+                )}
+                {onArchiveDelete && (
+                  <Button
+                    variant="secondary"
+                    label="일기 삭제"
+                    disabled={busy}
+                    onPress={() => setDeleteRevision(archiveRevision)}
+                  />
+                )}
+              </View>
+            ))}
+          {showActions && !onConfirm && (
             <View style={styles.pending}>
               <Badge tone="neutral" label="준비 중" />
               <Text style={[typography.caption, styles.tertiary]}>
@@ -189,26 +313,61 @@ export function DiaryDetailScreen({
               </Text>
             </View>
           )}
-          <Button
-            fullWidth
-            label={
-              busy
-                ? '저장 중…'
-                : pendingClose
-                  ? '대화 마치기'
-                  : entry.status === 'stale'
-                    ? '다시 확정'
-                    : '일기 확정'
-            }
-            disabled={
-              !onConfirm ||
-              busy ||
-              !body.trim() ||
-              (review !== undefined && checkedId !== review.draftId)
-            }
-            onPress={() => onConfirm?.(body)}
-          />
+          {showActions && (
+            <Button
+              fullWidth
+              label={busy ? busyLabel : actionLabel}
+              disabled={
+                !onConfirm ||
+                busy ||
+                !body.trim() ||
+                (review !== undefined && checkedId !== review.draftId)
+              }
+              onPress={() => {
+                setEditing(false);
+                onConfirm?.(body);
+              }}
+            />
+          )}
         </View>
+      )}
+      {deleteRevision !== undefined && (
+        <BottomSheet
+          visible
+          onClose={() => {
+            if (!busy) setDeleteRevision(undefined);
+          }}
+        >
+          <Text
+            accessibilityRole="header"
+            style={[typography.titleMedium, styles.primary]}
+          >
+            이 일기를 삭제할까요?
+          </Text>
+          <Text style={[typography.bodyMedium, styles.metaText]}>
+            삭제한 일기는 기록 목록과 다음 대화의 기억에서 제거돼요.
+          </Text>
+          {error && (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {error}
+            </Text>
+          )}
+          <View style={styles.archiveActions}>
+            <Button
+              variant="secondary"
+              label="취소"
+              disabled={busy}
+              onPress={() => setDeleteRevision(undefined)}
+            />
+            <Button
+              label={busy ? '삭제 중…' : '삭제하기'}
+              disabled={busy}
+              onPress={() => {
+                void onArchiveDelete?.(deleteRevision).catch(() => {});
+              }}
+            />
+          </View>
+        </BottomSheet>
       )}
     </SafeAreaView>
   );
@@ -298,6 +457,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.borderDefault,
     backgroundColor: colors.bgSurface,
   },
+  error: { ...typography.bodyMedium, color: colors.statusDanger },
+  archiveActions: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
   pending: {
     flexDirection: 'row',
     alignItems: 'center',

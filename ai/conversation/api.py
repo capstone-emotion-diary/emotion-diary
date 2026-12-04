@@ -14,6 +14,7 @@ from starlette.requests import ClientDisconnect
 from privmask.protocol import PrivacyError, valid_id
 
 from .account_tokens import AccountTokens
+from .archive import DiaryArchive
 from .config import ConversationSettings
 from .diary import DiaryService
 from .memory import LazyConversationMemory
@@ -81,6 +82,20 @@ class ConversationRuntime:
             return DiaryService(service.store, self.settings, service.memory).view(
                 scope, session_id, with_sources=operation == "view_diary_sources"
             )
+        if operation in {
+            "archive_list",
+            "archive_view",
+            "archive_edit",
+            "archive_delete",
+        }:
+            archive = DiaryArchive(service.store, service.memory)
+            if operation == "archive_list":
+                return archive.list(scope)
+            if operation == "archive_view":
+                return archive.view(scope, session_id)
+            if operation == "archive_edit":
+                return archive.edit(scope, session_id, body)
+            return archive.delete(scope, session_id, body)
         if operation == "generate_diary":
             with service.session_lock(scope, session_id):
                 return DiaryService(
@@ -98,7 +113,7 @@ def failure(exc):
         status = 401
     elif exc.code == "forbidden":
         status = 403
-    elif exc.code == "conversation_not_found":
+    elif exc.code in {"conversation_not_found", "diary_entry_not_found"}:
         status = 404
     elif exc.code in {
         "conversation_not_configured",
@@ -119,6 +134,7 @@ def failure(exc):
         "stale_memory_revision",
         "stale_diary_revision",
         "diary_already_confirmed",
+        "diary_registry_mismatch",
     }:
         status = 409
     elif exc.code in {
@@ -192,6 +208,8 @@ def conversation_router(runtime):
                 "view",
                 "exclude_memory",
                 "view_diary",
+                "archive_list",
+                "archive_view",
                 "view_diary_sources",
             }:
                 if request.headers.get("Transfer-Encoding"):
@@ -226,7 +244,12 @@ def conversation_router(runtime):
             result = await run_in_threadpool(
                 runtime.dispatch, operation, session_id, body, scope=scope
             )
-            return JSONResponse(content=result)
+            return JSONResponse(
+                content=result,
+                headers={"Cache-Control": "no-store"}
+                if operation.startswith("archive_")
+                else None,
+            )
         except PrivacyError as exc:
             return failure(exc)
         except (ValueError, UnicodeError, ClientDisconnect):
@@ -289,5 +312,21 @@ def conversation_router(runtime):
     @router.post("/v1/conversations/{session_id}/diary-draft/confirm")
     async def confirm_diary(session_id: str, request: Request):
         return await invoke(request, "confirm_diary", session_id)
+
+    @router.get("/v1/diaries")
+    async def archive_list(request: Request):
+        return await invoke(request, "archive_list")
+
+    @router.get("/v1/diaries/{entry_id}")
+    async def archive_view(entry_id: str, request: Request):
+        return await invoke(request, "archive_view", entry_id)
+
+    @router.patch("/v1/diaries/{entry_id}")
+    async def archive_edit(entry_id: str, request: Request):
+        return await invoke(request, "archive_edit", entry_id)
+
+    @router.delete("/v1/diaries/{entry_id}")
+    async def archive_delete(entry_id: str, request: Request):
+        return await invoke(request, "archive_delete", entry_id)
 
     return router
