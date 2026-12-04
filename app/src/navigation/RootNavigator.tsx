@@ -273,33 +273,28 @@ function DiaryHomeRoute({ navigation }: DiariesProps<'DiaryHome'>) {
   const sample = useContext(DiarySample);
   const { refresh } = useDiaryWorkflow();
   const { openConversation } = useAuth();
-  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      if (Platform.OS === 'android') {
-        setError(false);
-        void openConversation()
-          .then((client) => {
-            if (active) return refresh(client);
-          })
-          .catch(() => {
-            if (active) setError(true);
-          });
-      }
-      return () => {
-        active = false;
-      };
-    }, [attempt, openConversation, refresh]),
-  );
+  const loadDiaries = useCallback(() => {
+    let active = true;
+    if (Platform.OS === 'android') {
+      setError(false);
+      void openConversation()
+        .then((client) => {
+          if (active) return refresh(client);
+        })
+        .catch(() => {
+          if (active) setError(true);
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [openConversation, refresh]);
+  useFocusEffect(loadDiaries);
   return (
     <>
       {error && (
-        <Button
-          label="일기 목록 다시 불러오기"
-          onPress={() => setAttempt((n) => n + 1)}
-        />
+        <Button label="일기 목록 다시 불러오기" onPress={loadDiaries} />
       )}
       <DiaryHomeScreen
         entries={useDiaries()}
