@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '../components/Button';
 import { ChoicePill } from '../components/ChoicePill';
 import { MaskCover } from '../components/MaskCover';
 import { TopBar } from '../components/TopBar';
@@ -60,7 +61,13 @@ function sentAs(category: Category, mode: SensitiveMode) {
 
 // 08-1 민감정보 처리: 종류마다 서버로 보낼 때 어떻게 바꿀지 고른다.
 export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
-  const { sensitive, sensitiveReady, setSensitive } = useSettings();
+  const {
+    sensitive,
+    sensitiveReady,
+    sensitiveError,
+    reloadSensitive,
+    setSensitive,
+  } = useSettings();
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <TopBar title="민감정보 처리" onBack={onBack} />
@@ -69,6 +76,18 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
           건강·종교 같은 정보는 이름보다 더 조심해야 해요. 종류마다 서버로 보낼
           때 어떻게 바꿀지 고를 수 있어요.
         </Text>
+        {sensitiveError && (
+          <View>
+            <Text accessibilityRole="alert" style={typography.bodyMedium}>
+              {sensitiveError}
+            </Text>
+            <Button
+              label="설정 다시 불러오기"
+              variant="secondary"
+              onPress={reloadSensitive}
+            />
+          </View>
+        )}
         {CATEGORIES.map((category) => {
           const mode = sensitive[category.key];
           return (
@@ -87,7 +106,8 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
                   <ChoicePill
                     key={item.key}
                     label={item.label}
-                    selected={mode === item.key}
+                    disabled={!sensitiveReady}
+                    selected={sensitiveReady && mode === item.key}
                     onPress={() => {
                       if (sensitiveReady) setSensitive(category.key, item.key);
                     }}
