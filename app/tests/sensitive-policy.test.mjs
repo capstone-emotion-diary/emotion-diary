@@ -85,6 +85,7 @@ test('일기 제목·본문을 함께 검토하고 취소하면 원문과 기존
         return accept;
       },
     );
+    attempt.beforeDispatch();
     requests.push({ request_id: 'fixed', reviewed });
   };
   await assert.rejects(save(false), /sensitive_edit_cancelled/);
@@ -126,6 +127,7 @@ test('확인 중 설정 변경은 새 검토를 요구하고 응답 유실 후�
     async () => true,
   );
   assert.deepEqual(accepted, ['[민감정보]과 [민감정보]']);
+  attempt.beforeDispatch();
   const key = attempt.approved.policyKey;
   settings = { ...settings, other: 'notify' };
   assert.deepEqual(
@@ -180,4 +182,25 @@ test('나누어진 민감표현과 수동 선택에 범주 정책을 적용하�
     settings,
   );
   assert.deepEqual(fixed, checked.content.parts);
+});
+
+test('최초 HTTP 요청 이전의 로컬 실패는 변경한 정책으로 다시 검토하고 실제 전송 이후에는 승인 당시 내용을 보존한다', async () => {
+  const attempt = {};
+  const values = ['우울증 약'];
+  let settings = { ...DEFAULT_SENSITIVE, health: 'notify' };
+  const review = () =>
+    approvedEditValues(
+      attempt,
+      values,
+      () => settings,
+      async () => true,
+    );
+  assert.deepEqual(await review(), values);
+  settings = { ...settings, health: 'mask' };
+  assert.throws(() => attempt.beforeDispatch(), /privacy_settings_changed/);
+  assert.equal(attempt.dispatched, undefined);
+  assert.deepEqual(await review(), ['[민감정보]']);
+  attempt.beforeDispatch();
+  settings = { ...settings, health: 'notify' };
+  assert.deepEqual(await review(), ['[민감정보]']);
 });

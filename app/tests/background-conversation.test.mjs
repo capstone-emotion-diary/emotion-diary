@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import test from 'node:test';
+import { exportNames } from '../modules/local-identity/recovery.ts';
 import { storage, pipeline } from './support/background.mjs';
 import {
   reviewSensitive,
@@ -759,7 +760,7 @@ test('archive restores known names without changing memory bindings for an incom
   const known = await f.mask.register('user-a', 'PERSON', '합성나래');
   assert.equal(known.token, '[PERSON_002]');
 
-  const { chat } = f.reopen();
+  const { chat, mask } = f.reopen();
   const body = '🎵[PERSON_003]에게 얘기를 듣고 [PERSON_002]와 연습했다.';
   const title = '[PERSON_002]의 기록과 [PERSON_004]';
   const knownRef = { type: 'PERSON', token: known.token };
@@ -813,6 +814,27 @@ test('archive restores known names without changing memory bindings for an incom
   );
   assert.equal(full.complete, true);
   assert.deepEqual(Object.keys(await bindings()), ['[PERSON_002]']);
+
+  const titleOnly = await mask.register('user-a', 'PERSON', '합성두리');
+  const owner = {
+    account: 'user-a',
+    authority: 'https://account.test',
+    server: 'https://conversation.example',
+  };
+  await chat.restoreArchivedDiary(
+    sid,
+    registry,
+    confirmed.entry_id,
+    '연습했다.',
+    titleOnly.token + '의 일기',
+    [{ type: 'PERSON', token: titleOnly.token }],
+  );
+  assert.deepEqual(await bindings(), {});
+  const backup = JSON.parse(exportNames((await f.read()).state, owner));
+  assert.equal(
+    backup.entries.find((row) => row.sessionId === sid).names[titleOnly.token],
+    '합성두리',
+  );
 });
 
 test('an AI generation request refuses an extractive or unknown result', async (t) => {
@@ -1101,4 +1123,39 @@ test('conversation style is sent only when chosen and kept per local session', a
     /invalid_conversation_style/,
   );
   assert.equal(creates().length, 2);
+});
+
+test('보호 설정이 전송 직전에 변경되면 일기 편집과 기억 정정은 HTTP 요청을 보내지 않는다', async (t) => {
+  const f = setup(t, async () => []);
+  const sid = await f.chat.create('create');
+  await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
+  await f.chat.finalizeAndSend(sid, 'turn');
+  const draft = await f.chat.diaryGenerate(sid, 'generate');
+  const before = f.remote.wires.length;
+  const rejectChangedPolicy = () => {
+    throw Error('privacy_settings_changed');
+  };
+  await assert.rejects(
+    f.chat.protectDiaryEdit(
+      sid,
+      draft.draft_id,
+      draft.draft_revision,
+      'edit-1',
+      '바꾼 문장',
+      rejectChangedPolicy,
+    ),
+    /privacy_settings_changed/,
+  );
+  await assert.rejects(
+    f.chat.correctMemory(
+      sid,
+      'turn',
+      'amend-1',
+      1,
+      '정정한 문장',
+      rejectChangedPolicy,
+    ),
+    /privacy_settings_changed/,
+  );
+  assert.equal(f.remote.wires.length, before);
 });
