@@ -36,6 +36,7 @@ export type LocalConversation = {
   messages: LocalMessage[];
   // 보낸 뒤 처리 단계: 개인정보 가리는 중 → 답변 기다리는 중
   processing?: 'masking' | 'waiting';
+  replyPreview?: string;
   // 보내지 못한 메시지 수(서버 pending_request_ids)
   pendingCount?: number;
   sendError?: string;

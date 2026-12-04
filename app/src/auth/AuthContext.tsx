@@ -1,3 +1,4 @@
+import { fetch as streamFetch } from 'expo/fetch';
 import {
   createContext,
   useCallback,
@@ -123,13 +124,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [ready, session, manager],
   );
   const requestAI = useCallback<ConversationTransport>(
-    async (method, path, body) => {
+    async (method, path, body, preview) => {
       if (session?.kind !== 'account' || !manager)
         throw new AuthError('unauthorized');
       if (!path.startsWith('/v1/'))
         throw new Error('invalid_conversation_path');
       return manager.authorized(session, (token) =>
-        conversationTransport(session.server, token)(method, path, body),
+        conversationTransport(session.server, token, streamFetch)(
+          method,
+          path,
+          body,
+          preview,
+        ),
       );
     },
     [session, manager],

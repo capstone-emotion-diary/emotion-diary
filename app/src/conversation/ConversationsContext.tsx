@@ -11,9 +11,13 @@ import {
 
 import type { PreparedSend, SentContent } from './sendCheck';
 import { localId, type LocalConversation, type LocalMessage } from './local';
-import { failureText, recoveryAction, type TurnRecovery } from './turnRecovery';
+import { failureText, type TurnRecovery } from './turnRecovery';
 import { Platform } from 'react-native';
-import { loadDeviceHistory, sessionCard } from './deviceHistory';
+import {
+  loadDeviceHistory,
+  reconcileFailedTurn,
+  sessionCard,
+} from './deviceHistory';
 import { useAuth } from '../auth/AuthContext';
 import { DEFAULT_STYLE, type ConversationStyle } from './styles';
 
@@ -94,6 +98,34 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refreshList();
   }, [refreshList]);
+  const applyHistory = useCallback(
+    (
+      id: string,
+      result: Awaited<ReturnType<typeof loadDeviceHistory>>,
+      failedSend?: string,
+    ) => {
+      update(id, (c) => ({
+        ...c,
+        messages: result.messages,
+        status: result.status,
+        startedAt: result.startedAt ?? c.startedAt,
+        undated: !result.startedAt && c.undated,
+        lastAt: result.lastAt ?? c.lastAt,
+        historyState: undefined,
+        closeError: result.status === 'closed' ? false : c.closeError,
+        pendingCount: result.pending ? 1 : 0,
+        recovery: result.recovery,
+        ...(failedSend !== undefined
+          ? { processing: undefined, replyPreview: undefined }
+          : {}),
+        sendError: result.pending
+          ? failureText(result.pending.rejection ?? failedSend, result.recovery)
+          : undefined,
+      }));
+      if (!result.pending) pending.current.delete(id);
+    },
+    [update],
+  );
   const openHistory = useCallback(
     async (id: string) => {
       if (recovering.current.has(id) || sending.current.has(id)) return;
@@ -101,23 +133,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       update(id, (c) => ({ ...c, historyState: 'loading' }));
       try {
         const client = await openConversation();
-        const result = await loadDeviceHistory(client, id);
-        update(id, (c) => ({
-          ...c,
-          messages: result.messages,
-          status: result.status,
-          startedAt: result.startedAt ?? c.startedAt,
-          undated: !result.startedAt && c.undated,
-          lastAt: result.lastAt ?? c.lastAt,
-          historyState: undefined,
-          closeError: result.status === 'closed' ? false : c.closeError,
-          pendingCount: result.pending ? 1 : 0,
-          recovery: result.recovery,
-          sendError: result.pending
-            ? failureText(result.pending.rejection, result.recovery)
-            : undefined,
-        }));
-        if (!result.pending) pending.current.delete(id);
+        applyHistory(id, await loadDeviceHistory(client, id));
       } catch (cause) {
         const code = cause instanceof Error ? cause.message : '';
         const terminal =
@@ -138,7 +154,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         recovering.current.delete(id);
       }
     },
-    [openConversation, update],
+    [applyHistory, openConversation, update],
   );
   const close = useCallback(
     async (id: string) => {
@@ -200,25 +216,13 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       let recovery: TurnRecovery | undefined;
       try {
         const client = await openConversation();
-        const saved = (await client.deviceOutbox(id)).find(
-          (row) => row.requestId === requestId,
-        );
-        if (saved) {
-          let generation: unknown;
-          if (
-            code === 'bedrock_outcome_unknown' ||
-            code === 'stale_regeneration_attempt'
-          ) {
-            const remote: Record<string, unknown> = await client.show(id);
-            generation = remote.pending_generation;
-          }
-          recovery = recoveryAction(
-            requestId,
-            saved.finalized.payload,
-            saved.rejection ?? code,
-            generation,
-          );
-        } else if (pending.current.has(id)) {
+        const result = await reconcileFailedTurn(client, id, requestId, code);
+        if (result.kind === 'history') {
+          applyHistory(id, result.history, code);
+          return;
+        }
+        if (result.kind === 'rejected') recovery = result.recovery;
+        else if (pending.current.has(id)) {
           // No wire request can have been made before the outbox transaction.
           recovery = { kind: 'edit', requestId };
         }
@@ -233,7 +237,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         sendError: failureText(code, recovery),
       }));
     },
-    [openConversation, update],
+    [applyHistory, openConversation, update],
   );
   const discard = useCallback(
     async (id: string, requestId: string, edit: boolean) => {
@@ -289,6 +293,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       update(id, (c) => ({
         ...c,
         processing: 'waiting',
+        replyPreview: undefined,
         sendError: undefined,
         recovery: undefined,
         editedDraft: undefined,
@@ -306,6 +311,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
           turn.confirmations,
           true,
           turn.sentContent,
+          (replyPreview) => update(id, (c) => ({ ...c, replyPreview })),
         );
         const assistant: LocalMessage = {
           id: `${turn.requestId}-reply`,
@@ -328,6 +334,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         update(id, (c) => ({
           ...c,
           processing: undefined,
+          replyPreview: undefined,
           lastAt: new Date(),
           messages: [
             ...c.messages.filter(
@@ -339,6 +346,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         }));
         pending.current.delete(id);
       } catch (cause) {
+        update(id, (c) => ({ ...c, replyPreview: undefined }));
         await noteFailure(id, turn.requestId, cause);
       } finally {
         sending.current.delete(id);
@@ -359,7 +367,11 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       }
       if (sending.current.has(id)) return;
       sending.current.add(id);
-      update(id, (c) => ({ ...c, processing: 'waiting' }));
+      update(id, (c) => ({
+        ...c,
+        processing: 'waiting',
+        replyPreview: undefined,
+      }));
       let rid = consent?.requestId ?? '';
       try {
         const client = await openConversation();
@@ -373,14 +385,21 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
             saved.requestId,
             saved.useMemory,
             consent?.attempt,
+            undefined,
+            (replyPreview) => update(id, (c) => ({ ...c, replyPreview })),
           );
         }
       } catch (cause) {
+        update(id, (c) => ({ ...c, replyPreview: undefined }));
         await noteFailure(id, rid, cause);
         return;
       } finally {
         sending.current.delete(id);
-        update(id, (c) => ({ ...c, processing: undefined }));
+        update(id, (c) => ({
+          ...c,
+          processing: undefined,
+          replyPreview: undefined,
+        }));
       }
       await openHistory(id);
     },

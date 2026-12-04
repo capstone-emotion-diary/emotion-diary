@@ -179,7 +179,10 @@ export function ConversationScreen({
               }}
             />
           )}
-          {!closed && conversation.processing && (
+          {conversation.processing && !!conversation.replyPreview && (
+            <ChatBubble from="ai" text={conversation.replyPreview} />
+          )}
+          {!closed && conversation.processing && !conversation.replyPreview && (
             <Processing step={conversation.processing} />
           )}
           {conversation.historyState === 'loading' && (
