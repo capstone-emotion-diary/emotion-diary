@@ -74,17 +74,17 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
 
   const refreshList = useCallback(async () => {
     if (!session || Platform.OS !== 'android') return;
-    setHistoryError(false);
-    try {
-      const client = await openConversation();
-      const cards = (await client.deviceSessions()).map(sessionCard).reverse();
-      setConversations((list) => [
-        ...list,
-        ...cards.filter((row) => !list.some((c) => c.id === row.id)),
-      ]);
-    } catch {
-      setHistoryError(true);
-    }
+    await openConversation()
+      .then((client) => client.deviceSessions())
+      .then((rows) => {
+        const cards = rows.map(sessionCard).reverse();
+        setHistoryError(false);
+        setConversations((list) => [
+          ...list,
+          ...cards.filter((row) => !list.some((c) => c.id === row.id)),
+        ]);
+      })
+      .catch(() => setHistoryError(true));
   }, [openConversation, session]);
   useEffect(() => {
     void refreshList();
