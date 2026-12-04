@@ -17,6 +17,44 @@ import {
   conversationTransport,
 } from '../modules/local-identity/conversation.ts';
 
+import {
+  loadDeviceHistory,
+  sessionCard,
+} from '../src/conversation/deviceHistory.ts';
+
+test('device restart recovers the committed response and exact reviewed text without generating another reply', async (t) => {
+  const f = setup(t, async () => spans);
+  const sid = await f.chat.create('start', 'comforting');
+  const prepared = await f.chat.prepare(sid, 'turn', '합성민수와 쉬었어요.');
+  const review = await applyReview(
+    f.chat,
+    prepared,
+    reviewFromSpans(prepared.text, prepared.spans).content,
+    () => 'edited',
+  );
+  const message = await finalizeReview(f.chat, review, []);
+  const original = f.remote.request;
+  f.remote.request = async (...args) => {
+    const result = await original(...args);
+    if (args[1].endsWith('/turns')) throw new Error('connection_lost');
+    return result;
+  };
+  await assert.rejects(
+    f.chat.finalizeAndSend(sid, 'turn', [], true, message.sentContent),
+    /connection_lost/,
+  );
+  const { chat } = f.reopen();
+  assert.equal(sessionCard((await chat.deviceSessions())[0]).pendingCount, 1);
+  f.remote.request = original;
+  const history = await loadDeviceHistory(chat, sid);
+  assert.equal(history.messages.length, 2);
+  assert.deepEqual(history.messages[0].sentContent, message.sentContent);
+  assert.equal(history.pending, undefined);
+  assert.equal(f.remote.replies, 1);
+  assert.equal((await chat.deviceSessions())[0].pending, undefined);
+  await chat.resumeClose(sid);
+  assert.equal((await chat.deviceSessions())[0].status, 'closed');
+});
 function fakeServer() {
   const sessions = new Map();
   const wires = [];

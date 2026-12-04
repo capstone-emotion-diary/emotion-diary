@@ -586,7 +586,16 @@ function ChatsStack() {
 }
 
 function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
-  const { lastStyle, start, startPreview, retry } = useConversations();
+  const {
+    lastStyle,
+    start,
+    startPreview,
+    retry,
+    openHistory,
+    historyError,
+    refreshList,
+    conversations: deviceAndPreview,
+  } = useConversations();
   const sample = useContext(ChatSample);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -611,11 +620,19 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
       <ConversationListScreen
         conversations={conversations}
         historyPicker={<ServerHistoryPicker onOpen={setHistory} />}
+        onReload={historyError ? () => void refreshList() : undefined}
         onStartNew={() => {
           setStartError(undefined);
           setSheetOpen(true);
         }}
-        onOpen={(id) => navigation.navigate('Conversation', { id })}
+        onOpen={(id) => {
+          if (
+            Platform.OS === 'android' &&
+            deviceAndPreview.some((c) => c.id === id && !c.preview)
+          )
+            void openHistory(id);
+          navigation.navigate('Conversation', { id });
+        }}
         onResend={(id) => void retry(id)}
         onSettings={openSettings}
         devSample={__DEV__ ? sample : undefined}
@@ -658,9 +675,10 @@ function ConversationListRoute({ navigation }: ChatsProps<'ConversationList'>) {
   );
 }
 
-// 보내기는 이번 실행에서 시작한 진행 중 대화에만 연결한다(개발용 예시·끝난 대화 제외).
+// 기기에서 소유한 진행 중 대화에 전송을 연결한다.
 function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
-  const { conversations, send, retry, sendPreview } = useConversations();
+  const { conversations, send, retry, sendPreview, openHistory, close } =
+    useConversations();
   const conversation = useChatList().find((c) => c.id === route.params.id);
   if (!conversation) return null;
   const mine = conversations.some((c) => c.id === conversation.id);
@@ -668,7 +686,16 @@ function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
   return (
     <ConversationScreen
       conversation={conversation}
+      onLoadHistory={() => void openHistory(conversation.id)}
+      onCloseSession={
+        active && !conversation.preview
+          ? () => void close(conversation.id)
+          : undefined
+      }
       onWrapUp={
+        !conversation.closing &&
+        !conversation.closeError &&
+        !conversation.historyState &&
         active &&
         !conversation.preview &&
         !conversation.processing &&

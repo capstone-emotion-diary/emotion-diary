@@ -34,6 +34,9 @@ export type TurnBody = {
   use_memory: boolean;
 };
 export type Outbox = {
+  // Local review data is kept off the wire.
+  review?: import('../../src/conversation/sendCheck').SentContent;
+  createdAt?: string;
   body: TurnBody;
   bindings: Record<string, Binding>;
   response?: Record<string, unknown>;
@@ -58,6 +61,10 @@ export type ChatState = {
   registryId: string;
   servers: Record<
     string,
-    { creations: Record<string, string>; sessions: Record<string, ChatSession> }
+    {
+      creations: Record<string, string>;
+      pendingCreations?: Partial<Record<ConversationStyle, string>>;
+      sessions: Record<string, ChatSession>;
+    }
   >;
 };

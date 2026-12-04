@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -10,12 +11,17 @@ import {
 
 import type { PreparedSend, SentContent } from './sendCheck';
 import { localId, type LocalConversation, type LocalMessage } from './local';
-import { newRequestId } from './runtime';
+import { Platform } from 'react-native';
+import { loadDeviceHistory, sessionCard } from './deviceHistory';
 import { useAuth } from '../auth/AuthContext';
 import { DEFAULT_STYLE, type ConversationStyle } from './styles';
 
 type ConversationsValue = {
   conversations: LocalConversation[];
+  historyError: boolean;
+  refreshList: () => Promise<void>;
+  openHistory: (id: string) => Promise<void>;
+  close: (id: string) => Promise<void>;
   // 시트를 다시 열면 지난번에 고른 방식이 먼저 선택돼 있다(앱을 껐다 켜면 처음 값).
   lastStyle: ConversationStyle;
   start: (style: ConversationStyle) => Promise<string>;
@@ -29,10 +35,12 @@ type ConversationsValue = {
 const ConversationsContext = createContext<ConversationsValue | null>(null);
 
 export function ConversationsProvider({ children }: { children: ReactNode }) {
-  const { openConversation } = useAuth();
+  const { openConversation, session } = useAuth();
+  const [historyError, setHistoryError] = useState(false);
   const [conversations, setConversations] = useState<LocalConversation[]>([]);
   const [lastStyle, setLastStyle] = useState<ConversationStyle>(DEFAULT_STYLE);
-  const creations = useRef(new Map<ConversationStyle, string>());
+  const recovering = useRef(new Set<string>());
+  const closing = useRef(new Set<string>());
   const pending = useRef(new Map<string, PreparedSend>());
   const sending = useRef(new Set<string>());
 
@@ -64,14 +72,80 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const refreshList = useCallback(async () => {
+    if (!session || Platform.OS !== 'android') return;
+    await openConversation()
+      .then((client) => client.deviceSessions())
+      .then((rows) => {
+        const cards = rows.map(sessionCard).reverse();
+        setHistoryError(false);
+        setConversations((list) => [
+          ...list,
+          ...cards.filter((row) => !list.some((c) => c.id === row.id)),
+        ]);
+      })
+      .catch(() => setHistoryError(true));
+  }, [openConversation, session]);
+  useEffect(() => {
+    void refreshList();
+  }, [refreshList]);
+  const openHistory = useCallback(
+    async (id: string) => {
+      if (recovering.current.has(id) || sending.current.has(id)) return;
+      recovering.current.add(id);
+      update(id, (c) => ({ ...c, historyState: 'loading' }));
+      try {
+        const client = await openConversation();
+        const result = await loadDeviceHistory(client, id);
+        update(id, (c) => ({
+          ...c,
+          messages: result.messages,
+          status: result.status,
+          startedAt: result.startedAt ?? c.startedAt,
+          undated: !result.startedAt && c.undated,
+          lastAt: result.lastAt ?? c.lastAt,
+          historyState: undefined,
+          closeError: result.status === 'closed' ? false : c.closeError,
+          pendingCount: result.pending ? 1 : 0,
+          sendError: result.pending
+            ? '완료를 확인하지 못한 메시지가 있어요. 같은 요청으로 다시 확인할 수 있어요.'
+            : undefined,
+        }));
+        if (!result.pending) pending.current.delete(id);
+      } catch {
+        update(id, (c) => ({ ...c, historyState: 'failed' }));
+      } finally {
+        recovering.current.delete(id);
+      }
+    },
+    [openConversation, update],
+  );
+  const close = useCallback(
+    async (id: string) => {
+      if (closing.current.has(id) || sending.current.has(id)) return;
+      closing.current.add(id);
+      update(id, (c) => ({ ...c, closing: true, closeError: false }));
+      try {
+        const client = await openConversation();
+        await client.resumeClose(id);
+        update(id, (c) => ({
+          ...c,
+          status: 'closed',
+          closing: false,
+          closeError: false,
+        }));
+      } catch {
+        update(id, (c) => ({ ...c, closing: false, closeError: true }));
+      } finally {
+        closing.current.delete(id);
+      }
+    },
+    [openConversation, update],
+  );
   const start = useCallback(
     async (style: ConversationStyle) => {
       const client = await openConversation();
-      // The server may have created the session before a response was lost.
-      const requestId = creations.current.get(style) ?? newRequestId();
-      creations.current.set(style, requestId);
-      const id = await client.create(requestId, style);
-      creations.current.delete(style);
+      const id = await client.startSession(style);
       return add(id, style);
     },
     [add, openConversation],
@@ -131,6 +205,8 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
           id,
           turn.requestId,
           turn.confirmations,
+          true,
+          turn.sentContent,
         );
         const assistant: LocalMessage = {
           id: `${turn.requestId}-reply`,
@@ -184,9 +260,31 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   const retry = useCallback(
     async (id: string) => {
       const turn = pending.current.get(id);
-      if (turn) await send(id, turn);
+      if (turn) {
+        await send(id, turn);
+        return;
+      }
+      if (sending.current.has(id)) return;
+      sending.current.add(id);
+      update(id, (c) => ({ ...c, processing: 'waiting' }));
+      try {
+        const client = await openConversation();
+        const saved = (await client.deviceOutbox(id)).find(
+          (row) => !row.response,
+        );
+        if (saved) await client.send(id, saved.requestId, saved.useMemory);
+      } catch {
+        update(id, (c) => ({
+          ...c,
+          sendError: '답변을 확인하지 못했어요. 다시 시도해 주세요.',
+        }));
+      } finally {
+        sending.current.delete(id);
+        update(id, (c) => ({ ...c, processing: undefined }));
+      }
+      await openHistory(id);
     },
-    [send],
+    [send, openConversation, openHistory, update],
   );
 
   const finishDiary = useCallback(
@@ -203,6 +301,10 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       conversations,
+      historyError,
+      refreshList,
+      openHistory,
+      close,
       lastStyle,
       start,
       send,
@@ -213,6 +315,10 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
     }),
     [
       conversations,
+      historyError,
+      refreshList,
+      openHistory,
+      close,
       lastStyle,
       start,
       send,

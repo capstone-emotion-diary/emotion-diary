@@ -47,6 +47,8 @@ type ConversationScreenProps = {
   onViewSent?: (messageId: string) => void;
   // 서버와 연결되면 넘긴다(05 일기 초안으로 이동). 없으면 준비 중이다.
   onWrapUp?: () => void;
+  onCloseSession?: () => void;
+  onLoadHistory?: () => void;
   // 09 오류 줄의 동작(메시지 고치기·다시 시도). 없으면 준비 중이다.
   onErrorAction?: (messageId: string) => void;
   // 11 위험 내용 안내 카드. 언제 보일지는 부모가 정한다.
@@ -66,6 +68,8 @@ export function ConversationScreen({
   onPreviewSend,
   onViewSent,
   onWrapUp,
+  onCloseSession,
+  onLoadHistory,
   onErrorAction,
   showSafety = false,
   onCloseSafety,
@@ -100,7 +104,9 @@ export function ConversationScreen({
         >
           <View style={styles.dateRow}>
             <Text style={[typography.caption, styles.tertiary]}>
-              {formatDay(conversation.startedAt)}
+              {conversation.undated
+                ? '이전 대화'
+                : formatDay(conversation.startedAt)}
             </Text>
             <Badge tone="neutral" label={info.label} />
           </View>
@@ -128,6 +134,15 @@ export function ConversationScreen({
           {!closed && conversation.processing && (
             <Processing step={conversation.processing} />
           )}
+          {conversation.historyState === 'loading' && (
+            <Text>대화를 불러오는 중이에요.</Text>
+          )}
+          {conversation.historyState === 'failed' && (
+            <Button label="대화 다시 불러오기" onPress={onLoadHistory} />
+          )}
+          {conversation.closeError && (
+            <Text>종료 여부를 확인하지 못했어요. 다시 종료를 눌러 주세요.</Text>
+          )}
           {conversation.sendError && (
             <View style={styles.errorBody}>
               <Text
@@ -151,6 +166,23 @@ export function ConversationScreen({
           </Text>
         ) : (
           <>
+            {onCloseSession && (
+              <Button
+                label={
+                  conversation.closeError
+                    ? '대화 종료 다시 시도'
+                    : '일기 없이 대화 끝내기'
+                }
+                variant="ghost"
+                disabled={Boolean(
+                  conversation.processing ||
+                  conversation.pendingCount ||
+                  conversation.historyState ||
+                  conversation.closing,
+                )}
+                onPress={onCloseSession}
+              />
+            )}
             {hasUserMessage && (
               <View style={styles.wrapUp}>
                 <Button
@@ -168,7 +200,11 @@ export function ConversationScreen({
                 sessionId={conversation.id}
                 onSend={onSend}
                 disabled={Boolean(
-                  conversation.processing || conversation.pendingCount,
+                  conversation.processing ||
+                  conversation.pendingCount ||
+                  conversation.historyState ||
+                  conversation.closing ||
+                  conversation.closeError,
                 )}
               />
             ) : onPreviewSend ? (
