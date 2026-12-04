@@ -18,6 +18,7 @@ class ConversationSettings:
     provider: str = "chat_completions"
     bedrock_region: str = ""
     bedrock_prompt_arn: str = ""
+    bedrock_policy_digest: str = ""
     # 대화 방식별 관리형 프롬프트 버전 ARN. guided는 bedrock_prompt_arn을 쓴다.
     bedrock_prompt_arn_listening: str = ""
     bedrock_prompt_arn_comforting: str = ""
@@ -57,6 +58,9 @@ class ConversationSettings:
                 "CONVERSATION_BEDROCK_OUTPUT_MODE", "prompt"
             ),
             "bedrock_prompt_arn": os.environ.get("CONVERSATION_BEDROCK_PROMPT_ARN", ""),
+            "bedrock_policy_digest": os.environ.get(
+                "CONVERSATION_BEDROCK_POLICY_DIGEST", ""
+            ),
             "bedrock_prompt_arn_listening": os.environ.get(
                 "CONVERSATION_BEDROCK_PROMPT_ARN_LISTENING", ""
             ),

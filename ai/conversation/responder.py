@@ -17,6 +17,7 @@ from .prompts import (
     GROUNDING_POLICY,
     MEMORY_POLICY,
     flow_policy,
+    managed_policy_digest,
 )
 from .protocol import model_output, strict_json
 
@@ -32,9 +33,13 @@ class ConversationResponder:
         settings = self.settings.for_style(style)
         char_limit = reply_char_limit(turns, text, settings.max_reply_chars)
         response_guidance = f"이번 답변의 reply는 공백 포함 최대 {char_limit}자다."
-        # Direct calls already carry these policies in messages_for(). Versioned
-        # Bedrock templates need the current policies in their dynamic variable.
-        if settings.bedrock_prompt_arn:
+        # Older releases may lack the current policies. Keep sending them until
+        # the release matches both the selected version ARN and local policy text.
+        if (
+            settings.bedrock_prompt_arn
+            and settings.bedrock_policy_digest
+            != managed_policy_digest(settings.bedrock_prompt_arn, style)
+        ):
             policies = [flow_policy(style), GROUNDING_POLICY]
             if memories is not None:
                 policies.append(MEMORY_POLICY)
@@ -52,6 +57,7 @@ class ConversationResponder:
             memories,
             emit,
             settings=settings,
+            conversation_style=style,
         )
 
     def compose_diary(self, sources):
@@ -149,6 +155,7 @@ class ConversationResponder:
         *,
         deadline=None,
         settings=None,
+        conversation_style=None,
     ):
         settings = settings or self.settings
         settings.validate_service()
@@ -180,6 +187,7 @@ class ConversationResponder:
                     allowed=allowed,
                     response_guidance=response_guidance,
                     memories=memories,
+                    conversation_style=conversation_style,
                     **({"on_text": preview.feed} if preview else {}),
                 )
             else:

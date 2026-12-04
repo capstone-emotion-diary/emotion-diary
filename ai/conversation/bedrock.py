@@ -1,11 +1,13 @@
 """AWS Converse 연결. 인증은 SDK에 맡기고 오류의 원문은 반환하지 않는다."""
 
 import json
+import logging
 import time
 
 from privmask.protocol import PrivacyError, canonical_json
 
 from .bedrock_retry import BedrockRetryPolicy, outcome_unknown
+from .prompts import policy_for
 
 OUTPUT_SCHEMA = {
     "type": "object",
@@ -22,6 +24,19 @@ OUTPUT_SCHEMA = {
     "required": ["reply", "action"],
     "additionalProperties": False,
 }
+
+
+def _log_usage(metadata):
+    usage = metadata.get("usage", {})
+    logging.getLogger("uvicorn.error").info(
+        "bedrock_usage input_tokens=%s output_tokens=%s cache_write_tokens=%s "
+        "cache_read_tokens=%s latency_ms=%s",
+        usage.get("inputTokens"),
+        usage.get("outputTokens"),
+        usage.get("cacheWriteInputTokens", 0),
+        usage.get("cacheReadInputTokens", 0),
+        metadata.get("metrics", {}).get("latencyMs"),
+    )
 
 
 def _stream_text(stream, on_text, deadline):
@@ -55,6 +70,7 @@ def _stream_text(stream, on_text, deadline):
                 stop = event["messageStop"]["stopReason"]
                 continue
             elif "metadata" in event:
+                _log_usage(event["metadata"])
                 continue
             raise PrivacyError("invalid_model_response", stage="generation")
     except (BotoCoreError, ClientError, OSError):
@@ -71,8 +87,30 @@ def _stream_text(stream, on_text, deadline):
     return "".join(parts)
 
 
+def _direct_system(model_id, system, conversation_style):
+    # Other direct models may reject cachePoint. The app defaults to Sonnet 4.6.
+    if conversation_style is not None and model_id.endswith(
+        "anthropic.claude-sonnet-4-6"
+    ):
+        policy = policy_for(conversation_style)
+        if system.startswith(policy + "\n"):
+            return [
+                {"text": policy},
+                {"cachePoint": {"type": "default"}},
+                {"text": system[len(policy) :]},
+            ]
+    return [{"text": system}]
+
+
 def converse(
-    settings, messages, *, allowed=(), response_guidance="", memories=None, on_text=None
+    settings,
+    messages,
+    *,
+    allowed=(),
+    response_guidance="",
+    memories=None,
+    conversation_style=None,
+    on_text=None,
 ):
     if not settings.bedrock_region or not settings.model_identifier:
         raise PrivacyError("conversation_model_not_configured")
@@ -129,7 +167,11 @@ def converse(
                         "text": memory_context(memories or [])
                     }
             else:
-                body["system"] = [{"text": messages[0]["content"]}]
+                body["system"] = _direct_system(
+                    settings.model_identifier,
+                    messages[0]["content"],
+                    conversation_style,
+                )
                 body["inferenceConfig"] = {"maxTokens": settings.max_output_tokens}
             if settings.bedrock_output_mode == "json_schema":
                 body["outputConfig"] = {
@@ -149,7 +191,9 @@ def converse(
             if on_text is not None:
                 stream = client.converse_stream(**body)["stream"]
                 return _stream_text(stream, on_text, deadline)
-            return client.converse(**body)
+            response = client.converse(**body)
+            _log_usage(response)
+            return response
         except (BotoCoreError, ClientError) as exc:
             if outcome_unknown(exc):
                 raise PrivacyError(

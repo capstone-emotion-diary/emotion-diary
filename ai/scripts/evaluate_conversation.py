@@ -166,6 +166,7 @@ def run(args, directory):
         provider="bedrock",
         bedrock_region=args.region,
         bedrock_prompt_arn=release.get("promptVersionArn", ""),
+        bedrock_policy_digest=release.get("policyDigest", ""),
         model_name=args.model or "",
         bedrock_prompt_memory_context=True,
         bedrock_output_mode="json_schema",

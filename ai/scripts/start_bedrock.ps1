@@ -68,21 +68,24 @@ if ($DirectModel) {
     $env:CONVERSATION_BEDROCK_PROMPT_ARN = ''
     $env:CONVERSATION_MODEL_NAME = $ModelId
 } else {
-    if (-not $PromptVersionArn) {
-        $releaseFile = if ($ProfileName -eq 'capstone-management-9101') {
-            'prompt-release-9101-dev.json'
-        } else {
-            'prompt-release-dev.json'
-        }
-        $releasePath = Join-Path $aiDirectory "runtime\bedrock\$releaseFile"
-        if (-not (Test-Path -LiteralPath $releasePath)) {
-            throw 'PromptVersionArn을 지정하거나 프롬프트 동기화로 로컬 release 파일을 만드세요.'
-        }
+    $releaseFile = if ($ProfileName -eq 'capstone-management-9101') {
+        'prompt-release-9101-dev.json'
+    } else {
+        'prompt-release-dev.json'
+    }
+    $releasePath = Join-Path $aiDirectory "runtime\bedrock\$releaseFile"
+    if (Test-Path -LiteralPath $releasePath) {
         $release = Get-Content -Raw -LiteralPath $releasePath | ConvertFrom-Json
-        $PromptVersionArn = $release.promptVersionArn
-        if ($release.supportsMemoryContext) {
-            $env:CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT = 'true'
+        if (-not $PromptVersionArn -or $PromptVersionArn -ceq $release.promptVersionArn) {
+            $PromptVersionArn = $release.promptVersionArn
+            $env:CONVERSATION_BEDROCK_POLICY_DIGEST = [string]$release.policyDigest
+            if ($release.supportsMemoryContext) {
+                $env:CONVERSATION_BEDROCK_PROMPT_MEMORY_CONTEXT = 'true'
+            }
         }
+    }
+    if (-not $PromptVersionArn) {
+        throw 'PromptVersionArn을 지정하거나 프롬프트 동기화로 로컬 release 파일을 만드세요.'
     }
     $promptArnPattern = '^arn:aws(?:-cn|-us-gov)?:bedrock:([a-z0-9-]+):[0-9]{12}:prompt/[A-Za-z0-9]{10}:[1-9][0-9]{0,4}$'
     if ($PromptVersionArn -notmatch $promptArnPattern -or $Matches[1] -ne $Region) {

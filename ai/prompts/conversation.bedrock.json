@@ -1,5 +1,6 @@
 {
   "variantName": "DiaryConversation",
   "modelId": "au.anthropic.claude-sonnet-4-6",
-  "maxTokens": 1024
+  "maxTokens": 1024,
+  "cachePolicyPrefix": true
 }

@@ -10,6 +10,14 @@ from botocore.stub import Stubber
 
 from conversation.bedrock import OUTPUT_SCHEMA, converse
 from conversation.config import ConversationSettings
+from conversation.prompts import (
+    GROUNDING_POLICY,
+    MEMORY_POLICY,
+    STYLES,
+    managed_policy_digest,
+    messages_for,
+    policy_for,
+)
 from conversation.responder import ConversationResponder
 from privmask.protocol import PrivacyError, canonical_json
 
@@ -129,6 +137,36 @@ class ManagedPromptTest(unittest.TestCase):
             },
         )
 
+    def test_direct_model_caches_only_the_selected_style_policy(self):
+        model = "au.anthropic.claude-sonnet-4-6"
+        allowed_token = "[PERSON_001]"
+        for style in STYLES:
+            with self.subTest(style=style):
+                messages = messages_for([], "첫 발화", {allowed_token}, [], style)
+                system = messages[0]["content"]
+                policy = policy_for(style)
+                suffix = system.removeprefix(policy)
+                self.assertIn(allowed_token, suffix)
+                self.assertIn("과거 기록 데이터", suffix)
+                self.invoke_stubbed(
+                    self.settings(bedrock_prompt_arn="", model_name=model),
+                    messages,
+                    {
+                        "modelId": model,
+                        "messages": [
+                            {"role": "user", "content": [{"text": "첫 발화"}]}
+                        ],
+                        "system": [
+                            {"text": policy},
+                            {"cachePoint": {"type": "default"}},
+                            {"text": suffix},
+                        ],
+                        "inferenceConfig": {"maxTokens": 1024},
+                        "outputConfig": self.schema(),
+                    },
+                    conversation_style=style,
+                )
+
     def test_unversioned_draft_and_cross_region_prompt_are_rejected(self):
         invalid = [
             ARN.rsplit(":", 1)[0],
@@ -155,7 +193,31 @@ class ManagedPromptTest(unittest.TestCase):
             self.assertEqual(settings.model_identifier, ARN)
             self.assertEqual(settings.model_name, "")
 
-    def test_output_repair_passes_guidance_without_failed_response(self):
+    def test_only_matching_version_and_style_omit_redundant_policies(self):
+        self.assert_policy_in_guidance("", expected=True)
+        self.assert_policy_in_guidance(
+            managed_policy_digest(ARN + "0", "guided"), expected=True
+        )
+        self.assert_policy_in_guidance(
+            managed_policy_digest(ARN, "listening"), expected=True
+        )
+        self.assert_policy_in_guidance(
+            managed_policy_digest(ARN, "guided"), expected=False
+        )
+
+    def assert_policy_in_guidance(self, digest, expected):
+        settings = self.settings(bedrock_policy_digest=digest)
+        with patch(
+            "conversation.responder.converse",
+            return_value='{"reply":"반가워요.","action":"respond"}',
+        ) as invoke:
+            ConversationResponder(settings).respond([], "안녕", set(), memories=[])
+        guidance = invoke.call_args.kwargs["response_guidance"]
+        self.assertIn("최대", guidance)
+        self.assertEqual(GROUNDING_POLICY in guidance, expected)
+        self.assertEqual(MEMORY_POLICY in guidance, expected)
+
+    def test_output_repair_preserves_guidance_without_failed_response(self):
         with patch(
             "conversation.responder.converse",
             side_effect=[
