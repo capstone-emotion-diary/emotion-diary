@@ -5,7 +5,8 @@ import {
   useFonts,
 } from '@expo-google-fonts/noto-sans-kr';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { DeviceEventEmitter, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
@@ -37,6 +38,17 @@ export default function App() {
 
 function AccountWorkspace() {
   const { ready, session } = useAuth();
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(
+      'identityDirectoryErased',
+      (account: string) => {
+        if (session?.kind === 'account' && session.user.id === account)
+          setRevision((value) => value + 1);
+      },
+    );
+    return () => subscription.remove();
+  }, [session]);
   if (!ready) return <View style={styles.loading} />;
   const accountKey =
     session?.kind === 'account'
@@ -44,7 +56,7 @@ function AccountWorkspace() {
       : (session?.kind ?? 'signed-out');
   return (
     <SettingsProvider
-      key={accountKey}
+      key={accountKey + ':' + revision}
       accountScope={session?.kind === 'account' ? accountKey : undefined}
     >
       <ConversationsProvider>

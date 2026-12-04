@@ -10,7 +10,13 @@ import {
 import { Platform } from 'react-native';
 
 import { assertMaskedContacts } from '../../modules/local-identity/pipeline';
-import type { Payload } from '../../modules/local-identity/pipeline-types';
+import type {
+  Payload,
+  RecoveredNames,
+} from '../../modules/local-identity/pipeline-types';
+import { recoveredDiary } from '../../modules/local-identity/recovery';
+import { conversationNative } from '../../modules/local-identity';
+import { nativeStorage } from '../../modules/local-identity/background';
 import { useAuth } from '../auth/AuthContext';
 import { localId } from '../conversation/local';
 import {
@@ -149,10 +155,22 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
         : Promise.resolve(undefined),
     [openConversation],
   );
+  const readRecovery = useCallback(async () => {
+    if (session?.kind !== 'account' || Platform.OS !== 'android') return [];
+    try {
+      return (
+        (await nativeStorage(conversationNative()).read(session.user.id)).state
+          .recoveredNames ?? []
+      );
+    } catch {
+      return [];
+    }
+  }, [session]);
   const materialize = useCallback(
     async (
       row: ArchiveRow,
       device: Awaited<ReturnType<typeof openDevice>>,
+      records?: RecoveredNames[],
     ): Promise<ArchivedDiary> => {
       const local = await device
         ?.restoreArchivedDiary(
@@ -164,6 +182,19 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
           row.allowed_entity_refs,
         )
         .catch(() => undefined);
+      const backup =
+        !local?.complete && session?.kind === 'account'
+          ? recoveredDiary(
+              records ?? (await readRecovery()),
+              {
+                account: session.user.id,
+                authority: session.serviceServer,
+                server: session.server,
+              },
+              row,
+            )
+          : undefined;
+      const display = backup?.complete || !local ? (backup ?? local) : local;
       const complete = local?.complete === true;
       return {
         row,
@@ -173,14 +204,15 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
         entry: {
           id: row.session_id,
           date: new Date(row.started_at ?? row.created_at),
-          title: local?.title ?? row.masked_title ?? undefined,
-          body: local?.body ?? row.masked_text,
+          title: display?.title ?? row.masked_title ?? undefined,
+          body: display?.body ?? row.masked_text,
           status: row.status,
           mood: row.mood ?? null,
           sourceCount: row.source_request_ids.length,
-          partialNativeRestore: !!local && !complete,
+          recoveredNames: !!backup && display === backup,
+          partialNativeRestore: !!display && !display.complete,
           restored:
-            local?.restored.map((span) => ({
+            display?.restored.map((span) => ({
               start: span.start,
               end: span.end,
               sentAs: span.token,
@@ -189,7 +221,7 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
         },
       };
     },
-    [],
+    [readRecovery, session],
   );
 
   const refresh = useCallback(async () => {
@@ -199,8 +231,9 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
     const rows = (response as { entries?: unknown })?.entries;
     if (!Array.isArray(rows)) throw new Error('invalid_diary_archive');
     const device = rows.length ? await openDevice() : undefined;
+    const records = rows.length ? await readRecovery() : [];
     const next = await Promise.all(
-      rows.map((row) => materialize(parseRow(row), device)),
+      rows.map((row) => materialize(parseRow(row), device, records)),
     );
     if (current === version.current && !mutation.current) {
       const keys = new Set(next.map(({ row }) => row.session_id));
@@ -209,7 +242,7 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
       setDiaries(next);
       setLoaded(true);
     }
-  }, [materialize, openDevice, rememberDeleted, request]);
+  }, [materialize, openDevice, readRecovery, rememberDeleted, request]);
 
   const refreshEntry = useCallback(
     async (id: string) => {

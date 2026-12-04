@@ -58,5 +58,17 @@ class IdentityMemory(context: Context) : AutoCloseable {
         database.execSQL("DELETE FROM vectors WHERE scope=? AND rowid NOT IN (SELECT rowid FROM vectors WHERE scope=? ORDER BY rowid DESC LIMIT 2048)", arrayOf(value, value))
     }
 
+    fun erase(value: String, emptyState: String) = synchronized(gate) {
+        scope(value)
+        database.beginTransaction()
+        try {
+            database.execSQL("INSERT OR IGNORE INTO memory VALUES (?,0,?)", arrayOf(value, emptyState))
+            // Preserve a monotonic revision so a write prepared before erasure cannot pass CAS.
+            database.execSQL("UPDATE memory SET revision=revision+1,state=? WHERE scope=?", arrayOf(emptyState, value))
+            database.execSQL("DELETE FROM vectors WHERE scope=?", arrayOf(value))
+            database.setTransactionSuccessful()
+        } finally { database.endTransaction() }
+    }
+
     override fun close() = synchronized(gate) { database.close() }
 }
