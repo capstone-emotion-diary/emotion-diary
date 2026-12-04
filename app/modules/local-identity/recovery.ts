@@ -50,11 +50,7 @@ export function exportNames(state: MemoryState, owner: RecoveryOwner) {
     const entities = new Map(state.entities.map((e) => [e.id, e]));
     for (const [sessionId, session] of Object.entries(sessions)) {
       const names: Record<string, string> = {};
-      const used = new Set(
-        Object.values(session.diaries ?? {}).flatMap((snapshot) =>
-          Object.keys(snapshot),
-        ),
-      );
+      const used = new Set<string>();
       for (const sent of Object.values(session.outbox)) {
         if (!sent.response) continue;
         const reply =
@@ -66,12 +62,24 @@ export function exportNames(state: MemoryState, owner: RecoveryOwner) {
         ) ?? [])
           used.add(mark);
       }
-      for (const [mark, binding] of Object.entries(session.bindings)) {
-        if (!used.has(mark)) continue;
-        const entity = entities.get(binding.entityId);
-        if (!entity || entity.token !== mark)
-          throw new Error('invalid_backup_binding');
-        names[mark] = binding.canonical;
+      const sentBindings = Object.fromEntries(
+        Object.entries(session.bindings).filter(([mark]) => used.has(mark)),
+      );
+      const snapshots = [
+        sentBindings,
+        ...Object.values(session.diaries ?? {}),
+        session.confirmedDiary?.bindings ?? {},
+        session.confirmedDiary?.displayBindings ?? {},
+      ];
+      for (const snapshot of snapshots) {
+        for (const [mark, binding] of Object.entries(snapshot)) {
+          const entity = entities.get(binding.entityId);
+          if (!entity || entity.token !== mark)
+            throw new Error('invalid_backup_binding');
+          if (Object.hasOwn(names, mark) && names[mark] !== binding.canonical)
+            throw new Error('backup_binding_conflict');
+          names[mark] = binding.canonical;
+        }
       }
       if (Object.keys(names).length)
         entries.push({
