@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import test from 'node:test';
+import { exportNames } from '../modules/local-identity/recovery.ts';
 import { storage, pipeline } from './support/background.mjs';
 import {
   reviewSensitive,
@@ -759,7 +760,7 @@ test('archive restores known names without changing memory bindings for an incom
   const known = await f.mask.register('user-a', 'PERSON', '합성나래');
   assert.equal(known.token, '[PERSON_002]');
 
-  const { chat } = f.reopen();
+  const { chat, mask } = f.reopen();
   const body = '🎵[PERSON_003]에게 얘기를 듣고 [PERSON_002]와 연습했다.';
   const title = '[PERSON_002]의 기록과 [PERSON_004]';
   const knownRef = { type: 'PERSON', token: known.token };
@@ -813,6 +814,27 @@ test('archive restores known names without changing memory bindings for an incom
   );
   assert.equal(full.complete, true);
   assert.deepEqual(Object.keys(await bindings()), ['[PERSON_002]']);
+
+  const titleOnly = await mask.register('user-a', 'PERSON', '합성두리');
+  const owner = {
+    account: 'user-a',
+    authority: 'https://account.test',
+    server: 'https://conversation.example',
+  };
+  await chat.restoreArchivedDiary(
+    sid,
+    registry,
+    confirmed.entry_id,
+    '연습했다.',
+    titleOnly.token + '의 일기',
+    [{ type: 'PERSON', token: titleOnly.token }],
+  );
+  assert.deepEqual(await bindings(), {});
+  const backup = JSON.parse(exportNames((await f.read()).state, owner));
+  assert.equal(
+    backup.entries.find((row) => row.sessionId === sid).names[titleOnly.token],
+    '합성두리',
+  );
 });
 
 test('an AI generation request refuses an extractive or unknown result', async (t) => {
