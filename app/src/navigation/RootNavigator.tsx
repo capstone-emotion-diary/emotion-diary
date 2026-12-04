@@ -292,36 +292,31 @@ function DiaryHomeRoute({ navigation, route }: DiariesProps<'DiaryHome'>) {
   const { refresh: refreshArchive } = useDiaryArchive();
   const { openConversation, session } = useAuth();
   const account = session?.kind === 'account';
-  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      setError(false);
-      const native =
-        Platform.OS === 'android'
-          ? openConversation().then((client) => {
-              if (active) return refresh(client);
-            })
-          : Promise.resolve();
-      const lists = account
-        ? Promise.all([refreshArchive(), native.catch(() => {})])
-        : native;
-      void lists.catch(() => {
-        if (active) setError(true);
-      });
-      return () => {
-        active = false;
-      };
-    }, [account, attempt, openConversation, refresh, refreshArchive]),
-  );
+  const loadDiaries = useCallback(() => {
+    let active = true;
+    setError(false);
+    const native =
+      Platform.OS === 'android'
+        ? openConversation().then((client) => {
+            if (active) return refresh(client);
+          })
+        : Promise.resolve();
+    const lists = account
+      ? Promise.all([refreshArchive(), native.catch(() => {})])
+      : native;
+    void lists.catch(() => {
+      if (active) setError(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [account, openConversation, refresh, refreshArchive]);
+  useFocusEffect(loadDiaries);
   return (
     <>
       {error && (
-        <Button
-          label="일기 목록 다시 불러오기"
-          onPress={() => setAttempt((n) => n + 1)}
-        />
+        <Button label="일기 목록 다시 불러오기" onPress={loadDiaries} />
       )}
       <DiaryHomeScreen
         entries={useDiaries(route.params?.savedId)}
