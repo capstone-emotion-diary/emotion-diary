@@ -41,6 +41,15 @@ export async function prepareSendReview(
     detectionFailed = true;
   }
 
+  return reviewFromSpans(text, spans, detectionFailed);
+}
+
+export function reviewFromSpans(
+  text: string,
+  spans: Span[],
+  detectionFailed = false,
+): SendReview {
+  const points = Array.from(text);
   const content: SentContent = { parts: [], items: [] };
   let cursor = 0;
   let needsReview = detectionFailed;

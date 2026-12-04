@@ -16,6 +16,9 @@ type ConversationStyleSheetProps = {
   visible: boolean;
   // 지난번에 고른 방식. 시트를 열 때 먼저 선택돼 있다.
   initialStyle: ConversationStyle;
+  starting: boolean;
+  error?: string;
+  preview: boolean;
   onCancel: () => void;
   onStart: (style: ConversationStyle) => void;
 };
@@ -23,9 +26,8 @@ type ConversationStyleSheetProps = {
 // 01-0 대화 방식 선택: 10 대화 목록의 "새 대화 시작"에서 아래로부터 올라오는 시트.
 export function ConversationStyleSheet({
   visible,
-  initialStyle,
   onCancel,
-  onStart,
+  ...props
 }: ConversationStyleSheetProps) {
   return (
     <Modal
@@ -36,19 +38,16 @@ export function ConversationStyleSheet({
       onRequestClose={onCancel}
     >
       {/* 열 때마다 새로 그려 지난번 선택으로 다시 시작한다. */}
-      {visible && (
-        <SheetBody
-          initialStyle={initialStyle}
-          onCancel={onCancel}
-          onStart={onStart}
-        />
-      )}
+      {visible && <SheetBody {...props} onCancel={onCancel} />}
     </Modal>
   );
 }
 
 function SheetBody({
   initialStyle,
+  starting,
+  error,
+  preview,
   onCancel,
   onStart,
 }: Omit<ConversationStyleSheetProps, 'visible'>) {
@@ -61,6 +60,7 @@ function SheetBody({
         accessibilityRole="button"
         accessibilityLabel="닫기"
         style={styles.scrim}
+        disabled={starting}
         onPress={onCancel}
       />
       <View style={[styles.sheet, { paddingBottom: 24 + insets.bottom }]}>
@@ -87,7 +87,9 @@ function SheetBody({
               description={item.description}
               Icon={item.Icon}
               selected={selected === item.key}
-              onPress={() => setSelected(item.key)}
+              onPress={() => {
+                if (!starting) setSelected(item.key);
+              }}
             />
           ))}
         </View>
@@ -97,15 +99,30 @@ function SheetBody({
             {'대화 중에도 “그냥 들어줘”, “질문해 줘”처럼\n말로 바꿀 수 있어요.'}
           </Text>
         </View>
+        {preview && (
+          <Text style={[typography.caption, styles.subtitle]}>
+            웹 개발 미리보기 · 메시지는 이 기기에만 표시돼요.
+          </Text>
+        )}
+        {error && (
+          <Text
+            accessibilityRole="alert"
+            style={[typography.caption, styles.error]}
+          >
+            {error}
+          </Text>
+        )}
         <View style={styles.actions}>
           <Button
             variant="secondary"
             label="취소"
+            disabled={starting}
             onPress={onCancel}
             style={styles.cancel}
           />
           <Button
-            label="이 방식으로 시작"
+            label={starting ? '대화 시작 중…' : '이 방식으로 시작'}
+            disabled={starting}
             onPress={() => onStart(selected)}
             style={styles.start}
           />
@@ -149,6 +166,9 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: colors.textSecondary,
+  },
+  error: {
+    color: colors.statusDanger,
   },
   options: {
     gap: 8,

@@ -28,7 +28,7 @@ import {
   type LocalConversation,
   type LocalMessage,
 } from '../conversation/local';
-import type { SentContent } from '../conversation/sendCheck';
+import type { PreparedSend, SentContent } from '../conversation/sendCheck';
 import { errorView } from '../conversation/errors';
 import { styleInfo } from '../conversation/styles';
 import { keepAll } from '../theme/text';
@@ -40,7 +40,9 @@ type ConversationScreenProps = {
   onBack: () => void;
   onSettings: () => void;
   // 없으면 입력창 대신 안내를 보여준다(끝난 대화·개발용 예시).
-  onSend?: (content: SentContent) => void;
+  onSend?: (turn: PreparedSend) => Promise<void>;
+  onRetry?: () => void;
+  onPreviewSend?: (content: SentContent) => void;
   // 03 시트를 열 때 선택한 말풍선의 ID를 넘긴다.
   onViewSent?: (messageId: string) => void;
   // 서버와 연결되면 넘긴다(05 일기 초안으로 이동). 없으면 준비 중이다.
@@ -53,7 +55,6 @@ type ConversationScreenProps = {
 };
 
 // 01 대화 (F1): 날짜 옆 배지로 이 대화의 방식을 보여 준다.
-// 서버 연결 전이라 지금은 보낸 말만 쌓이고 AI 답변·처리 단계·기억 사용 표시는 오지 않는다.
 // 끝난 대화(status: closed)는 입력창 없이 읽기만 한다.
 export function ConversationScreen({
   conversation,
@@ -61,6 +62,8 @@ export function ConversationScreen({
   onBack,
   onSettings,
   onSend,
+  onRetry,
+  onPreviewSend,
   onViewSent,
   onWrapUp,
   onErrorAction,
@@ -101,6 +104,11 @@ export function ConversationScreen({
             </Text>
             <Badge tone="neutral" label={info.label} />
           </View>
+          {conversation.preview && (
+            <Text style={[typography.caption, styles.tertiary]}>
+              웹 개발 미리보기 · 메시지는 이 기기에만 표시돼요.
+            </Text>
+          )}
           {!serverHistory && <ChatBubble hug from="ai" text={info.greeting} />}
           {conversation.messages.map((message) => (
             <Message
@@ -119,6 +127,17 @@ export function ConversationScreen({
           )}
           {!closed && conversation.processing && (
             <Processing step={conversation.processing} />
+          )}
+          {conversation.sendError && (
+            <View style={styles.errorBody}>
+              <Text
+                accessibilityRole="alert"
+                style={[typography.caption, styles.danger]}
+              >
+                {conversation.sendError}
+              </Text>
+              <Button label="다시 시도" variant="secondary" onPress={onRetry} />
+            </View>
           )}
         </ScrollView>
 
@@ -145,7 +164,15 @@ export function ConversationScreen({
               </View>
             )}
             {onSend ? (
-              <Composer onSend={onSend} />
+              <Composer
+                sessionId={conversation.id}
+                onSend={onSend}
+                disabled={Boolean(
+                  conversation.processing || conversation.pendingCount,
+                )}
+              />
+            ) : onPreviewSend ? (
+              <Composer onPreviewSend={onPreviewSend} />
             ) : (
               <Text style={[typography.caption, styles.notice]}>
                 개발용 예시 대화에는 보낼 수 없어요.
@@ -174,7 +201,7 @@ export function ConversationScreen({
         <SentContentSheet
           key={viewingId}
           visible
-          localReview
+          localReview={conversation.preview}
           {...content}
           onClose={() => setViewingId(undefined)}
         />
