@@ -23,6 +23,11 @@ services:
       context: ./backend
     environment:
       SPRING_PROFILES_ACTIVE: local
+      AUTH_ISSUER: ${AUTH_ISSUER:-emotion-diary-accounts}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-emotion-diary-ai}
+      AUTH_SIGNING_KEY_ID: ${AUTH_SIGNING_KEY_ID:-account-v1}
+      AUTH_ADDITIONAL_KEY_IDS: ${AUTH_ADDITIONAL_KEY_IDS:-}
+      AUTH_ALLOWED_ORIGINS: ${AUTH_ALLOWED_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081}
       AI_BASE_URL: http://ai:8000
       AI_CONNECT_TIMEOUT: ${AI_CONNECT_TIMEOUT:-2s}
       AI_READ_TIMEOUT: ${AI_READ_TIMEOUT:-3s}
@@ -44,6 +49,10 @@ services:
         INSTALL_PRIVACY_MODELS: ${PRIVMASK_INSTALL_MODELS:-false}
     environment:
       PRIVMASK_SERVER_TOKEN: ${PRIVMASK_SERVER_TOKEN:-}
+      AUTH_JWKS_URL: http://backend:8080/.well-known/jwks.json
+      AUTH_ISSUER: ${AUTH_ISSUER:-emotion-diary-accounts}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-emotion-diary-ai}
+      AUTH_ALLOWED_ORIGINS: ${AUTH_ALLOWED_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081}
       PRIVMASK_SERVER_SCOPE: ${PRIVMASK_SERVER_SCOPE:-demo}
       PRIVMASK_MEMORY_DB: /app/data/privacy/memory.sqlite3
       PRIVMASK_E5_DIR: ${PRIVMASK_E5_DIR:-}

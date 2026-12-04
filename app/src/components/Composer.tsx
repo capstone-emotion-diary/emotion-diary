@@ -1,3 +1,4 @@
+import { useAuth } from '../auth/AuthContext';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
@@ -33,7 +34,7 @@ import {
   pendingIdentity,
   type ReviewedTurn,
 } from '../conversation/reviewedTurn';
-import { getConversationClient, newRequestId } from '../conversation/runtime';
+import { newRequestId } from '../conversation/runtime';
 import { MessageReview } from './MessageReview';
 import { WhoCheckSheet } from './WhoCheckSheet';
 import SendIcon from '../assets/icons/send.svg';
@@ -68,6 +69,7 @@ type IdentityReview = {
 export function Composer(props: ComposerProps) {
   const { placeholder = '오늘 있었던 일을 들려주세요', disabled } = props;
   const [text, setText] = useState('');
+  const { openConversation } = useAuth();
   const { reviewMode } = useSettings();
   const [review, setReview] = useState<Draft>();
   const [identity, setIdentity] = useState<IdentityReview>();
@@ -187,7 +189,7 @@ export function Composer(props: ComposerProps) {
       if (props.onPreviewSend) {
         draft = await prepareSendReview(text);
       } else {
-        const client = await getConversationClient();
+        const client = await openConversation();
         if (!active()) return;
         const prepared = await client.prepare(
           props.sessionId,

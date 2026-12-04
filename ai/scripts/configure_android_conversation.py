@@ -16,21 +16,8 @@ PACKAGE = "com.capstone.emotiondiary"
 EMBEDDINGS = ("e5.onnx", "e5-normalizer.model", "e5-tokenizer.model")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--models-dir", type=Path, default=Path("runtime/android-models")
-    )
-    parser.add_argument("--server", default="http://127.0.0.1:8000")
-    parser.add_argument(
-        "--scope", default=os.environ.get("CONVERSATION_SERVER_SCOPE", "demo")
-    )
-    parser.add_argument("--serial")
-    args = parser.parse_args()
-    token = os.environ.get("CONVERSATION_SERVER_TOKEN", "").strip()
-    if len(token) < 16:
-        parser.error("Set CONVERSATION_SERVER_TOKEN for the development server.")
-    url = urlsplit(args.server)
+def server_origin(value):
+    url = urlsplit(value)
     local = url.hostname in {"localhost", "127.0.0.1", "::1"}
     if (
         not url.hostname
@@ -41,7 +28,31 @@ def main():
         or url.path not in ("", "/")
         or not (url.scheme == "https" or (local and url.scheme == "http"))
     ):
-        parser.error("Use the server's HTTPS origin or a loopback HTTP origin.")
+        raise argparse.ArgumentTypeError(
+            "Use an HTTPS origin or a loopback HTTP origin."
+        )
+    return value.rstrip("/")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--models-dir", type=Path, default=Path("runtime/android-models")
+    )
+    parser.add_argument("--server", type=server_origin, default="http://127.0.0.1:8000")
+    parser.add_argument(
+        "--service-server", type=server_origin, default="http://127.0.0.1:8080"
+    )
+    parser.add_argument(
+        "--scope", default=os.environ.get("CONVERSATION_SERVER_SCOPE", "demo")
+    )
+    parser.add_argument("--serial")
+    args = parser.parse_args()
+    token = os.environ.get("CONVERSATION_SERVER_TOKEN", "").strip()
+    if token and len(token) < 16:
+        parser.error(
+            "A configured demo server token must contain at least 16 characters."
+        )
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", args.scope):
         parser.error("Invalid conversation scope.")
     files = json.loads((args.models_dir / "manifest.json").read_text(encoding="utf-8"))[
@@ -53,8 +64,8 @@ def main():
             parser.error(f"Model checksum mismatch: {name}")
     config = {
         "server": args.server,
-        "scope": args.scope,
-        "token": token,
+        "service_server": args.service_server,
+        **({"scope": args.scope, "token": token} if token else {}),
         "models": {
             "qwenFilename": "qwen.gguf",
             "qwenSha256": files["qwen.gguf"],

@@ -45,11 +45,17 @@ class ConversationSettings:
     memory_sqlite_binary: bool = True
     memory_min_similarity: float = 0.84
     configuration_error: bool = False
+    auth_jwks_url: str = ""
+    auth_issuer: str = "emotion-diary-accounts"
+    auth_audience: str = "emotion-diary-ai"
 
     @classmethod
     def from_environment(cls):
         memory_device = os.environ.get("CONVERSATION_MEMORY_E5_DEVICE", "cpu")
         values = {
+            "auth_jwks_url": os.environ.get("AUTH_JWKS_URL", ""),
+            "auth_issuer": os.environ.get("AUTH_ISSUER", "emotion-diary-accounts"),
+            "auth_audience": os.environ.get("AUTH_AUDIENCE", "emotion-diary-ai"),
             "provider": os.environ.get("CONVERSATION_PROVIDER", "chat_completions"),
             "bedrock_region": os.environ.get("CONVERSATION_BEDROCK_REGION")
             or os.environ.get("AWS_REGION")
@@ -72,7 +78,11 @@ class ConversationSettings:
             )
             == "true",
             "server_token": os.environ.get("CONVERSATION_SERVER_TOKEN")
-            or os.environ.get("PRIVMASK_SERVER_TOKEN", ""),
+            or (
+                ""
+                if os.environ.get("AUTH_JWKS_URL")
+                else os.environ.get("PRIVMASK_SERVER_TOKEN", "")
+            ),
             "scope": os.environ.get("CONVERSATION_SERVER_SCOPE")
             or os.environ.get("PRIVMASK_SERVER_SCOPE", "demo"),
             "database": os.environ.get("CONVERSATION_DB_PATH")
@@ -155,7 +165,11 @@ class ConversationSettings:
         return cls(**values)
 
     def validate_service(self):
-        if self.configuration_error or len(self.server_token) < 16 or not self.database:
+        if (
+            self.configuration_error
+            or not self.database
+            or not (len(self.server_token) >= 16 or self.auth_jwks_url)
+        ):
             raise PrivacyError("conversation_not_configured")
         if self.provider == "bedrock" and self.bedrock_prompt_arn:
             # guided ARN은 필수, 방식별 ARN은 설정한 것만 검사한다.

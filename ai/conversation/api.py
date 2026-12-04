@@ -13,6 +13,7 @@ from starlette.requests import ClientDisconnect
 
 from privmask.protocol import PrivacyError, valid_id
 
+from .account_tokens import AccountTokens
 from .config import ConversationSettings
 from .diary import DiaryService
 from .memory import LazyConversationMemory
@@ -25,6 +26,7 @@ from .store import ConversationStore
 class ConversationRuntime:
     def __init__(self, settings: ConversationSettings):
         self.settings = settings
+        self.accounts = AccountTokens(settings) if settings.auth_jwks_url else None
         self._service = None
         self._lock = threading.Lock()
         self.streaming_turns = set()
@@ -32,13 +34,20 @@ class ConversationRuntime:
     def authenticate(self, header):
         self.settings.validate_service()
         expected = ("Bearer " + self.settings.server_token).encode("utf-8")
-        if not hmac.compare_digest(header.encode("utf-8"), expected):
-            raise PrivacyError("unauthorized")
+        if len(self.settings.server_token) >= 16 and hmac.compare_digest(
+            header.encode("utf-8"), expected
+        ):
+            scope = valid_id(self.settings.scope)
+            if scope.startswith("account_"):
+                raise PrivacyError("conversation_not_configured")
+            return scope
+        if self.accounts:
+            return self.accounts.scope(header)
+        raise PrivacyError("unauthorized")
 
     def service(self):
         with self._lock:
             if self._service is None:
-                valid_id(self.settings.scope)
                 store = ConversationStore(self.settings.database)
                 self._service = ConversationService(
                     store,
@@ -50,9 +59,14 @@ class ConversationRuntime:
                 )
             return self._service
 
-    def dispatch(self, operation, session_id, body):
+    def require_session(self, scope, session_id):
+        store = self.service().store
+        with store.transaction() as db:
+            store.session_row(db, scope, session_id)
+
+    def dispatch(self, operation, session_id, body, *, scope=None):
         service = self.service()
-        scope = self.settings.scope
+        scope = self.settings.scope if scope is None else scope
         if operation == "create":
             return service.create(scope, body)
         if operation == "view":
@@ -82,10 +96,13 @@ class ConversationRuntime:
 def failure(exc):
     if exc.code == "unauthorized":
         status = 401
+    elif exc.code == "forbidden":
+        status = 403
     elif exc.code == "conversation_not_found":
         status = 404
     elif exc.code in {
         "conversation_not_configured",
+        "auth_unavailable",
         "conversation_model_not_configured",
         "conversation_style_not_configured",
     }:
@@ -129,7 +146,7 @@ def failure(exc):
 def conversation_router(runtime):
     router = APIRouter()
 
-    async def stream_turn(session_id, body):
+    async def stream_turn(scope, session_id, body):
         loop = asyncio.get_running_loop()
         queue = asyncio.Queue()
         disconnected = threading.Event()
@@ -142,9 +159,7 @@ def conversation_router(runtime):
 
         def generate():
             try:
-                result = runtime.service().turn(
-                    runtime.settings.scope, session_id, body, emit=emit
-                )
+                result = runtime.service().turn(scope, session_id, body, emit=emit)
                 emit("done", result)
             except PrivacyError as exc:
                 emit("error", json.loads(failure(exc).body))
@@ -167,7 +182,9 @@ def conversation_router(runtime):
 
     async def invoke(request, operation, session_id=None):
         try:
-            runtime.authenticate(request.headers.get("Authorization", ""))
+            scope = await run_in_threadpool(
+                runtime.authenticate, request.headers.get("Authorization", "")
+            )
             if session_id is not None:
                 valid_id(session_id)
             body = None
@@ -187,12 +204,14 @@ def conversation_router(runtime):
                     data.extend(chunk)
                 body = strict_json(data)
             if operation == "stream_turn":
+                # Resolve ownership before sending 200 and the first SSE frame.
+                await run_in_threadpool(runtime.require_session, scope, session_id)
                 if runtime.settings.provider != "bedrock":
                     return JSONResponse(
                         status_code=501, content={"error": "streaming_not_supported"}
                     )
                 return StreamingResponse(
-                    stream_turn(session_id, body),
+                    stream_turn(scope, session_id, body),
                     media_type="text/event-stream",
                     headers={
                         "Cache-Control": "no-store, no-transform",
@@ -200,7 +219,7 @@ def conversation_router(runtime):
                     },
                 )
             result = await run_in_threadpool(
-                runtime.dispatch, operation, session_id, body
+                runtime.dispatch, operation, session_id, body, scope=scope
             )
             return JSONResponse(content=result)
         except PrivacyError as exc:

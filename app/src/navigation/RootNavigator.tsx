@@ -1,3 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAuth } from '../auth/AuthContext';
+import { SignupScreen } from '../screens/SignupScreen';
+import { AccountScreen } from '../screens/AccountScreen';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
   NavigationContainer,
@@ -8,7 +12,7 @@ import {
   createNativeStackNavigator,
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import { createContext, useContext, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { ServerHistoryPicker } from '../components/ServerHistoryPicker';
@@ -58,6 +62,8 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   Onboarding: undefined;
   Login: undefined;
+  Signup: undefined;
+  Account: undefined;
   Main: NavigatorScreenParams<MainTabParamList>;
   Settings: undefined;
   SensitiveInfo: undefined;
@@ -79,19 +85,61 @@ const theme = {
   colors: { ...DefaultTheme.colors, background: colors.bgCanvas },
 };
 
+const onboardingKey = 'emotion-diary/onboarding/v1';
+
 export function RootNavigator() {
+  const { session } = useAuth();
+  const [onboardingSeen, setOnboardingSeen] = useState<boolean>();
+
+  useEffect(() => {
+    let active = true;
+    void AsyncStorage.getItem(onboardingKey)
+      .then((value) => {
+        if (active) setOnboardingSeen(value === 'yes');
+      })
+      .catch(() => {
+        if (active) setOnboardingSeen(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!session && onboardingSeen === undefined) return null;
   return (
     <NavigationContainer theme={theme}>
       <Root.Navigator screenOptions={noHeader}>
-        <Root.Screen name="Onboarding" component={OnboardingRoute} />
-        <Root.Screen name="Login" component={LoginRoute} />
-        <Root.Screen name="Main" component={MainTabs} />
-        <Root.Screen name="Settings" component={SettingsRoute} />
-        <Root.Screen name="SensitiveInfo" component={SensitiveInfoRoute} />
-        {__DEV__ && (
+        {session ? (
           <>
-            <Root.Screen name="DevPreview" component={DevPreviewRoute} />
-            <Root.Screen name="DevScene" component={DevSceneRoute} />
+            <Root.Screen name="Main" component={MainTabs} />
+            <Root.Screen name="Settings" component={SettingsRoute} />
+            <Root.Screen name="Account" component={AccountRoute} />
+            <Root.Screen name="SensitiveInfo" component={SensitiveInfoRoute} />
+            {__DEV__ && (
+              <>
+                <Root.Screen name="DevPreview" component={DevPreviewRoute} />
+                <Root.Screen name="DevScene" component={DevSceneRoute} />
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            {!onboardingSeen && (
+              <Root.Screen name="Onboarding">
+                {() => (
+                  <OnboardingScreen
+                    onFinish={() => {
+                      setOnboardingSeen(true);
+                      void AsyncStorage.setItem(onboardingKey, 'yes').catch(
+                        () => {},
+                      );
+                    }}
+                  />
+                )}
+              </Root.Screen>
+            )}
+            <Root.Screen name="Login" component={LoginRoute} />
+            <Root.Screen name="Signup" component={SignupRoute} />
           </>
         )}
       </Root.Navigator>
@@ -104,19 +152,23 @@ type RootProps<Name extends keyof RootStackParamList> = NativeStackScreenProps<
   Name
 >;
 
-function OnboardingRoute({ navigation }: RootProps<'Onboarding'>) {
-  return <OnboardingScreen onFinish={() => navigation.replace('Login')} />;
-}
-
-// 로그인 뒤에는 뒤로가기로 로그인 화면에 돌아오지 않게 기록을 새로 쓴다.
 function LoginRoute({ navigation }: RootProps<'Login'>) {
+  const { enterDemo } = useAuth();
+  const demo = __DEV__;
   return (
     <LoginScreen
-      onLoggedIn={() =>
-        navigation.reset({ index: 0, routes: [{ name: 'Main' }] })
-      }
+      onSignup={() => navigation.navigate('Signup')}
+      onEnterDemo={demo ? enterDemo : undefined}
     />
   );
+}
+
+function SignupRoute({ navigation }: RootProps<'Signup'>) {
+  return <SignupScreen onBack={() => navigation.goBack()} />;
+}
+
+function AccountRoute({ navigation }: RootProps<'Account'>) {
+  return <AccountScreen onBack={() => navigation.goBack()} />;
 }
 
 function SettingsRoute({ navigation }: RootProps<'Settings'>) {
@@ -124,6 +176,7 @@ function SettingsRoute({ navigation }: RootProps<'Settings'>) {
     <SettingsScreen
       onBack={() => navigation.goBack()}
       onSensitive={() => navigation.navigate('SensitiveInfo')}
+      onAccount={() => navigation.navigate('Account')}
       onDevPreview={
         __DEV__ ? () => navigation.navigate('DevPreview') : undefined
       }

@@ -33,6 +33,7 @@ type Row = {
 type SettingsScreenProps = {
   onBack: () => void;
   onSensitive: () => void;
+  onAccount: () => void;
   // 개발 빌드에서만 넘긴다. "개발용" 구역에 화면 미리보기 줄이 생긴다.
   onDevPreview?: () => void;
 };
@@ -41,6 +42,7 @@ type SettingsScreenProps = {
 export function SettingsScreen({
   onBack,
   onSensitive,
+  onAccount,
   onDevPreview,
 }: SettingsScreenProps) {
   const { reviewMode, setReviewMode } = useSettings();
@@ -103,6 +105,7 @@ export function SettingsScreen({
           title: '로그인·계정',
           description: '로그인한 이메일 · 로그아웃',
           Icon: LockIcon,
+          onPress: onAccount,
         },
       ],
     },

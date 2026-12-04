@@ -57,11 +57,23 @@ function parse(raw: string | null): SensitiveSettings {
   }
 }
 
-export function SettingsProvider({ children }: { children: ReactNode }) {
+export function SettingsProvider({
+  children,
+  accountScope,
+}: {
+  children: ReactNode;
+  accountScope?: string;
+}) {
+  const sensitiveKey = accountScope
+    ? STORAGE_KEY + '/' + accountScope
+    : STORAGE_KEY;
+  const reviewKey = accountScope
+    ? REVIEW_MODE_KEY + '/' + accountScope
+    : REVIEW_MODE_KEY;
   const [reviewMode, setMode] = useState<ReviewMode | null>(null);
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(REVIEW_MODE_KEY)
+    AsyncStorage.getItem(reviewKey)
       .then((saved) => {
         if (active)
           setMode(
@@ -74,36 +86,39 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
-  const setReviewMode = useCallback(async (mode: ReviewMode) => {
-    await AsyncStorage.setItem(REVIEW_MODE_KEY, mode);
-    setMode(mode);
-  }, []);
+  }, [reviewKey]);
+  const setReviewMode = useCallback(
+    async (mode: ReviewMode) => {
+      await AsyncStorage.setItem(reviewKey, mode);
+      setMode(mode);
+    },
+    [reviewKey],
+  );
 
   const [sensitive, setAll] = useState<SensitiveSettings>(DEFAULT_SENSITIVE);
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(STORAGE_KEY)
+    AsyncStorage.getItem(sensitiveKey)
       .then((raw) => active && setAll(parse(raw)))
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, []);
+  }, [sensitiveKey]);
 
   const setSensitive = useCallback(
     (category: SensitiveCategory, mode: SensitiveMode) => {
       setAll((current) => {
         const next = { ...current, [category]: mode };
         AsyncStorage.setItem(
-          STORAGE_KEY,
+          sensitiveKey,
           JSON.stringify({ sensitive: next }),
         ).catch(() => undefined);
         return next;
       });
     },
-    [],
+    [sensitiveKey],
   );
 
   const value = useMemo(

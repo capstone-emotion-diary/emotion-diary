@@ -1,3 +1,4 @@
+import { mockAccountLogin } from './auth-fixture.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Buffer } from 'node:buffer';
@@ -11,6 +12,7 @@ test('PC 이력의 두 턴을 01 대화에서 서버 순서와 좌우 배치로 
     process.env.EMOTION_DIARY_WEB_URL ?? 'http://127.0.0.1:8081',
   );
   url.searchParams.set('demo', '1');
+  await mockAccountLogin(page);
   await page.goto(url.href);
   const button = (name) => page.getByRole('button', { name, exact: true });
   await button('건너뛰기').click();

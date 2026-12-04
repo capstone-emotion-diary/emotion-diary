@@ -1,3 +1,4 @@
+import { useAuth } from '../auth/AuthContext';
 import {
   createContext,
   useCallback,
@@ -10,7 +11,7 @@ import {
 
 import type { PreparedSend, SentContent } from './sendCheck';
 import { localId, type LocalConversation, type LocalMessage } from './local';
-import { getConversationClient, newRequestId } from './runtime';
+import { newRequestId } from './runtime';
 import { DEFAULT_STYLE, type ConversationStyle } from './styles';
 
 type ConversationsValue = {
@@ -27,6 +28,7 @@ type ConversationsValue = {
 const ConversationsContext = createContext<ConversationsValue | null>(null);
 
 export function ConversationsProvider({ children }: { children: ReactNode }) {
+  const { openConversation } = useAuth();
   const [conversations, setConversations] = useState<LocalConversation[]>([]);
   const [lastStyle, setLastStyle] = useState<ConversationStyle>(DEFAULT_STYLE);
   const creations = useRef(new Map<ConversationStyle, string>());
@@ -63,7 +65,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
 
   const start = useCallback(
     async (style: ConversationStyle) => {
-      const client = await getConversationClient();
+      const client = await openConversation();
       // The server may have created the session before a response was lost.
       const requestId = creations.current.get(style) ?? newRequestId();
       creations.current.set(style, requestId);
@@ -71,7 +73,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       creations.current.delete(style);
       return add(id, style);
     },
-    [add],
+    [add, openConversation],
   );
 
   const startPreview = useCallback(
@@ -123,7 +125,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
           : [...c.messages, user],
       }));
       try {
-        const client = await getConversationClient();
+        const client = await openConversation();
         const reply = await client.finalizeAndSend(
           id,
           turn.requestId,
@@ -175,7 +177,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         sending.current.delete(id);
       }
     },
-    [update],
+    [update, openConversation],
   );
 
   const retry = useCallback(
