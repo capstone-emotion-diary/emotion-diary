@@ -68,13 +68,21 @@ test('a new device restores only verified diary display names and never imports 
   const row = {
     session_id: 'chat',
     registry_id: 'original',
-    masked_text: '어제 [PERSON_001]과 산책',
-    masked_title: null,
+    masked_text: '📒[PERSON_001]로부터 [PERSON_001]와 산책한 소식을 들었다.',
+    masked_title: '[PERSON_001]는요',
     allowed_entity_refs: [{ type: 'PERSON', token: '[PERSON_001]' }],
   };
+  const displayed = recoveredDiary(newDevice.recoveredNames, owner, row);
   assert.equal(
-    recoveredDiary(newDevice.recoveredNames, owner, row).body,
-    '어제 김가람과 산책',
+    displayed.body,
+    '📒김가람으로부터 김가람과 산책한 소식을 들었다.',
+  );
+  assert.equal(displayed.title, '김가람은요');
+  assert.deepEqual(
+    displayed.restored.map(({ start, end }) =>
+      displayed.body.slice(start, end),
+    ),
+    ['김가람', '김가람'],
   );
   for (const changed of [{ registry_id: 'new' }, { session_id: 'other' }])
     assert.equal(

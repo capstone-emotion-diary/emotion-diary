@@ -518,7 +518,8 @@ function fakeServer() {
         source_revision: session.revision,
         status: 'draft',
         entry_id: null,
-        masked_text: '📓[PERSON_001]와 리허설했다. [PERSON_001]도 안심했다.',
+        masked_text:
+          '📓[PERSON_001]으로부터 소식을 들었다. [PERSON_001]도 안심했다.',
         allowed_entity_refs: [{ type: 'PERSON', token: '[PERSON_001]' }],
         source_request_ids: session.turns.map((turn) => turn.request_id),
         generation_mode: path.endsWith('/diary-generate')
@@ -985,6 +986,14 @@ test('AI diary generates, restores token offsets, protects edits, confirms and r
   assert.equal(excerpt.generation_mode, 'user_excerpt');
   const draft = await f.chat.diaryGenerate(sid, 'generate', ['turn']);
   assert.equal(draft.generation_mode, 'ai_diary');
+  assert.equal(
+    draft.masked_text,
+    '📓[PERSON_001]으로부터 소식을 들었다. [PERSON_001]도 안심했다.',
+  );
+  assert.equal(
+    draft.restored_text,
+    '📓합성민수로부터 소식을 들었다. 합성민수도 안심했다.',
+  );
   assert.equal(f.remote.wires.at(-1).expected_revision, 1);
   assert.deepEqual(f.remote.wires.at(-1).source_request_ids, ['turn']);
   assert.equal(draft.restored_spans[0].start, '📓'.length);
@@ -1159,11 +1168,13 @@ test('archive restores known names without changing memory bindings for an incom
     sid,
     registry,
     confirmed.entry_id,
-    '[PERSON_002]와 연습했다.',
-    null,
+    '[PERSON_002]과 연습했다.',
+    '[PERSON_002]은요',
     [knownRef],
   );
   assert.equal(full.complete, true);
+  assert.equal(full.title, '합성나래는요');
+  assert.equal(full.body, '합성나래와 연습했다.');
   assert.deepEqual(Object.keys(await bindings()), ['[PERSON_002]']);
 
   const titleOnly = await mask.register('user-a', 'PERSON', '합성두리');
