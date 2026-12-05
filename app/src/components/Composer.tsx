@@ -36,6 +36,7 @@ import type {
 import {
   applyReview,
   finalizeReview,
+  blockingIdentity,
   pendingIdentity,
   type ReviewedTurn,
 } from '../conversation/reviewedTurn';
@@ -245,9 +246,7 @@ export function Composer(props: ComposerProps) {
       const protectedDraft = reviewSensitive(draft.content, sensitive);
       draft = { ...draft, content: protectedDraft.content, policy: sensitive };
       const unresolved = draft.local
-        ? draft.local.prepared.plans.some(
-            (plan) => plan.action === 'unresolved',
-          )
+        ? Boolean(blockingIdentity(draft.local.prepared))
         : draft.needsReview;
       if (reviewMode === 'always' || unresolved || protectedDraft.found)
         setReview(draft);

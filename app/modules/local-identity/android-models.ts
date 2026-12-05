@@ -1,3 +1,4 @@
+import { verifyPersonChoices } from './person-context.ts';
 import { createPipeline } from './background.ts';
 import type { NativeBackground } from './background.ts';
 import type { LinkBundle, LinkPlan } from './types.ts';
@@ -115,6 +116,7 @@ export function androidIdentityModels(
     bundle: LinkBundle,
     current: number,
     contract: JudgeContract,
+    forDiary = false,
   ) {
     const native = getNative();
     const request = cancellation;
@@ -129,6 +131,18 @@ export function androidIdentityModels(
       checkRequest();
       const result = await contract.decide(native, bundle);
       checkRequest();
+      if (forDiary) {
+        await verifyPersonChoices(
+          bundle,
+          result,
+          async (system, prompt, grammar) => {
+            checkRequest();
+            const raw = await native.judge(system, prompt, grammar);
+            checkRequest();
+            return raw;
+          },
+        );
+      }
       return result;
     });
   }
@@ -144,7 +158,7 @@ export function androidIdentityModels(
     const current = previous + 1;
     opening = true;
     try {
-      const modelIdentity = `${contract.identity}:${qwenSha256}:${await native.hash(contract.system)}`;
+      const modelIdentity = `${contract.identity}:context-review-v1:${qwenSha256}:${await native.hash(contract.system)}`;
       check(previous);
       const loadE5 = loadOnce(() => native.loadEmbedding(hashes));
       const pipeline = createPipeline(
@@ -170,7 +184,7 @@ export function androidIdentityModels(
               check(current);
               return result;
             }),
-          decide: (bundle) => decide(bundle, current, contract),
+          decide: (bundle) => decide(bundle, current, contract, true),
         },
         options.topK ?? 5,
       );

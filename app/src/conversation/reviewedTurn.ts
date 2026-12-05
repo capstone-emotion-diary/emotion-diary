@@ -75,16 +75,25 @@ export async function applyReview(
   return { prepared, content, partIds };
 }
 
+export function blockingIdentity(
+  prepared: Prepared,
+  confirmations: Confirmation[] = [],
+) {
+  return prepared.plans.find(
+    (p) =>
+      p.action === 'unresolved' &&
+      prepared.spans.find((span) => span.mentionId === p.mentionId)?.type !==
+        'PERSON' &&
+      !confirmations.some((c) => c.mentionId === p.mentionId),
+  );
+}
+
 export function pendingIdentity(
   turn: ReviewedTurn,
   confirmations: Confirmation[],
 ): WhoCheck | undefined {
   const { prepared, partIds } = turn;
-  const plan = prepared.plans.find(
-    (p) =>
-      p.action === 'unresolved' &&
-      !confirmations.some((c) => c.mentionId === p.mentionId),
-  );
+  const plan = blockingIdentity(prepared, confirmations);
   if (!plan) return;
   const index = prepared.spans.findIndex((s) => s.mentionId === plan.mentionId);
   const mention = prepared.bundle.mentions.find(

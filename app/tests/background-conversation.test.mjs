@@ -671,7 +671,7 @@ test('explicit review can release a false name but never a required contact', as
   assert.equal(remote.wires.length, 1);
 });
 
-test('an ambiguous reviewed mention requires an explicit choice before sending', async (t) => {
+test('an ambiguous person can be saved separately or explicitly linked', async (t) => {
   const { chat, mask, remote } = setup(t, async () => spans);
   await mask.register('user-a', 'PERSON', '합성민수', '동료');
   const other = await mask.register('user-a', 'PERSON', '합성민수', '친구');
@@ -679,12 +679,21 @@ test('an ambiguous reviewed mention requires an explicit choice before sending',
   const initial = await chat.prepare(sid, 'ambiguous', '합성민수와 쉬었다.');
   const { content } = reviewFromSpans(initial.text, initial.spans);
   const turn = await applyReview(chat, initial, content, () => 'unused');
-  assert.equal(pendingIdentity(turn, []).candidates.length, 2);
-  await assert.rejects(finalizeReview(chat, turn, []), /confirmation_required/);
+  assert.equal(pendingIdentity(turn, []), undefined);
+  const pending = await chat.prepare(sid, 'separate', initial.text);
+  const saved = await finalizeReview(
+    chat,
+    await applyReview(chat, pending, content, () => 'unused'),
+    [],
+  );
+  assert.equal(saved.sentContent.parts[0].sent, '[PERSON_003]');
+  const again = await chat.prepare(sid, 'retry-explicit', initial.text);
+  assert.equal(again.bundle.mentions[0].candidates.length, 2);
+  const next = await applyReview(chat, again, content, () => 'unused');
   const choices = [{ mentionId: 'm1', action: 'existing', entityId: other.id }];
   assert.equal(pendingIdentity(turn, choices), undefined);
   assert.equal(
-    (await finalizeReview(chat, turn, choices)).sentContent.parts[0].sent,
+    (await finalizeReview(chat, next, choices)).sentContent.parts[0].sent,
     other.token,
   );
   assert.equal(remote.wires.length, 1);
@@ -693,20 +702,17 @@ test('an ambiguous reviewed mention requires an explicit choice before sending',
 test('diary edits review ambiguous entities, explicit false positives and cancelled reviews locally', async (t) => {
   const { chat, mask, remote, read } = setup(t, async () => spans);
   await mask.register('user-a', 'PERSON', '합성민수', '동료');
-  const friend = await mask.register('user-a', 'PERSON', '합성민수', '친구');
+  await mask.register('user-a', 'PERSON', '합성민수', '친구');
   const sid = await chat.create('create');
   const original = '합성민수와 발표했다.';
   const approve = async (content) => content;
-  const existing = await reviewDiaryEdit(
+  const deferred = await reviewDiaryEdit(
     chat,
     sid,
     'mention',
     original,
     approve,
-    async (who) => {
-      assert.equal(who.candidates.length, 2);
-      return { kind: 'existing', entityId: friend.id };
-    },
+    () => assert.fail('held person should not block saving'),
     () => 'unused',
   );
   const stored = async (id) =>
@@ -714,16 +720,20 @@ test('diary edits review ambiguous entities, explicit false positives and cancel
       (request) => request.prepared.requestId === id,
     )?.finalized?.payload;
   assert.equal(
-    (await stored(existing.requestId)).masked_text,
-    friend.token + '와 발표했다.',
+    (await stored(deferred.requestId)).masked_text,
+    '[PERSON_003]와 발표했다.',
   );
   const released = await reviewDiaryEdit(
     chat,
     sid,
     'possible-name',
     original,
-    approve,
-    async () => ({ kind: 'not_name' }),
+    async (content) => ({
+      ...content,
+      items: [],
+      parts: [{ kind: 'text', text: original }],
+    }),
+    () => assert.fail('released mention'),
     () => 'reviewed-text',
   );
   assert.equal((await stored(released.requestId)).masked_text, original);

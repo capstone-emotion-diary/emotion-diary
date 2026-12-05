@@ -13,6 +13,7 @@ export type PeopleEntity = {
   token: string;
   // provisional: 모델이 자동으로 판단한 것, confirmed: 사용자가 확인한 것
   status: 'provisional' | 'confirmed';
+  deferred?: boolean;
   // 대표 이름을 뺀 다른 부름말
   aliases: string[];
 };
@@ -65,6 +66,8 @@ export function linkQuestion(entity: PeopleEntity): string {
   const what = entity.type === 'PERSON' ? '사람' : '대상';
   // 따옴표 뒤 조사는 따옴표 안 마지막 글자의 받침을 따른다.
   const name = quoted(entity.name) + (hasFinal(entity.name) ? '을' : '를');
+  if (entity.deferred)
+    return `${name} 누구와 연결할지 보류했어요. 별도 인물로 확인할까요?`;
   if (entity.aliases.length === 0) {
     return `${name} 새 ${what}으로 저장했어요. 맞나요?`;
   }

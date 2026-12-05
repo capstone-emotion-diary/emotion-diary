@@ -1,5 +1,6 @@
 import type { LinkBundle, LinkMention, LinkPlan } from './types.ts';
 import { validateBundle } from './validation.ts';
+import { localEvidence } from './person-context.ts';
 import { observationContext, relevantContexts } from './observations.ts';
 import type {
   BackgroundRuntime,
@@ -234,7 +235,9 @@ export class BackgroundPipeline {
     text: string,
     sessionId: string,
   ) {
-    const entities = state.entities.filter((e) => e.type === span.type);
+    const entities = state.entities.filter(
+      (e) => e.type === span.type && !e.deferred,
+    );
     if (!entities.length) return { candidates: [], alias_overflow: false };
     const context = observationContext(text, span);
     const q = await this.vector(
@@ -421,6 +424,8 @@ export class BackgroundPipeline {
     const earlyCollision =
       single &&
       collides(single) &&
+      (single.type !== 'PERSON' ||
+        !/\s+\S/u.test(localEvidence(bundle, single))) &&
       automatic?.detected.some(
         (s) =>
           s.type === single.type &&
@@ -440,8 +445,31 @@ export class BackgroundPipeline {
       const held = new Set<string>();
       for (const [index, plan] of plans.entries()) {
         const mention = mentions[index];
+        const proposed = mention.candidates.find(
+          (c) => c.entity_id === plan.entityId,
+        );
+        const conflictingName =
+          mention.type === 'PERSON' &&
+          plan.action === 'existing' &&
+          !plan.antecedentId &&
+          !reference.test(mention.surface) &&
+          proposed &&
+          !proposed.alias_match;
+        const exactIds = registry.byType.get(
+          mention.type + ':' + aliasKey(mention.surface),
+        );
+        const compared = mention.candidates.filter(
+          (c) => c.alias_match && c.status === 'confirmed',
+        );
+        const verified =
+          plan.contextVerified &&
+          plan.entityId &&
+          exactIds?.has(plan.entityId) &&
+          compared.length === exactIds.size &&
+          compared.every((c) => exactIds.has(c.entity_id));
         if (
-          collides(mention) ||
+          (collides(mention) && !verified) ||
+          conflictingName ||
           (plan.antecedentId && held.has(plan.antecedentId))
         ) {
           held.add(mention.mention_id);
@@ -503,13 +531,15 @@ export class BackgroundPipeline {
     });
   }
 
-  private checkName(type: PrivacyType, name: string) {
+  private checkName(type: PrivacyType, name: string, allowReference = false) {
     if (
       !types.includes(type) ||
       !name.trim() ||
       pointLength(name) > 1000 ||
       marker.test(name) ||
-      ((type === 'PERSON' || type === 'ORGANIZATION') && reference.test(name))
+      (!allowReference &&
+        (type === 'PERSON' || type === 'ORGANIZATION') &&
+        reference.test(name))
     )
       throw new Error('invalid_entity_value');
   }
@@ -520,8 +550,10 @@ export class BackgroundPipeline {
     canonical: string,
     label: string,
     confirmed: boolean,
+    deferred = false,
   ): Entity {
-    this.checkName(type, canonical);
+    // A held pronoun can be masked without registering it as a reusable name.
+    this.checkName(type, canonical, deferred);
     const count = (state.counters[type] ?? 0) + 1;
     state.counters[type] = count;
     const entity: Entity = {
@@ -531,6 +563,7 @@ export class BackgroundPipeline {
       token: `[${prefixes[type]}_${String(count).padStart(3, '0')}]`,
       label,
       status: confirmed ? 'confirmed' : 'provisional',
+      ...(deferred ? { deferred: true } : {}),
       aliases: [
         {
           surface: canonical,
@@ -547,6 +580,7 @@ export class BackgroundPipeline {
     scope: string,
     requestId: string,
     confirmation: Confirmation[] = [],
+    deferPeople = false,
   ): Promise<Payload> {
     id(requestId);
     const confirmationKey = await this.runtime.hash(stableJson(confirmation));
@@ -608,6 +642,12 @@ export class BackgroundPipeline {
           entity = state.entities.find(
             (e) => e.id === plan.entityId && e.type === span.type,
           );
+        } else if (
+          deferPeople &&
+          span.type === 'PERSON' &&
+          plan?.action === 'unresolved'
+        ) {
+          entity = this.create(state, span.type, span.surface, '', false, true);
         } else if (plan?.action === 'new') {
           const group = plan.newGroup ?? span.mentionId;
           id(group);
@@ -633,7 +673,10 @@ export class BackgroundPipeline {
           : override
             ? 'user_confirmed'
             : 'model_predicted';
-        if (override) entity.status = 'confirmed';
+        if (override) {
+          entity.status = 'confirmed';
+          delete entity.deferred;
+        }
         if (!reference.test(span.surface)) {
           const alias = entity.aliases.find((a) => a.surface === span.surface);
           if (!alias)

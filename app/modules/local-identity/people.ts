@@ -11,6 +11,7 @@ export type DirectoryEntry = {
   token: string;
   type: Entity['type'];
   status: Entity['status'];
+  deferred?: boolean;
   aliases: string[];
   mentions: Mention[];
   editable: boolean;
@@ -47,6 +48,7 @@ function directory(state: MemoryState, server: string) {
           token: entity.token,
           name,
           status: entity.status,
+          ...(entity.deferred ? { deferred: true } : {}),
           editable: local,
           aliases: [...surfaces].filter((surface) => surface !== name),
           mentions: mentions.map(
@@ -102,6 +104,7 @@ export async function reviewDirectoryEntry(
   const entity = row.entity;
   if (decision.action === 'confirm') {
     entity.status = 'confirmed';
+    delete entity.deferred;
     for (const alias of entity.aliases) alias.source = 'user_confirmed';
     for (const observation of entity.observations)
       observation.source = 'user_confirmed';
