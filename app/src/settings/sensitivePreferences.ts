@@ -38,6 +38,17 @@ export function sensitivePreferences(storage: Storage) {
     return result;
   }
   return {
+    loadGeneralization: (key: string) =>
+      inOrder('generalization/' + key, async () => {
+        const value = await storage.getItem('generalization/' + key);
+        if (value === null || value === 'off') return false;
+        if (value === 'on') return true;
+        throw new Error('invalid_generalization_setting');
+      }),
+    saveGeneralization: (key: string, enabled: boolean) =>
+      inOrder('generalization/' + key, () =>
+        storage.setItem('generalization/' + key, enabled ? 'on' : 'off'),
+      ),
     load: (key: string) =>
       inOrder(key, async () => decode(await storage.getItem(key))),
     save: (key: string, category: SensitiveCategory, mode: SensitiveMode) =>

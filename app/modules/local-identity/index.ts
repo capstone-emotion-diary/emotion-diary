@@ -1,6 +1,9 @@
 import { fetch as streamFetch } from 'expo/fetch';
 import { requireOptionalNativeModule } from 'expo';
 
+import type { ClassifierDecision } from './generalization';
+import { createLocalGeneralizer } from './generalization';
+import assets from './android/src/main/assets/generalization-assets.json';
 import contract from './link-contract.json';
 import type { LinkBundle } from './types';
 import { validateBundle } from './validation';
@@ -14,6 +17,16 @@ import {
   type IdentityFormat,
   type NativeIdentity,
 } from './android-models';
+
+function generalization() {
+  const module = requireOptionalNativeModule<{
+    classifyGeneralization(text: string): Promise<ClassifierDecision>;
+    cleanGeneralization(text: string): Promise<string>;
+  }>('LocalIdentity');
+  if (!module?.classifyGeneralization || !module.cleanGeneralization)
+    throw new Error('generalization_requires_android_build');
+  return module;
+}
 
 function runtime(): NativeIdentity {
   const module = requireOptionalNativeModule<NativeIdentity>('LocalIdentity');
@@ -75,6 +88,11 @@ export function openBackgroundConversation(
     server,
     () => native.uuid(),
     transport,
+    createLocalGeneralizer({
+      identity: assets.identity,
+      classify: (text) => generalization().classifyGeneralization(text),
+      clean: (text) => generalization().cleanGeneralization(text),
+    }),
   );
 }
 export { BackgroundConversation } from './conversation';

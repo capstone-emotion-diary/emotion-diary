@@ -17,7 +17,16 @@ export function assertMaskedLength(text: string, limit: number) {
 export function conversationInputError(failure: unknown) {
   if (failure instanceof MaskedMessageTooLong)
     return `가린 문장이 이 서버의 한도 ${failure.limit}자를 넘었어요. 입력을 줄여 다시 보내 주세요.`;
-  switch (failure instanceof Error ? failure.message : '') {
+  const message = failure instanceof Error ? failure.message : '';
+  if (
+    /generalization_model_missing|generalization_checksum_mismatch|generalization_requires_android_build/.test(
+      message,
+    )
+  )
+    return '기기의 문장 추상화 모델을 확인하지 못했어요. 메시지는 보내지 않았어요.';
+  if (/generalization_/.test(message))
+    return '문장 추상화 결과를 확인하지 못했어요. 입력한 내용을 유지했으니 다시 확인해 주세요.';
+  switch (message) {
     case 'privacy_settings_changed':
       return '민감정보 설정이 바뀌었어요. 입력한 내용을 다시 확인해 주세요.';
     case 'required_mask_released':

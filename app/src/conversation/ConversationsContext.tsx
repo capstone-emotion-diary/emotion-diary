@@ -252,7 +252,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         if (!saved && local?.requestId !== requestId) return;
         const original = saved
           ? await client.discardRejected(id, requestId)
-          : local!.sentContent.parts
+          : (local!.sentContent.sourceParts ?? local!.sentContent.parts)
               .map((p) => (p.kind === 'text' ? p.text : p.original))
               .join('');
         pending.current.delete(id);

@@ -16,6 +16,18 @@ class LocalIdentityModule : Module() {
     private val closed = AtomicBoolean(false)
     private val embedding = E5Runtime()
     private val qwen = QwenRuntime()
+    private val generalizationGate = Any()
+    private val cleaner = CleanerRuntime()
+    private var classifier: GeneralizationClassifier? = null
+    private var generalizationDirectory: File? = null
+    private var cleanerPlacement: QwenPlacement? = null
+
+    private fun generalizationFiles(): File {
+        check(!closed.get()) { "identity_module_closed" }
+        return generalizationDirectory ?: GeneralizationAssets.directory(requireNotNull(appContext.reactContext)).also {
+            generalizationDirectory = it
+        }
+    }
     private val nerGate = Any()
     private var ner: NerRuntime? = null
     private val memoryGate = Any()
@@ -79,6 +91,53 @@ class LocalIdentityModule : Module() {
             val context = requireNotNull(appContext.reactContext)
             val config = File(context.noBackupFilesDir, "conversation.json")
             if (config.isFile && config.length() <= 16 * 1024) config.readText() else null
+        }
+
+        AsyncFunction("classifyGeneralization") { text: String ->
+            synchronized(generalizationGate) {
+                val directory = generalizationFiles()
+                val current = classifier ?: GeneralizationClassifier(directory).also { classifier = it }
+                val result = current.classify(text)
+                check(!closed.get()) { "identity_module_closed" }
+                result
+            }
+        }
+        AsyncFunction("generalizationTokenIds") { text: String ->
+            synchronized(generalizationGate) {
+                val directory = generalizationFiles()
+                val current = classifier ?: GeneralizationClassifier(directory).also { classifier = it }
+                current.tokenIds(text)
+            }
+        }
+        AsyncFunction("cleanGeneralization") { text: String ->
+            synchronized(generalizationGate) {
+                val directory = generalizationFiles()
+                if (cleanerPlacement == null) {
+                    cleanerPlacement = cleaner.load(File(directory, "cleaner.gguf").absolutePath, File(directory, "cleaner-adapter.gguf").absolutePath)
+                }
+                check(!closed.get()) { "identity_module_closed" }
+                val instruction = File(directory, "cleaner-instruction.txt").readText().trim()
+                val output = cleaner.clean(instruction, text).trim().removePrefix("**Sanitized Text:**").trim()
+                check(!closed.get()) { "identity_module_closed" }
+                output
+            }
+        }
+        AsyncFunction("getCleanerPlacement") {
+            synchronized(generalizationGate) {
+                cleanerPlacement?.let { placement ->
+                    mapOf("backend" to placement.backend, "device" to placement.device,
+                        "gpuModelBytes" to placement.gpuModelBytes, "fallbackReason" to placement.fallbackReason)
+                }
+            }
+        }
+        Function("cancelGeneralization") { cleaner.cancel() }
+        AsyncFunction("unloadGeneralization") {
+            cleaner.cancel()
+            synchronized(generalizationGate) {
+                cleaner.unload(); cleanerPlacement = null
+                classifier?.close(); classifier = null
+                generalizationDirectory = null
+            }
         }
 
         AsyncFunction("detectEntities") { text: String ->
@@ -160,7 +219,13 @@ class LocalIdentityModule : Module() {
         OnDestroy {
             closed.set(true)
             qwen.cancel()
+            cleaner.cancel()
             Thread {
+                synchronized(generalizationGate) {
+                    cleaner.unload(); cleanerPlacement = null
+                    classifier?.close(); classifier = null
+                    generalizationDirectory = null
+                }
                 qwen.unload()
                 embedding.close()
                 synchronized(nerGate) { ner?.close(); ner = null }

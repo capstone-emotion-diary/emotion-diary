@@ -32,6 +32,8 @@ export type MaskItem = {
 };
 
 export type SentContent = {
+  // Local pre-Cleaner parts for verifying the approved payload and restoring an editable draft.
+  sourceParts?: Exclude<MaskedPart, { kind: 'suggestion' }>[];
   policyKey?: string;
   parts: Exclude<MaskedPart, { kind: 'suggestion' }>[];
   items: MaskItem[];

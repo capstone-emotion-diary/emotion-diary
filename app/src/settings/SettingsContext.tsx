@@ -40,6 +40,9 @@ const REVIEW_MODE_KEY = 'emotion-diary/review-mode/v1';
 type SettingsValue = {
   reviewMode: ReviewMode | null;
   setReviewMode: (mode: ReviewMode) => Promise<void>;
+  generalization: boolean | null;
+  generalizationError?: string;
+  setGeneralization: (enabled: boolean) => void;
   sensitiveReady: boolean;
   sensitive: SensitiveSettings;
   sensitiveError?: string;
@@ -87,6 +90,15 @@ export function SettingsProvider({
     [reviewKey],
   );
 
+  const [generalizationSetting, setGeneralizationSetting] = useState<{
+    key: string;
+    enabled: boolean;
+  }>();
+  const [generalizationError, setGeneralizationError] = useState<string>();
+  const generalization =
+    generalizationSetting?.key === sensitiveKey
+      ? generalizationSetting.enabled
+      : null;
   const [loadedScope, setLoadedScope] = useState<string>();
   const [pendingWrites, setPendingWrites] = useState(0);
   const sensitiveReady = loadedScope === sensitiveKey && pendingWrites === 0;
@@ -99,6 +111,22 @@ export function SettingsProvider({
   useEffect(() => {
     let active = true;
     activeScope.current = sensitiveKey;
+    preferences
+      .loadGeneralization(sensitiveKey)
+      .then((enabled) => {
+        if (active) {
+          setGeneralizationSetting({ key: sensitiveKey, enabled });
+          setGeneralizationError(undefined);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setGeneralizationSetting(undefined);
+          setGeneralizationError(
+            '문장 추상화 설정을 읽지 못했어요. 설정을 다시 불러와 주세요.',
+          );
+        }
+      });
     preferences
       .load(sensitiveKey)
       .then((saved) => {
@@ -146,10 +174,35 @@ export function SettingsProvider({
     [sensitiveKey],
   );
 
+  const setGeneralization = useCallback(
+    (enabled: boolean) => {
+      setPendingWrites((n) => n + 1);
+      void preferences
+        .saveGeneralization(sensitiveKey, enabled)
+        .then(() => {
+          if (activeScope.current === sensitiveKey) {
+            setGeneralizationSetting({ key: sensitiveKey, enabled });
+            setGeneralizationError(undefined);
+          }
+        })
+        .catch(() => {
+          if (activeScope.current === sensitiveKey)
+            setGeneralizationError(
+              '문장 추상화 설정을 저장하지 못했어요. 다시 시도해 주세요.',
+            );
+        })
+        .finally(() => setPendingWrites((n) => n - 1));
+    },
+    [sensitiveKey],
+  );
+
   const value = useMemo(
     () => ({
       sensitive,
       sensitiveReady,
+      generalization,
+      generalizationError,
+      setGeneralization,
       sensitiveError,
       reloadSensitive,
       setSensitive,
@@ -159,6 +212,9 @@ export function SettingsProvider({
     [
       sensitive,
       sensitiveReady,
+      generalization,
+      generalizationError,
+      setGeneralization,
       sensitiveError,
       reloadSensitive,
       setSensitive,

@@ -39,7 +39,7 @@ FetchContent_Declare(sentencepiece
     URL_HASH SHA256=c1a59e9259c9653ad0ade653dadff074cd31f0a6ff2a11316f67bee4189a8f1b
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(sentencepiece)
-add_library(local_identity SHARED local_identity.cpp e5_tokenizer.cpp)
+add_library(local_identity SHARED local_identity.cpp e5_tokenizer.cpp cleaner_runtime.cpp)
 set(LOCAL_IDENTITY_NATIVE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../native" CACHE PATH "Shared Qwen identity core")
 target_include_directories(local_identity PRIVATE "${LOCAL_IDENTITY_NATIVE_DIR}")
 option(LOCAL_IDENTITY_PUBLIC_PREFIX_CACHE "Reuse the public Qwen policy prefill between requests" OFF)

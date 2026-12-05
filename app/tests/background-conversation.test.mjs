@@ -28,6 +28,8 @@ import {
   startDiaryEditDispatch,
 } from '../src/diary/reviewDiaryEdit.ts';
 import { reviewFromSpans } from '../src/conversation/prepareSendReview.ts';
+import { createLocalGeneralizer } from '../modules/local-identity/generalization.ts';
+import { sentText } from '../src/conversation/generalizeReview.ts';
 import {
   applyReview,
   finalizeReview,
@@ -294,6 +296,151 @@ test('민감정보 확인을 마친 전송은 앱 재시작 후에도 같은 요
   assert.deepEqual(history.messages[0].sentContent, receipt.sentContent);
   assert.equal(history.messages[0].sentContent.policyKey, policyKey(settings));
   assert.equal(f.remote.replies, 1);
+});
+
+test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 후 재전송에 유지한다', async (t) => {
+  for (const [health, fixed] of [
+    ['meaning', '진료 기관'],
+    ['mask', '[민감정보]'],
+    ['notify', '정신건강의학과'],
+  ]) {
+    for (const enabled of [false, true])
+      await t.test(health + '/' + enabled, async (t) => {
+        const calls = [];
+        const model = createLocalGeneralizer({
+          identity: 'scripted-v13-v22',
+          classify: async (text) => {
+            calls.push(text);
+            return { score: 0.5, truncated: false };
+          },
+          clean: async (text) => {
+            calls.push(text);
+            return text.replace('팀에서 유일하게 야간 당직', '당직');
+          },
+        });
+        const f = setup(
+          t,
+          async (text) => (text.startsWith('합성민수') ? spans : []),
+          {},
+          model,
+        );
+        const sid = await f.chat.create('start');
+        const raw =
+          '합성민수와 정신건강의학과에 다녀온 뒤 팀에서 유일하게 야간 당직을 선 내가 발표를 맡아 긴장했다.';
+        const initial = await f.chat.prepareTurn(sid, 'initial', raw);
+        const review = reviewSensitive(
+          reviewFromSpans(raw, initial.spans).content,
+          { ...DEFAULT_SENSITIVE, health },
+        );
+        const turn = await applyReview(
+          f.chat,
+          initial,
+          review.content,
+          () => 'edited',
+        );
+        const receipt = await finalizeReview(
+          f.chat,
+          turn,
+          [],
+          true,
+          enabled ? f.chat.generalizeTurn.bind(f.chat) : undefined,
+        );
+        const expected =
+          '[PERSON_001]와 ' +
+          fixed +
+          '에 다녀온 뒤 ' +
+          (enabled ? '' : '팀에서 유일하게 야간 ') +
+          '당직을 선 내가 발표를 맡아 긴장했다.';
+        assert.equal(sentText(receipt.sentContent.parts), expected);
+        assert.deepEqual(await f.chat.deviceOutbox(sid), []);
+        assert.deepEqual((await f.storage.read('user-a')).state.entities, []);
+        assert.equal(calls.length, enabled ? 2 : 0);
+        for (const text of calls) {
+          assert.doesNotMatch(
+            text,
+            /합성민수|정신건강의학과|진료 기관|민감정보/,
+          );
+          assert.match(text, /\[PERSON_001\]/);
+        }
+        const request = f.remote.request;
+        f.remote.request = async (...args) => {
+          const result = await request(...args);
+          if (args[1].endsWith('/turns')) throw Error('lost');
+          return result;
+        };
+        await assert.rejects(
+          f.chat.finalizeAndSend(
+            sid,
+            receipt.requestId,
+            [],
+            true,
+            receipt.sentContent,
+          ),
+          /lost/,
+        );
+        const { chat } = f.reopen();
+        f.remote.request = request;
+        await chat.send(sid, receipt.requestId);
+        const wires = f.remote.wires.filter(
+          (w) => w?.message?.request_id === receipt.requestId,
+        );
+        assert.equal(wires.length, 2);
+        assert.deepEqual(wires[0], wires[1]);
+        assert.equal(wires[0].message.masked_text, expected);
+        assert.doesNotMatch(
+          JSON.stringify(wires),
+          /sourceParts|KEEP_|합성민수/,
+        );
+        assert.equal(calls.length, enabled ? 2 : 0);
+        assert.equal(
+          (await chat.deviceOutbox(sid))[0].finalized.payload.masked_text,
+          expected,
+        );
+        assert.deepEqual(
+          (await loadDeviceHistory(chat, sid)).messages[0].sentContent,
+          receipt.sentContent,
+        );
+      });
+  }
+});
+
+test('분류 통과와 Cleaner 오류를 구분하고 실패한 미리보기는 전송하지 않는다', async (t) => {
+  let score = 0.49;
+  let clean = 0;
+  const model = createLocalGeneralizer({
+    identity: 'test',
+    classify: async () => ({ score, truncated: false }),
+    clean: async () => {
+      clean++;
+      return '표시가 사라졌다.';
+    },
+  });
+  const f = setup(t, async () => [], {}, model);
+  const sid = await f.chat.create('start');
+  const raw = '정신건강의학과에 다녀왔다.';
+  const initial = await f.chat.prepareTurn(sid, 'initial', raw);
+  const review = reviewSensitive(
+    reviewFromSpans(raw, initial.spans).content,
+    DEFAULT_SENSITIVE,
+  );
+  const turn = await applyReview(
+    f.chat,
+    initial,
+    review.content,
+    () => 'edited',
+  );
+  const preview = () =>
+    finalizeReview(f.chat, turn, [], true, f.chat.generalizeTurn.bind(f.chat));
+  assert.equal(
+    sentText((await preview()).sentContent.parts),
+    '진료 기관에 다녀왔다.',
+  );
+  assert.equal(clean, 0);
+  score = 0.5;
+  await assert.rejects(preview(), /generalization_token_mismatch/);
+  assert.equal(clean, 1);
+  assert.deepEqual(await f.chat.deviceOutbox(sid), []);
+  assert.equal(f.remote.replies, 0);
 });
 
 test('새 대화 원문 2,000자와 서버 마스킹 상한은 코드 포인트로 판정하고 일기·구버전 준비를 보존한다', async (t) => {
@@ -578,7 +725,7 @@ function fakeServer() {
     },
   };
 }
-function setup(t, detectEntities, overrides) {
+function setup(t, detectEntities, overrides, generalizer) {
   const dir = mkdtempSync(join(tmpdir(), 'chat-integration-'));
   const path = join(dir, 'phone.sqlite3');
   let opened = storage(path);
@@ -592,6 +739,7 @@ function setup(t, detectEntities, overrides) {
       'https://conversation.example',
       randomUUID,
       (...args) => remote.request(...args),
+      generalizer,
     );
     return { mask, chat };
   };

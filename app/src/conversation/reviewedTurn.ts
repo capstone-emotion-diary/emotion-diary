@@ -117,10 +117,17 @@ export async function finalizeReview(
   client: ReviewClient,
   turn: ReviewedTurn,
   confirmations: Confirmation[],
+  previewOnly = false,
+  generalize?: BackgroundConversation['generalizeTurn'],
 ): Promise<PreparedSend> {
   const { prepared, content } = turn;
   const { requestId, sessionId } = prepared;
-  const payload = await client.finalize(sessionId, requestId, confirmations);
+  const payload = await client.finalize(
+    sessionId,
+    requestId,
+    confirmations,
+    previewOnly,
+  );
   const tokens =
     payload.masked_text.match(/\[(?:PERSON|ORG|EMAIL|PHONE)_\d{3,}\]/g) ?? [];
   let index = 0;
@@ -137,6 +144,8 @@ export async function finalizeReview(
   return {
     requestId,
     confirmations,
-    sentContent: { ...content, parts },
+    sentContent: generalize
+      ? await generalize(sessionId, payload, { ...content, parts })
+      : { ...content, parts },
   };
 }

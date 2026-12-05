@@ -13,10 +13,18 @@ test('실패한 민감정보 변경은 이전 정책을 유지하고 연속 저�
     },
   });
   await settings.save('one', 'health', 'notify');
+  assert.equal(await settings.loadGeneralization('one'), false);
+  await settings.saveGeneralization('one', true);
+  assert.equal(await settings.loadGeneralization('one'), true);
+  assert.equal(await settings.loadGeneralization('two'), false);
   fail = true;
+  await assert.rejects(settings.saveGeneralization('one', false), /full/);
+  assert.equal(await settings.loadGeneralization('one'), true);
   await assert.rejects(settings.save('one', 'health', 'mask'), /full/);
   assert.equal((await settings.load('one')).health, 'notify');
   fail = false;
+  await settings.saveGeneralization('one', false);
+  assert.equal(await settings.loadGeneralization('one'), false);
   const first = settings.save('one', 'health', 'meaning');
   const second = settings.save('one', 'religion', 'mask');
   const last = settings.save('one', 'health', 'mask');

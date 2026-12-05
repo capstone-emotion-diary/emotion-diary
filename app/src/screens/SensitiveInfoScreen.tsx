@@ -1,4 +1,11 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Switch,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button';
@@ -64,6 +71,9 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
   const {
     sensitive,
     sensitiveReady,
+    generalization,
+    generalizationError,
+    setGeneralization,
     sensitiveError,
     reloadSensitive,
     setSensitive,
@@ -76,10 +86,27 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
           건강·종교 같은 정보는 이름보다 더 조심해야 해요. 종류마다 서버로 보낼
           때 어떻게 바꿀지 고를 수 있어요.
         </Text>
-        {sensitiveError && (
+        {Platform.OS === 'android' && (
+          <View style={styles.card}>
+            <View style={styles.switchRow}>
+              <Text style={typography.titleSmall}>문장 추상화</Text>
+              <Switch
+                accessibilityLabel="문장 추상화"
+                value={generalization === true}
+                disabled={!sensitiveReady || generalization === null}
+                onValueChange={setGeneralization}
+              />
+            </View>
+            <Text style={typography.bodyMedium}>
+              대화에서 식별 단서가 있는 문장의 세부사항을 줄여요. 보내기 전에
+              결과를 확인할 수 있어요.
+            </Text>
+          </View>
+        )}
+        {(sensitiveError || generalizationError) && (
           <View>
             <Text accessibilityRole="alert" style={typography.bodyMedium}>
-              {sensitiveError}
+              {[sensitiveError, generalizationError].filter(Boolean).join(' ')}
             </Text>
             <Button
               label="설정 다시 불러오기"
@@ -151,6 +178,11 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.textPrimary,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   exampleRow: {
     flexDirection: 'row',

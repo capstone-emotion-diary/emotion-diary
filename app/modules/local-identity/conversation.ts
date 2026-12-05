@@ -5,6 +5,13 @@ import {
 } from './conversation-errors.ts';
 import { readTurnStream, type PreviewReply } from './stream.ts';
 /** Headless adapter: raw names and recovery snapshots stay in local SQLite. */
+import {
+  generalizeReview,
+  plainContext,
+  reviewedPayload,
+} from '../../src/conversation/generalizeReview.ts';
+import type { SentContent } from '../../src/conversation/sendCheck';
+import type { LocalGeneralizer } from './generalization.ts';
 import { personGroups } from './person-memory.ts';
 import { restoreDiaryTokens } from './diary-restoration.ts';
 import { assertMaskedContacts, contactSpans, stableJson } from './pipeline.ts';
@@ -180,6 +187,7 @@ export class BackgroundConversation {
   private server: string;
   private uuid: () => string;
   private request: ConversationTransport;
+  private generalizer?: LocalGeneralizer;
   private limitCache?: { expires: number; value: Promise<number> };
   constructor(
     storage: MemoryStorage,
@@ -188,6 +196,7 @@ export class BackgroundConversation {
     server: string,
     uuid: () => string,
     request: ConversationTransport,
+    generalizer?: LocalGeneralizer,
   ) {
     this.storage = storage;
     this.pipeline = pipeline;
@@ -195,6 +204,7 @@ export class BackgroundConversation {
     this.server = server;
     this.uuid = uuid;
     this.request = request;
+    this.generalizer = generalizer;
     id(scope);
     const url = new URL(server);
     if (url.origin !== server || !['https:', 'http:'].includes(url.protocol))
@@ -258,12 +268,13 @@ export class BackgroundConversation {
       )?.finalized;
       if (
         !finalized ||
-        stableJson(row.body.message) !== stableJson(finalized.payload)
+        stableJson(row.body.message) !==
+          stableJson(reviewedPayload(finalized.payload, row.review))
       )
         throw new Error('unknown_local_turn');
       return {
         requestId,
-        finalized,
+        finalized: { ...finalized, payload: row.body.message },
         review: row.review,
         response: row.response,
         useMemory: row.body.use_memory,
@@ -286,8 +297,8 @@ export class BackgroundConversation {
       );
       if (!entry) throw new Error('unknown_local_turn');
       const original =
-        outbox.review?.parts
-          .map((p) => (p.kind === 'text' ? p.text : p.original))
+        (outbox.review?.sourceParts ?? outbox.review?.parts)
+          ?.map((p) => (p.kind === 'text' ? p.text : p.original))
           .join('') ?? entry.prepared.text;
       delete session.outbox[requestId];
       if (state.personLinks?.some((link) => link.requestId === requestId)) {
@@ -439,6 +450,7 @@ export class BackgroundConversation {
     sid: string,
     requestId: string,
     confirmations: Confirmation[] = [],
+    previewOnly = false,
   ) {
     const { state } = await this.storage.read(this.scope);
     const record = state.requests.find(
@@ -446,7 +458,38 @@ export class BackgroundConversation {
     );
     if (!record || record.prepared.sessionId !== sid)
       throw new Error('conversation_request_mismatch');
-    return this.pipeline.finalize(this.scope, requestId, confirmations);
+    return this.pipeline.finalize(
+      this.scope,
+      requestId,
+      confirmations,
+      previewOnly,
+    );
+  }
+  async generalizeTurn(sid: string, base: Payload, content: SentContent) {
+    if (!this.generalizer)
+      throw new Error('generalization_requires_android_build');
+    const review = await generalizeReview(base, content, this.generalizer);
+    const { state } = await this.storage.read(this.scope);
+    const record = state.requests.find(
+      (r) => r.prepared.requestId === base.request_id,
+    );
+    if (!record || record.prepared.sessionId !== sid)
+      throw new Error('conversation_request_mismatch');
+    await this.checkGeneratedReview(review, state, record.prepared.spans);
+    return review;
+  }
+  private async checkGeneratedReview(
+    review: SentContent | undefined,
+    state: MemoryState,
+    spans: Span[],
+  ) {
+    if (review?.sourceParts)
+      await this.pipeline.assertGeneralizedEntities(
+        plainContext(review.sourceParts),
+        plainContext(review.parts),
+        state.entities,
+        spans,
+      );
   }
   async finalizeAndSend(
     sid: string,
@@ -483,13 +526,16 @@ export class BackgroundConversation {
     id(requestId);
     const outbox = await this.change(async (state): Promise<Outbox> => {
       const session = this.session(state, sid);
-      const payload = await this.checkedMessage(state, requestId);
-      if (
-        state.requests.find((r) => r.prepared.requestId === requestId)!.prepared
-          .sessionId !== sid
-      )
+      const base = await this.checkedMessage(state, requestId);
+      const record = state.requests.find(
+        (r) => r.prepared.requestId === requestId,
+      )!;
+      if (record.prepared.sessionId !== sid)
         throw new Error('conversation_request_mismatch');
       const prior = session.outbox[requestId];
+      const receipt = review ?? prior?.review;
+      const payload = reviewedPayload(base, receipt);
+      await this.checkGeneratedReview(receipt, state, record.prepared.spans);
       if (prior) {
         if (
           stableJson(prior.body.message) !== stableJson(payload) ||
@@ -532,17 +578,7 @@ export class BackgroundConversation {
       const memoryRefs = refs(Object.keys(bindings));
       if (memoryRefs.length > 1000)
         throw new Error('conversation_binding_limit');
-      if (
-        review &&
-        review.parts
-          .map((part) => (part.kind === 'text' ? part.text : part.sent))
-          .join('') !== payload.masked_text
-      )
-        throw new Error('review_payload_mismatch');
       // A cancelled review never changes identity. Commit evidence together with the approved outbox.
-      const record = state.requests.find(
-        (r) => r.prepared.requestId === requestId,
-      )!;
       for (const link of record.prepared.personLinks ?? []) {
         const matches = link.mentionIds.every((id) =>
           record.finalized?.snapshot.some(
@@ -774,10 +810,15 @@ export class BackgroundConversation {
           : Object.keys(saved.bindings);
       turns.push({
         ...turn,
-        restored_user: await this.pipeline.roundtrip(
-          this.scope,
-          turn.request_id,
-        ),
+        restored_user: saved.review?.sourceParts
+          ? saved.review.parts
+              .map((p) =>
+                p.kind === 'text'
+                  ? p.text
+                  : p.sent.replace(tokenPattern, () => p.original),
+              )
+              .join('')
+          : await this.pipeline.roundtrip(this.scope, turn.request_id),
         restored_reply: await this.restoreText(
           object(turn.assistant).masked_reply,
           saved.bindings,
