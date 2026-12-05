@@ -3,7 +3,25 @@ import type { MemoryState, Span } from './pipeline-types.ts';
 const dependent =
   /^(?:그건|그게|그분|그때|그 사람|걔|하지만|다만|실은)|아니라|잘못 말/u;
 
-export function observationContext(
+// Source ranges are half-open UTF-16 offsets for String.slice. Mention spans
+// are Unicode code points and must be converted before locating the sentence.
+export type SourceRange = { text: string; start: number; end: number };
+
+// Keep provenance alongside hydrated observations and candidate quote arrays.
+// Model inputs and UI objects retain their original string-only contract.
+const origins = new WeakMap<object, Map<string, SourceRange>>();
+
+export function rememberRange(parent: object, key: string, range: SourceRange) {
+  const fields = origins.get(parent) ?? new Map<string, SourceRange>();
+  fields.set(key, range);
+  origins.set(parent, fields);
+}
+
+export function rememberedRange(parent: object, key: string) {
+  return origins.get(parent)?.get(key);
+}
+
+export function observationRange(
   text: string,
   span: Pick<Span, 'start' | 'end'>,
 ) {
@@ -23,7 +41,7 @@ export function observationContext(
   }
   spans.push([left, text.length]);
   const i = spans.findIndex(([a, b]) => a <= start && start < end && end <= b);
-  if (i < 0) return '';
+  if (i < 0) return;
   let first = i;
   while (first && dependent.test(text.slice(...spans[first]).trim())) first--;
   const a = spans[first][0];
@@ -32,8 +50,19 @@ export function observationContext(
     if (!dependent.test(text.slice(nextStart, nextEnd).trim())) break;
     b = nextEnd;
   }
-  const excerpt = text.slice(a, b).trim();
-  return Array.from(excerpt).length <= 200 ? excerpt : '';
+  const section = text.slice(a, b);
+  const excerpt = section.trim();
+  if (!excerpt || Array.from(excerpt).length > 200) return;
+  const offset = a + section.length - section.trimStart().length;
+  return { text, start: offset, end: offset + excerpt.length };
+}
+
+export function observationContext(
+  text: string,
+  span: Pick<Span, 'start' | 'end'>,
+) {
+  const range = observationRange(text, span);
+  return range ? text.slice(range.start, range.end) : '';
 }
 
 function wordPairs(text: string) {
@@ -66,6 +95,20 @@ export function relevantContexts(contexts: string[], query: string) {
       if (selected.length === 2) break;
     }
   }
+  return selected;
+}
+
+export function candidateContexts(
+  observations: MemoryState['entities'][number]['observations'],
+  query: string,
+) {
+  const texts = observations.map((o) => o.context);
+  const selected = relevantContexts(texts, query);
+  selected.forEach((quote, index) => {
+    const observation = observations[texts.indexOf(quote)];
+    const range = rememberedRange(observation, 'context');
+    if (range) rememberRange(selected, String(index), range);
+  });
   return selected;
 }
 

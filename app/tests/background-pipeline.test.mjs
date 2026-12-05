@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -63,7 +64,7 @@ const hash = async (value) => createHash('sha256').update(value).digest('hex');
 
 test('restores legacy evidence and retrieves an old observation after 100 newer mentions', async (t) => {
   let peer;
-  const { engine, storage } = setup(t, (m) => ({
+  const { engine, storage, native } = setup(t, (m) => ({
     action: 'link_existing',
     target: peer.id,
     evidence: m.surface,
@@ -91,7 +92,11 @@ test('restores legacy evidence and retrieves an old observation after 100 newer 
     state.requests.push({ prepared: { ...prepared, requestId } });
     observations.push({ ...observations[1], requestId });
   }
-  assert.ok(await storage.compareAndSwap('alice', revision, state));
+  // Install the literal pre-migration SQLite row so this exercises the old
+  // reader as well as the next atomic write in the new storage format.
+  assert.ok(
+    await native.compareAndSwapMemory('alice', revision, JSON.stringify(state)),
+  );
   const text = '졸업작품을 같이 만든 민수였어.';
   const p = await engine.prepare('alice', 'again', 'today', text, [
     span(text, '민수'),
@@ -106,7 +111,77 @@ test('restores legacy evidence and retrieves an old observation after 100 newer 
     [],
   );
   assert.equal(candidates.length, 2);
+  const storedJSON = (await native.readMemory('alice')).state;
+  const migrated = JSON.parse(storedJSON);
+  assert.equal(migrated.version, 2);
+  assert.equal(migrated.sources.filter((s) => s === clue).length, 1);
+  const restored = (await storage.read('alice')).state;
+  assert.deepEqual(restored.requests.at(-1).prepared, p);
+  const oldBytes = Buffer.byteLength(JSON.stringify(restored));
+  const newBytes = Buffer.byteLength(storedJSON);
+  t.diagnostic(`Account state JSON: ${oldBytes} -> ${newBytes} UTF-8 bytes`);
+  assert.ok(newBytes < oldBytes);
 });
+
+test('SQLite stores one original and preserves the selected occurrence for observations and replay', async (t) => {
+  const { engine, storage, native } = setup(t);
+  const sentence = '민수와 지현이 졸업작품 발표에서 서로의 설계를 검토했다.';
+  const text = '😀 시작. ' + sentence + ' ' + sentence;
+  const start = text.lastIndexOf(sentence);
+  const spans = ['민수', '지현'].map((name) => span(text, name, start));
+  await engine.prepare('alice', 'source', 'session', text, spans);
+  await engine.finalize('alice', 'source');
+  const next = await engine.prepare('alice', 'repeat', 'session', text, spans);
+  const saved = await native.readMemory('alice');
+  const packed = JSON.parse(saved.state);
+  assert.deepEqual(packed.sources, [text]);
+  const range = ['$source', 0, start, start + sentence.length];
+  for (const e of packed.state.entities)
+    assert.deepEqual(e.observations[0].context, range);
+  for (const m of packed.state.requests[1].prepared.bundle.mentions) {
+    assert.equal(m.candidates.length, 2);
+    for (const candidate of m.candidates)
+      assert.deepEqual(candidate.contexts, [range]);
+  }
+  assert.ok(!JSON.stringify(packed.state).includes(text));
+  assert.ok(!JSON.stringify(packed.state.entities).includes(sentence));
+  assert.ok(
+    !JSON.stringify(packed.state.requests[1].prepared).includes(sentence),
+  );
+  const reopened = new BackgroundPipeline(nativeStorage(native), runtime());
+  assert.deepEqual(
+    await reopened.prepare('alice', 'repeat', 'session', text, spans),
+    next,
+  );
+  assert.equal(await reopened.roundtrip('alice', 'source'), text);
+  assert.equal((await storage.read('bob')).state.requests.length, 0);
+});
+test('source-like user data round-trips and damaged offsets fail before replay', async (t) => {
+  const { engine, native, storage } = setup(t);
+  const text = '$source';
+  await engine.register('alice', 'ORGANIZATION', text);
+  const p = await engine.prepare('alice', 'original', 's', text, [
+    span(text, text, 0, 'ORGANIZATION'),
+  ]);
+  await engine.finalize('alice', 'original');
+  assert.deepEqual((await storage.read('alice')).state.requests[0].prepared, p);
+  const row = await native.readMemory('alice');
+  const packed = JSON.parse(row.state);
+  const range = packed.state.entities.flatMap((e) => e.observations)[0].context;
+  range[3] += 1;
+  assert.ok(
+    await native.compareAndSwapMemory(
+      'alice',
+      row.revision,
+      JSON.stringify(packed),
+    ),
+  );
+  await assert.rejects(
+    engine.roundtrip('alice', 'original'),
+    /invalid_identity_source_range/,
+  );
+});
+
 function runtime(
   choose = (m) => ({ action: 'create_new', target: '', evidence: m.surface }),
 ) {

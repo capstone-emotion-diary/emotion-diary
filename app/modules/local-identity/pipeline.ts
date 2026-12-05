@@ -10,7 +10,7 @@ import {
   personReference as reference,
   resolvePersonPlans,
 } from './person-context.ts';
-import { observationContext, relevantContexts } from './observations.ts';
+import { candidateContexts, observationContext } from './observations.ts';
 import type {
   BackgroundRuntime,
   Confirmation,
@@ -273,10 +273,7 @@ export class BackgroundPipeline {
       const recent = e.observations.slice(-2).reverse();
       const query = reference.test(span.surface) ? '' : context;
       const observations = query ? [...e.observations].reverse() : recent;
-      const contexts = relevantContexts(
-        observations.map((o) => o.context),
-        query,
-      );
+      const contexts = candidateContexts(observations, query);
       const document = `이름: ${e.canonical}. 설명: ${Array.from(e.label).slice(0, 80).join('')}. 별칭: ${aliases.slice(0, 4).join(' / ')}`;
       let similarity = -Infinity;
       for (const excerpt of contexts.length ? contexts : ['']) {

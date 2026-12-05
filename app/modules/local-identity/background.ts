@@ -1,9 +1,8 @@
 import { BackgroundPipeline } from './pipeline.ts';
 import { emptyMemory } from './pipeline-types.ts';
-import { upgradeObservations } from './observations.ts';
+import { deserializeMemory, serializeMemory } from './stored-memory.ts';
 import type {
   BackgroundRuntime,
-  MemoryState,
   MemoryStorage,
   Span,
 } from './pipeline-types.ts';
@@ -33,16 +32,11 @@ export function nativeStorage(native: NativeBackground): MemoryStorage {
   return {
     async read(scope) {
       const row = await native.readMemory(scope);
-      const state = row.state
-        ? (JSON.parse(row.state) as MemoryState)
-        : emptyMemory();
-      if (state.version !== 1)
-        throw new Error('unsupported_identity_memory_version');
-      upgradeObservations(state);
+      const state = row.state ? deserializeMemory(row.state) : emptyMemory();
       return { revision: row.revision, state };
     },
     compareAndSwap: (scope, revision, state) =>
-      native.compareAndSwapMemory(scope, revision, JSON.stringify(state)),
+      native.compareAndSwapMemory(scope, revision, serializeMemory(state)),
     async vector(scope, key) {
       const value = await native.readVector(scope, key);
       return value ? (JSON.parse(value) as number[]) : null;
