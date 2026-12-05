@@ -142,7 +142,7 @@ function setup(t, judge, topK = 5) {
   };
 }
 
-test('auto NER repairs confirmed aliases and holds matching homonyms plus dependent pronouns', async (t) => {
+test('auto NER repairs confirmed aliases and resolves dependent pronouns to the same ranked homonym', async (t) => {
   const db = database();
   t.after(() => db.db.close());
   const mock = runtime((m, index) => ({
@@ -164,13 +164,79 @@ test('auto NER repairs confirmed aliases and holds matching homonyms plus depend
   );
   assert.deepEqual(
     prepared.plans.map((p) => p.action),
-    ['unresolved', 'unresolved'],
+    ['existing', 'existing'],
   );
-  await assert.rejects(engine.finalize('a', 'r'), /confirmation_required/);
+  const first = prepared.bundle.mentions[0].candidates[0].entity_id;
+  assert.deepEqual(
+    prepared.plans.map((p) => p.entityId),
+    [first, first],
+  );
+  const wire = await engine.finalize('a', 'r');
+  assert.equal(wire.entity_refs.length, 1);
   partial = true;
   await assert.rejects(
     engine.prepare('a', 'retry', 'day', text),
     /alias_overlap_requires_review/,
+  );
+});
+
+test('person fallback uses E5 order, respects explicit new people, and resumes old pending requests', async (t) => {
+  const db = database();
+  t.after(() => db.db.close());
+  const store = nativeStorage(db);
+  const mock = runtime(() => ({
+    action: 'unresolved',
+    target: '',
+    evidence: '',
+  }));
+  mock.embed = async (text, query) =>
+    query || text.includes('동창') ? [1, 0] : [0, 1];
+  mock.detectEntities = async (text) =>
+    text.includes('민수') ? [span(text, '민수')] : [];
+  const engine = new BackgroundPipeline(store, mock);
+  await engine.register('a', 'PERSON', '민수', '회사');
+  const school = await engine.register('a', 'PERSON', '민수', '동창');
+  const ranked = await engine.prepare('a', 'ranked', 'day', '민수');
+  assert.equal(ranked.plans[0].entityId, school.id);
+  const saved = await engine.finalize('a', 'ranked');
+  const fresh = await engine.prepare(
+    'a',
+    'fresh',
+    'day',
+    '처음 만난 민수가 왔다.',
+  );
+  assert.equal(fresh.plans[0].action, 'new');
+  const freshWire = await engine.finalize('a', 'fresh');
+  assert.notEqual(freshWire.entity_refs[0].token, school.token);
+
+  const text = '그분이 왔다.';
+  const pending = await engine.prepare('a', 'legacy', 'day', text);
+  const { state, revision } = await store.read('a');
+  const record = state.requests.find((r) => r.prepared.requestId === 'legacy');
+  record.prepared.plans = [
+    { mentionId: 'm1', action: 'unresolved', evidence: '' },
+  ];
+  state.entities.find(
+    (e) => e.token === freshWire.entity_refs[0].token,
+  ).deferred = true;
+  assert.ok(await store.compareAndSwap('a', revision, state));
+  assert.deepEqual(
+    (await engine.prepare('a', 'legacy', 'day', text)).plans,
+    pending.plans,
+  );
+  assert.equal(
+    (await engine.finalize('a', 'legacy')).entity_refs[0].token,
+    school.token,
+  );
+  assert.deepEqual(await engine.finalize('a', 'ranked'), saved);
+  const next = await engine.prepare('a', 'next', 'day', '민수');
+  assert.equal(next.bundle.mentions[0].candidates.length, 3);
+
+  const alone = await engine.prepare('empty', 'alone', 'day', text);
+  assert.equal(alone.plans[0].action, 'new');
+  assert.equal(
+    (await engine.finalize('empty', 'alone')).masked_text,
+    '[PERSON_001]이 왔다.',
   );
 });
 
@@ -247,14 +313,16 @@ test('registry-only collision and detected collision with a reference still use 
   await engine.register('a', 'PERSON', '이다온', '', ['다온']);
   const hintText = '다온이 왔다.';
   const hint = await engine.prepare('a', 'hint', 'day', hintText);
-  assert.deepEqual(hint.plans, [
-    { mentionId: 'm1', action: 'unresolved', evidence: '다온' },
-  ]);
+  assert.equal(hint.plans[0].action, 'existing');
+  assert.equal(
+    hint.plans[0].entityId,
+    hint.bundle.mentions[0].candidates[0].entity_id,
+  );
   const referenceText = '다온이 왔다. 그분도 웃었다.';
   const mixed = await engine.prepare('a', 'mixed', 'day', referenceText);
   assert.deepEqual(
     mixed.plans.map((p) => p.action),
-    ['unresolved', 'unresolved'],
+    ['existing', 'existing'],
   );
   assert.deepEqual(requests, [hintText, referenceText]);
 });
@@ -348,10 +416,10 @@ test('미확정은 저장 전체 롤백, 확인 후에만 한 번 토큰 발급'
     target: '',
     evidence: i ? '' : m.surface,
   }));
-  const text = '김민수와 이영희가 왔다';
+  const text = '김민수와 새빛재단이 왔다';
   await engine.prepare('alice', 'r1', 's1', text, [
     span(text, '김민수'),
-    span(text, '이영희'),
+    span(text, '새빛재단', 0, 'ORGANIZATION'),
   ]);
   await assert.rejects(engine.finalize('alice', 'r1'), /confirmation_required/);
   let state = (await storage.read('alice')).state;
@@ -373,7 +441,7 @@ test('미확정은 저장 전체 롤백, 확인 후에만 한 번 토큰 발급'
   );
 });
 
-test('별칭 충돌이 후보 예산을 넘으면 자동 확정 보류', async (t) => {
+test('별칭 충돌이 후보 예산을 넘으면 검색된 최상위 동명이인을 선택한다', async (t) => {
   const { engine } = setup(
     t,
     (m) => ({
@@ -389,8 +457,12 @@ test('별칭 충돌이 후보 예산을 넘으면 자동 확정 보류', async (
   const prepared = await engine.prepare('alice', 'r1', 's1', text, [
     span(text, '김민수'),
   ]);
-  assert.equal(prepared.plans[0].action, 'unresolved');
-  await assert.rejects(engine.finalize('alice', 'r1'), /confirmation_required/);
+  assert.equal(prepared.plans[0].action, 'existing');
+  assert.equal(
+    prepared.plans[0].entityId,
+    prepared.bundle.mentions[0].candidates[0].entity_id,
+  );
+  await engine.finalize('alice', 'r1');
 });
 
 test('추론 중 메모리 변경과 다른 요청 확정은 stale prepare를 거부', async (t) => {

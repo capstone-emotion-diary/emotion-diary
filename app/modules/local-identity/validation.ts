@@ -1,4 +1,5 @@
 import type { LinkBundle, LinkPlan } from './types.ts';
+import { explicitlyNew } from './person-context.ts';
 
 function record(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -117,13 +118,6 @@ export function validateDecisions(
         throw new Error('invalid_link_action');
     }
     if (d.action === 'create_new' && plan.action === 'new') {
-      const before = Array.from(bundle.text)
-        .slice(Math.max(0, mention.start - 40), mention.start)
-        .join('');
-      const explicitNew =
-        /(?:처음\s*(?:만난|소개받은)|새로\s*만난|새\s*(?:회사|기관)|다른\s*(?:사람(?:인)?\s*)?)\s*$/.test(
-          before,
-        );
       const possibleAlias = bundle.mentions
         .slice(0, i)
         .some(
@@ -137,7 +131,7 @@ export function validateDecisions(
               mention.surface.endsWith(previous.surface)) &&
             plans[at].action === 'new',
         );
-      if (possibleAlias && !explicitNew)
+      if (possibleAlias && !explicitlyNew(bundle.text, mention.start))
         plan = {
           mentionId: mention.mention_id,
           action: 'unresolved',
@@ -145,14 +139,7 @@ export function validateDecisions(
         };
     }
     if (plan.action === 'existing' || d.action === 'link_mention') {
-      const before = Array.from(bundle.text)
-        .slice(Math.max(0, mention.start - 40), mention.start)
-        .join('');
-      if (
-        /(?:처음\s*(?:만난|소개받은)|새로\s*만난|새\s*(?:회사|기관)|다른\s*(?:사람(?:인)?\s*)?)\s*$/.test(
-          before,
-        )
-      ) {
+      if (explicitlyNew(bundle.text, mention.start)) {
         plan = {
           mentionId: mention.mention_id,
           action: 'unresolved',

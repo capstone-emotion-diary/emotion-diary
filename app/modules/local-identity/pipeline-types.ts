@@ -20,7 +20,6 @@ export type Entity = {
   token: string;
   label: string;
   status: 'provisional' | 'confirmed';
-  deferred?: boolean;
   aliases: Alias[];
   observations: {
     requestId: string;

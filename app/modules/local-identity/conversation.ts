@@ -431,7 +431,7 @@ export class BackgroundConversation {
     );
     if (!record || record.prepared.sessionId !== sid)
       throw new Error('conversation_request_mismatch');
-    return this.pipeline.finalize(this.scope, requestId, confirmations, true);
+    return this.pipeline.finalize(this.scope, requestId, confirmations);
   }
   async finalizeAndSend(
     sid: string,
@@ -1027,7 +1027,7 @@ export class BackgroundConversation {
     if (!registryId || state.conversation?.registryId !== registryId)
       throw new Error('local_registry_changed');
     await this.prepare(sid, requestId, text);
-    await this.pipeline.finalize(this.scope, requestId, [], true);
+    await this.pipeline.finalize(this.scope, requestId);
     const { state: prepared } = await this.storage.read(this.scope);
     return this.checkedMessage(prepared, requestId);
   }
@@ -1076,7 +1076,7 @@ export class BackgroundConversation {
     beforeDispatch?: () => void,
   ) {
     await this.prepare(sid, requestId, text);
-    await this.pipeline.finalize(this.scope, requestId, [], true);
+    await this.pipeline.finalize(this.scope, requestId);
     return this.diaryEdit(
       sid,
       draftId,

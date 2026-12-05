@@ -4,6 +4,7 @@ import { requireOptionalNativeModule } from 'expo';
 import contract from './link-contract.json';
 import type { LinkBundle } from './types';
 import { validateBundle } from './validation';
+import { resolvePersonPlans } from './person-context';
 import { BackgroundConversation, conversationTransport } from './conversation';
 import { nativeStorage } from './background';
 import type { BackgroundPipeline } from './pipeline';
@@ -33,7 +34,7 @@ export const localIdentity = {
   getLoadedModelInfo: models.getLoadedModelInfo,
   async decide(bundle: LinkBundle, format?: IdentityFormat) {
     validateBundle(bundle);
-    return models.decide(bundle, format);
+    return resolvePersonPlans(bundle, await models.decide(bundle, format));
   },
   cancel: models.cancel,
   unload: models.unload,

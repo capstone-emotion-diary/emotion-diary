@@ -671,7 +671,7 @@ test('explicit review can release a false name but never a required contact', as
   assert.equal(remote.wires.length, 1);
 });
 
-test('an ambiguous person can be saved separately or explicitly linked', async (t) => {
+test('an ambiguous person uses the ranked identity and an explicit choice can override it', async (t) => {
   const { chat, mask, remote } = setup(t, async () => spans);
   await mask.register('user-a', 'PERSON', '합성민수', '동료');
   const other = await mask.register('user-a', 'PERSON', '합성민수', '친구');
@@ -686,7 +686,13 @@ test('an ambiguous person can be saved separately or explicitly linked', async (
     await applyReview(chat, pending, content, () => 'unused'),
     [],
   );
-  assert.equal(saved.sentContent.parts[0].sent, '[PERSON_003]');
+  assert.equal(
+    pending.plans[0].entityId,
+    pending.bundle.mentions[0].candidates[0].entity_id,
+  );
+  assert.ok(
+    ['[PERSON_001]', '[PERSON_002]'].includes(saved.sentContent.parts[0].sent),
+  );
   const again = await chat.prepare(sid, 'retry-explicit', initial.text);
   assert.equal(again.bundle.mentions[0].candidates.length, 2);
   const next = await applyReview(chat, again, content, () => 'unused');
@@ -706,22 +712,22 @@ test('diary edits review ambiguous entities, explicit false positives and cancel
   const sid = await chat.create('create');
   const original = '합성민수와 발표했다.';
   const approve = async (content) => content;
-  const deferred = await reviewDiaryEdit(
+  const ranked = await reviewDiaryEdit(
     chat,
     sid,
     'mention',
     original,
     approve,
-    () => assert.fail('held person should not block saving'),
+    () => assert.fail('ranked person should not block saving'),
     () => 'unused',
   );
   const stored = async (id) =>
     (await read()).state.requests.find(
       (request) => request.prepared.requestId === id,
     )?.finalized?.payload;
-  assert.equal(
-    (await stored(deferred.requestId)).masked_text,
-    '[PERSON_003]와 발표했다.',
+  assert.match(
+    (await stored(ranked.requestId)).masked_text,
+    /^\[PERSON_00[12]\]와 발표했다\.$/,
   );
   const released = await reviewDiaryEdit(
     chat,
