@@ -52,12 +52,13 @@ export function decisionGrammar(bundle: LinkBundle): string {
       evidence,
     );
     if (
+      mention.type === 'PERSON' ||
       !/^(그\s+사람|이\s+사람|걔|그녀|그분|우리\s+팀장|엄마)$/.test(
         mention.surface,
       )
     )
       branch('create_new', [''], evidence);
-    branch('unresolved', [''], string(''));
+    if (mention.type !== 'PERSON') branch('unresolved', [''], string(''));
     const prefix = literal(
       '{"mention_id":' + JSON.stringify(mention.mention_id) + ',"action":',
     );

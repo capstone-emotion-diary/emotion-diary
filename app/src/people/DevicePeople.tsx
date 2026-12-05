@@ -8,7 +8,6 @@ import {
   readDirectory,
   reviewDirectoryEntry,
   type DirectoryDecision,
-  type DirectoryEntry,
 } from '../../modules/local-identity/people';
 import { PeopleScreen } from '../screens/PeopleScreen';
 import { useAuth } from '../auth/AuthContext';
@@ -17,10 +16,11 @@ import { samplePeople } from '../dev/samples';
 export function DevicePeople({ onSettings }: { onSettings: () => void }) {
   const { session } = useAuth();
   const [sample, setSample] = useState(false);
-  const [data, setData] = useState<{
-    version: number;
-    entries: DirectoryEntry[];
-  }>({ version: 0, entries: [] });
+  const [data, setData] = useState<Awaited<ReturnType<typeof readDirectory>>>({
+    version: 0,
+    entries: [],
+    links: [],
+  });
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const active = useRef(0);
@@ -42,7 +42,7 @@ export function DevicePeople({ onSettings }: { onSettings: () => void }) {
       const generation = ++active.current;
       setBusy(false);
       setNotice('');
-      setData({ version: 0, entries: [] });
+      setData({ version: 0, entries: [], links: [] });
       void refresh(generation).catch(() => {
         if (active.current === generation)
           setNotice('이 기기의 인물 목록을 불러올 수 없어요.');
@@ -88,6 +88,7 @@ export function DevicePeople({ onSettings }: { onSettings: () => void }) {
     <PeopleScreen
       entities={sample && !account ? samplePeople : data.entries}
       onSettings={onSettings}
+      links={data.links}
       notice={
         notice ||
         (account && Platform.OS !== 'android'

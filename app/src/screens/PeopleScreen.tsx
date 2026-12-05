@@ -23,6 +23,9 @@ import { colors, radius, typography } from '../theme/tokens';
 
 type PeopleScreenProps = {
   entities: (PeopleEntity | DirectoryEntry)[];
+  links?: (import('../../modules/local-identity/pipeline-types').PersonLink & {
+    requestId: string;
+  })[];
   notice?: string;
   busy?: boolean;
   onReview?: (id: string, decision: DirectoryDecision) => Promise<void>;
@@ -35,6 +38,7 @@ type PeopleScreenProps = {
 // 줄을 눌러 들어갈 상세 화면이 아직 없어서 화살표(>)는 그리지 않는다.
 export function PeopleScreen({
   entities,
+  links = [],
   onSettings,
   devSample,
   notice,
@@ -68,6 +72,26 @@ export function PeopleScreen({
           </Text>
         </View>
 
+        {links.map((link) => (
+          <View
+            key={[link.requestId, link.left, link.right].join('/')}
+            style={styles.section}
+          >
+            <Text style={typography.bodyStrong}>같은 사람으로 연결한 기억</Text>
+            <Text style={typography.bodyMedium}>{link.evidence}</Text>
+            <Button
+              label="이 연결 해제"
+              disabled={busy || !onReview}
+              onPress={() =>
+                void onReview?.(link.left, {
+                  action: 'unlink',
+                  requestId: link.requestId,
+                  right: link.right,
+                })
+              }
+            />
+          </View>
+        ))}
         {entities.length === 0 ? (
           <View style={styles.empty}>
             <Text style={[typography.bodyLarge, styles.primary]}>

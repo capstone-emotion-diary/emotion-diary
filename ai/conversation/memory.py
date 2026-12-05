@@ -6,7 +6,7 @@ import sqlite3
 import threading
 from collections import OrderedDict
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from privacy_memory.memory import unit_vector
@@ -18,7 +18,14 @@ from privmask.protocol import (
     tokens_in,
 )
 
-from .context import active_people, current_topic, retrieval_query, topic_overlap
+from .context import (
+    active_people,
+    canonical_people,
+    current_topic,
+    person_aliases,
+    retrieval_query,
+    topic_overlap,
+)
 from .controls import (
     memory_allowed,
     memory_rules,
@@ -284,7 +291,7 @@ class ConversationMemory:
             or len(s["masked_text"]) <= MEMORY_CHAR_BUDGET
         }
 
-    def retrieve(self, scope, registry_id, text, turns, permitted):
+    def retrieve(self, scope, registry_id, text, turns, permitted, person_groups=()):
         if not registry_id:
             return [], "no_registry"
         rule = rule_for(text)
@@ -308,6 +315,17 @@ class ConversationMemory:
             current_refs = active_people(narrative, turns) or tokens_in(
                 current_topic(narrative)
             )
+            aliases = person_aliases(person_groups)
+            for group in person_groups:
+                if current_refs.intersection(group):
+                    current_refs = current_refs.union(group)
+                members = frozenset(group)
+                rules = [
+                    replace(rule, persons=rule.persons | members)
+                    if rule.persons & members
+                    else rule
+                    for rule in rules
+                ]
             # 복원할 수 없는 인물이 포함된 기억은 모델에 보내지 않는다.
             chunks, vectors, matrix, empty_status = self._eligible_vectors(
                 catalog, rules, current_refs, permitted
@@ -410,6 +428,18 @@ class ConversationMemory:
             events += 1
             if not recall or events == 3:
                 break
+        if aliases:
+            # Present a common identity to the responder without rewriting any stored evidence.
+            selected = [
+                {
+                    **row,
+                    "masked_text": canonical_people(row["masked_text"], aliases),
+                    "context_people": sorted(
+                        {aliases.get(t, t) for t in row.get("context_people", [])}
+                    ),
+                }
+                for row in selected
+            ]
         return selected, "provided" if selected else "empty"
 
     def index_session(self, scope, registry_id, session_id):
@@ -506,7 +536,7 @@ class LazyConversationMemory:
                 )
             return self._memory
 
-    def retrieve(self, scope, registry_id, text, turns, permitted):
+    def retrieve(self, scope, registry_id, text, turns, permitted, person_groups=()):
         if not registry_id:
             return [], "no_registry"
         if retrieval_query(text, turns) is None:
@@ -516,7 +546,9 @@ class LazyConversationMemory:
         if self._memory is None and not self.store.memory_sources(scope, registry_id):
             return [], "empty"
         try:
-            return self.service().retrieve(scope, registry_id, text, turns, permitted)
+            return self.service().retrieve(
+                scope, registry_id, text, turns, permitted, person_groups
+            )
         except (ImportError, OSError, PrivacyError, sqlite3.Error):
             return [], "unavailable"
         except Exception as exc:

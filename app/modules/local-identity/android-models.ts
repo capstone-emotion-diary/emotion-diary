@@ -1,3 +1,4 @@
+import { identifySamePeople } from './person-memory.ts';
 import { verifyPersonChoices } from './person-context.ts';
 import { createPipeline } from './background.ts';
 import type { NativeBackground } from './background.ts';
@@ -184,6 +185,25 @@ export function androidIdentityModels(
               check(current);
               return result;
             }),
+          identifySamePeople: (bundle, historical) => {
+            const request = cancellation;
+            return identifySamePeople(
+              bundle,
+              (system, prompt, grammar) =>
+                withQwen(async () => {
+                  check(current);
+                  if (request !== cancellation)
+                    throw new Error('identity_cancelled_or_timeout');
+                  await activeQwen?.load();
+                  const answer = await native.judge(system, prompt, grammar);
+                  check(current);
+                  if (request !== cancellation)
+                    throw new Error('identity_cancelled_or_timeout');
+                  return answer;
+                }),
+              historical,
+            );
+          },
           decide: (bundle) => decide(bundle, current, contract, true),
         },
         options.topK ?? 5,

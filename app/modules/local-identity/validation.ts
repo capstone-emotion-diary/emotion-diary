@@ -1,5 +1,5 @@
 import type { LinkBundle, LinkPlan } from './types.ts';
-import { explicitlyNew } from './person-context.ts';
+import { explicitlyNew, resolvePersonPlans } from './person-context.ts';
 
 function record(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -112,7 +112,8 @@ export function validateDecisions(
         }
         break;
       case 'unresolved':
-        if (target) throw new Error('invalid_link_action');
+        if (target || mention.type === 'PERSON')
+          throw new Error('invalid_link_action');
         break;
       default:
         throw new Error('invalid_link_action');
@@ -203,7 +204,7 @@ export function validateDecisions(
     if (d.action === 'link_mention') plan.antecedentId = target;
     plans.push(plan);
   }
-  return plans;
+  return resolvePersonPlans(bundle, plans);
 }
 
 // Python의 코드 포인트 오프셋을 JS/Kotlin UTF-16 인덱스로 바꿀 때 사용한다.

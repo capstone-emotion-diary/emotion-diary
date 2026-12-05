@@ -53,9 +53,10 @@ def decision_grammar(bundle):
             [m["mention_id"] for m in mentions[:index] if m["type"] == mention["type"]],
             evidence,
         )
-        if not reference_surface(mention["surface"]):
+        if mention["type"] == "PERSON" or not reference_surface(mention["surface"]):
             branch("create_new", [""], evidence)
-        branch("unresolved", [""], string(""))
+        if mention["type"] != "PERSON":
+            branch("unresolved", [""], string(""))
         prefix = literal(
             '{"mention_id":'
             + json.dumps(mention["mention_id"], ensure_ascii=False)

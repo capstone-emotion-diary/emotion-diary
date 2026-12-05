@@ -172,6 +172,72 @@ class MemoryTest(unittest.TestCase):
         )
         self.assertEqual(response["memory"]["sources"], [])
 
+    def test_linked_people_share_recall_without_rewriting_sources(self):
+        a, b, c = "[PERSON_001]", "[PERSON_002]", "[PERSON_003]"
+        first = self.past(f"{a}과 발표 연습을 했다.")
+        second = self.past(f"{b}와 발표 자료를 읽었다.")
+        self.past(f"{c}와 발표 대본을 썼다.")
+        refs = refs_for(f"{a} {b} {c}")
+        body = {
+            "message": payload(f"{a}과 했던 발표 기억나?"),
+            "expected_revision": 0,
+            "memory_entity_refs": refs,
+            "person_token_groups": [[a, b]],
+        }
+        session = self.session()
+        response = self.service.turn("user-a", session, body)
+        self.assertEqual(
+            {s["session_id"] for s in response["memory"]["sources"]}, {first, second}
+        )
+        shown = self.responder.respond.call_args.kwargs["memories"]
+        self.assertTrue(
+            all(a in r["masked_text"] and b not in r["masked_text"] for r in shown)
+        )
+        self.assertIn(
+            b, self.store.memory_details("user-a", second)["turns"][0]["masked_text"]
+        )
+        for invalid in (
+            [[a, a]],
+            [[a, "[PERSON_004]"]],
+            [[a, b], [b, c]],
+            [[a, "[ORG_001]"]],
+        ):
+            with self.assertRaisesRegex(PrivacyError, "invalid_person_token_groups"):
+                turn_request({**body, "person_token_groups": invalid}, 2000)
+        response = self.service.turn(
+            "user-a", self.session(), {**body, "use_memory": False}
+        )
+        self.assertFalse(response["memory"]["sources"])
+        self.service.exclude_memory("user-a", second)
+        response = self.service.turn("user-a", self.session(), body)
+        self.assertEqual(
+            {s["session_id"] for s in response["memory"]["sources"]}, {first}
+        )
+
+    def test_link_canonicalizes_model_history_only_and_respects_person_memory_rule(
+        self,
+    ):
+        a, b = "[PERSON_001]", "[PERSON_002]"
+        prior = self.past(f"{b}와 발표 연습을 했다.")
+        sid = self.session()
+        self.send(sid, f"{b}와 발표 자료를 만들었어.", refs=f"{a} {b}")
+        body = {
+            "message": payload(f"{a}의 과거 기억은 언급하지 마. {a}의 발표가 걱정돼."),
+            "expected_revision": 1,
+            "memory_entity_refs": refs_for(a + " " + b),
+            "person_token_groups": [[a, b]],
+        }
+        result = self.service.turn("user-a", sid, body)
+        history = self.responder.respond.call_args.args[0]
+        self.assertIn(a, history[0]["payload"]["masked_text"])
+        self.assertNotIn(b, history[0]["payload"]["masked_text"])
+        self.assertIn(
+            b, self.store.memory_details("user-a", sid)["turns"][0]["masked_text"]
+        )
+        self.assertNotIn(
+            prior, [source["session_id"] for source in result["memory"]["sources"]]
+        )
+
     def test_person_filter_does_not_accept_a_shared_organization(self):
         self.past("[PERSON_001]과 [ORG_001]에서 발표 연습을 했다.")
         response, _ = self.send(

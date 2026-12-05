@@ -5,6 +5,7 @@ import {
 } from './conversation-errors.ts';
 import { readTurnStream, type PreviewReply } from './stream.ts';
 /** Headless adapter: raw names and recovery snapshots stay in local SQLite. */
+import { personGroups } from './person-memory.ts';
 import { restoreDiaryTokens } from './diary-restoration.ts';
 import { assertMaskedContacts, contactSpans, stableJson } from './pipeline.ts';
 import type { BackgroundPipeline } from './pipeline.ts';
@@ -289,6 +290,12 @@ export class BackgroundConversation {
           .map((p) => (p.kind === 'text' ? p.text : p.original))
           .join('') ?? entry.prepared.text;
       delete session.outbox[requestId];
+      if (state.personLinks?.some((link) => link.requestId === requestId)) {
+        state.personLinks = state.personLinks.filter(
+          (link) => link.requestId !== requestId,
+        );
+        state.entityRevision++;
+      }
       return original;
     });
   }
@@ -409,7 +416,15 @@ export class BackgroundConversation {
   async prepareTurn(sid: string, requestId: string, text: string) {
     if (Array.from(text).length > CONVERSATION_ORIGINAL_LIMIT)
       throw Error('conversation_original_too_long');
-    return this.prepare(sid, requestId, text);
+    await this.change((state) => this.session(state, sid));
+    return this.pipeline.prepare(
+      this.scope,
+      requestId,
+      sid,
+      text,
+      undefined,
+      true,
+    );
   }
   async prepare(
     sid: string,
@@ -524,6 +539,38 @@ export class BackgroundConversation {
           .join('') !== payload.masked_text
       )
         throw new Error('review_payload_mismatch');
+      // A cancelled review never changes identity. Commit evidence together with the approved outbox.
+      const record = state.requests.find(
+        (r) => r.prepared.requestId === requestId,
+      )!;
+      for (const link of record.prepared.personLinks ?? []) {
+        const matches = link.mentionIds.every((id) =>
+          record.finalized?.snapshot.some(
+            (s) =>
+              s.mentionId === id &&
+              (s.entityId === link.left || s.entityId === link.right),
+          ),
+        );
+        if (
+          !matches ||
+          state.personLinks?.some(
+            (edge) => edge.left === link.left && edge.right === link.right,
+          )
+        )
+          continue;
+        (state.personLinks ??= []).push({ ...link, requestId });
+        state.entityRevision++;
+      }
+      const tokenGroups =
+        useMemory && state.personLinks?.length
+          ? personGroups(state)
+              .map((members) =>
+                members
+                  .map((e) => e.token)
+                  .filter((token) => Object.hasOwn(bindings, token)),
+              )
+              .filter((tokens) => tokens.length > 1)
+          : [];
       const row: Outbox = {
         createdAt: new Date().toISOString(),
         ...(review ? { review } : {}),
@@ -531,6 +578,7 @@ export class BackgroundConversation {
           expected_revision: session.revision,
           message: payload,
           memory_entity_refs: memoryRefs,
+          ...(tokenGroups.length ? { person_token_groups: tokenGroups } : {}),
           use_memory: useMemory,
         },
         bindings,

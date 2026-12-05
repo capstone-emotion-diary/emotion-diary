@@ -63,6 +63,15 @@ function directory(state: MemoryState, server: string) {
   });
 }
 
+function visibleLinks(state: MemoryState, server: string) {
+  const sessions = Object.values(
+    state.conversation?.servers[server]?.sessions ?? {},
+  );
+  return (state.personLinks ?? []).filter((link) =>
+    sessions.some((s) => Object.hasOwn(s.outbox, link.requestId)),
+  );
+}
+
 export async function readDirectory(
   storage: MemoryStorage,
   scope: string,
@@ -72,10 +81,12 @@ export async function readDirectory(
   return {
     version: state.entityRevision,
     entries: directory(state, server).map((row) => row.entry),
+    links: visibleLinks(state, server),
   };
 }
 
 export type DirectoryDecision =
+  | { action: 'unlink'; requestId: string; right: string }
   | { action: 'confirm' }
   | { action: 'split'; requestId: string; mentionId: string };
 
@@ -90,6 +101,21 @@ export async function reviewDirectoryEntry(
   uuid: () => string,
 ) {
   const { state, revision } = await storage.read(scope);
+  if (decision.action === 'unlink') {
+    const link = visibleLinks(state, server).find(
+      (l) =>
+        l.left === entityId &&
+        l.right === decision.right &&
+        l.requestId === decision.requestId,
+    );
+    if (version !== state.entityRevision || !link)
+      throw new Error('directory_changed');
+    state.personLinks = state.personLinks!.filter((l) => l !== link);
+    state.entityRevision++;
+    if (!(await storage.compareAndSwap(scope, revision, state)))
+      throw new Error('directory_changed');
+    return;
+  }
   const row = directory(state, server).find(
     ({ entity }) => entity.id === entityId,
   );

@@ -61,7 +61,7 @@ class CompactIdentityTest(unittest.TestCase):
             (0, ["existing", "민수#1", 0]),
             (1, ["existing", "민수#1", 1]),
             (2, ["mention", 2, 1]),
-            (3, ["new", 0, 1]),
+            (3, ["hold", 0, 0]),
             (3, ["hold", 0, 1]),
         ]:
             with self.subTest(at=at, invalid=invalid):

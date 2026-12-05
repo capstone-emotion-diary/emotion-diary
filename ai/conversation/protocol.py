@@ -65,6 +65,28 @@ def turn_request(value, max_message_chars):
             or refs != refs_for(" ".join(ref["token"] for ref in refs))
         ):
             raise PrivacyError("invalid_entity_refs")
+    if isinstance(value, dict) and "person_token_groups" in value:
+        expected.add("person_token_groups")
+        groups = value["person_token_groups"]
+        permitted = {
+            r["token"]
+            for r in value.get("memory_entity_refs", [])
+            if r["type"] == "PERSON"
+        }
+        if not isinstance(groups, list) or len(groups) > len(permitted) // 2:
+            raise PrivacyError("invalid_person_token_groups")
+        seen = set()
+        for group in groups:
+            if not isinstance(group, list) or not 2 <= len(group) <= len(permitted):
+                raise PrivacyError("invalid_person_token_groups")
+            for token in group:
+                if (
+                    not isinstance(token, str)
+                    or token not in permitted
+                    or token in seen
+                ):
+                    raise PrivacyError("invalid_person_token_groups")
+                seen.add(token)
     if isinstance(value, dict) and "regenerate_after_attempt" in value:
         expected.add("regenerate_after_attempt")
         attempt = value["regenerate_after_attempt"]

@@ -1,3 +1,8 @@
+import {
+  personGroups,
+  identityStatements,
+  searchableEntities,
+} from './person-memory.ts';
 import type { LinkBundle, LinkMention, LinkPlan } from './types.ts';
 import { validateBundle } from './validation.ts';
 import {
@@ -249,12 +254,12 @@ export class BackgroundPipeline {
 
   private async candidates(
     scope: string,
-    state: MemoryState,
+    profiles: Entity[],
     span: Span,
     text: string,
     sessionId: string,
   ) {
-    const entities = state.entities.filter((e) => e.type === span.type);
+    const entities = profiles.filter((e) => e.type === span.type);
     if (!entities.length) return { candidates: [], alias_overflow: false };
     const context = observationContext(text, span);
     const q = await this.vector(
@@ -366,6 +371,7 @@ export class BackgroundPipeline {
     sessionId: string,
     text: string,
     supplied?: Span[] | ReviewedSpans,
+    userStatement = false,
   ): Promise<Prepared> {
     [scope, requestId, sessionId].forEach(id);
     validateInput(text);
@@ -389,6 +395,7 @@ export class BackgroundPipeline {
         this.topK,
         this.runtime.modelIdentity,
         this.runtime.encoderIdentity,
+        ...(userStatement ? ['user-statement'] : []),
       ]),
     );
     const { state } = await this.storage.read(scope);
@@ -400,6 +407,7 @@ export class BackgroundPipeline {
         throw new Error('request_id_conflict');
       return upgradePendingPersonPlans(previous);
     }
+    let originalStatement = userStatement ? text : undefined;
     if (explicitReview) {
       const original = state.requests.find(
         (row) => row.prepared.requestId === supplied.reviewOf,
@@ -411,13 +419,14 @@ export class BackgroundPipeline {
         supplied.reviewOf === requestId
       )
         throw new Error('invalid_review_source');
+      if (original.prepared.userStatement)
+        originalStatement = original.prepared.text;
       if (original.prepared.entityRevision !== state.entityRevision)
         throw new Error('stale_registry_prepare_new_request');
     }
+    const profiles = searchableEntities(personGroups(state));
     const registry =
-      !reviewedSpans || explicitReview
-        ? confirmedNames(state.entities)
-        : undefined;
+      !reviewedSpans || explicitReview ? confirmedNames(profiles) : undefined;
     const automatic =
       !reviewedSpans && registry
         ? await this.automaticSpans(text, registry.names)
@@ -432,7 +441,7 @@ export class BackgroundPipeline {
           surface: s.surface,
           start: s.start,
           end: s.end,
-          ...(await this.candidates(scope, state, s, text, sessionId)),
+          ...(await this.candidates(scope, profiles, s, text, sessionId)),
         });
     }
     const bundle: LinkBundle = { text, mentions };
@@ -503,7 +512,61 @@ export class BackgroundPipeline {
         }
       }
     }
+    plans = resolvePersonPlans(bundle, plans);
+    // A later clarification may refer to earlier events without repeating either name.
+    const historyOnly =
+      originalStatement &&
+      !explicitReview &&
+      !mentions.some((m) => m.type === 'PERSON') &&
+      identityStatements(text).length > 0
+        ? (
+            await this.candidates(
+              scope,
+              profiles,
+              {
+                type: 'PERSON',
+                surface: '그 사람',
+                start: 0,
+                end: Array.from(text).length,
+              },
+              text,
+              sessionId,
+            )
+          ).candidates
+        : [];
+    const links =
+      originalStatement && this.runtime.identifySamePeople
+        ? (await this.runtime.identifySamePeople(bundle, historyOnly)).filter(
+            (link) =>
+              identityStatements(originalStatement).some(
+                (s) => s[0].trim() === link.evidence,
+              ),
+          )
+        : [];
+    for (const link of links) {
+      const representative = profiles.find(
+        (e) => e.id === link.left || e.id === link.right,
+      );
+      if (!representative) continue;
+      for (const m of mentions) {
+        if (!link.mentionIds.includes(m.mention_id)) continue;
+        const candidate =
+          m.candidates.find((c) => c.entity_id === representative.id) ??
+          m.candidates.find(
+            (c) => c.entity_id === link.left || c.entity_id === link.right,
+          );
+        if (candidate)
+          plans[mentions.indexOf(m)] = {
+            mentionId: m.mention_id,
+            action: 'existing',
+            entityId: candidate.entity_id,
+            evidence: link.evidence,
+          };
+      }
+    }
     const prepared: Prepared = {
+      ...(originalStatement ? { userStatement: true } : {}),
+      ...(links.length ? { personLinks: links } : {}),
       spanSource: reviewedSpans ? 'reviewed-v1' : 'auto-v1',
       requestId,
       scope,
@@ -513,7 +576,7 @@ export class BackgroundPipeline {
       text,
       spans,
       bundle,
-      plans: resolvePersonPlans(bundle, plans),
+      plans,
       modelIdentity: this.runtime.modelIdentity,
       encoderIdentity: this.runtime.encoderIdentity,
     };

@@ -82,23 +82,23 @@ SYSTEM = """한국어 일기의 개인 대상 연결 판정기다. 입력은 명
 각 mention에 대해 정확히 하나의 decision을 입력 순서대로 반환한다.
 link_existing: 해당 mention의 candidates에 있는 entity_id를 target에 복사한다.
 link_mention: 같은 유형의 앞선 mention_id를 target에 복사한다.
-create_new: 기존 후보와 다른 새 대상이라는 근거가 있거나 후보가 없을 때. target은 빈 문자열.
-unresolved: 정답 후보 누락 가능성, 근거 부족, 충돌 시. target은 빈 문자열.
-대명사·관계 호칭만으로 새 인물을 생성하지 마라. 선행사나 기존 개인 프로필로 연결할 근거가 없으면 unresolved.
+create_new: 기존 인물과 동일하다는 원문 근거가 부족하면 새 ID로 기록한다. 새 기관도 이 동작을 쓴다. target은 빈 문자열.
+unresolved: 기관에만 허용한다. 기관 후보 누락, 근거 부족, 충돌 시. target은 빈 문자열.
+대명사·호칭도 선행사나 기존 인물과 연결할 근거가 없으면 create_new.
 같은 이름, 임베딩 유사도, 대화의 최근 등장만으로 동일인을 확정하지 마라.
 확인된 이름·관계와 문맥이 맞고 충돌 단서가 없으면 기존 대상을 재사용할 수 있다.
 처음 만난/다른 사람/회사 민수 말고 같은 표현과 인용문의 화자를 고려하라.
 같은 사람의 일상 주제가 바뀐 것만으로 새 대상이라고 판단하지 마라.
 KAIST/한국과학기술원 같은 별칭과 서울대/서울대병원 같은 별개 대상을 구별하라.
 evidence는 전달된 현재 원문의 짧은 연속 부분 문자열을 복사한다(최대 160자).
-근거가 없으면 evidence는 빈 문자열이고 action은 unresolved다.
+사람을 새로 기록할 때 evidence는 현재 표현을 복사한다. 기관의 unresolved는 빈 evidence다.
 후보 점수는 동일인 확률이 아니다.
 빈 candidates에서는 link_existing을 절대로 사용하지 마라. mention_id는 entity_id가 아니다.
 다음은 출력 규칙 예시이며 현재 입력의 인물과 관계없다.
 예시1: text="박하늘을 처음 만났다. 하늘이 웃었다", m1="박하늘", m2="하늘", 두 candidates=[]:
 {"decisions":[{"mention_id":"m1","action":"create_new","target":"","evidence":"박하늘을 처음 만났다"},{"mention_id":"m2","action":"link_mention","target":"m1","evidence":"하늘이 웃었다"}]}
 예시2: text="그분이 왔다", m1="그분", candidates에 회사 동료가 있어도 선행사·관계 단서 없음:
-{"decisions":[{"mention_id":"m1","action":"unresolved","target":"","evidence":""}]}
+{"decisions":[{"mention_id":"m1","action":"create_new","target":"","evidence":"그분"}]}
 예시3: text="다솜원에 갔다", m1="다솜원", candidates에 entity_id="e7", canonical="다솜연구원", aliases=["다솜원"]:
 {"decisions":[{"mention_id":"m1","action":"link_existing","target":"e7","evidence":"다솜원"}]}
 예시3의 evidence를 "다솜연구원"으로 바꾸면 원문에 없으므로 틀리다.
@@ -279,14 +279,14 @@ class ContextResolver:
             elif action == "create_new":
                 if target:
                     raise PrivacyError("invalid_new_link_target", stage="identity")
-                if not reference_surface(mention.surface):
+                if mention.type == "PERSON" or not reference_surface(mention.surface):
                     plan.update(
                         action="create_new",
                         canonical=mention.surface,
                         new_group=mention.mention_id,
                         basis="model_new",
                     )
-            elif action != "unresolved" or target:
+            elif action != "unresolved" or target or mention.type == "PERSON":
                 raise PrivacyError("invalid_link_action", stage="identity")
             if (
                 action == "create_new"
@@ -370,6 +370,13 @@ class ContextResolver:
             # 근거 없음·후보 초과·미확정 선행사는 자동 확정하지 않는다.
             if not evidence or candidates[mention.mention_id]["alias_overflow"]:
                 plan.update(action=None, entity_id=None, basis="model_unresolved")
+            if mention.type == "PERSON" and plan["action"] is None:
+                plan.update(
+                    action="create_new",
+                    canonical=mention.surface,
+                    new_group=mention.mention_id,
+                    basis="model_new",
+                )
             plan["evidence"] = evidence
             plan["antecedent_id"] = target if action == "link_mention" else None
             plans[mention.mention_id] = plan

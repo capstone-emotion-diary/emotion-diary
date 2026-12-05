@@ -1,5 +1,5 @@
 import type { ChatState } from './conversation-types.ts';
-import type { EntityType, LinkBundle, LinkPlan } from './types.ts';
+import type { Candidate, EntityType, LinkBundle, LinkPlan } from './types.ts';
 
 export type PrivacyType = EntityType | 'PHONE' | 'EMAIL';
 export type Span = {
@@ -39,7 +39,15 @@ export type Payload = {
   entity_refs: { type: PrivacyType; token: string }[];
   active_types: PrivacyType[];
 };
+export type PersonLink = {
+  left: string;
+  right: string;
+  evidence: string;
+  mentionIds: string[];
+};
 export type Prepared = {
+  personLinks?: PersonLink[];
+  userStatement?: boolean;
   spanSource?: 'auto-v1' | 'reviewed-v1' | 'legacy-checked-v1';
   requestId: string;
   sessionId: string;
@@ -88,6 +96,7 @@ export type MemoryState = {
   counters: Partial<Record<PrivacyType, number>>;
   requests: RequestRecord[];
   recoveredNames?: RecoveredNames[];
+  personLinks?: (PersonLink & { requestId: string })[];
 };
 export interface MemoryStorage {
   read(scope: string): Promise<{ revision: number; state: MemoryState }>;
@@ -108,6 +117,10 @@ export interface BackgroundRuntime {
   uuid(): string;
   embed(text: string, query: boolean): Promise<number[]>;
   decide(bundle: LinkBundle): Promise<LinkPlan[]>;
+  identifySamePeople?(
+    bundle: LinkBundle,
+    historical?: Candidate[],
+  ): Promise<PersonLink[]>;
 }
 
 export function emptyMemory(): MemoryState {

@@ -15,10 +15,10 @@ OUTPUT_GUIDE = """한국어 일기 속 사람·기관 표현을 순서대로 연
 각 표현마다 [행동, 대상, 근거번호]를 하나씩 JSON 배열에 쓴다.
 existing: 이번 표현에서 고른 후보의 "이름#순번"을 그대로 쓴다. 이름은 canonical의 앞 24자, 순번은 그 표현의 첫 후보부터 1, 2, …이다. 설명과 공통 프로필 번호는 쓰지 않는다.
 mention: 실제로 같은 대상을 가리킨 앞선 표현의 전체 목록 순번(첫 표현=1)이다. 유형도 같아야 한다.
-new: 기존 후보와 별개의 새 대상이라는 단서가 있거나 후보 없는 새 이름이다. hold: 가능한 후보를 구별할 단서가 부족하거나 충돌한다. 대명사만으로 새 인물을 만들지 않는다.
+new: 사람은 기존 후보 또는 선행 표현과 동일하다는 원문 근거가 부족하면 대명사도 별도의 ID로 기록한다. 기관의 근거 부족에만 hold를 쓴다.
 new와 hold의 대상은 0. 근거는 1=현재 표현, 2=그 표현 주변의 원문, 3=전체 원문 중 허용된 번호다. hold의 근거는 0이다.
 예를 들어 '피아노 선생님 강하늘과 통화했다'에서 후보가 '이다온#1 · 옆집 이웃', '강하늘#2 · 피아노 선생님'이면 [["existing","강하늘#2",2]]다.
-'강하늘을 만났다'에 서로 다른 강하늘 후보 둘이 있고 다른 단서가 없으면 [["hold",0,0]]다.
+'강하늘을 만났다'에 서로 다른 강하늘 후보 둘이 있고 다른 단서가 없으면 [["new",0,1]]다.
 '새로 소개받은 박나래가 왔다. 나래가 인사했다'에 후보가 없으면 [["new",0,1],["mention",1,1]]다.
 현재 입력에 대한 JSON만 출력한다. /no_think"""
 
@@ -98,9 +98,10 @@ def choices(bundle, i):
     for target, previous in enumerate(bundle["mentions"][:i], 1):
         if previous["type"] == mention["type"]:
             yield "mention", target, proofs, previous["mention_id"]
-    if not reference_surface(mention["surface"]):
+    if mention["type"] == "PERSON" or not reference_surface(mention["surface"]):
         yield "new", 0, proofs, ""
-    yield "hold", 0, [0], ""
+    if mention["type"] != "PERSON":
+        yield "hold", 0, [0], ""
 
 
 def compact_grammar(bundle):

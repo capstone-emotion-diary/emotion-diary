@@ -142,7 +142,7 @@ function setup(t, judge, topK = 5) {
   };
 }
 
-test('auto NER repairs confirmed aliases and resolves dependent pronouns to the same ranked homonym', async (t) => {
+test('auto NER repairs confirmed aliases and resolves dependent pronouns to the same independent new person', async (t) => {
   const db = database();
   t.after(() => db.db.close());
   const mock = runtime((m, index) => ({
@@ -164,12 +164,11 @@ test('auto NER repairs confirmed aliases and resolves dependent pronouns to the 
   );
   assert.deepEqual(
     prepared.plans.map((p) => p.action),
-    ['existing', 'existing'],
+    ['new', 'new'],
   );
-  const first = prepared.bundle.mentions[0].candidates[0].entity_id;
   assert.deepEqual(
-    prepared.plans.map((p) => p.entityId),
-    [first, first],
+    prepared.plans.map((p) => p.newGroup),
+    ['m1', 'm1'],
   );
   const wire = await engine.finalize('a', 'r');
   assert.equal(wire.entity_refs.length, 1);
@@ -180,12 +179,12 @@ test('auto NER repairs confirmed aliases and resolves dependent pronouns to the 
   );
 });
 
-test('person fallback uses E5 order, respects explicit new people, and resumes old pending requests', async (t) => {
+test('person fallback creates an independent ID, respects explicit new people, and resumes old pending requests', async (t) => {
   const db = database();
   t.after(() => db.db.close());
   const store = nativeStorage(db);
   const mock = runtime(() => ({
-    action: 'unresolved',
+    action: 'create_new',
     target: '',
     evidence: '',
   }));
@@ -197,7 +196,7 @@ test('person fallback uses E5 order, respects explicit new people, and resumes o
   await engine.register('a', 'PERSON', '민수', '회사');
   const school = await engine.register('a', 'PERSON', '민수', '동창');
   const ranked = await engine.prepare('a', 'ranked', 'day', '민수');
-  assert.equal(ranked.plans[0].entityId, school.id);
+  assert.equal(ranked.plans[0].action, 'new');
   const saved = await engine.finalize('a', 'ranked');
   const fresh = await engine.prepare(
     'a',
@@ -226,11 +225,11 @@ test('person fallback uses E5 order, respects explicit new people, and resumes o
   );
   assert.equal(
     (await engine.finalize('a', 'legacy')).entity_refs[0].token,
-    school.token,
+    '[PERSON_005]',
   );
   assert.deepEqual(await engine.finalize('a', 'ranked'), saved);
   const next = await engine.prepare('a', 'next', 'day', '민수');
-  assert.equal(next.bundle.mentions[0].candidates.length, 3);
+  assert.equal(next.bundle.mentions[0].candidates.length, 5);
 
   const alone = await engine.prepare('empty', 'alone', 'day', text);
   assert.equal(alone.plans[0].action, 'new');
@@ -313,16 +312,12 @@ test('registry-only collision and detected collision with a reference still use 
   await engine.register('a', 'PERSON', '이다온', '', ['다온']);
   const hintText = '다온이 왔다.';
   const hint = await engine.prepare('a', 'hint', 'day', hintText);
-  assert.equal(hint.plans[0].action, 'existing');
-  assert.equal(
-    hint.plans[0].entityId,
-    hint.bundle.mentions[0].candidates[0].entity_id,
-  );
+  assert.equal(hint.plans[0].action, 'new');
   const referenceText = '다온이 왔다. 그분도 웃었다.';
   const mixed = await engine.prepare('a', 'mixed', 'day', referenceText);
   assert.deepEqual(
     mixed.plans.map((p) => p.action),
-    ['existing', 'existing'],
+    ['new', 'new'],
   );
   assert.deepEqual(requests, [hintText, referenceText]);
 });
@@ -441,7 +436,7 @@ test('미확정은 저장 전체 롤백, 확인 후에만 한 번 토큰 발급'
   );
 });
 
-test('별칭 충돌이 후보 예산을 넘으면 검색된 최상위 동명이인을 선택한다', async (t) => {
+test('별칭 충돌이 후보 예산을 넘으면 새 인물 ID를 발급한다', async (t) => {
   const { engine } = setup(
     t,
     (m) => ({
@@ -457,11 +452,7 @@ test('별칭 충돌이 후보 예산을 넘으면 검색된 최상위 동명이�
   const prepared = await engine.prepare('alice', 'r1', 's1', text, [
     span(text, '김민수'),
   ]);
-  assert.equal(prepared.plans[0].action, 'existing');
-  assert.equal(
-    prepared.plans[0].entityId,
-    prepared.bundle.mentions[0].candidates[0].entity_id,
-  );
+  assert.equal(prepared.plans[0].action, 'new');
   await engine.finalize('alice', 'r1');
 });
 

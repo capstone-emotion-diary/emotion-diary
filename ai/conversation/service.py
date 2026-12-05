@@ -6,6 +6,7 @@ from contextlib import contextmanager
 
 from privmask.protocol import PrivacyError, fingerprint, refs_for, tokens_in, valid_id
 
+from .context import canonical_people, person_aliases
 from .controls import memory_rules
 from .indexing import preindex_saved_session
 from .prompts import DEFAULT_STYLE, PROMPT_VERSION
@@ -124,10 +125,38 @@ class ConversationService:
                     r["token"] for r in request["memory_entity_refs"]
                 }
                 records, memory_status = self.memory.retrieve(
-                    scope, session["registry_id"], text, turns, permitted
+                    scope,
+                    session["registry_id"],
+                    text,
+                    turns,
+                    permitted,
+                    **(
+                        {"person_groups": request["person_token_groups"]}
+                        if request.get("person_token_groups")
+                        else {}
+                    ),
                 )
                 for record in records:
                     allowed |= tokens_in(record["masked_text"])
+            model_text = text
+            model_turns = turns
+            aliases = person_aliases(request.get("person_token_groups", ()))
+            if aliases:
+                model_text = canonical_people(text, aliases)
+                model_turns = [
+                    {
+                        **t,
+                        "payload": {
+                            **t["payload"],
+                            "masked_text": canonical_people(
+                                t["payload"]["masked_text"], aliases
+                            ),
+                        },
+                        "reply": canonical_people(t["reply"], aliases),
+                    }
+                    for t in turns
+                ]
+                allowed |= {aliases[t] for t in allowed if t in aliases}
             self.store.begin_generation(scope, session_id, request, key, consent)
             try:
                 options = (
@@ -147,7 +176,7 @@ class ConversationService:
 
                     options["emit"] = publish
                 generated = model_output(
-                    self.responder.respond(turns, text, allowed, **options),
+                    self.responder.respond(model_turns, model_text, allowed, **options),
                     allowed,
                     self.settings.max_reply_chars,
                 )

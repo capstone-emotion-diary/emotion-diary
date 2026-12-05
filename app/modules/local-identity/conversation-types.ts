@@ -32,6 +32,7 @@ export type TurnBody = {
   message: Payload;
   memory_entity_refs: Payload['entity_refs'];
   use_memory: boolean;
+  person_token_groups?: string[][];
 };
 export type Outbox = {
   // Local review data is kept off the wire.

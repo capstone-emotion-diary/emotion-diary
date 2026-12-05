@@ -75,8 +75,9 @@ function choices(bundle: LinkBundle, i: number, proofKeys: number[]) {
     if (p.type === m.type)
       choices.push(['mention', j + 1, proofKeys, p.mention_id]);
   });
-  if (!reference.test(m.surface)) choices.push(['new', 0, proofKeys, '']);
-  choices.push(['hold', 0, [0], '']);
+  if (m.type === 'PERSON' || !reference.test(m.surface))
+    choices.push(['new', 0, proofKeys, '']);
+  if (m.type !== 'PERSON') choices.push(['hold', 0, [0], '']);
   return choices;
 }
 

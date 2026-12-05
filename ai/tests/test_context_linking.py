@@ -45,7 +45,7 @@ def decision(mid, action, target="", evidence="김민수"):
     return dict(mention_id=mid, action=action, target=target, evidence=evidence)
 
 
-def detector(*surfaces):
+def detector(*surfaces, kind="PERSON"):
     class VerifiedSpans:
         source = "test_verified_spans"
 
@@ -55,7 +55,7 @@ def detector(*surfaces):
             for surface in surfaces:
                 start = text.index(surface, cursor)
                 cursor = start + len(surface)
-                spans.append(("PERSON", start, cursor))
+                spans.append((kind, start, cursor))
             return explicit_mentions(text, spans)
 
     return VerifiedSpans()
@@ -138,7 +138,7 @@ class ContextLinkingTest(unittest.TestCase):
             "after-model-change",
             "졸업작품을 같이 만든 민수였어.",
             detector("민수"),
-            resolver=self.resolver([decision("m1", "unresolved", evidence="")]),
+            resolver=self.resolver([decision("m1", "create_new", evidence="민수")]),
         )
         self.assertGreater(self.encoder.calls, before)
         self.store.db.execute("DELETE FROM link_observations WHERE request_id='old'")
@@ -220,20 +220,19 @@ class ContextLinkingTest(unittest.TestCase):
         self.assertIn(second["token"], wire["masked_text"])
         self.assertNotIn(first["token"], wire["masked_text"])
 
-    def test_ambiguity_stays_pending_and_blocks_finalize(self):
+    def test_ambiguity_gets_its_own_id(self):
         self.store.register("alice", "PERSON", "김민수")
-        resolver = self.resolver([decision("m1", "unresolved", evidence="")])
+        resolver = self.resolver([decision("m1", "create_new", evidence="민수")])
         self.engine.prepare(
             "r4", "김민수와 만났다", detector("김민수"), resolver=resolver
         )
-        with self.assertRaisesRegex(PrivacyError, "confirmation_required"):
-            self.engine.finalize("r4")
-        self.assertEqual(len(self.store.list_entities("alice")), 1)
+        self.assertIn("[PERSON_002]", self.engine.finalize("r4")["masked_text"])
+        self.assertEqual(len(self.store.list_entities("alice")), 2)
 
-    def test_pronoun_alone_cannot_create_new_person(self):
+    def test_pronoun_alone_can_get_an_independent_id(self):
         resolver = self.resolver([decision("m1", "create_new", evidence="걔")])
         prepared = self.engine.prepare("r5", "걔가 왔다", detector(), resolver=resolver)
-        self.assertEqual(len(prepared["pending"]), 1)
+        self.assertEqual(prepared["pending"], [])
         self.assertEqual(self.store.list_entities("alice"), [])
 
     def test_invalid_llm_output_rejected_without_entity_writes(self):
@@ -253,7 +252,7 @@ class ContextLinkingTest(unittest.TestCase):
                 )
         self.assertEqual(self.store.list_entities("alice"), [])
 
-    def test_alias_overflow_requires_confirmation(self):
+    def test_alias_overflow_creates_new_person(self):
         entities = [self.store.register("alice", "PERSON", "김민수") for _ in range(3)]
         resolver = self.resolver(
             [decision("m1", "link_existing", entities[0]["entity_id"])], top_k=2
@@ -268,7 +267,7 @@ class ContextLinkingTest(unittest.TestCase):
         p = self.engine.prepare(
             "overflow", "김민수와 만났다", detector("김민수"), resolver=resolver
         )
-        self.assertEqual(len(p["pending"]), 1)
+        self.assertEqual(p["pending"], [])
         self.assertEqual(len(p["resolution"]["candidates"]["m1"]["candidates"]), 2)
 
     def test_scope_isolation_cache_and_top_n(self):
@@ -347,11 +346,11 @@ class ContextLinkingTest(unittest.TestCase):
         )
 
     def test_manual_confirmation_overrides_pending_with_user_provenance(self):
-        entity = self.store.register("alice", "PERSON", "김민수")
+        entity = self.store.register("alice", "ORGANIZATION", "새빛재단")
         p = self.engine.prepare(
             "manual",
-            "민수와 만났다",
-            detector("민수"),
+            "재단을 방문했다",
+            detector("재단", kind="ORGANIZATION"),
             resolver=self.resolver([decision("m1", "unresolved", evidence="")]),
         )
         self.engine.finalize(
@@ -368,7 +367,9 @@ class ContextLinkingTest(unittest.TestCase):
                 ],
             },
         )
-        source = self.store.candidates("alice", "PERSON", "민수")[0]["alias_source"]
+        source = self.store.candidates("alice", "ORGANIZATION", "재단")[0][
+            "alias_source"
+        ]
         self.assertEqual(source, "user_confirmed")
 
     def test_same_scope_followup_uses_observed_profile_and_session(self):
@@ -440,17 +441,17 @@ class ContextLinkingTest(unittest.TestCase):
             with self.assertRaisesRegex(PrivacyError, "invalid_link_json"):
                 LocalLinkJudge().decide({"text": "", "mentions": []})
 
-    def test_explicit_other_person_link_is_held_for_confirmation(self):
+    def test_explicit_other_person_gets_a_new_id(self):
         entity = self.store.register("alice", "PERSON", "김민수", "회사 동료")
         text = "오늘 처음 만난 다른 김민수와 인사했다"
         resolver = self.resolver([decision("m1", "link_existing", entity["entity_id"])])
         prepared = self.engine.prepare(
             "new_conflict", text, detector("김민수"), resolver=resolver
         )
-        self.assertIsNone(prepared["mentions"][0]["action"])
-        self.assertTrue(prepared["pending"])
+        self.assertEqual(prepared["mentions"][0]["action"], "create_new")
+        self.assertFalse(prepared["pending"])
 
-    def test_possible_same_input_short_alias_is_not_silently_split(self):
+    def test_unproven_short_alias_gets_a_separate_id(self):
         resolver = self.resolver(
             [
                 decision("m1", "create_new"),
@@ -463,9 +464,10 @@ class ContextLinkingTest(unittest.TestCase):
             detector("김민수", "민수"),
             resolver=resolver,
         )
-        self.assertIsNone(prepared["mentions"][1]["action"])
-        with self.assertRaisesRegex(PrivacyError, "confirmation_required"):
-            self.engine.finalize("split_alias")
+        self.assertEqual(prepared["mentions"][1]["action"], "create_new")
+        self.assertIn(
+            "[PERSON_002]", self.engine.finalize("split_alias")["masked_text"]
+        )
 
     def test_unanchored_reference_cannot_select_arbitrary_existing_person(self):
         entity = self.store.register("alice", "PERSON", "김민수", "회사 동료")
@@ -475,8 +477,8 @@ class ContextLinkingTest(unittest.TestCase):
         prepared = self.engine.prepare(
             "unanchored", "걔가 왔다", detector(), resolver=resolver
         )
-        self.assertIsNone(prepared["mentions"][0]["action"])
-        self.assertTrue(prepared["pending"])
+        self.assertEqual(prepared["mentions"][0]["action"], "create_new")
+        self.assertFalse(prepared["pending"])
 
 
 if __name__ == "__main__":

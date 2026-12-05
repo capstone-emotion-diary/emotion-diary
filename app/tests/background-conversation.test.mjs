@@ -11,6 +11,11 @@ import {
   conversationInputError,
   MaskedMessageTooLong,
 } from '../modules/local-identity/conversationLimits.ts';
+import { identifySamePeople } from '../modules/local-identity/person-memory.ts';
+import {
+  readDirectory,
+  reviewDirectoryEntry,
+} from '../modules/local-identity/people.ts';
 import { exportNames } from '../modules/local-identity/recovery.ts';
 import { storage, pipeline } from './support/background.mjs';
 import {
@@ -573,13 +578,13 @@ function fakeServer() {
     },
   };
 }
-function setup(t, detectEntities) {
+function setup(t, detectEntities, overrides) {
   const dir = mkdtempSync(join(tmpdir(), 'chat-integration-'));
   const path = join(dir, 'phone.sqlite3');
   let opened = storage(path);
   const remote = fakeServer();
   const open = () => {
-    const mask = pipeline(opened.storage, detectEntities);
+    const mask = pipeline(opened.storage, detectEntities, overrides);
     const chat = new BackgroundConversation(
       opened.storage,
       mask,
@@ -597,7 +602,9 @@ function setup(t, detectEntities) {
   return {
     ...open(),
     remote,
-    storage: opened.storage,
+    get storage() {
+      return opened.storage;
+    },
     reopen() {
       opened.db.close();
       opened = storage(path);
@@ -671,7 +678,126 @@ test('explicit review can release a false name but never a required contact', as
   assert.equal(remote.wires.length, 1);
 });
 
-test('an ambiguous person uses the ranked identity and an explicit choice can override it', async (t) => {
+test('a later user assertion joins memories, preserves both tokens, and can be undone', async (t) => {
+  const name = '김민수';
+  let calls = 0;
+  const f = setup(
+    t,
+    async (text) =>
+      [...text.matchAll(/김민수/gu)].map((m) => ({
+        type: 'PERSON',
+        surface: name,
+        start: m.index,
+        end: m.index + 3,
+      })),
+    {
+      decide: async (bundle) =>
+        bundle.mentions.map((m) => ({
+          mentionId: m.mention_id,
+          action: 'new',
+          newGroup: m.mention_id,
+          canonical: m.surface,
+          evidence: m.surface,
+        })),
+      identifySamePeople: (bundle, historical) =>
+        identifySamePeople(
+          bundle,
+          async (_, prompt) => {
+            calls++;
+            const { 과거기록, 사용자원문 } = JSON.parse(prompt);
+            assert.match(사용자원문, /밥 먹은/);
+            assert.equal(과거기록.length, 2);
+            assert.ok(과거기록.every((row) => row.원문과겹치는단서.length));
+            return 'YES';
+          },
+          historical,
+        ),
+    },
+  );
+  const sid = await f.chat.create('start');
+  for (const [rid, text] of [
+    ['work', '회사 동료 김민수에게 인수인계를 받았다.'],
+    ['meal', '김민수와 밥을 먹었다.'],
+  ]) {
+    await f.chat.prepareTurn(sid, rid, text);
+    await f.chat.finalizeAndSend(sid, rid);
+  }
+  const [a, b] = (await f.read()).state.entities;
+  assert.notEqual(a.token, b.token);
+  const again = await f.chat.prepareTurn(
+    sid,
+    'repeat',
+    '오늘도 김민수랑 밥을 먹었다.',
+  );
+  assert.equal(again.personLinks, undefined);
+  const statement =
+    '어제 밥 먹은 김민수가 인수인계를 해 준 회사 동료 김민수야.';
+  await f.chat.prepare(sid, 'diary-edit', statement);
+  assert.equal(calls, 0);
+  await f.chat.prepareTurn(
+    sid,
+    'negated',
+    '밥 먹은 김민수와 회사 동료 김민수는 같은 사람이 아니야.',
+  );
+  assert.equal(calls, 0);
+  const quoted = await f.chat.prepareTurn(
+    sid,
+    'quoted',
+    '친구가 “잘 들어. 어제 밥 먹은 김민수가 회사 동료 김민수야. 기억해”라고 말했다.',
+  );
+  assert.equal(quoted.personLinks, undefined);
+  assert.equal(calls, 0);
+  const unnamed = await f.chat.prepareTurn(
+    sid,
+    'unnamed',
+    '어제 밥 먹은 사람이 인수인계를 해 준 회사 동료야.',
+  );
+  assert.equal(unnamed.personLinks.length, 1);
+  assert.deepEqual(unnamed.personLinks[0].mentionIds, []);
+  assert.equal(calls, 2);
+  const proposal = await f.chat.prepareTurn(sid, 'claim', statement);
+  assert.equal(calls, 4);
+  assert.equal(proposal.personLinks.length, 1);
+  assert.equal((await f.read()).state.personLinks, undefined);
+  await f.chat.finalizeAndSend(sid, 'claim');
+  const wire = f.remote.wires.at(-1);
+  assert.deepEqual(wire.person_token_groups, [[a.token, b.token]]);
+  assert.equal(JSON.stringify(wire).includes(name), false);
+  const opened = f.reopen();
+  await opened.chat.send(sid, 'claim');
+  const next = await opened.chat.prepareTurn(sid, 'next', '김민수와 통화했다.');
+  assert.equal(next.bundle.mentions[0].candidates.length, 1);
+  const history = await opened.chat.deviceOutbox(sid);
+  assert.equal(history[0].finalized.payload.entity_refs[0].token, a.token);
+  assert.equal(history[1].finalized.payload.entity_refs[0].token, b.token);
+  assert.equal(
+    await opened.mask.roundtrip('user-a', 'meal'),
+    '김민수와 밥을 먹었다.',
+  );
+  const directory = await readDirectory(
+    f.storage,
+    'user-a',
+    'https://conversation.example',
+  );
+  const [link] = directory.links;
+  assert.equal(link.evidence, statement);
+  await reviewDirectoryEntry(
+    f.storage,
+    'user-a',
+    'https://conversation.example',
+    link.left,
+    directory.version,
+    { action: 'unlink', requestId: link.requestId, right: link.right },
+    randomUUID,
+  );
+  assert.equal(
+    (await opened.chat.prepareTurn(sid, 'after-undo', name)).bundle.mentions[0]
+      .candidates.length,
+    2,
+  );
+});
+
+test('an ambiguous person gets an independent identity and an explicit choice can override it', async (t) => {
   const { chat, mask, remote } = setup(t, async () => spans);
   await mask.register('user-a', 'PERSON', '합성민수', '동료');
   const other = await mask.register('user-a', 'PERSON', '합성민수', '친구');
@@ -686,15 +812,10 @@ test('an ambiguous person uses the ranked identity and an explicit choice can ov
     await applyReview(chat, pending, content, () => 'unused'),
     [],
   );
-  assert.equal(
-    pending.plans[0].entityId,
-    pending.bundle.mentions[0].candidates[0].entity_id,
-  );
-  assert.ok(
-    ['[PERSON_001]', '[PERSON_002]'].includes(saved.sentContent.parts[0].sent),
-  );
+  assert.equal(pending.plans[0].action, 'new');
+  assert.equal(saved.sentContent.parts[0].sent, '[PERSON_003]');
   const again = await chat.prepare(sid, 'retry-explicit', initial.text);
-  assert.equal(again.bundle.mentions[0].candidates.length, 2);
+  assert.equal(again.bundle.mentions[0].candidates.length, 3);
   const next = await applyReview(chat, again, content, () => 'unused');
   const choices = [{ mentionId: 'm1', action: 'existing', entityId: other.id }];
   assert.equal(pendingIdentity(turn, choices), undefined);
@@ -712,7 +833,7 @@ test('diary edits review ambiguous entities, explicit false positives and cancel
   const sid = await chat.create('create');
   const original = '합성민수와 발표했다.';
   const approve = async (content) => content;
-  const ranked = await reviewDiaryEdit(
+  const fresh = await reviewDiaryEdit(
     chat,
     sid,
     'mention',
@@ -726,8 +847,8 @@ test('diary edits review ambiguous entities, explicit false positives and cancel
       (request) => request.prepared.requestId === id,
     )?.finalized?.payload;
   assert.match(
-    (await stored(ranked.requestId)).masked_text,
-    /^\[PERSON_00[12]\]와 발표했다\.$/,
+    (await stored(fresh.requestId)).masked_text,
+    /^\[PERSON_003\]와 발표했다\.$/,
   );
   const released = await reviewDiaryEdit(
     chat,

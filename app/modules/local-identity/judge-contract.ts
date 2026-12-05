@@ -1,6 +1,8 @@
 import type { IdentityFormat, JudgeContract } from './android-models.ts';
 import { compactGrammar, compactInput, expandDecisions } from './compact.ts';
 import { decisionGrammar } from './grammar.ts';
+import { ordinaryEncounter } from './person-evidence.ts';
+import { localEvidence, personReference } from './person-context.ts';
 import { stableJson } from './pipeline.ts';
 import { validateBundle, validateDecisions } from './validation.ts';
 
@@ -16,9 +18,9 @@ export function contractFor(
   contract: LinkContract,
 ): JudgeContract {
   const identities = {
-    legacy: 'qwen-llama-b11879-v3',
-    input: 'qwen-llama-b11879-input-v3',
-    compact: 'qwen-llama-b11879-compact-v3',
+    legacy: 'qwen-llama-b11879-v4',
+    input: 'qwen-llama-b11879-input-v4',
+    compact: 'qwen-llama-b11879-compact-v4',
   };
   if (!Object.prototype.hasOwnProperty.call(identities, format))
     throw new Error('invalid_identity_format');
@@ -35,6 +37,18 @@ export function contractFor(
     system,
     async decide(native, bundle) {
       validateBundle(bundle);
+      const original = bundle;
+      // No specific person can be selected from a name and an ordinary encounter alone.
+      bundle = {
+        ...original,
+        mentions: original.mentions.map((m) =>
+          m.type === 'PERSON' &&
+          !personReference.test(m.surface) &&
+          ordinaryEncounter(localEvidence(original, m), m.surface)
+            ? { ...m, candidates: [] }
+            : m,
+        ),
+      };
       const prompt = (
         packed ? stableJson(compactInput(bundle)) : JSON.stringify(bundle)
       ).replace(/</g, '\\u003c');

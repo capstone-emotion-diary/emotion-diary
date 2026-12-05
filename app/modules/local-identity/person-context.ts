@@ -1,3 +1,4 @@
+import { ordinaryEncounter } from './person-evidence.ts';
 import type { LinkBundle, LinkMention, LinkPlan } from './types.ts';
 
 export const personReference =
@@ -12,7 +13,7 @@ export function explicitlyNew(text: string, start: number) {
   );
 }
 
-/** Convert a judge abstention into an identity using the ranked retrieval results. */
+/** Old pending decisions and failed evidence checks allocate an independent ID. */
 export function resolvePersonPlans(bundle: LinkBundle, plans: LinkPlan[]) {
   const resolved: LinkPlan[] = [];
   for (const [index, plan] of plans.entries()) {
@@ -30,26 +31,13 @@ export function resolvePersonPlans(bundle: LinkBundle, plans: LinkPlan[]) {
           evidence: plan.evidence,
         };
       } else if (plan.action === 'unresolved') {
-        // Retrieval returns exact names/aliases first, in descending cosine order.
-        const candidate =
-          !explicitlyNew(bundle.text, mention.start) &&
-          (personReference.test(mention.surface)
-            ? mention.candidates[0]
-            : mention.candidates.find((c) => c.alias_match));
-        choice = candidate
-          ? {
-              mentionId: plan.mentionId,
-              action: 'existing',
-              entityId: candidate.entity_id,
-              evidence: plan.evidence,
-            }
-          : {
-              mentionId: plan.mentionId,
-              action: 'new',
-              newGroup: plan.mentionId,
-              canonical: mention.surface,
-              evidence: plan.evidence,
-            };
+        choice = {
+          mentionId: plan.mentionId,
+          action: 'new',
+          newGroup: plan.mentionId,
+          canonical: mention.surface,
+          evidence: plan.evidence,
+        };
       }
     }
     resolved.push(choice);
@@ -89,37 +77,42 @@ export async function verifyPersonChoices(
 ) {
   for (const [index, plan] of plans.entries()) {
     const m = bundle.mentions[index];
-    if (
-      m.type !== 'PERSON' ||
-      m.alias_overflow ||
-      plan.action !== 'existing' ||
-      plan.antecedentId
-    )
+    if (m.type !== 'PERSON' || plan.action !== 'existing' || plan.antecedentId)
       continue;
     const candidates = m.candidates.filter(
-      (c) => c.alias_match && c.status === 'confirmed',
+      (c) => personReference.test(m.surface) || c.alias_match,
     );
-    if (
-      candidates.length < 2 ||
-      !candidates.some((c) => c.entity_id === plan.entityId)
-    )
-      continue;
-    const profiles = candidates.map((c) => c.label?.trim() ?? '');
-    if (profiles.includes('') || new Set(profiles).size !== profiles.length)
-      continue;
     const evidence = localEvidence(bundle, m);
-    if (!/\s+\S/u.test(evidence)) continue;
+    const makeNew = () => ({
+      mentionId: plan.mentionId,
+      action: 'new' as const,
+      canonical: m.surface,
+      newGroup: plan.mentionId,
+      evidence,
+    });
+    if (
+      m.alias_overflow ||
+      !candidates.some((c) => c.entity_id === plan.entityId) ||
+      !candidates.some((c) => c.label || c.contexts?.length) ||
+      evidence === m.surface ||
+      ordinaryEncounter(evidence, m.surface)
+    ) {
+      plans[index] = makeNew();
+      continue;
+    }
     const grammar =
       'root ::= ' +
       Array.from({ length: candidates.length + 1 }, (_, i) =>
         JSON.stringify(String(i)),
       ).join(' | ');
     let verified = true;
-    for (const ordered of [candidates, [...candidates].reverse()]) {
+    for (const ordered of candidates.length === 1
+      ? [candidates]
+      : [candidates, [...candidates].reverse()]) {
       const prompt = JSON.stringify({
         원문: evidence,
         대상: m.surface,
-        후보: ordered.map((c, i) => [i + 1, c.label]),
+        후보: ordered.map((c, i) => [i + 1, c.label, c.contexts]),
       }).replace(/</g, '\\u003c');
       const answer = (await judge(instruction, prompt, grammar)).trim();
       if (
@@ -133,7 +126,7 @@ export async function verifyPersonChoices(
     if (verified) {
       plan.contextVerified = true;
       plan.evidence = evidence;
-    }
+    } else plans[index] = makeNew();
   }
   return plans;
 }

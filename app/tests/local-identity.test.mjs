@@ -82,7 +82,7 @@ test('후보 밖 대상·후방 참조·누락·허구 근거 거부', () => {
   }
 });
 
-test('근거 없는 연결과 별칭 후보 초과는 보류', () => {
+test('근거 부족이나 후보 초과는 새 ID를 사용한다', () => {
   const changed = structuredClone(bundle);
   changed.mentions[0].alias_overflow = true;
   const plans = validateDecisions(
@@ -94,8 +94,8 @@ test('근거 없는 연결과 별칭 후보 초과는 보류', () => {
     },
     changed,
   );
-  assert.equal(plans[0].action, 'unresolved');
-  assert.equal(plans[1].action, 'unresolved');
+  assert.equal(plans[0].action, 'new');
+  assert.equal(plans[1].action, 'new');
 });
 
 test('Python 코드 포인트와 JS UTF-16의 이모지 오프셋', () => {
@@ -110,7 +110,7 @@ test('Python 코드 포인트와 JS UTF-16의 이모지 오프셋', () => {
   assert.throws(() => codePointToUtf16(bundle.text, -1));
 });
 
-test('대명사만으로 신규 인물 생성하지 않음', () => {
+test('단독 대명사도 독립된 ID로 마스킹한다', () => {
   const reference = {
     text: '걔가 왔다',
     mentions: [{ ...bundle.mentions[1], mention_id: 'm1', start: 0, end: 1 }],
@@ -120,7 +120,7 @@ test('대명사만으로 신규 인물 생성하지 않음', () => {
       { decisions: [d('m1', 'create_new', '', '걔')] },
       reference,
     )[0].action,
-    'unresolved',
+    'new',
   );
 });
 
@@ -150,11 +150,11 @@ test('명시적인 다른 인물 단서와 선행사 없는 지칭은 자동 연
       { decisions: [d('m1', 'link_existing', 'person-a', surface)] },
       input,
     );
-    assert.equal(plans[0].action, 'unresolved');
+    assert.equal(plans[0].action, 'new');
   }
 });
 
-test('짧은 별칭으로 보이는 새 이름을 별개 신규 대상으로 단정하지 않음', () => {
+test('확실하지 않은 짧은 별칭에 독립 ID를 준다', () => {
   const input = structuredClone(bundle);
   input.text = '김민수와 민수가 왔다';
   input.mentions[0] = {
@@ -173,5 +173,5 @@ test('짧은 별칭으로 보이는 새 이름을 별개 신규 대상으로 단
     { decisions: [d('m1', 'create_new'), d('m2', 'create_new', '', '민수')] },
     input,
   );
-  assert.equal(plans[1].action, 'unresolved');
+  assert.equal(plans[1].action, 'new');
 });

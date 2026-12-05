@@ -120,7 +120,9 @@ class ModelProfileTest(unittest.TestCase):
             finally:
                 store.close()
 
-    def test_unresolved_request_is_blocked_and_restore_is_not_reported_as_zero(self):
+    def test_unresolved_organization_is_blocked_and_restore_is_not_reported_as_zero(
+        self,
+    ):
         class Unresolved(Judge):
             def decide(self, bundle):
                 return {
@@ -140,7 +142,7 @@ class ModelProfileTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             store = LocalStore(str(Path(temporary) / "blocked.sqlite3"))
             try:
-                store.register("benchmark", "PERSON", "김민수", "회사 동료")
+                store.register("benchmark", "ORGANIZATION", "새빛재단", "재단")
                 result = profile_request(
                     store,
                     encoder,
@@ -148,8 +150,10 @@ class ModelProfileTest(unittest.TestCase):
                     resolver,
                     judge,
                     MaskingEngine(store, "benchmark"),
-                    AnnotatedDetector([{"type": "PERSON", "surface": "김민수"}]),
-                    "김민수가 왔다",
+                    AnnotatedDetector(
+                        [{"type": "ORGANIZATION", "surface": "새빛재단"}]
+                    ),
+                    "새빛재단에 갔다",
                     "blocked",
                 )
                 self.assertFalse(result["finalized"])

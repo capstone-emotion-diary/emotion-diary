@@ -51,7 +51,7 @@ export function storage(path) {
   };
   return { db, storage: nativeStorage(native) };
 }
-export function pipeline(store, detectEntities) {
+export function pipeline(store, detectEntities, overrides = {}) {
   return new BackgroundPipeline(
     store,
     {
@@ -70,6 +70,7 @@ export function pipeline(store, detectEntities) {
           canonical: m.surface,
           evidence: m.surface,
         })),
+      ...overrides,
     },
     5,
   );

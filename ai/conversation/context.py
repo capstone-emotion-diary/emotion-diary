@@ -95,6 +95,14 @@ def current_topic(text):
     return text
 
 
+def person_aliases(groups):
+    return {token: group[0] for group in groups for token in group}
+
+
+def canonical_people(text, aliases):
+    return TOKEN.sub(lambda match: aliases.get(match[0], match[0]), text)
+
+
 def active_people(text, turns):
     current = current_topic(text)
     if current != text:

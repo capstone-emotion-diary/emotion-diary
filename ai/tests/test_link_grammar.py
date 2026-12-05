@@ -13,7 +13,7 @@ class LinkGrammarTest(unittest.TestCase):
         fixture = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(decision_grammar(fixture["bundle"]), fixture["grammar"])
 
-    def test_reference_without_candidates_can_only_be_unresolved(self):
+    def test_reference_without_candidates_gets_a_new_id(self):
         grammar = decision_grammar(
             {
                 "text": "걔가 왔다",
@@ -29,6 +29,6 @@ class LinkGrammarTest(unittest.TestCase):
                 ],
             }
         )
-        self.assertIn("unresolved", grammar)
-        for action in ("create_new", "link_existing", "link_mention"):
+        self.assertIn("create_new", grammar)
+        for action in ("unresolved", "link_existing", "link_mention"):
             self.assertNotIn(action, grammar)
