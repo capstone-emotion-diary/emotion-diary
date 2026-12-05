@@ -1,5 +1,6 @@
 """Headless Android TypeScript adapter → real HTTP API/SQLite; scripted models only."""
 
+import json
 import shutil
 import socket
 import subprocess
@@ -104,6 +105,22 @@ class AndroidConversationTest(unittest.TestCase):
                         r[0]
                         for r in db.execute("SELECT masked_text FROM diary_entries")
                     ]
+                    sources = {
+                        rid: json.loads(payload)["entity_refs"][0]["token"]
+                        for rid, payload in db.execute(
+                            "SELECT request_id, user_payload FROM conversation_turns "
+                            "WHERE request_id IN ('work', 'meal')"
+                        )
+                    }
+                self.assertNotEqual(sources["work"], sources["meal"])
+                model_memories = responder.respond.call_args.kwargs["memories"]
+                self.assertEqual(
+                    {m["request_id"] for m in model_memories}, set(sources)
+                )
+                for memory_row in model_memories:
+                    self.assertIn(sources["work"], memory_row["masked_text"])
+                    self.assertNotIn(sources["meal"], memory_row["masked_text"])
+                self.assertNotIn("합성지우", "".join(all_payloads + diaries))
                 self.assertNotIn("합성민수", "".join(all_payloads + diaries))
                 self.assertTrue(any("세 개" in text for text in diaries))
             finally:
