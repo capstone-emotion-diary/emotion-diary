@@ -27,6 +27,7 @@ export type LinkBundle = { text: string; mentions: LinkMention[] };
 
 export type LinkPlan = {
   mentionId: string;
+  requiresAliasReview?: true;
   antecedentId?: string;
   contextVerified?: boolean;
   action: 'existing' | 'new' | 'unresolved';

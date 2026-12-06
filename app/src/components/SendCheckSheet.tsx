@@ -134,11 +134,13 @@ export function SendCheckSheet({
                 selected={whoChoice?.kind === 'new'}
                 onPress={() => onWhoChoice({ kind: 'new' })}
               />
-              <ChoicePill
-                label="이름 아님"
-                selected={whoChoice?.kind === 'not_name'}
-                onPress={() => onWhoChoice({ kind: 'not_name' })}
-              />
+              {!who.requiresAliasReview && (
+                <ChoicePill
+                  label="이름 아님"
+                  selected={whoChoice?.kind === 'not_name'}
+                  onPress={() => onWhoChoice({ kind: 'not_name' })}
+                />
+              )}
             </View>
           </View>
         </View>

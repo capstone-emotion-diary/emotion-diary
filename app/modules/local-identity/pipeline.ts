@@ -135,8 +135,10 @@ function confirmedNames(entities: Entity[]) {
 function includeKnownNames(
   text: string,
   spans: Span[],
+  detected: Span[],
   names: ReturnType<typeof confirmedNames>['names'],
 ) {
+  const expanded = new Set<Span>();
   for (const { type, surface } of names) {
     for (
       let at = text.indexOf(surface);
@@ -145,12 +147,31 @@ function includeKnownNames(
     ) {
       const start = pointLength(text.slice(0, at));
       const end = start + pointLength(surface);
-      if (spans.some((s) => s.start <= start && end <= s.end)) continue;
-      if (spans.some((s) => start < s.end && s.start < end))
+      const overlaps = spans.filter((s) => start < s.end && s.start < end);
+      if (overlaps.length) {
+        const hit = overlaps[0];
+        if (overlaps.length === 1 && !expanded.has(hit)) {
+          if (hit.start <= start && end <= hit.end) continue;
+          if (
+            start <= hit.start &&
+            hit.end <= end &&
+            hit.type === type &&
+            detected.includes(hit)
+          ) {
+            // Check the detector's original offsets before replacing its span.
+            verifiedSpans(text, [hit]);
+            const full = { type, surface, start, end };
+            spans[spans.indexOf(hit)] = full;
+            expanded.add(full);
+            continue;
+          }
+        }
         throw new Error('alias_overlap_requires_review');
+      }
       spans.push({ type, surface, start, end });
     }
   }
+  return new Set([...expanded].map((span) => span.start));
 }
 export function verifiedSpans(
   text: string,
@@ -339,8 +360,8 @@ export class BackgroundPipeline {
     )
       throw new Error('invalid_detector_result');
     const combined = [...detected, ...contacts];
-    includeKnownNames(text, combined, names);
-    return { spans: verifiedSpans(text, combined), detected };
+    const expanded = includeKnownNames(text, combined, detected, names);
+    return { spans: verifiedSpans(text, combined), detected, expanded };
   }
 
   /** Recheck generated prose locally. The model only received placeholders. */
@@ -443,6 +464,7 @@ export class BackgroundPipeline {
       return upgradePendingPersonPlans(previous);
     }
     let originalStatement = userStatement ? text : undefined;
+    const reviewedAliasStarts = new Set<number>();
     if (explicitReview) {
       const original = state.requests.find(
         (row) => row.prepared.requestId === supplied.reviewOf,
@@ -456,6 +478,28 @@ export class BackgroundPipeline {
         throw new Error('invalid_review_source');
       if (original.prepared.userStatement)
         originalStatement = original.prepared.text;
+      for (const plan of original.prepared.plans) {
+        if (!plan.requiresAliasReview) continue;
+        const span = original.prepared.spans.find(
+          (s) => s.mentionId === plan.mentionId,
+        );
+        if (!span) throw new Error('invalid_review_source');
+        // A sensitive replacement elsewhere can shift all following offsets.
+        // Every remaining occurrence must still be covered by a same-type chip.
+        for (
+          let at = text.indexOf(span.surface);
+          at !== -1;
+          at = text.indexOf(span.surface, at + span.surface.length)
+        ) {
+          const start = pointLength(text.slice(0, at));
+          const end = start + pointLength(span.surface);
+          const covering = reviewedSpans?.find(
+            (s) => s.type === span.type && s.start <= start && s.end >= end,
+          );
+          if (!covering) throw new Error('required_mask_released');
+          reviewedAliasStarts.add(covering.start);
+        }
+      }
       if (original.prepared.entityRevision !== state.entityRevision)
         throw new Error('stale_registry_prepare_new_request');
     }
@@ -481,6 +525,15 @@ export class BackgroundPipeline {
     }
     const bundle: LinkBundle = { text, mentions };
     validateBundle(bundle);
+    const aliasReview = new Set(
+      mentions
+        .filter(
+          (m) =>
+            automatic?.expanded.has(m.start) ||
+            reviewedAliasStarts.has(m.start),
+        )
+        .map((m) => m.mention_id),
+    );
     const collides = (m: LinkMention) =>
       (registry?.byType.get(m.type + ':' + aliasKey(m.surface))?.size ?? 0) > 1;
     const single = mentions.length === 1 ? mentions[0] : undefined;
@@ -497,7 +550,7 @@ export class BackgroundPipeline {
       );
     // Inference never holds a SQLite write transaction.
     let plans: LinkPlan[] = [];
-    if (earlyCollision) {
+    if (single && (earlyCollision || aliasReview.has(single.mention_id))) {
       plans = [
         { mentionId: single.mention_id, action: 'unresolved', evidence: '' },
       ];
@@ -547,6 +600,20 @@ export class BackgroundPipeline {
         }
       }
     }
+    for (const [i, plan] of plans.entries()) {
+      if (
+        aliasReview.has(plan.mentionId) ||
+        (plan.antecedentId && aliasReview.has(plan.antecedentId))
+      ) {
+        aliasReview.add(plan.mentionId);
+        plans[i] = {
+          mentionId: plan.mentionId,
+          action: 'unresolved',
+          evidence: '',
+          requiresAliasReview: true,
+        };
+      }
+    }
     plans = resolvePersonPlans(bundle, plans);
     // A later clarification may refer to earlier events without repeating either name.
     const historyOnly =
@@ -573,6 +640,7 @@ export class BackgroundPipeline {
       originalStatement && this.runtime.identifySamePeople
         ? (await this.runtime.identifySamePeople(bundle, historyOnly)).filter(
             (link) =>
+              !link.mentionIds.some((id) => aliasReview.has(id)) &&
               identityStatements(originalStatement).some(
                 (s) => s[0].trim() === link.evidence,
               ),
@@ -733,8 +801,16 @@ export class BackgroundPipeline {
       const points = Array.from(p.text);
       for (const span of p.spans) {
         const override = manual.get(span.mentionId);
-        const plan: LinkPlan | Confirmation | undefined =
-          override ?? p.plans.find((v) => v.mentionId === span.mentionId);
+        const predicted = p.plans.find((v) => v.mentionId === span.mentionId);
+        if (
+          predicted?.requiresAliasReview &&
+          override?.action === 'existing' &&
+          !p.bundle.mentions
+            .find((m) => m.mention_id === span.mentionId)
+            ?.candidates.some((c) => c.entity_id === override.entityId)
+        )
+          throw new Error('link_target_not_in_candidates');
+        const plan: LinkPlan | Confirmation | undefined = override ?? predicted;
         const contact = span.type === 'PHONE' || span.type === 'EMAIL';
         let entity: Entity | undefined;
         if (contact) {
@@ -775,7 +851,11 @@ export class BackgroundPipeline {
               canonical,
               override?.label ?? '',
               Boolean(override),
-              span.type === 'PERSON' && !override,
+              span.type === 'PERSON' &&
+                (!override ||
+                  Boolean(
+                    predicted?.requiresAliasReview && !override.canonical,
+                  )),
             );
             groups.set(key, entity);
           }

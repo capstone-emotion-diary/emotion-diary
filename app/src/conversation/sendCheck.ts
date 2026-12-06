@@ -56,6 +56,7 @@ export type WhoCandidate = {
 
 export type WhoCheck = {
   partId: string;
+  requiresAliasReview?: true;
   // 문장에 나온 부름말. 예: "수정이"
   surface: string;
   // 그 부름말이 나온 문장(이 폰 화면에만)
