@@ -10,6 +10,8 @@ import { useAuth } from '../auth/AuthContext';
 import { localId } from '../conversation/local';
 import { colors, typography } from '../theme/tokens';
 import { BottomSheet } from './BottomSheet';
+import { useRequiredModel } from '../settings/ModelDownloadsContext';
+import { ModelNotice } from '../settings/ModelNotice';
 import { Button } from './Button';
 
 type Row = {
@@ -85,6 +87,7 @@ export function MemorySheet({
 }) {
   const reviewSensitiveEdits = useReviewSensitiveEdits();
   const { session, openConversation, requestAI } = useAuth();
+  const required = useRequiredModel('identity');
   const [target, setTarget] = useState({ sid: sessionId, rid: turnId });
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState('');
@@ -146,6 +149,7 @@ export function MemorySheet({
   }
   async function change() {
     if (loading.current || (!removal && !edit)) return;
+    if (edit && !removal && required) return;
     loading.current = true;
     setBusy(true);
     setError('');
@@ -251,6 +255,14 @@ export function MemorySheet({
                 : '발언을 정정하면 새 내용이 다음 대화의 기억에 반영돼요.'}
             </Text>
           )}
+          {required &&
+            !references &&
+            result.closed &&
+            !result.excluded &&
+            !removal &&
+            result.rows.some((row) => row.editable) && (
+              <ModelNotice group={required} onLeave={onClose} />
+            )}
           {!result.rows.length && (
             <Text>
               {references
@@ -290,6 +302,7 @@ export function MemorySheet({
                       <Button
                         label="발언 정정"
                         variant="secondary"
+                        disabled={!!required}
                         onPress={() => setEdit({ row, text: row.text })}
                       />
                     )}
@@ -318,7 +331,7 @@ export function MemorySheet({
               />
               <Button
                 label="정정 저장"
-                disabled={busy || !edit.text.trim()}
+                disabled={busy || !edit.text.trim() || !!required}
                 onPress={() => void change()}
               />
             </>

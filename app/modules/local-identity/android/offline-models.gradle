@@ -10,7 +10,7 @@ if (enabled == 'true') {
     def modelDir = new File(file(configured), 'offline-models')
     def python = providers.gradleProperty('localIdentityPython').getOrElse('python')
     def helper = file('stage_offline_models.py')
-    def pins = files('offline-identity-lock.json', 'src/main/assets/generalization-assets.json')
+    def pins = files('offline-identity-lock.json', 'src/main/assets/generalization-assets.json', 'src/main/assets/model-downloads.json')
     def stamp = layout.buildDirectory.file('verification/offline-models.ok')
     tasks.register('verifyOfflineModels', Exec) {
         inputs.dir(modelDir)

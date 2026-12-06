@@ -35,6 +35,7 @@ type AuthValue = {
   ready: boolean;
   session: AuthSession | null;
   serverConfigured: boolean;
+  serviceServer?: string;
   restoreFailed: boolean;
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string): Promise<void>;
@@ -161,6 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       restoreFailed,
       serverConfigured: manager !== null,
+      serviceServer: manager?.serviceServer,
       signIn: (email, password) => authenticate('login', email, password),
       signUp: (email, password) => authenticate('register', email, password),
       signOut: async () => {

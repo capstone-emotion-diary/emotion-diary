@@ -47,6 +47,7 @@ import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { DevicePeople } from '../people/DevicePeople';
 import { SensitiveInfoScreen } from '../screens/SensitiveInfoScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { DeviceModelsScreen } from '../screens/DeviceModelsScreen';
 import { sampleConversations, sampleDiaries } from '../dev/samples';
 import type { LocalConversation } from '../conversation/local';
 import { DevPreviewScreen, type DevScene } from '../dev/DevPreviewScreen';
@@ -82,6 +83,7 @@ export type RootStackParamList = {
   Account: undefined;
   Main: NavigatorScreenParams<MainTabParamList>;
   Settings: undefined;
+  DeviceModels: undefined;
   SensitiveInfo: undefined;
   // 개발 빌드 전용 화면
   DevPreview: undefined;
@@ -129,6 +131,9 @@ export function RootNavigator() {
           <>
             <Root.Screen name="Main" component={MainTabs} />
             <Root.Screen name="Settings" component={SettingsRoute} />
+            {Platform.OS === 'android' && (
+              <Root.Screen name="DeviceModels" component={DeviceModelsRoute} />
+            )}
             <Root.Screen name="Account" component={AccountRoute} />
             <Root.Screen name="SensitiveInfo" component={SensitiveInfoRoute} />
             {__DEV__ && (
@@ -193,11 +198,16 @@ function SettingsRoute({ navigation }: RootProps<'Settings'>) {
       onBack={() => navigation.goBack()}
       onSensitive={() => navigation.navigate('SensitiveInfo')}
       onAccount={() => navigation.navigate('Account')}
+      onModels={() => navigation.navigate('DeviceModels')}
       onDevPreview={
         __DEV__ ? () => navigation.navigate('DevPreview') : undefined
       }
     />
   );
+}
+
+function DeviceModelsRoute({ navigation }: RootProps<'DeviceModels'>) {
+  return <DeviceModelsScreen onBack={() => navigation.goBack()} />;
 }
 
 function DevPreviewRoute({ navigation }: RootProps<'DevPreview'>) {

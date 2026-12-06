@@ -1,0 +1,11 @@
+services:
+  backend:
+    environment:
+      ANDROID_MODEL_ASSETS_DIR: /srv/android-models/v1
+    volumes:
+      - type: bind
+        source: ${ANDROID_MODEL_ASSETS_DIR:?Set ANDROID_MODEL_ASSETS_DIR to the verified offline-models directory}
+        target: /srv/android-models/v1
+        read_only: true
+        bind:
+          create_host_path: false

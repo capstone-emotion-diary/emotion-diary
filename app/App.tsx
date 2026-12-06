@@ -13,6 +13,7 @@ import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { ConversationsProvider } from './src/conversation/ConversationsContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { SettingsProvider } from './src/settings/SettingsContext';
+import { ModelDownloadsProvider } from './src/settings/ModelDownloadsContext';
 import { colors } from './src/theme/tokens';
 
 export default function App() {
@@ -29,7 +30,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <AccountWorkspace />
+        <ModelDownloadsProvider>
+          <AccountWorkspace />
+        </ModelDownloadsProvider>
       </AuthProvider>
       <StatusBar style="dark" />
     </SafeAreaProvider>

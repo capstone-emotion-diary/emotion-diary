@@ -58,6 +58,24 @@ zipalign -c -P 16 4 /build/app-full.apk
 
 도구는 전체 APK 크기와 중앙 디렉터리 위치가 ZIP32 범위를 벗어나면 실패한다. 네이티브 라이브러리는 원래 압축 방식을 유지하며, 압축하지 않은 라이브러리는 16 KiB 페이지에 맞춰 정렬한다.
 
+## 앱 설정의 모델 다운로드 연결
+
+다운로드형 APK는 서비스 서버의 `/api/device-models/v1`에서 선택한 모델을 받는다. 위에서 검증한 `offline-models` 디렉터리를 서비스 서버에서 읽을 수 있는 위치에 둔다. 다운로드 용량은 인물 판정 모델 약 1.37GB, 문장 일반화 모델 약 2.54GB이다.
+
+시연 릴리스의 `model-server-identity.zip`, `model-server-generalization-01.zip`, `model-server-generalization-02.zip`을 같은 디렉터리에 풀어도 `offline-models`가 만들어진다. 서버에서 `python app/modules/local-identity/android/stage_offline_models.py --output <offline-models의 절대 경로> --verify`로 조각과 모델별 해시를 확인할 수 있다.
+
+Docker Compose를 사용하는 경우 `.env`의 서비스 설정을 준비한 뒤 저장소 루트에서 아래 명령을 실행한다. `ANDROID_MODEL_ASSETS_DIR`에는 `manifest.json`, `identity`, `generalization`이 들어 있는 `offline-models` 디렉터리의 절대 경로를 지정한다.
+
+```powershell
+$env:ANDROID_MODEL_ASSETS_DIR = (Resolve-Path 'C:\models\offline-models').Path
+docker compose -f compose.yaml -f compose.android-models.yaml up -d --build backend
+curl.exe --head http://127.0.0.1:8080/api/device-models/v1/generalization/cleaner-instruction.txt.part000.gz
+```
+
+Java로 백엔드를 직접 실행하는 경우 같은 환경변수를 설정한 터미널에서 [서비스 서버 실행 절차](../backend/README.md)를 따른다. 위 확인 요청이 `200`과 `Content-Length`를 돌려주면 파일이 연결된 것이다. 경로를 설정하지 않은 서버의 모델 요청은 `404`를 돌려준다.
+
+삼성 원격 기기 시연에서는 RDB 연결 후 `adb -s <기기ID> reverse tcp:8080 tcp:8080`으로 PC의 서비스 서버를 연결한다. 8080번 포트는 로그인과 모델 다운로드에 함께 사용한다. 외부 기기에 제공하려면 앱에 설정한 서비스 HTTPS 주소에서도 같은 경로를 연결한다. 이 경로는 로그인 토큰 없이 지정된 모델 조각을 읽을 수 있으므로 비공개 시연은 로컬 연결이나 접근이 제한된 네트워크에서 진행한다. 사용 범위는 아래 모델별 고지를 따른다.
+
 ## 배포 고지
 
 Qwen은 Apache-2.0, E5와 KcELECTRA는 MIT 라이선스를 사용한다. NVIDIA Privasis-Cleaner 및 파생물은 NVIDIA 라이선스 3.3에 따라 비상업적 연구·평가 용도로만 사용할 수 있다. APK의 `assets/third-party/identity/`와 `assets/third-party/generalization/`에 모델 출처와 원문 라이선스를 포함한다. [Qwen 라이선스](https://huggingface.co/Qwen/Qwen3-1.7B/blob/main/LICENSE) · [KcELECTRA 라이선스](https://github.com/Beomi/KcELECTRA/blob/master/LICENSE) · [NVIDIA 모델](https://huggingface.co/nvidia/Privasis-Cleaner-4B)

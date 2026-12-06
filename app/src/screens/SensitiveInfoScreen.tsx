@@ -12,6 +12,8 @@ import { Button } from '../components/Button';
 import { ChoicePill } from '../components/ChoicePill';
 import { MaskCover } from '../components/MaskCover';
 import { TopBar } from '../components/TopBar';
+import { useRequiredModel } from '../settings/ModelDownloadsContext';
+import { ModelNotice } from '../settings/ModelNotice';
 import {
   useSettings,
   type SensitiveCategory,
@@ -72,6 +74,7 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
     reloadSensitive,
     setSensitive,
   } = useSettings();
+  const missing = useRequiredModel('generalization');
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <TopBar title="민감정보 처리" onBack={onBack} />
@@ -146,7 +149,11 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
               <Switch
                 accessibilityLabel="문장 추상화"
                 value={generalization === true}
-                disabled={!sensitiveReady || generalization === null}
+                disabled={
+                  !sensitiveReady ||
+                  generalization === null ||
+                  (!!missing && !generalization)
+                }
                 onValueChange={setGeneralization}
               />
             </View>
@@ -154,6 +161,7 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
               대화에서 식별 단서가 있는 문장의 세부사항을 줄여요. 보내기 전에
               결과를 확인할 수 있어요.
             </Text>
+            {missing && <ModelNotice group={missing} />}
           </View>
         )}
       </ScrollView>

@@ -6,6 +6,7 @@ import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.functions.Coroutine
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
@@ -46,6 +47,16 @@ class LocalIdentityModule : Module() {
 
     override fun definition() = ModuleDefinition {
         Name("LocalIdentity")
+        AsyncFunction("getModelDownloads") Coroutine { ->
+            withContext(Dispatchers.IO) {
+                ModelDownloads.status(requireNotNull(appContext.reactContext)) { ensureActive(); checkActive() }
+            }
+        }
+        AsyncFunction("downloadModelGroup") Coroutine { group: String, baseUrl: String ->
+            withContext(Dispatchers.IO) {
+                ModelDownloads.download(requireNotNull(appContext.reactContext), group, baseUrl) { ensureActive(); checkActive() }
+            }
+        }
         lateinit var recoveryDocument: AppContextActivityResultLauncher<String, Uri?>
         RegisterActivityContracts {
             recoveryDocument = registerForActivityResult(RecoveryDocument())
@@ -72,13 +83,7 @@ class LocalIdentityModule : Module() {
         }
 
         AsyncFunction("readConversationConfig") {
-            val context = requireNotNull(appContext.reactContext)
-            val config = File(context.noBackupFilesDir, "conversation.json")
-            when {
-                !config.exists() -> OfflineModelAssets.defaultConversationConfig(context)
-                config.isFile && config.length() <= 16 * 1024 -> config.readText()
-                else -> null
-            }
+            OfflineModelAssets.conversationConfig(requireNotNull(appContext.reactContext))
         }
 
         AsyncFunction("classifyGeneralization") { text: String ->

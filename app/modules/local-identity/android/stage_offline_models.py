@@ -60,7 +60,7 @@ def stage_file(source, dest, expected, pool):
     return {"size": size, "sha256": expected, "parts": parts}
 
 
-def verify(root):
+def verify(root, export_catalog=None):
     manifest = json.loads((root / "manifest.json").read_text("utf-8"))
     if (
         manifest["version"] != 1
@@ -69,7 +69,9 @@ def verify(root):
     ):
         raise ValueError("Invalid offline model manifest")
     expected_paths = {"manifest.json"}
+    downloads = {"version": 1, "chunkSize": CHUNK_SIZE, "groups": {}}
     for group in GROUPS:
+        downloads["groups"][group] = {}
         records = manifest["groups"][group]
         trusted = pins(group)
         if records.keys() != trusted.keys():
@@ -84,25 +86,38 @@ def verify(root):
             ):
                 raise ValueError(f"Invalid manifest record: {name}")
             digest = hashlib.sha256()
+            chunks = []
             for index in range(parts):
                 part = Path(group) / part_name(name, index)
                 expected_paths.add(part.as_posix())
                 part_size = 0
+                chunk_digest = hashlib.sha256()
                 with gzip.open(root / part, "rb") as stream:
                     while block := stream.read(1024 * 1024):
                         part_size += len(block)
                         if part_size > CHUNK_SIZE:
                             raise ValueError(f"Oversized model part: {part}")
                         digest.update(block)
+                        chunk_digest.update(block)
                 if part_size != min(CHUNK_SIZE, size - index * CHUNK_SIZE):
                     raise ValueError(f"Incomplete model part: {part}")
+                chunks.append(chunk_digest.hexdigest())
             if digest.hexdigest() != expected:
                 raise ValueError(f"Reconstructed SHA-256 mismatch: {name}")
+            downloads["groups"][group][name] = {
+                "size": size, "sha256": expected, "chunks": chunks
+            }
     found = {
         path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()
     }
     if found != expected_paths:
         raise ValueError("Unexpected files in offline-models")
+    if export_catalog:
+        export_catalog.write_text(json.dumps(downloads, indent=2) + "\n", encoding="utf-8")
+    else:
+        catalog = MODULE / "src/main/assets/model-downloads.json"
+        if downloads != json.loads(catalog.read_text(encoding="utf-8")):
+            raise ValueError("Staged model chunks differ from the Android download catalog")
     print("Verified nine reconstructed model files.", flush=True)
 
 
@@ -114,6 +129,10 @@ def main():
     parser.add_argument("--identity-dir", type=Path)
     parser.add_argument("--generalization-dir", type=Path)
     parser.add_argument(
+        "--export-catalog", type=Path,
+        help="With --verify, write the trusted Android download catalog after verifying all source digests",
+    )
+    parser.add_argument(
         "--verify", action="store_true", help="Verify a previously staged asset root"
     )
     args = parser.parse_args()
@@ -121,8 +140,10 @@ def main():
     if root.name != "offline-models":
         parser.error("--output must end in offline-models")
     if args.verify:
-        verify(root)
+        verify(root, args.export_catalog)
         return
+    if args.export_catalog:
+        parser.error("--export-catalog requires --verify")
     if not args.identity_dir or not args.generalization_dir:
         parser.error("Staging requires both --identity-dir and --generalization-dir")
     root.parent.mkdir(parents=True, exist_ok=True)

@@ -22,6 +22,8 @@ import {
   type SensitiveSettings,
 } from '../settings/sensitivePolicy';
 import { useSettings } from '../settings/SettingsContext';
+import { useRequiredModel } from '../settings/ModelDownloadsContext';
+import { ModelNotice } from '../settings/ModelNotice';
 import {
   prepareSendReview,
   reviewFromSpans,
@@ -93,6 +95,11 @@ export function Composer(props: ComposerProps) {
     useSettings();
   const generalizationEnabled =
     Platform.OS === 'android' ? generalization : false;
+  const required = useRequiredModel(
+    'identity',
+    ...(generalizationEnabled ? ['generalization' as const] : []),
+  );
+  const missing = props.onSend ? required : undefined;
   const latestMode = useRef(generalizationEnabled);
   const ready = useRef(sensitiveReady);
   const latestPolicy = useRef(sensitive);
@@ -136,6 +143,7 @@ export function Composer(props: ComposerProps) {
   );
   const canSend =
     !disabled &&
+    !missing &&
     reviewMode !== null &&
     sensitiveReady &&
     !preparing &&
@@ -308,6 +316,7 @@ export function Composer(props: ComposerProps) {
   }
   return (
     <>
+      {missing && <ModelNotice group={missing} />}
       {!!error && (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}

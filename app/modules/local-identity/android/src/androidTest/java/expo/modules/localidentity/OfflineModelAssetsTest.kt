@@ -10,9 +10,12 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.security.MessageDigest
+import java.util.zip.GZIPOutputStream
 
 @RunWith(AndroidJUnit4::class)
 class OfflineModelAssetsTest {
@@ -28,8 +31,8 @@ class OfflineModelAssetsTest {
     }
 
     @Test fun bundledTokenizerRecoversAfterCancellationAndSameLengthCorruption() = isolated { context ->
+        assumeTrue("Requires the APK with offline model assets", OfflineModelAssets.bundledIndex(context) != null)
         val bundledConfig = OfflineModelAssets.defaultConversationConfig(context)
-        assumeTrue("Requires the APK with offline model assets", bundledConfig != null)
         val config = JSONObject(requireNotNull(bundledConfig))
         val name = "e5-tokenizer.model"
         val expected = config.getJSONObject("models").getJSONObject("embeddingHashes").getString(name)
@@ -67,5 +70,70 @@ class OfflineModelAssetsTest {
         val digest = MessageDigest.getInstance("SHA-256").digest(legacy.readBytes()).joinToString("") { "%02x".format(it) }
         assertEquals(legacy.canonicalFile, OfflineModelAssets.identityFile(context, legacy.name, digest) {})
         assertFalse(context.noBackupFilesDir.exists())
+    }
+
+    private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
+        .joinToString("") { "%02x".format(it) }
+
+    private fun gzip(bytes: ByteArray) = ByteArrayOutputStream().also { compressed ->
+        GZIPOutputStream(compressed).use { it.write(bytes) }
+    }.toByteArray().inputStream()
+
+    @Test fun interruptedDownloadResumesAndNeverReplacesAUsableFileWithCorruptData() = isolated { context ->
+        val dir = context.filesDir.also { assertTrue(it.mkdirs()) }
+        val target = File(dir, "sample")
+        target.writeText("old verified model")
+        val chunks = listOf("first", "last!").map { it.toByteArray() }
+        val record = JSONObject().put("size", 10).put("sha256", hash(chunks[0] + chunks[1]))
+            .put("chunks", org.json.JSONArray(chunks.map(::hash)))
+        val attempts = mutableListOf<Int>()
+        fun install(open: (Int) -> java.io.InputStream) {
+            ModelDownloads.installFile(target, record, 5, {}, {}) { i -> attempts.add(i); open(i) }
+        }
+        val interrupted = runCatching {
+            install { i -> if (i == 1) throw IOException("connection interrupted") else gzip(chunks[i]) }
+        }
+        assertTrue(interrupted.isFailure)
+        assertEquals(listOf(0, 1), attempts)
+        assertEquals("old verified model", target.readText())
+        assertEquals(5L, File(dir, ".sample.download").length())
+
+        attempts.clear()
+        assertTrue(runCatching { install { gzip("WRONG".toByteArray()) } }.isFailure)
+        assertEquals(listOf(1), attempts)
+        assertEquals("old verified model", target.readText())
+        attempts.clear()
+        install { gzip(chunks[it]) }
+        assertEquals(listOf(1), attempts)
+        assertEquals("firstlast!", target.readText())
+        assertFalse(File(dir, ".sample.download").exists())
+    }
+
+    @Test fun downloadSelectionPreservesServerAndRecognizesAnEarlierCustomInstallation() = isolated { context ->
+        val dir = File(context.filesDir, "identity-models").also { assertTrue(it.mkdirs()) }
+        assertTrue(context.noBackupFilesDir.mkdirs())
+        val file = File(context.noBackupFilesDir, "conversation.json")
+        val custom = "custom".toByteArray()
+        val embedding = JSONObject()
+        for (name in listOf("e5.onnx", "e5-normalizer.model", "e5-tokenizer.model")) {
+            File(dir, name).writeBytes(custom)
+            embedding.put(name, hash(custom))
+        }
+        File(dir, "old.gguf").writeBytes(custom)
+        val original = JSONObject().put("server", "https://my-test-server.example")
+            .put("models", JSONObject().put("qwenFilename", "old.gguf").put("qwenSha256", hash(custom))
+                .put("embeddingHashes", embedding).put("topK", 2))
+        file.writeText(original.toString())
+        val catalog = ModelDownloads.groups(context).getJSONObject("identity")
+        assertEquals(true, OfflineModelAssets.customIdentityReady(context, catalog) {})
+        assertEquals("ready", ModelDownloads.status(context) {}.getValue("identity").getValue("status"))
+        File(dir, "old.gguf").delete()
+        assertEquals(false, OfflineModelAssets.customIdentityReady(context, catalog) {})
+        OfflineModelAssets.selectCatalogIdentity(context)
+        val selected = JSONObject(OfflineModelAssets.conversationConfig(context)!!)
+        assertEquals("https://my-test-server.example", selected.getString("server"))
+        assertEquals("qwen.gguf", selected.getJSONObject("models").getString("qwenFilename"))
+        assertEquals(2, selected.getJSONObject("models").getInt("topK"))
+        assertEquals(original.toString(), file.readText())
     }
 }

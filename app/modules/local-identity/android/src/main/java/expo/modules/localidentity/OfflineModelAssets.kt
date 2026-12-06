@@ -15,6 +15,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
 
 /** The APK's signed index is small enough to read during login. Open model chunks only on demand. */
@@ -24,12 +25,12 @@ internal object OfflineModelAssets {
     private val digestFormat = Regex("[a-fA-F0-9]{64}")
     private val identityFiles = setOf("qwen.gguf", "e5.onnx", "e5-normalizer.model", "e5-tokenizer.model")
     private data class Stamp(val inode: Long, val size: Long, val changed: StructTimespec, val digest: String)
-    private val verifiedFiles = mutableMapOf<File, Stamp>()
+    private val verifiedFiles = ConcurrentHashMap<File, Stamp>()
 
     private fun stamp(file: File, digest: String): Stamp =
         Os.stat(file.absolutePath).let { Stamp(it.st_ino, it.st_size, it.st_ctim, digest) }
 
-    private fun index(context: Context): JSONObject? {
+    fun bundledIndex(context: Context): JSONObject? {
         val stream = try {
             context.assets.open("$ROOT/manifest.json")
         } catch (_: FileNotFoundException) {
@@ -42,26 +43,91 @@ internal object OfflineModelAssets {
         return json.getJSONObject("groups")
     }
 
-    fun defaultConversationConfig(context: Context): String? {
-        val records = index(context)?.getJSONObject("identity") ?: return null
+    private fun catalogModels(context: Context): JSONObject {
+        val records = (bundledIndex(context) ?: ModelDownloads.groups(context)).getJSONObject("identity")
         require(records.keys().asSequence().toSet() == identityFiles) { "invalid_bundled_model_manifest" }
         val hashes = JSONObject()
         for (name in identityFiles - "qwen.gguf") hashes.put(name, records.getJSONObject(name).getString("sha256"))
-        val models = JSONObject().put("qwenFilename", "qwen.gguf")
+        return JSONObject().put("qwenFilename", "qwen.gguf")
             .put("qwenSha256", records.getJSONObject("qwen.gguf").getString("sha256"))
             .put("embeddingHashes", hashes)
-        return JSONObject().put("models", models)
+    }
+
+    fun defaultConversationConfig(context: Context): String =
+        JSONObject().put("models", catalogModels(context))
             .put("server", "http://127.0.0.1:8000")
             .put("service_server", "http://127.0.0.1:8080").toString()
+
+    private fun provisioned(context: Context): String? {
+        val config = File(context.noBackupFilesDir, "conversation.json")
+        return if (config.isFile && config.length() <= 16 * 1024) config.readText() else null
+    }
+
+    private fun signature(models: JSONObject) = MessageDigest.getInstance("SHA-256")
+        .digest(models.toString().toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+
+    private fun selectedCatalog(context: Context, models: JSONObject): Boolean =
+        context.getSharedPreferences("model-selection", Context.MODE_PRIVATE)
+            .getString("replace-provisioned", null) == signature(models)
+
+    fun selectCatalogIdentity(context: Context) {
+        val original = provisioned(context) ?: return
+        val models = runCatching { JSONObject(original).getJSONObject("models") }.getOrNull() ?: return
+        context.getSharedPreferences("model-selection", Context.MODE_PRIVATE)
+            .edit().putString("replace-provisioned", signature(models)).apply()
+    }
+
+    fun conversationConfig(context: Context): String? {
+        val config = File(context.noBackupFilesDir, "conversation.json")
+        if (!config.exists()) return defaultConversationConfig(context)
+        val raw = provisioned(context) ?: return null
+        val json = runCatching { JSONObject(raw) }.getOrNull() ?: return raw
+        val models = json.optJSONObject("models") ?: return raw
+        if (!selectedCatalog(context, models)) return raw
+        val selected = catalogModels(context)
+        for (key in selected.keys()) models.put(key, selected.get(key))
+        return json.toString()
+    }
+
+    /** A manually provisioned, non-catalog Qwen/E5 can still enable the conversation buttons. */
+    fun customIdentityReady(context: Context, files: JSONObject, checkActive: () -> Unit): Boolean? {
+        val raw = provisioned(context) ?: return null
+        val models = runCatching { JSONObject(raw).optJSONObject("models") }.getOrNull() ?: return null
+        if (selectedCatalog(context, models)) return null
+        val name = models.optString("qwenFilename")
+        if (!Regex("[A-Za-z0-9_.-]+\\.gguf").matches(name)) return false
+        val hashes = models.optJSONObject("embeddingHashes") ?: return false
+        if (hashes.keys().asSequence().toSet() != identityFiles - "qwen.gguf") return false
+        val expected = hashes.keys().asSequence().associateWith { hashes.optString(it).lowercase(Locale.ROOT) } +
+            (name to models.optString("qwenSha256").lowercase(Locale.ROOT))
+        if (expected.all { (file, hash) -> files.optJSONObject(file)?.optString("sha256") == hash }) return null
+        return expected.all { (file, hash) -> digestFormat.matches(hash) && (
+            matches(context, File(context.filesDir, "identity-models/$file"), hash, checkActive) ||
+            matches(context, File(context.noBackupFilesDir, "$ROOT/identity/$file"), hash, checkActive)
+        ) }
     }
 
     private fun digestString(digest: MessageDigest): String =
         digest.digest().joinToString("") { "%02x".format(it) }
 
-    private fun matches(file: File, expected: String, checkActive: () -> Unit): Boolean {
+    private fun Stamp.receipt() = "$inode:$size:${changed.tv_sec}:${changed.tv_nsec}:$digest"
+
+    fun remember(context: Context, file: File, expected: String) {
+        val current = stamp(file, expected)
+        verifiedFiles[file] = current
+        context.getSharedPreferences("verified-model-files", Context.MODE_PRIVATE)
+            .edit().putString(file.absolutePath, current.receipt()).apply()
+    }
+
+    fun matches(context: Context, file: File, expected: String, checkActive: () -> Unit): Boolean {
         if (!file.isFile) return false
         val before = stamp(file, expected)
         if (verifiedFiles[file] == before) return true
+        val receipts = context.getSharedPreferences("verified-model-files", Context.MODE_PRIVATE)
+        if (receipts.getString(file.absolutePath, null) == before.receipt()) {
+            verifiedFiles[file] = before
+            return true
+        }
         val digest = MessageDigest.getInstance("SHA-256")
         val buffer = ByteArray(BUFFER_SIZE)
         file.inputStream().use { input ->
@@ -74,6 +140,7 @@ internal object OfflineModelAssets {
         }
         if (digestString(digest) != expected || stamp(file, expected) != before) return false
         verifiedFiles[file] = before
+        receipts.edit().putString(file.absolutePath, before.receipt()).apply()
         return true
     }
 
@@ -84,8 +151,10 @@ internal object OfflineModelAssets {
         val directory = File(context.filesDir, "identity-models").canonicalFile
         val legacy = File(directory, name).canonicalFile
         require(legacy.parentFile == directory) { "invalid_model_filename" }
-        if (matches(legacy, expected, checkActive)) return legacy
-        val record = index(context)?.getJSONObject("identity")?.optJSONObject(name)
+        if (matches(context, legacy, expected, checkActive)) return legacy
+        val installed = File(context.noBackupFilesDir, "$ROOT/identity/$name")
+        if (matches(context, installed, expected, checkActive)) return installed
+        val record = bundledIndex(context)?.getJSONObject("identity")?.optJSONObject(name)
         if (record == null || record.getString("sha256") != expected) {
             require(legacy.isFile) { "identity_model_missing" }
             error(if (name.endsWith(".gguf")) "identity_model_checksum_mismatch" else "embedding_checksum_mismatch")
@@ -97,8 +166,10 @@ internal object OfflineModelAssets {
     fun generalizationDirectory(context: Context, expected: JSONObject, checkActive: () -> Unit): File {
         val names = expected.keys().asSequence().toList()
         val legacy = File(context.filesDir, "generalization-models")
-        if (names.all { matches(File(legacy, it), expected.getString(it), checkActive) }) return legacy
-        val records = index(context)?.getJSONObject("generalization")
+        if (names.all { matches(context, File(legacy, it), expected.getString(it), checkActive) }) return legacy
+        val installed = File(context.noBackupFilesDir, "$ROOT/generalization")
+        if (names.all { matches(context, File(installed, it), expected.getString(it), checkActive) }) return installed
+        val records = bundledIndex(context)?.getJSONObject("generalization")
         if (records == null) {
             require(names.all { File(legacy, it).isFile }) { "generalization_model_missing" }
             error("generalization_checksum_mismatch")
@@ -124,7 +195,7 @@ internal object OfflineModelAssets {
             RandomAccessFile(File(directory, ".install.lock"), "rw").use { lock ->
                 lock.channel.lock().use {
                     checkActive()
-                    if (target.length() == size && matches(target, expected, checkActive)) return target
+                    if (target.length() == size && matches(context, target, expected, checkActive)) return target
                     val partial = File(directory, ".$name.partial")
                     try {
                         // Truncating an interrupted transfer first frees its reserved space.
@@ -155,7 +226,7 @@ internal object OfflineModelAssets {
                         }
                         checkActive()
                         Files.move(partial.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-                        verifiedFiles[target] = stamp(target, expected)
+                        remember(context, target, expected)
                     } finally {
                         partial.delete()
                     }

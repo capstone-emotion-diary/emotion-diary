@@ -41,7 +41,7 @@
 - [개발 규칙](docs/conventions.md)
 - [시스템 구성](docs/setup.md)
 - [앱 개발 환경](app/README.md)
-- [Android 시연·배포용 APK에 모델 9개 포함하기](docs/android-offline-model-build.md) — 단위 테스트용 기본 빌드와 달리 기기에 필요한 전체 모델을 담습니다.
+- [Android 모델 다운로드 서버 연결과 APK 빌드](docs/android-offline-model-build.md)
 - [백엔드 실행](backend/README.md)
 - [AI 서버 실행](ai/README.md)
 - [로컬 DB 실행](docs/local-db.md)

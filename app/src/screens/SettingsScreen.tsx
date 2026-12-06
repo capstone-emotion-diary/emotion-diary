@@ -47,6 +47,7 @@ type SettingsScreenProps = {
   onBack: () => void;
   onSensitive: () => void;
   onAccount: () => void;
+  onModels: () => void;
   // 개발 빌드에서만 넘긴다. "개발용" 구역에 화면 미리보기 줄이 생긴다.
   onDevPreview?: () => void;
 };
@@ -56,6 +57,7 @@ export function SettingsScreen({
   onBack,
   onSensitive,
   onAccount,
+  onModels,
   onDevPreview,
 }: SettingsScreenProps) {
   const safety = useSafetyPreferences();
@@ -82,6 +84,21 @@ export function SettingsScreen({
     }
   }
   const sections: { title: string; rows: Row[] }[] = [
+    ...(Platform.OS === 'android'
+      ? [
+          {
+            title: '기기',
+            rows: [
+              {
+                title: '기기 모델',
+                description: '인물 판정 · 문장 일반화 모델 다운로드',
+                Icon: ShieldIcon,
+                onPress: onModels,
+              },
+            ],
+          },
+        ]
+      : []),
     {
       title: '개인정보 보호',
       rows: [

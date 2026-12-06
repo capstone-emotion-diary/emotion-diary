@@ -15,6 +15,8 @@ import PencilIcon from '../assets/icons/pencil.svg';
 import { DiarySourceReview } from '../diary/DiarySourceReview';
 import { Badge } from '../components/Badge';
 import { MoodEditor } from '../diary/MoodViews';
+import { useRequiredModel } from '../settings/ModelDownloadsContext';
+import { ModelNotice } from '../settings/ModelNotice';
 import type { DiaryMood } from '../diary/mood';
 import { MemorySheet } from '../components/MemorySheet';
 import { BottomSheet } from '../components/BottomSheet';
@@ -82,6 +84,7 @@ export function DiaryDetailScreen({
   const [deleteRevision, setDeleteRevision] = useState<number>();
   const [editedBody, setEditedBody] = useState<string>();
   const [editing, setEditing] = useState(false);
+  const required = useRequiredModel('identity');
   const [checkedId, setCheckedId] = useState<string>();
   const review = entry.status === 'draft' ? entry.sourceReview : undefined;
   const reviewVersion =
@@ -132,6 +135,13 @@ export function DiaryDetailScreen({
   const saveLabel = entry.status === 'stale' ? '다시 확정' : '일기 확정';
   const actionLabel = pendingClose ? '대화 마치기' : saveLabel;
   const busyLabel = pendingClose ? '대화 마치는 중…' : '일기 저장 중…';
+  const draftRequiresModel =
+    !!required && !!onConfirm && editable && body !== entry.body;
+  const archiveRequiresModel =
+    !!required &&
+    !!archiveDraft &&
+    (archiveDraft.title.trim() !== (entry.title ?? '') ||
+      archiveDraft.body !== entry.body);
 
   return (
     // 아래쪽 안전 영역은 하단 탭 바가 맡는다.
@@ -306,6 +316,9 @@ export function DiaryDetailScreen({
 
       {!imported && (showActions || showArchiveActions || error) && (
         <View style={styles.actions}>
+          {required && (draftRequiresModel || archiveRequiresModel) && (
+            <ModelNotice group={required} />
+          )}
           {error && (
             <Text accessibilityRole="alert" style={styles.error}>
               {error}
@@ -322,7 +335,9 @@ export function DiaryDetailScreen({
                 />
                 <Button
                   label={busy ? '저장 중…' : '수정 저장'}
-                  disabled={busy || !archiveDraft.body.trim()}
+                  disabled={
+                    busy || !archiveDraft.body.trim() || archiveRequiresModel
+                  }
                   onPress={() => {
                     void onArchiveUpdate?.(
                       { title: archiveDraft.title, body: archiveDraft.body },
@@ -389,6 +404,7 @@ export function DiaryDetailScreen({
                 !onConfirm ||
                 busy ||
                 !body.trim() ||
+                draftRequiresModel ||
                 reloadRequired ||
                 (review !== undefined && checkedId !== reviewVersion)
               }
