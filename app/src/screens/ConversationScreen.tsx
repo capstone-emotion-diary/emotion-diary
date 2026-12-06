@@ -2,6 +2,7 @@ import { useSafetyPreferences } from '../settings/SafetyPreferences';
 import { shouldOfferSupport } from '../conversation/safety';
 import { useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -129,6 +130,11 @@ export function ConversationScreen({
           style={styles.flex}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          onLayout={() => {
+            if (Platform.OS === 'android' && Keyboard.isVisible()) {
+              scroll.current?.scrollToEnd({ animated: false });
+            }
+          }}
           onContentSizeChange={() => scroll.current?.scrollToEnd()}
         >
           <View style={styles.dateRow}>

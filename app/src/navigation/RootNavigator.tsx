@@ -20,8 +20,18 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ActivityIndicator, Platform, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  ActivityIndicator,
+  Dimensions,
+  Keyboard,
+  Platform,
+  Text,
+  View,
+} from 'react-native';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../auth/AuthContext';
 import { SignupScreen } from '../screens/SignupScreen';
@@ -235,19 +245,65 @@ function SensitiveInfoRoute({ navigation }: RootProps<'SensitiveInfo'>) {
 
 function MainTabs({ navigation }: RootProps<'Main'>) {
   const openSettings = () => navigation.navigate('Settings');
+  const frame = useRef<View>(null);
+  const [frameBottom, setFrameBottom] = useState(0);
+  const [keyboard, setKeyboard] = useState(() =>
+    Platform.OS === 'android' ? Keyboard.metrics() : undefined,
+  );
+  const insets = useSafeAreaInsets();
+  const measureFrame = useCallback(() => {
+    frame.current?.measureInWindow((_x, y, _width, height) => {
+      setFrameBottom(y + height);
+    });
+  }, []);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const shown = Keyboard.addListener('keyboardDidShow', (event) => {
+      setKeyboard(event.endCoordinates);
+      measureFrame();
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () =>
+      setKeyboard(undefined),
+    );
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, [measureFrame]);
+
+  // edge-to-edge 기기에서는 창 전체가 자판 뒤에 남을 수 있다. adjustResize로
+  // 이미 줄어든 창에는 여백을 중복으로 더하지 않는다.
+  const keyboardTop =
+    keyboard &&
+    Math.min(
+      keyboard.screenY,
+      Dimensions.get('screen').height - insets.bottom - keyboard.height,
+    );
+  const keyboardOpen = !!keyboard && keyboard.height > 0;
+  const overlap =
+    keyboardOpen && keyboardTop !== undefined
+      ? Math.max(0, frameBottom - keyboardTop)
+      : 0;
   return (
     <DiaryWorkflowProvider>
       <DiaryArchiveProvider>
-        <Tabs.Navigator
-          tabBar={(props) => <BottomNav {...props} />}
-          screenOptions={{ ...noHeader, tabBarHideOnKeyboard: true }}
+        <View
+          ref={frame}
+          collapsable={false}
+          onLayout={Platform.OS === 'android' ? measureFrame : undefined}
+          style={{ flex: 1, paddingBottom: overlap }}
         >
-          <Tabs.Screen name="ChatsTab" component={ChatsStack} />
-          <Tabs.Screen name="DiariesTab" component={DiariesStack} />
-          <Tabs.Screen name="PeopleTab">
-            {() => <DevicePeople onSettings={openSettings} />}
-          </Tabs.Screen>
-        </Tabs.Navigator>
+          <Tabs.Navigator
+            tabBar={(props) => (keyboardOpen ? null : <BottomNav {...props} />)}
+            screenOptions={noHeader}
+          >
+            <Tabs.Screen name="ChatsTab" component={ChatsStack} />
+            <Tabs.Screen name="DiariesTab" component={DiariesStack} />
+            <Tabs.Screen name="PeopleTab">
+              {() => <DevicePeople onSettings={openSettings} />}
+            </Tabs.Screen>
+          </Tabs.Navigator>
+        </View>
       </DiaryArchiveProvider>
     </DiaryWorkflowProvider>
   );
