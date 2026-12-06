@@ -57,14 +57,8 @@ const CATEGORIES: readonly Category[] = [
 const MODES: readonly { key: SensitiveMode; label: string }[] = [
   { key: 'mask', label: '가리기' },
   { key: 'meaning', label: '뜻만 남기기' },
-  { key: 'notify', label: '알려주기만' },
+  { key: 'notify', label: '확인 후 원문 보내기' },
 ];
-
-function sentAs(category: Category, mode: SensitiveMode) {
-  if (mode === 'mask') return '[민감정보]';
-  if (mode === 'meaning') return category.meaning;
-  return category.example;
-}
 
 // 08-1 민감정보 처리: 종류마다 서버로 보낼 때 어떻게 바꿀지 고른다.
 export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
@@ -106,12 +100,21 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
               <Text style={[typography.titleSmall, styles.title]}>
                 {category.title}
               </Text>
-              <View style={styles.exampleRow}>
+              {mode === 'notify' ? (
                 <Text style={[typography.caption, styles.example]}>
-                  {category.example} →
+                  확인하면 서버에 ‘{category.example}’ 그대로 보내요.
                 </Text>
-                <MaskCover type="SENSITIVE" label={sentAs(category, mode)} />
-              </View>
+              ) : (
+                <View style={styles.exampleRow}>
+                  <Text style={[typography.caption, styles.example]}>
+                    {category.example} →
+                  </Text>
+                  <MaskCover
+                    type="SENSITIVE"
+                    label={mode === 'mask' ? '[민감정보]' : category.meaning}
+                  />
+                </View>
+              )}
               <View
                 accessibilityRole="radiogroup"
                 accessibilityLabel={`${category.title} 전송 방식`}
@@ -133,9 +136,8 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
           );
         })}
         <Text style={[typography.caption, styles.note]}>
-          대화와 수정한 일기·기억에서 등록된 표현을 찾아요. ‘알려주기만’은
-          확인한 뒤 원문을 보내요. 대화에서는 ‘항상 확인’을 켜면 목록에 없는
-          단어도 직접 가릴 수 있어요.
+          대화와 수정한 일기·기억에서 등록된 표현을 찾아요. 대화에서는 ‘항상
+          확인’을 켜면 목록에 없는 단어도 직접 가릴 수 있어요.
         </Text>
         {Platform.OS === 'android' && (
           <View style={styles.card}>

@@ -83,8 +83,8 @@ export function SendCheckSheet({
           accessibilityRole="alert"
           style={[typography.bodyStrong, styles.primary]}
         >
-          ‘알려주기만’으로 선택한 민감표현은 원문 그대로 전송돼요. 전송할 문장을
-          확인해 주세요.
+          ‘확인 후 원문 보내기’를 선택한 민감표현은 그대로 서버에 전송돼요. 아래
+          문장을 확인해 주세요.
         </Text>
       )}
       {detectionFailed && (

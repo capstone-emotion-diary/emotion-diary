@@ -41,7 +41,12 @@ export function SentContentSheet({
       <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
         {localReview
           ? '이 기기의 대화에 남은 문장과 가림 결과예요.'
-          : '보낼 때 확인한 문장이에요. ‘알려주기만’을 고른 민감표현은 원문 그대로 전송됐어요.'}
+          : parts.some(
+                (part) =>
+                  part.kind === 'mask' && part.sensitiveMode === 'notify',
+              )
+            ? '‘확인 후 원문 보내기’를 선택한 민감표현은 원문 그대로 서버에 전송됐어요.'
+            : '보낼 때 확인한 문장이에요.'}
       </Text>
       <MaskedText tap parts={parts} />
       {items.length > 0 && (

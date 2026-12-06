@@ -82,6 +82,32 @@ test('취소한 원문을 보존하고, 확인한 메시지만 한 번 추가한
   await page.getByText('확인한 항목이 없어요.', { exact: true }).waitFor();
 });
 
+test('민감정보 원문 전송을 고르면 예시와 전송 전 확인에서 같은 결과를 안내한다', async (t) => {
+  const { page, button, input } = await openConversation(t);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await button('설정').last().click();
+  await page.getByRole('button', { name: /민감정보 처리/ }).click();
+  const health = page.getByRole('radiogroup', {
+    name: '건강·정신건강 전송 방식',
+  });
+  await health.getByRole('radio', { name: '확인 후 원문 보내기' }).click();
+  await page.getByText('확인하면 서버에 ‘우울증 약’ 그대로 보내요.').waitFor();
+  await button('뒤로').last().click();
+  await button('뒤로').last().click();
+
+  const draft = '우울증 약을 챙겼어.';
+  await input.fill(draft);
+  await button('보내기').click();
+  const review = page.getByRole('dialog');
+  await review
+    .getByText(
+      /‘확인 후 원문 보내기’를 선택한 민감표현은 그대로 서버에 전송돼요/,
+    )
+    .waitFor();
+  await button('취소').click();
+  assert.equal(await input.inputValue(), draft);
+});
+
 test('일반 대화의 도움 안내를 설정에서 끄고 켜며 현재 안내만 닫을 수 있다', async (t) => {
   const { page, button, input } = await openConversation(t);
   const messages = page.getByLabel('대화 메시지', { exact: true });

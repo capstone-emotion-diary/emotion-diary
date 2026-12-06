@@ -45,10 +45,6 @@ export function DiarySourceReview({
   }
   return (
     <View style={{ gap: 8 }}>
-      <Text selectable style={typography.caption}>
-        원본 대화 {sessionId} · 대화 버전 {review.sourceRevision} · 초안 버전{' '}
-        {review.draftRevision}
-      </Text>
       {sources ? (
         <>
           <Text style={typography.titleSmall}>일기에 쓰인 내 발언</Text>
@@ -68,12 +64,17 @@ export function DiarySourceReview({
           />
         </>
       ) : (
-        <Button
-          variant="secondary"
-          disabled={loading}
-          label={loading ? '발언 불러오는 중…' : '일기에 쓰인 발언 확인'}
-          onPress={() => void load()}
-        />
+        <>
+          <Text style={typography.bodyMedium}>
+            일기를 확정하기 전에 대화에서 내가 한 말을 확인해 주세요.
+          </Text>
+          <Button
+            variant="secondary"
+            disabled={loading}
+            label={loading ? '발언 불러오는 중…' : '일기에 쓰인 발언 확인'}
+            onPress={() => void load()}
+          />
+        </>
       )}
       {error && (
         <Text accessibilityRole="alert">
