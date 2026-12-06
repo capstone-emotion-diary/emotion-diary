@@ -19,7 +19,7 @@ export function resolvePersonPlans(bundle: LinkBundle, plans: LinkPlan[]) {
   for (const [index, plan] of plans.entries()) {
     const mention = bundle.mentions[index];
     let choice = plan;
-    if (mention.type === 'PERSON') {
+    if (mention.type === 'PERSON' && !plan.requiresAliasReview) {
       const antecedent =
         plan.antecedentId &&
         resolved.find((p) => p.mentionId === plan.antecedentId);

@@ -82,8 +82,9 @@ export function blockingIdentity(
   return prepared.plans.find(
     (p) =>
       p.action === 'unresolved' &&
-      prepared.spans.find((span) => span.mentionId === p.mentionId)?.type !==
-        'PERSON' &&
+      (p.requiresAliasReview ||
+        prepared.spans.find((span) => span.mentionId === p.mentionId)?.type !==
+          'PERSON') &&
       !confirmations.some((c) => c.mentionId === p.mentionId),
   );
 }
@@ -102,6 +103,7 @@ export function pendingIdentity(
   if (!mention || index < 0) throw new Error('invalid_link_plan');
   return {
     partId: partIds[index],
+    ...(plan.requiresAliasReview ? { requiresAliasReview: true } : {}),
     surface: mention.surface,
     quote: prepared.text,
     candidates: mention.candidates.map((c) => ({

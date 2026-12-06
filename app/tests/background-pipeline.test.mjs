@@ -10,6 +10,11 @@ import test from 'node:test';
 import { BackgroundPipeline } from '../modules/local-identity/pipeline.ts';
 import { nativeStorage } from '../modules/local-identity/background.ts';
 import { validateDecisions } from '../modules/local-identity/validation.ts';
+import {
+  applyReview,
+  blockingIdentity,
+  pendingIdentity,
+} from '../src/conversation/reviewedTurn.ts';
 
 // Exercise the native storage contract against real SQLite, including reopen/CAS.
 function database(path = ':memory:') {
@@ -248,10 +253,111 @@ test('auto NER repairs confirmed aliases and resolves dependent pronouns to the 
   const wire = await engine.finalize('a', 'r');
   assert.equal(wire.entity_refs.length, 1);
   partial = true;
-  await assert.rejects(
-    engine.prepare('a', 'retry', 'day', text),
-    /alias_overlap_requires_review/,
+  const held = await engine.prepare('a', 'retry', 'day', text);
+  assert.deepEqual(
+    held.plans.map((p) => [p.action, p.requiresAliasReview]),
+    [
+      ['unresolved', true],
+      ['unresolved', true],
+    ],
   );
+  assert.equal(blockingIdentity(held).mentionId, 'm1');
+  await assert.rejects(engine.finalize('a', 'retry'), /confirmation_required/);
+  const decisions = held.plans.map((p) => ({
+    mentionId: p.mentionId,
+    action: 'new',
+  }));
+  assert.equal(
+    (await engine.finalize('a', 'retry', decisions)).entity_refs.length,
+    2,
+  );
+});
+
+test('a clipped Korean alias stays on hold through disk reload and an edited review until the user selects the full-name candidate', async (t) => {
+  const db = database();
+  t.after(() => db.db.close());
+  const mock = runtime();
+  mock.detectEntities = async (text) => [span(text, '수정')];
+  const engine = new BackgroundPipeline(nativeStorage(db), mock);
+  const kim = await engine.register('a', 'PERSON', '김수정');
+  const other = await engine.register('a', 'PERSON', '수정이');
+  const text = '😀 수정이한테 말했다.';
+  const prep = await engine.prepare('a', 'first', 'day', text);
+  assert.deepEqual(
+    prep.spans.map((s) => [s.surface, s.start, s.end]),
+    [['수정이', 2, 5]],
+  );
+  const reopened = new BackgroundPipeline(nativeStorage(db), mock);
+  assert.deepEqual(await reopened.prepare('a', 'first', 'day', text), prep);
+  const updated = '오늘 😀 수정이한테 말했다.';
+  for (const reviewed of [
+    [],
+    [span(updated, '수정')],
+    [span(updated, '수정이', 0, 'ORGANIZATION')],
+  ]) {
+    await assert.rejects(
+      reopened.prepare('a', 'released', 'day', updated, {
+        reviewOf: 'first',
+        reviewed,
+      }),
+      /required_mask_released/,
+    );
+  }
+  const client = {
+    prepare: (sessionId, requestId, value, reviewed) =>
+      reopened.prepare('a', requestId, sessionId, value, reviewed),
+  };
+  await assert.rejects(
+    applyReview(
+      client,
+      prep,
+      { parts: [{ kind: 'text', text }], items: [] },
+      () => 'unmasked',
+    ),
+    /required_mask_released/,
+  );
+  const revised = await reopened.prepare('a', 'review', 'day', updated, {
+    reviewOf: 'first',
+    reviewed: [span(updated, '수정이')],
+  });
+  const turn = { prepared: revised, partIds: ['chip'] };
+  const who = pendingIdentity(turn, []);
+  assert.equal(who.requiresAliasReview, true);
+  assert.deepEqual(
+    new Set(who.candidates.map((c) => c.entityId)),
+    new Set([kim.id, other.id]),
+  );
+  await assert.rejects(
+    reopened.finalize('a', 'review', [], true),
+    /confirmation_required/,
+  );
+  const confirmed = [{ mentionId: 'm1', action: 'existing', entityId: kim.id }];
+  assert.equal(pendingIdentity(turn, confirmed), undefined);
+  assert.equal(
+    (await reopened.finalize('a', 'review', confirmed)).masked_text,
+    '오늘 😀 [PERSON_001]한테 말했다.',
+  );
+  assert.equal(await reopened.roundtrip('a', 'review'), updated);
+});
+
+test('crossing, multiple or different-type detector spans still block confirmed alias expansion', async (t) => {
+  const db = database();
+  t.after(() => db.db.close());
+  const mock = runtime();
+  const engine = new BackgroundPipeline(nativeStorage(db), mock);
+  await engine.register('a', 'PERSON', '수정이');
+  const text = '수정이한테';
+  for (const [i, detected] of [
+    [span(text, '정이한')],
+    [span(text, '수'), span(text, '정')],
+    [span(text, '수정', 0, 'ORGANIZATION')],
+  ].entries()) {
+    mock.detectEntities = async () => detected;
+    await assert.rejects(
+      engine.prepare('a', 'conflict' + i, 'day', text),
+      /alias_overlap_requires_review/,
+    );
+  }
 });
 
 test('person fallback creates an independent ID, respects explicit new people, and resumes old pending requests', async (t) => {

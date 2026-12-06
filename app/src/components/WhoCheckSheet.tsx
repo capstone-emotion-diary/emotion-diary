@@ -72,13 +72,15 @@ export function WhoCheckSheet({
           selected={choice?.kind === 'new'}
           onPress={() => onChoice({ kind: 'new' })}
         />
-        <Option
-          Icon={XIcon}
-          label="사람 이름이 아니에요"
-          muted
-          selected={choice?.kind === 'not_name'}
-          onPress={() => onChoice({ kind: 'not_name' })}
-        />
+        {!who.requiresAliasReview && (
+          <Option
+            Icon={XIcon}
+            label="사람 이름이 아니에요"
+            muted
+            selected={choice?.kind === 'not_name'}
+            onPress={() => onChoice({ kind: 'not_name' })}
+          />
+        )}
       </View>
       <Text style={[typography.caption, styles.tertiary, keepAll]}>
         후보는 최대 5명까지 보여요. 확인 전에는 아무것도 보내지 않아요.

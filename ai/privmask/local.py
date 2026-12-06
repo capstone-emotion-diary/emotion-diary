@@ -26,6 +26,8 @@ from .protocol import (
     validate_payload,
 )
 
+EXPANDED_ALIAS = "confirmed_alias_expansion"
+
 
 class LocalStore:
     def __init__(self, path):
@@ -274,6 +276,23 @@ class MaskingEngine:
             (self.scope, request_id),
         ).fetchone()
 
+    def _reviewed_alias_holds(self, original_id, text, mentions):
+        original = self._request(original_id)
+        if original is None:
+            # A standalone ReviewedDetector can carry externally supplied, verified spans.
+            return {}
+        held = {
+            (m["type"], m["start"], m["end"]): m["basis"]
+            for m in json.loads(original["prepared"])["mentions"]
+            if m["basis"] in {"confirmed_alias_boundary", "pending_alias_antecedent"}
+        }
+        if held and (
+            original["original"] != text
+            or not held.keys() <= {(m.type, m.start, m.end) for m in mentions}
+        ):
+            raise PrivacyError("required_mask_released", stage="alignment")
+        return held
+
     def _known_alias_review(self, text, mentions):
         combined = list(mentions)
         aliases = self.store.db.execute(
@@ -287,9 +306,27 @@ class MaskingEngine:
         for row in aliases:
             for match in re.finditer(re.escape(row["surface"]), text):
                 start, end = match.span()
-                if any(m.start <= start and end <= m.end for m in combined):
-                    continue
-                if any(start < m.end and m.start < end for m in combined):
+                overlaps = [m for m in combined if start < m.end and m.start < end]
+                if overlaps:
+                    if len(overlaps) == 1:
+                        hit = overlaps[0]
+                        if (
+                            hit.source != EXPANDED_ALIAS
+                            and hit.start <= start
+                            and end <= hit.end
+                        ):
+                            continue
+                        # Only extend a detector span. Distinct registry hints must not merge.
+                        if (
+                            start <= hit.start
+                            and hit.end <= end
+                            and hit.type == row["type"]
+                            and hit in mentions
+                        ):
+                            combined[combined.index(hit)] = Mention(
+                                "", hit.type, match.group(), start, end, EXPANDED_ALIAS
+                            )
+                            continue
                     raise PrivacyError(
                         "alias_overlap_requires_review", stage="alignment"
                     )
@@ -358,10 +395,14 @@ class MaskingEngine:
                     else "detection"
                 )
             raise
-        mentions = self._known_alias_review(text, mentions)
-        context_plans, resolution = {}, None
         # 추론 중 쓰기 잠금을 잡지 않는다. 확정 전 대상 메모리 버전을 재검사한다.
         registry_revision = self.store.revision(self.scope)
+        review_of = getattr(detector, "review_of_request_id", None)
+        reviewed_holds = (
+            self._reviewed_alias_holds(review_of, text, mentions) if review_of else {}
+        )
+        mentions = self._known_alias_review(text, mentions)
+        context_plans, resolution = {}, None
         if resolver is not None:
             from .linking import add_references
 
@@ -381,6 +422,7 @@ class MaskingEngine:
                     raise PrivacyError("request_id_conflict")
                 return json.loads(row["prepared"])
             plans, pending = [], []
+            held_alias_mentions = set()
             for mention in mentions:
                 item = mention.to_dict()
                 candidates = self.store.candidates(
@@ -388,8 +430,20 @@ class MaskingEngine:
                 )
                 value_type = mention.type in ("PHONE", "EMAIL")
                 action, entity_id, basis = None, None, "confirmation_required"
-                if mention.mention_id in context_plans:
-                    decision = context_plans[mention.mention_id]
+                decision = context_plans.get(mention.mention_id)
+                held_basis = reviewed_holds.get(
+                    (mention.type, mention.start, mention.end)
+                )
+                if held_basis or mention.source == EXPANDED_ALIAS:
+                    held_alias_mentions.add(mention.mention_id)
+                    basis = held_basis or "confirmed_alias_boundary"
+                elif decision and decision.get("antecedent_id") in held_alias_mentions:
+                    held_alias_mentions.add(mention.mention_id)
+                    basis = "pending_alias_antecedent"
+                    candidates = resolution["candidates"][mention.mention_id][
+                        "candidates"
+                    ]
+                elif decision:
                     action, entity_id, basis = (
                         decision["action"],
                         decision.get("entity_id"),

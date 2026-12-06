@@ -78,6 +78,125 @@ class ContextLinkingTest(unittest.TestCase):
             CandidateRetriever(self.encoder, top_k), ScriptedJudge(decisions)
         )
 
+    def test_shorter_detection_requires_choice_for_entire_confirmed_alias(self):
+        peer = self.store.register("alice", "PERSON", "김수정", aliases=["수정이"])
+        only = self.engine.prepare(
+            "only", "수정이한테", detector("수정"), "unique_alias"
+        )
+        self.assertEqual(
+            only["pending"][0]["candidates"][0]["entity_id"], peer["entity_id"]
+        )
+        other = self.store.register("alice", "PERSON", "이수정", aliases=["수정이"])
+        text = "끝나고 수정이한테 물었어. 수정이는 웃었어."
+        for mode in ("strict", "unique_alias"):
+            prepared = self.engine.prepare(mode, text, detector("수정", "수정이"), mode)
+            first, second = prepared["pending"]
+            self.assertEqual(first["surface"], "수정이")
+            self.assertEqual(second["surface"], "수정이")
+            self.assertEqual(
+                {c["entity_id"] for c in first["candidates"]},
+                {peer["entity_id"], other["entity_id"]},
+            )
+            self.assertFalse(first["can_mark_not_entity"])
+            self.assertEqual(
+                prepared["mentions"][0]["basis"], "confirmed_alias_boundary"
+            )
+        # Keep both occurrences independent; only explicit choices bind their tokens.
+        confirmation = {
+            "request_id": mode,
+            "local_fingerprint": prepared["local_fingerprint"],
+            "decisions": [
+                dict(mention_id="m1", action="not_entity"),
+                dict(
+                    mention_id="m2",
+                    action="select_existing",
+                    entity_id=other["entity_id"],
+                ),
+            ],
+        }
+        with self.assertRaisesRegex(PrivacyError, "not_entity_requires_registry_hint"):
+            self.engine.finalize(mode, confirmation)
+        confirmation["decisions"][0] = dict(
+            mention_id="m1", action="select_existing", entity_id=peer["entity_id"]
+        )
+        expected = f"끝나고 {peer['token']}한테 물었어. {other['token']}는 웃었어."
+        self.assertEqual(
+            self.engine.finalize(mode, confirmation)["masked_text"], expected
+        )
+        self.assertEqual(self.engine.roundtrip(mode), text)
+
+    def test_alias_boundary_holds_model_choice_and_dependent_pronoun(self):
+        peer = self.store.register("alice", "PERSON", "김수정", aliases=["수정이"])
+        resolver = self.resolver(
+            [
+                decision("m1", "link_existing", peer["entity_id"], "수정이"),
+                decision("m2", "link_mention", "m1", "걔"),
+            ]
+        )
+        prepared = self.engine.prepare(
+            "context",
+            "수정이한테 물었어. 걔가 웃었어.",
+            detector("수정"),
+            resolver=resolver,
+        )
+        self.assertEqual(
+            [m["basis"] for m in prepared["mentions"]],
+            ["confirmed_alias_boundary", "pending_alias_antecedent"],
+        )
+        self.assertEqual([p["mention_id"] for p in prepared["pending"]], ["m1", "m2"])
+
+    def test_explicit_rereview_keeps_alias_hold_but_allows_other_edits(self):
+        peer = self.store.register("alice", "PERSON", "김수정", aliases=["수정이"])
+        text = "😀 수정이한테 오해라고 말했다."
+        self.engine.prepare("first", text, detector("수정", "오해"), "unique_alias")
+        whole = {"sentence_id": "s1", "type": "PERSON", "surface": "수정이"}
+        for candidates in (
+            [],
+            [{**whole, "surface": "수정"}],
+            [{**whole, "surface": "수정이한테"}],
+            [{**whole, "type": "ORGANIZATION"}],
+        ):
+            with self.assertRaisesRegex(PrivacyError, "required_mask_released"):
+                self.engine.review("first", "reject", candidates)
+        self.engine.review("first", "review1", [whole])
+        revised = self.engine.review("review1", "review2", [whole])
+        self.assertEqual([p["surface"] for p in revised["pending"]], ["수정이"])
+        self.assertFalse(revised["pending"][0]["can_mark_not_entity"])
+        with self.assertRaisesRegex(PrivacyError, "confirmation_required"):
+            self.engine.finalize("review2")
+        confirm = {
+            "request_id": "review2",
+            "local_fingerprint": revised["local_fingerprint"],
+            "decisions": [{"mention_id": "m1", "action": "not_entity"}],
+        }
+        with self.assertRaisesRegex(PrivacyError, "not_entity_requires_registry_hint"):
+            self.engine.finalize("review2", confirm)
+        confirm["decisions"] = [
+            {
+                "mention_id": "m1",
+                "action": "select_existing",
+                "entity_id": peer["entity_id"],
+            }
+        ]
+        self.assertEqual(
+            self.engine.finalize("review2", confirm)["masked_text"],
+            "😀 [PERSON_001]한테 오해라고 말했다.",
+        )
+        self.assertEqual(self.engine.roundtrip("review2"), text)
+
+    def test_alias_expansion_rejects_crossings_types_and_multiple_mentions(self):
+        self.store.register("alice", "PERSON", "김수정", aliases=["수정이"])
+        for recorder in (
+            detector("정이한"),
+            detector("수정", kind="ORGANIZATION"),
+            detector("수", "정"),
+        ):
+            with self.assertRaisesRegex(PrivacyError, "alias_overlap_requires_review"):
+                self.engine.prepare("ambiguous", "수정이한테", recorder)
+        self.store.register("alice", "PERSON", "수정")
+        with self.assertRaisesRegex(PrivacyError, "alias_overlap_requires_review"):
+            self.engine.prepare("ambiguous", "수정이한테", detector("수정"))
+
     def test_observation_keeps_complete_correction_or_withholds_it(self):
         head = "민수와 졸업작품을 만들었다."
         correction = "다만 " + "자료를 찾아보니 " * 13 + "같은 조에 있었던 건 영수였다."
