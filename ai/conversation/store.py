@@ -121,8 +121,6 @@ class ConversationStore:
                     ),-1)""")
             for name, definition in {
                 "masked_title": "TEXT",
-                "mood_score": "INTEGER",
-                "mood_label": "TEXT",
                 "archive_revision": "INTEGER NOT NULL DEFAULT 1",
                 "archive_updated_at": "TEXT",
             }.items():

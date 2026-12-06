@@ -14,10 +14,8 @@ import LockIcon from '../assets/icons/lock.svg';
 import PencilIcon from '../assets/icons/pencil.svg';
 import { DiarySourceReview } from '../diary/DiarySourceReview';
 import { Badge } from '../components/Badge';
-import { MoodEditor } from '../diary/MoodViews';
 import { useRequiredModel } from '../settings/ModelDownloadsContext';
 import { ModelNotice } from '../settings/ModelNotice';
-import type { DiaryMood } from '../diary/mood';
 import { MemorySheet } from '../components/MemorySheet';
 import { BottomSheet } from '../components/BottomSheet';
 import { Button } from '../components/Button';
@@ -46,7 +44,6 @@ type DiaryDetailScreenProps = {
   syncMasked?: boolean;
   archiveRevision?: number;
   manageMemory?: boolean;
-  onMoodSave?: (mood: DiaryMood | null, revision: number) => Promise<void>;
   onArchiveUpdate?: (
     change: { title: string; body: string },
     revision: number,
@@ -71,7 +68,6 @@ export function DiaryDetailScreen({
   syncMasked = false,
   archiveRevision,
   manageMemory = false,
-  onMoodSave,
   onArchiveUpdate,
   onArchiveDelete,
 }: DiaryDetailScreenProps) {
@@ -287,14 +283,6 @@ export function DiaryDetailScreen({
                     : restoredNotice(restored)}
           </Text>
         </View>
-        {onMoodSave && archiveRevision !== undefined && (
-          <MoodEditor
-            mood={entry.mood}
-            revision={archiveRevision}
-            busy={busy}
-            onSave={onMoodSave}
-          />
-        )}
         {manageMemory && (
           <Button
             variant="secondary"

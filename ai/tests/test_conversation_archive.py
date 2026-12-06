@@ -96,62 +96,47 @@ class DiaryArchiveTest(unittest.TestCase):
         self._post(f"{session}/close", {"request_id": "close", "expected_revision": 1})
         return sid, session, record, confirmation
 
-    def test_explicit_diary_mood_can_be_set_changed_and_cleared_by_its_owner(self):
+    def test_legacy_entry_stays_editable_without_exposing_retired_fields(self):
         _, _, saved, _ = self._seed()
         path = f"/v1/diaries/{saved['entry_id']}"
-        self.assertIsNone(self.http.get(path, headers=self.owner).json()["mood"])
-        request = {
-            "request_id": "mood-1",
-            "expected_revision": 1,
-            "mood": {"score": 4, "label": "평온"},
-        }
-        for invalid in [
-            {"score": 0, "label": "평온"},
-            {"score": True, "label": "기쁨"},
-            {"score": 4, "label": "inferred"},
-        ]:
-            self.assertEqual(
-                self.http.patch(
-                    path, json={**request, "mood": invalid}, headers=self.owner
-                ).status_code,
-                422,
+        with self.store.transaction(write=True) as db:
+            db.execute("ALTER TABLE diary_entries ADD COLUMN mood_score INTEGER")
+            db.execute("ALTER TABLE diary_entries ADD COLUMN mood_label TEXT")
+            db.execute(
+                "UPDATE diary_entries SET mood_score=4,mood_label='평온',archive_revision=2 "
+                "WHERE scope=? AND entry_id=?",
+                (self.scope, saved["entry_id"]),
             )
+        ConversationStore(self.store.path)
+        entry = self.http.get(path, headers=self.owner).json()
+        self.assertEqual(entry["masked_text"], saved["masked_text"])
+        self.assertNotIn("mood", entry)
         self.assertEqual(
-            self.http.patch(
-                path, json=request, headers={"Authorization": "Bearer outsider-session"}
-            ).status_code,
-            404,
+            self.http.get("/v1/diaries", headers=self.owner).json()["entries"], [entry]
         )
-        for _ in range(2):
-            result = self.http.patch(path, json=request, headers=self.owner)
-            self.assertEqual(result.status_code, 200)
-            self.assertEqual(result.json()["revision"], 2)
-            self.assertEqual(result.json()["mood"], request["mood"])
-        self.assertEqual(
-            self.http.get("/v1/diaries", headers=self.owner).json()["entries"][0][
-                "mood"
-            ],
-            request["mood"],
-        )
-        self.assertEqual(
-            self.http.patch(
-                path,
-                json={**request, "request_id": "stale", "mood": None},
-                headers=self.owner,
-            ).status_code,
-            409,
-        )
-        result = self.http.patch(
+        old_edit = self.http.patch(
             path,
-            json={"request_id": "clear", "expected_revision": 2, "mood": None},
+            json={
+                "request_id": "old-edit",
+                "expected_revision": 2,
+                "mood": {"score": 5, "label": "기쁨"},
+            },
             headers=self.owner,
         )
-        self.assertEqual(result.status_code, 200)
-        self.assertIsNone(result.json()["mood"])
-        self.assertEqual(
-            self.http.get(path, headers=self.owner).json()["masked_text"],
-            saved["masked_text"],
+        self.assertEqual(old_edit.status_code, 422)
+        edited = self.http.patch(
+            path,
+            json={
+                "request_id": "edit-title",
+                "expected_revision": 2,
+                "registry_id": self.registry,
+                "title": payload("발표를 마친 하루"),
+            },
+            headers=self.owner,
         )
+        self.assertEqual(edited.status_code, 200, edited.text)
+        self.assertEqual(edited.json()["revision"], 3)
+        self.assertEqual(edited.json()["masked_title"], "발표를 마친 하루")
 
     def test_archive_uses_account_scope_and_origin_registry_for_edits(self):
         sid, session, saved, confirmation = self._seed()
