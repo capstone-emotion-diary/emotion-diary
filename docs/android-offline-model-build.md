@@ -29,16 +29,16 @@ python app/modules/local-identity/android/stage_offline_models.py \
 Android 프로젝트가 없는 작업 복사본은 `app/`에서 `npx expo prebuild --platform android`를 먼저 실행한다. `app/android/`로 이동해 다음과 같이 전체 모델 빌드를 선택한다. Windows에서는 `gradlew.bat`를 사용한다. Python 실행 파일을 별도로 지정하려면 `-PlocalIdentityPython=/path/to/python`을 추가한다.
 
 ```sh
-./gradlew :app:assembleDebug \
+./gradlew :local-identity:packageOfflineApk \
   -PlocalIdentityFullModels=true \
   -PlocalIdentityModelAssetsDir=/build-assets/emotion-diary
 ```
 
-빌드할 때 `verifyOfflineModels`가 조각의 순서, 압축을 푼 크기 및 모델별 SHA-256을 검사한다. APK에는 `assets/offline-models/manifest.json` 및 `assets/offline-models/{identity,generalization}/<파일명>.part000.gz` 형식의 항목이 있어야 한다. 패키징 후 서명 확인과 실제 대상 기기의 설치 검증을 수행한다.
+이 목표는 `:app:assembleRelease`로 앱을 빌드하고 모델별 SHA-256과 조각의 순서 및 크기를 확인한 뒤 `app/android/app/build/outputs/apk/offline/app-offline-unsigned.apk`를 만든다. Gradle의 Android 자산 병합은 `.gz`를 풀고 파일명을 바꾸므로, gzip 조각은 병합이 끝난 APK에 추가한다. 최종 APK에는 `assets/offline-models/manifest.json`과 `assets/offline-models/{identity,generalization}/<파일명>.part000.gz`가 들어간다. 아래 서명·검증 명령을 적용한 뒤 설치한다. 모델 준비 상태만 검사할 때는 같은 옵션으로 `:local-identity:verifyOfflineModels`를 실행한다.
 
 ## 같은 소스의 기본 APK에서 모델 포함 APK 만들기
 
-Android 빌드 도구의 대용량 ZIP 처리가 어려운 환경에서는 같은 소스와 대상 ABI로 빌드한 기본 APK에 모델을 추가할 수 있다. 앱 코드와 네이티브 라이브러리는 기본 APK에서 가져온다. 새 파일에는 기존 앱 서명을 제외한 구성 요소, 같은 소스의 모델 라이선스와 위에서 검증한 모델을 담는다.
+기존 기본 APK가 있으면 Gradle 명령에 `-PlocalIdentityBaseApk=/build/app-without-models.apk`를 추가해 패키징부터 실행할 수 있다. 또는 아래 Python 명령으로 같은 패키징 단계를 직접 호출한다. 앱 코드와 네이티브 라이브러리는 같은 소스·대상 ABI로 빌드한 기본 APK에서 가져온다. 새 파일에는 기존 앱 서명을 제외한 구성 요소, 같은 소스의 모델 라이선스와 검증한 모델을 담는다.
 
 저장소 루트에서 다음 명령을 실행한다. `zipalign`과 `apksigner`는 Android SDK Build Tools 36 이상에서 사용한다. 기존 앱 업데이트에는 그 앱과 동일한 서명 키를 사용한다. 서명 도구가 키 저장소 암호를 묻는다.
 
@@ -49,7 +49,8 @@ python app/modules/local-identity/android/package_offline_apk.py \
   --output /build/app-full-unsigned.apk
 zipalign -c -P 16 4 /build/app-full-unsigned.apk
 apksigner sign --ks /keys/app.keystore --ks-key-alias app \
-  --alignment-preserved true --lib-page-alignment 16384 --v3-signing-enabled true \
+  --alignment-preserved true --lib-page-alignment 16384 \
+  --v3-signing-enabled true --v4-signing-enabled false \
   --out /build/app-full.apk /build/app-full-unsigned.apk
 apksigner verify --verbose --print-certs /build/app-full.apk
 zipalign -c -P 16 4 /build/app-full.apk

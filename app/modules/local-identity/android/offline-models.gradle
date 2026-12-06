@@ -7,28 +7,44 @@ if (enabled == 'true') {
     if (!configured) {
         throw new GradleException('Full model build requires -PlocalIdentityModelAssetsDir=<directory containing offline-models>')
     }
-    def assetsDir = file(configured)
-    def modelDir = new File(assetsDir, 'offline-models')
+    def modelDir = new File(file(configured), 'offline-models')
     def python = providers.gradleProperty('localIdentityPython').getOrElse('python')
     def helper = file('stage_offline_models.py')
+    def pins = files('offline-identity-lock.json', 'src/main/assets/generalization-assets.json')
     def stamp = layout.buildDirectory.file('verification/offline-models.ok')
-    def verify = tasks.register('verifyOfflineModels', Exec) {
-        inputs.dir(assetsDir)
-        inputs.files(helper, file('offline-identity-lock.json'), file('src/main/assets/generalization-assets.json'))
+    tasks.register('verifyOfflineModels', Exec) {
+        inputs.dir(modelDir)
+        inputs.files(helper, pins)
         outputs.file(stamp)
         commandLine python, helper, '--output', modelDir, '--verify'
-        doFirst {
-            if (assetsDir.list()?.toList() != ['offline-models']) {
-                throw new GradleException('The model assets directory must contain only the staged offline-models directory.')
-            }
-        }
         doLast {
             def output = stamp.get().asFile
             output.parentFile.mkdirs()
             output.text = 'verified\n'
         }
     }
-    android.sourceSets.main.assets.srcDir(assetsDir)
-    android.androidResources.noCompress += 'gz'
-    tasks.named('preBuild').configure { dependsOn(verify) }
+    // The Android asset merger expands and strips .gz before aapt2 sees it.
+    // Add these named gzip streams to the APK after the ordinary app build.
+    def app = rootProject.findProject(':app') ?: project
+    def existingBase = providers.gradleProperty('localIdentityBaseApk').orNull
+    def releaseDir = app.layout.buildDirectory.dir('outputs/apk/release')
+    def bases = existingBase ? files(file(existingBase)) : app.fileTree(releaseDir) { include '*.apk' }
+    def result = app.layout.buildDirectory.file('outputs/apk/offline/app-offline-unsigned.apk')
+    def packager = file('package_offline_apk.py')
+    tasks.register('packageOfflineApk', Exec) {
+        group = 'build'
+        description = 'Build the app and add all nine offline models to an aligned unsigned APK.'
+        if (!existingBase) dependsOn(app.tasks.named('assembleRelease'))
+        inputs.files(bases)
+        inputs.dir(modelDir)
+        inputs.files(helper, packager, pins)
+        inputs.dir(file('src/main/assets/third-party'))
+        outputs.file(result)
+        doFirst {
+            if (bases.files.size() != 1 || !bases.singleFile.isFile()) {
+                throw new GradleException('Expected one release APK. For custom APK names or splits, specify -PlocalIdentityBaseApk=<compiled APK>')
+            }
+            commandLine python, packager, '--base-apk', bases.singleFile, '--models', modelDir, '--output', result.get().asFile, '--replace'
+        }
+    }
 }

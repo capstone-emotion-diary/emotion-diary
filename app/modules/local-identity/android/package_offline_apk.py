@@ -35,8 +35,8 @@ def append(archive, name, method, size, source):
         shutil.copyfileobj(source, sink, length=4 * 1024 * 1024)
 
 
-def package(base, models, result):
-    if base.resolve() == result.resolve() or result.exists():
+def package(base, models, result, replace):
+    if base.resolve() == result.resolve() or (result.exists() and not replace):
         raise ValueError("Choose a new output APK path")
     verify(models)
     files = {
@@ -78,7 +78,10 @@ def package(base, models, result):
                     )
         if output.stat().st_size >= (1 << 32) - 1:
             raise ValueError("The resulting APK exceeds the ZIP32 limit")
-        output.rename(result)
+        if replace:
+            output.replace(result)
+        else:
+            output.rename(result)
     finally:
         output.unlink(missing_ok=True)
     print(
@@ -98,8 +101,11 @@ def main():
         "--models", type=Path, required=True, help="Staged offline-models directory"
     )
     parser.add_argument("--output", type=Path, required=True, help="New unsigned APK")
+    parser.add_argument(
+        "--replace", action="store_true", help="Atomically replace an earlier output"
+    )
     args = parser.parse_args()
-    package(args.base_apk, args.models, args.output)
+    package(args.base_apk, args.models, args.output, args.replace)
 
 
 if __name__ == "__main__":
