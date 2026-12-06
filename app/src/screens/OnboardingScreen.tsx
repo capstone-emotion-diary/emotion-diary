@@ -6,10 +6,8 @@ import BookIcon18 from '../assets/icons/book-18.svg';
 import BookIcon28 from '../assets/icons/book-28.svg';
 import ChatIcon18 from '../assets/icons/chat-18.svg';
 import ChatIcon28 from '../assets/icons/chat-28.svg';
-import LockIcon from '../assets/icons/lock-14-secondary.svg';
 import PencilIcon from '../assets/icons/pencil-14.svg';
 import ShieldIcon from '../assets/icons/shield-28.svg';
-import UsersIcon14 from '../assets/icons/users-14.svg';
 import UsersIcon18 from '../assets/icons/users-18.svg';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
@@ -41,10 +39,8 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
 
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[
-          styles.body,
-          step === 2 ? styles.bodyCompact : styles.bodyDefault,
-        ]}
+        key={step}
+        contentContainerStyle={styles.body}
       >
         {step === 1 && <StepDiaryByChat />}
         {step === 2 && <StepPrivacy />}
@@ -122,8 +118,7 @@ function StepDiaryByChat() {
             </Text>
           </View>
           <Text style={[typography.caption, styles.secondaryText]}>
-            수정이가 저번에 잡은 약속을 못 오겠다고 연락했다. 조금 서운했지만
-            사정이 있었겠지 싶다.
+            조금 서운했지만 사정이 있었겠지 싶다.
           </Text>
         </View>
       </ExampleCard>
@@ -138,11 +133,10 @@ function StepPrivacy() {
       <IconCircle>
         <ShieldIcon width={28} height={28} />
       </IconCircle>
-      <Badge label="개인정보 보호" />
-      <Heading lines={['대화를 보내기 전에', '개인정보를 확인해요']} />
+      <Heading lines={['다 털어놔도 괜찮아요,', '개인정보는 폰에서 가려요']} />
       <Description>
-        찾아낸 이름은 ‘사람 A’처럼 바꿔요. 등록된 민감표현은 내가 고른 방식으로
-        처리하고, 보내기 전 확인 화면에서 놓친 단어를 직접 가릴 수 있어요.
+        폰에서 찾은 이름은 ‘사람 A’로 바꿔요. 민감한 표현은 내가 고른 방식으로
+        처리하고, 보내기 전에 직접 확인할 수 있어요.
       </Description>
       <ExampleCard variant="privacy">
         <Text style={[typography.captionStrong, styles.tertiaryText]}>
@@ -173,38 +167,9 @@ function StepPrivacy() {
             ),
           )}
         </View>
-        <View style={styles.samePerson}>
-          <UsersIcon14 width={14} height={14} />
-          <Text style={[typography.labelMedium, styles.brandText, styles.flex]}>
-            ‘수정이’와 ‘걔’를 같은 사람으로 가려요
-          </Text>
-        </View>
-        <View style={styles.inlineRow}>
-          <LockIcon width={14} height={14} />
-          <Text style={[typography.caption, styles.secondaryText, styles.flex]}>
-            진짜 이름과 대응표는 이 폰 밖으로 나가지 않아요
-          </Text>
-        </View>
-        <View style={styles.categories}>
-          <Text style={[typography.labelMedium, styles.tertiaryText]}>
-            가리는 항목
-          </Text>
-          <View style={styles.chips}>
-            <MaskCover label="사람" type="PERSON" />
-            <MaskCover label="기관" type="ORG" />
-            <MaskCover label="전화" type="PHONE" />
-            <MaskCover label="이메일" type="EMAIL" />
-            <MaskCover label="주소" type="ADDRESS" />
-          </View>
-          <View style={styles.sensitiveChips}>
-            <MaskCover label="건강" type="SENSITIVE" />
-            <MaskCover label="종교" type="SENSITIVE" />
-            <MaskCover label="정치 성향" type="SENSITIVE" />
-            <Text style={[typography.caption, styles.tertiaryText]}>
-              뜻만 남기고 바꿔요
-            </Text>
-          </View>
-        </View>
+        <Text style={[typography.labelMedium, styles.brandText]}>
+          ‘수정이’와 ‘걔’를 같은 사람으로 가려요
+        </Text>
       </ExampleCard>
     </>
   );
@@ -243,9 +208,7 @@ function StepHabit() {
       <ExampleCard variant="steps">
         {steps.map(({ Icon, title, caption }) => (
           <View key={title} style={styles.stepRow}>
-            <IconCircle variant="step">
-              <Icon width={18} height={18} />
-            </IconCircle>
+            <Icon width={20} height={20} />
             <View style={styles.stepText}>
               <Text style={[typography.bodyStrong, styles.primaryText]}>
                 {title}
@@ -278,21 +241,16 @@ const styles = StyleSheet.create({
   },
   body: {
     paddingHorizontal: 24,
-    paddingBottom: 8,
+    paddingTop: 20,
+    paddingBottom: 16,
     alignItems: 'flex-start',
-  },
-  bodyDefault: {
-    paddingTop: 8,
-    gap: 16,
-  },
-  bodyCompact: {
-    gap: 10,
+    gap: 12,
   },
   footer: {
     paddingTop: 16,
-    paddingBottom: 32,
+    paddingBottom: 20,
     paddingHorizontal: 24,
-    gap: 20,
+    gap: 18,
     alignItems: 'center',
   },
   title: {
@@ -309,7 +267,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgSurface,
     borderWidth: 1,
     borderColor: colors.borderDefault,
-    borderRadius: radius.r20,
+    borderRadius: radius.r16,
   },
   primaryText: {
     color: colors.textPrimary,
@@ -341,32 +299,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
-  samePerson: {
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: radius.r12,
-    backgroundColor: colors.brandPrimaryContainer,
-  },
-  categories: {
-    gap: 6,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    rowGap: 6,
-    columnGap: 4,
-  },
-  sensitiveChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-  },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -384,9 +316,9 @@ const cardStyles = StyleSheet.create({
     gap: 12,
   },
   privacy: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 6,
+    marginTop: 12,
+    padding: 16,
+    gap: 10,
   },
   steps: {
     padding: 16,

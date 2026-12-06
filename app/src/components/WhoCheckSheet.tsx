@@ -1,9 +1,7 @@
-import type { FC } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { SvgProps } from 'react-native-svg';
 
-import UserPlusIcon from '../assets/icons/user-plus.svg';
-import XIcon from '../assets/icons/x.svg';
+import UsersIcon from '../assets/icons/users.svg';
+import { ChoicePill } from './ChoicePill';
 import {
   quoted,
   sameChoice,
@@ -39,12 +37,15 @@ export function WhoCheckSheet({
   return (
     <BottomSheet visible={visible} onClose={onCancel}>
       <View style={styles.head}>
-        <Text
-          accessibilityRole="header"
-          style={[typography.titleMedium, styles.primary]}
-        >
-          {quoted(who.surface, '은', '는')} 누구인가요?
-        </Text>
+        <View style={styles.nameRow}>
+          <UsersIcon width={22} height={22} color={colors.textPrimary} />
+          <Text
+            accessibilityRole="header"
+            style={[typography.titleMedium, styles.primary]}
+          >
+            {quoted(who.surface, '은', '는')} 누구인가요?
+          </Text>
+        </View>
         <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
           같은 이름의 사람이 이미 있어요. 고른 결과는 이 폰에만 저장돼요.
         </Text>
@@ -66,21 +67,20 @@ export function WhoCheckSheet({
             onPress={() => onChoice({ kind: 'existing', entityId: c.entityId })}
           />
         ))}
-        <Option
-          Icon={UserPlusIcon}
-          label="새로운 사람이에요"
-          selected={choice?.kind === 'new'}
-          onPress={() => onChoice({ kind: 'new' })}
-        />
-        {!who.requiresAliasReview && (
-          <Option
-            Icon={XIcon}
-            label="사람 이름이 아니에요"
-            muted
-            selected={choice?.kind === 'not_name'}
-            onPress={() => onChoice({ kind: 'not_name' })}
+        <View style={styles.pills}>
+          <ChoicePill
+            label="새로운 사람이에요"
+            selected={choice?.kind === 'new'}
+            onPress={() => onChoice({ kind: 'new' })}
           />
-        )}
+          {!who.requiresAliasReview && (
+            <ChoicePill
+              label="사람 이름이 아니에요"
+              selected={choice?.kind === 'not_name'}
+              onPress={() => onChoice({ kind: 'not_name' })}
+            />
+          )}
+        </View>
       </View>
       <Text style={[typography.caption, styles.tertiary, keepAll]}>
         후보는 최대 5명까지 보여요. 확인 전에는 아무것도 보내지 않아요.
@@ -115,14 +115,7 @@ export function Candidate({
       <View
         style={[styles.avatar, selected ? styles.avatarOn : styles.avatarOff]}
       >
-        <Text
-          style={[
-            typography.bodyStrong,
-            { color: selected ? colors.textOnPrimary : colors.textSecondary },
-          ]}
-        >
-          {Array.from(candidate.name)[0]}
-        </Text>
+        <UsersIcon width={20} height={20} color={colors.textPrimary} />
       </View>
       <View style={styles.cardBody}>
         <View style={styles.nameRow}>
@@ -143,44 +136,6 @@ export function Candidate({
         )}
       </View>
       <Radio selected={selected} />
-    </Pressable>
-  );
-}
-
-function Option({
-  Icon,
-  label,
-  muted = false,
-  selected,
-  onPress,
-}: {
-  Icon: FC<SvgProps>;
-  label: string;
-  muted?: boolean;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={[styles.option, selected ? styles.cardOn : styles.cardOff]}
-    >
-      <Icon
-        width={20}
-        height={20}
-        color={muted ? colors.textSecondary : colors.textPrimary}
-      />
-      <Text
-        style={[
-          typography.bodyStrong,
-          styles.flex,
-          muted ? styles.secondary : styles.primary,
-        ]}
-      >
-        {label}
-      </Text>
     </Pressable>
   );
 }
@@ -210,8 +165,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 14,
-    borderRadius: radius.r16,
+    padding: 12,
+    borderRadius: radius.r12,
   },
   cardOn: {
     borderWidth: 1.5,
@@ -231,7 +186,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarOn: {
-    backgroundColor: colors.brandPrimary,
+    backgroundColor: colors.bgSurface,
   },
   avatarOff: {
     backgroundColor: colors.bgSubtle,
@@ -245,13 +200,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  option: {
+  pills: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: radius.r16,
+    flexWrap: 'wrap',
+    gap: 8,
   },
   radio: {
     width: 20,
@@ -274,9 +226,6 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: radius.full,
     backgroundColor: colors.brandPrimary,
-  },
-  flex: {
-    flex: 1,
   },
   primary: {
     color: colors.textPrimary,

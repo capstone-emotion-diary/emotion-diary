@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     width: 248,
     maxWidth: '100%',
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 14,
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
   },

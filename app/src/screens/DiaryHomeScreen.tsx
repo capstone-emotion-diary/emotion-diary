@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Badge } from '../components/Badge';
 import ChevronIcon from '../assets/icons/chevron-right.svg';
 import { CalendarDay } from '../components/CalendarDay';
 import { MonthlyMood } from '../diary/MoodViews';
@@ -132,8 +133,9 @@ function DiaryCalendar({
   const m = month.getMonth();
   const byDay = (day: number) =>
     entries.find((e) => sameDay(e.date, new Date(year, m, day)));
-  const picked = selected && entries.find((e) => sameDay(e.date, selected));
-  const thisYear = new Date().getFullYear();
+  const picked = selected
+    ? entries.filter((entry) => sameDay(entry.date, selected))
+    : [];
   const moveMonth = (delta: number) => {
     const next = new Date(year, m + delta, 1);
     setMonth(next);
@@ -153,7 +155,7 @@ function DiaryCalendar({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="이전 달"
-            hitSlop={8}
+            style={styles.monthAction}
             onPress={() => moveMonth(-1)}
           >
             <ChevronIcon
@@ -164,13 +166,12 @@ function DiaryCalendar({
             />
           </Pressable>
           <Text style={[typography.titleSmall, styles.primary]}>
-            {year === thisYear ? '' : `${year}년 `}
-            {m + 1}월
+            {year}년 {m + 1}월
           </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="다음 달"
-            hitSlop={8}
+            style={styles.monthAction}
             onPress={() => moveMonth(1)}
           >
             <ChevronIcon width={20} height={20} color={colors.textPrimary} />
@@ -203,31 +204,29 @@ function DiaryCalendar({
             })}
           </View>
         ))}
-        <View style={styles.legend}>
-          {LEGEND.map((status) => (
-            <View key={status} style={styles.legendItem}>
-              <View
-                style={[
-                  styles.legendDot,
-                  { backgroundColor: diaryStatusInfo[status].dot },
-                ]}
-              />
-              <Text style={[typography.caption, styles.secondary]}>
-                {diaryStatusInfo[status].label}
-              </Text>
-            </View>
-          ))}
-        </View>
       </View>
-      {picked ? (
-        <DiaryCard entry={picked} onPress={() => onOpen(picked.id)} />
-      ) : (
-        selected && (
-          <Text style={[typography.bodyMedium, styles.noDiary]}>
-            이 날은 일기가 없어요
-          </Text>
-        )
-      )}
+      <View style={styles.legend} accessibilityLabel="일기 상태 범례">
+        {LEGEND.map((status) => (
+          <Badge
+            key={status}
+            tone={diaryStatusInfo[status].tone}
+            label={diaryStatusInfo[status].label}
+          />
+        ))}
+      </View>
+      {picked.length > 0
+        ? picked.map((entry) => (
+            <DiaryCard
+              key={entry.id}
+              entry={entry}
+              onPress={() => onOpen(entry.id)}
+            />
+          ))
+        : selected && (
+            <Text style={[typography.bodyMedium, styles.noDiary]}>
+              이 날은 일기가 없어요
+            </Text>
+          )}
     </>
   );
 }
@@ -260,7 +259,7 @@ const styles = StyleSheet.create({
   calendar: {
     gap: 4,
     padding: 12,
-    borderRadius: radius.r20,
+    borderRadius: radius.r16,
     borderWidth: 1,
     borderColor: colors.borderDefault,
     backgroundColor: colors.bgSurface,
@@ -272,6 +271,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingBottom: 6,
   },
+  monthAction: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flip: {
     transform: [{ rotate: '180deg' }],
   },
@@ -280,27 +285,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   weekday: {
-    width: 40,
+    flex: 1,
     height: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  legend: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 14,
-    paddingTop: 6,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  legendDot: {
-    width: 6,
-    height: 6,
-    borderRadius: radius.full,
-  },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   noDiary: {
     color: colors.textSecondary,
     textAlign: 'center',

@@ -45,7 +45,7 @@ export function CalendarDay({
 
 const styles = StyleSheet.create({
   cell: {
-    width: 40,
+    flex: 1,
     height: 46,
     alignItems: 'center',
     gap: 3,

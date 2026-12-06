@@ -64,7 +64,7 @@ export function SendCheckSheet({
   return (
     <BottomSheet visible={visible} onClose={onCancel}>
       <View style={styles.titleRow}>
-        <ShieldIcon width={22} height={22} color={colors.brandPrimary} />
+        <ShieldIcon width={22} height={22} color={colors.textPrimary} />
         <Text
           accessibilityRole="header"
           style={[typography.titleMedium, styles.primary]}

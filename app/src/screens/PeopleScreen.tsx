@@ -72,26 +72,6 @@ export function PeopleScreen({
           </Text>
         </View>
 
-        {links.map((link) => (
-          <View
-            key={[link.requestId, link.left, link.right].join('/')}
-            style={styles.section}
-          >
-            <Text style={typography.bodyStrong}>같은 사람으로 연결한 기억</Text>
-            <Text style={typography.bodyMedium}>{link.evidence}</Text>
-            <Button
-              label="이 연결 해제"
-              disabled={busy || !onReview}
-              onPress={() =>
-                void onReview?.(link.left, {
-                  action: 'unlink',
-                  requestId: link.requestId,
-                  right: link.right,
-                })
-              }
-            />
-          </View>
-        ))}
         {entities.length === 0 ? (
           <View style={styles.empty}>
             <Text style={[typography.bodyLarge, styles.primary]}>
@@ -168,6 +148,26 @@ export function PeopleScreen({
           </>
         )}
 
+        {links.map((link) => (
+          <View
+            key={[link.requestId, link.left, link.right].join('/')}
+            style={styles.section}
+          >
+            <Text style={typography.bodyStrong}>같은 사람으로 연결한 기억</Text>
+            <Text style={typography.bodyMedium}>{link.evidence}</Text>
+            <Button
+              label="이 연결 해제"
+              disabled={busy || !onReview}
+              onPress={() =>
+                void onReview?.(link.left, {
+                  action: 'unlink',
+                  requestId: link.requestId,
+                  right: link.right,
+                })
+              }
+            />
+          </View>
+        ))}
         <View style={styles.note}>
           <InfoIcon width={16} height={16} color={colors.textPrimary} />
           <Text style={[typography.caption, styles.noteText]}>
@@ -223,37 +223,21 @@ export function PeopleScreen({
   );
 }
 
-function Avatar({ name, muted }: { name: string; muted?: boolean }) {
+function EntityMask({ entity }: { entity: PeopleEntity }) {
   return (
-    <View style={[styles.avatar, muted ? styles.avatarMuted : styles.avatarOn]}>
-      <Text
-        style={[
-          typography.bodyStrong,
-          { color: muted ? colors.textSecondary : colors.brandOnContainer },
-        ]}
-      >
-        {Array.from(name)[0]}
-      </Text>
-    </View>
+    <MaskCover
+      label={maskLabel(entity.type, entity.token)}
+      type={maskType(entity.type)}
+    />
   );
 }
 
-function MaskLine({ entity }: { entity: PeopleEntity }) {
+function Aliases({ entity }: { entity: PeopleEntity }) {
+  if (!entity.aliases.length) return null;
   return (
-    <View style={styles.maskLine}>
-      <MaskCover
-        label={maskLabel(entity.type, entity.token)}
-        type={maskType(entity.type)}
-      />
-      {entity.aliases.length > 0 && (
-        <Text
-          numberOfLines={1}
-          style={[typography.caption, styles.secondary, styles.shrink]}
-        >
-          별칭 · {entity.aliases.join(', ')}
-        </Text>
-      )}
-    </View>
+    <Text style={[typography.caption, styles.secondary]}>
+      별칭 · {entity.aliases.join(', ')}
+    </Text>
   );
 }
 
@@ -268,21 +252,14 @@ function PendingCard({
 }) {
   return (
     <View style={styles.pending}>
-      <View style={styles.row}>
-        {entity.type === 'PERSON' && <Avatar name={entity.name} muted />}
-        <View style={styles.rowBody}>
-          <View style={styles.nameLine}>
-            <Text
-              numberOfLines={1}
-              style={[typography.titleSmall, styles.primary, styles.shrink]}
-            >
-              {entity.name}
-            </Text>
-            <Badge tone="warning" label="자동 판단" />
-          </View>
-          <MaskLine entity={entity} />
-        </View>
+      <View style={styles.nameLine}>
+        <Text style={[typography.titleSmall, styles.primary, styles.shrink]}>
+          {entity.name}
+        </Text>
+        <EntityMask entity={entity} />
+        <Badge tone="warning" label="자동 판단" />
       </View>
+      <Aliases entity={entity} />
       <Text style={[typography.bodyMedium, styles.secondary]}>
         {linkQuestion(entity)}
       </Text>
@@ -313,21 +290,13 @@ function EntityList({ entities }: { entities: PeopleEntity[] }) {
         <Fragment key={entity.id}>
           {i > 0 && <View style={styles.divider} />}
           <View style={[styles.row, styles.listRow]}>
-            {entity.type === 'PERSON' && <Avatar name={entity.name} />}
             <View style={styles.rowBody}>
-              <View style={styles.nameLine}>
-                <Text
-                  numberOfLines={1}
-                  style={[typography.bodyStrong, styles.primary, styles.shrink]}
-                >
-                  {entity.name}
-                </Text>
-                {entity.type === 'PERSON' && (
-                  <Badge tone="success" label="확인됨" />
-                )}
-              </View>
-              <MaskLine entity={entity} />
+              <Text style={[typography.bodyStrong, styles.primary]}>
+                {entity.name}
+              </Text>
+              <Aliases entity={entity} />
             </View>
+            <EntityMask entity={entity} />
           </View>
         </Fragment>
       ))}
@@ -404,26 +373,9 @@ const styles = StyleSheet.create({
   },
   nameLine: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
-  },
-  maskLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarMuted: {
-    backgroundColor: colors.bgSubtle,
-  },
-  avatarOn: {
-    backgroundColor: colors.brandPrimaryContainer,
   },
   actions: {
     flexDirection: 'row',
@@ -431,7 +383,7 @@ const styles = StyleSheet.create({
   },
   action: {
     flex: 1,
-    height: 40,
+    minHeight: 48,
   },
   note: {
     flexDirection: 'row',

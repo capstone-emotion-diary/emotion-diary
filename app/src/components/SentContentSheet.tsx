@@ -30,7 +30,7 @@ export function SentContentSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.titleRow}>
-        <ShieldIcon width={22} height={22} color={colors.brandPrimary} />
+        <ShieldIcon width={22} height={22} color={colors.textPrimary} />
         <Text
           accessibilityRole="header"
           style={[typography.titleMedium, styles.primary]}
@@ -41,7 +41,7 @@ export function SentContentSheet({
       <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
         {localReview
           ? '이 기기의 대화에 남은 문장과 가림 결과예요.'
-          : '전송 당시의 표현을 보여줘요. ‘알려주기만’을 선택해 확인한 민감표현은 원문으로 보냈어요.'}
+          : '보낼 때 확인한 문장이에요. ‘알려주기만’을 고른 민감표현은 원문 그대로 전송됐어요.'}
       </Text>
       <MaskedText tap parts={parts} />
       {items.length > 0 && (

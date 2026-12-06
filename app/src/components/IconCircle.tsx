@@ -20,9 +20,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hero: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.r16,
+    width: 52,
+    height: 52,
+    borderRadius: radius.full,
   },
   step: {
     width: 36,

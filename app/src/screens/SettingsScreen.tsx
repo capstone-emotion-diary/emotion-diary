@@ -184,7 +184,10 @@ export function SettingsScreen({
       <ScrollView contentContainerStyle={styles.content}>
         {sections.map((section) => (
           <View key={section.title} style={styles.section}>
-            <Text style={[typography.captionStrong, styles.sectionTitle]}>
+            <Text
+              accessibilityRole="header"
+              style={[typography.captionStrong, styles.sectionTitle]}
+            >
               {section.title}
             </Text>
             <View style={styles.card}>
@@ -235,17 +238,24 @@ export function SettingsScreen({
         visible={choosingMode}
         onClose={() => setChoosingMode(false)}
       >
-        <Text
-          accessibilityRole="header"
-          style={[typography.titleMedium, styles.title]}
-        >
-          보내기 전 확인 방식
-        </Text>
+        <View style={styles.titleRow}>
+          <EyeIcon width={20} height={20} color={colors.textPrimary} />
+          <Text
+            accessibilityRole="header"
+            style={[typography.titleMedium, styles.title]}
+          >
+            보내기 전 확인 방식
+          </Text>
+        </View>
         <Text style={[typography.bodyMedium, styles.description]}>
           애매할 때만 확인하면 누구를 가리키는지 확인이 필요한 표현에서 멈춰요.
           전화번호와 이메일은 두 방식 모두 가려요.
         </Text>
-        <View accessibilityRole="radiogroup" style={styles.modeOptions}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="보내기 전 확인 방식"
+          style={styles.modeOptions}
+        >
           {(['always', 'ambiguous'] as const).map((mode) => (
             <ChoicePill
               key={mode}
@@ -340,8 +350,9 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 14,
+    gap: 10,
+    minHeight: 60,
+    paddingVertical: 10,
     paddingHorizontal: 16,
   },
   divider: {
@@ -356,7 +367,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   description: {
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   titleRow: {
     flexDirection: 'row',

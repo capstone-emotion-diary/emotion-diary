@@ -5,6 +5,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  type TextInput,
   StyleSheet,
   Text,
   View,
@@ -60,6 +61,7 @@ export function CredentialsScreen({
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const passwordInput = useRef<TextInput>(null);
   const pending = useRef(false);
   const signingUp = mode === 'signup';
   const title = signingUp ? '회원가입' : '로그인';
@@ -103,7 +105,10 @@ export function CredentialsScreen({
             <IconCircle>
               <BookIcon width={28} height={28} />
             </IconCircle>
-            <Text style={[typography.titleLarge, styles.title]}>
+            <Text
+              accessibilityRole="header"
+              style={[typography.titleLarge, styles.title]}
+            >
               {signingUp ? '처음 만나서 반가워요' : '다시 만나서 반가워요'}
             </Text>
             <Text style={[typography.bodyLarge, styles.description]}>
@@ -126,12 +131,16 @@ export function CredentialsScreen({
                   }}
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordInput.current?.focus()}
                   autoComplete="email"
                   textContentType="emailAddress"
                   editable={!submitting}
                   maxLength={254}
                 />
                 <TextField
+                  inputRef={passwordInput}
+                  returnKeyType="done"
                   label="비밀번호"
                   placeholder={
                     signingUp ? '비밀번호 8자 이상' : '비밀번호 입력'
@@ -174,6 +183,7 @@ export function CredentialsScreen({
                     </Text>
                     <Pressable
                       accessibilityRole="button"
+                      hitSlop={8}
                       disabled={submitting}
                       onPress={onSignup}
                     >
@@ -245,6 +255,7 @@ const styles = StyleSheet.create({
     color: colors.brandPrimary,
   },
   form: {
+    marginTop: 8,
     alignSelf: 'stretch',
     paddingTop: 8,
     gap: 12,
@@ -256,6 +267,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   privacyNote: {
+    marginTop: 12,
     alignSelf: 'stretch',
     flexDirection: 'row',
     justifyContent: 'center',

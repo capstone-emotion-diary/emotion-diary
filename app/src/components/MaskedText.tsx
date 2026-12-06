@@ -71,11 +71,11 @@ export function MaskedText({
           ({ 0: word, index: start }) => {
             const key = `${i}-${start}`;
             const content = (
-              <Text style={[typography.bodyLarge, styles.word]}>{word}</Text>
+              <Text style={[typography.bodyMedium, styles.word]}>{word}</Text>
             );
             if (!onLongPressWord || !/\S/u.test(word))
               return (
-                <Text key={key} style={[typography.bodyLarge, styles.word]}>
+                <Text key={key} style={[typography.bodyMedium, styles.word]}>
                   {word}
                 </Text>
               );

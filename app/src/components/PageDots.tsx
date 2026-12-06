@@ -29,13 +29,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   dot: {
-    width: 8,
-    height: 8,
+    width: 7,
+    height: 7,
     borderRadius: radius.full,
     backgroundColor: colors.borderStrong,
   },
   active: {
-    width: 20,
+    width: 18,
     backgroundColor: colors.brandPrimary,
   },
 });

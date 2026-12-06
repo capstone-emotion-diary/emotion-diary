@@ -37,25 +37,27 @@ export function DiaryCard({ entry, onPress }: DiaryCardProps) {
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.group, pressed && styles.pressed]}
     >
-      <View style={styles.head}>
-        <Text style={[typography.captionStrong, styles.date]}>
-          {formatDiaryDay(entry.date)}
+      <View style={styles.card}>
+        <View style={styles.head}>
+          <Text style={[typography.captionStrong, styles.date]}>
+            {formatDiaryDay(entry.date)}
+          </Text>
+          <Badge tone={status.tone} label={status.label} />
+        </View>
+        <Text style={[typography.titleSmall, styles.title]}>
+          {diaryTitle(entry)}
         </Text>
-        <Badge tone={status.tone} label={status.label} />
+        <Text numberOfLines={1} style={[typography.bodyMedium, styles.preview]}>
+          {preview}
+        </Text>
       </View>
-      <Text style={[typography.titleSmall, styles.title]}>
-        {diaryTitle(entry)}
-      </Text>
-      <Text numberOfLines={1} style={[typography.bodyMedium, styles.preview]}>
-        {preview}
-      </Text>
       {entry.status === 'stale' && (
         <View style={styles.stale}>
           <AlertIcon width={16} height={16} color={colors.statusWarning} />
           <Text style={[typography.caption, styles.staleText]}>
-            확정 뒤 대화가 바뀌어 지금은{'\n'}기억에 쓰이지 않아요
+            확정 뒤 대화가 바뀌어 지금은 기억에 쓰이지 않아요.
           </Text>
           <Text style={[typography.captionStrong, styles.staleAction]}>
             다시 확정
@@ -67,6 +69,7 @@ export function DiaryCard({ entry, onPress }: DiaryCardProps) {
 }
 
 const styles = StyleSheet.create({
+  group: { gap: 8 },
   card: {
     gap: 8,
     padding: 16,

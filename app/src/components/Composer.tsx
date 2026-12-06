@@ -348,7 +348,11 @@ export function Composer(props: ComposerProps) {
           onPress={() => void submit()}
           style={[styles.send, !canSend && styles.sendDisabled]}
         >
-          <SendIcon width={22} height={22} color={colors.textOnPrimary} />
+          <SendIcon
+            width={22}
+            height={22}
+            color={canSend ? colors.textOnPrimary : colors.textSecondary}
+          />
         </Pressable>
       </View>
       {review && !identity && (
@@ -425,9 +429,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: 8,
     paddingHorizontal: 12,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderDefault,
+    paddingVertical: 8,
     backgroundColor: colors.bgSurface,
   },
   input: {
@@ -453,6 +455,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandPrimary,
   },
   sendDisabled: {
-    opacity: 0.5,
+    backgroundColor: colors.brandPrimaryContainer,
   },
 });

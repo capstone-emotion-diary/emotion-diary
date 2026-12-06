@@ -86,23 +86,7 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
           건강·종교 같은 정보는 이름보다 더 조심해야 해요. 종류마다 서버로 보낼
           때 어떻게 바꿀지 고를 수 있어요.
         </Text>
-        {Platform.OS === 'android' && (
-          <View style={styles.card}>
-            <View style={styles.switchRow}>
-              <Text style={typography.titleSmall}>문장 추상화</Text>
-              <Switch
-                accessibilityLabel="문장 추상화"
-                value={generalization === true}
-                disabled={!sensitiveReady || generalization === null}
-                onValueChange={setGeneralization}
-              />
-            </View>
-            <Text style={typography.bodyMedium}>
-              대화에서 식별 단서가 있는 문장의 세부사항을 줄여요. 보내기 전에
-              결과를 확인할 수 있어요.
-            </Text>
-          </View>
-        )}
+
         {(sensitiveError || generalizationError) && (
           <View>
             <Text accessibilityRole="alert" style={typography.bodyMedium}>
@@ -128,7 +112,11 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
                 </Text>
                 <MaskCover type="SENSITIVE" label={sentAs(category, mode)} />
               </View>
-              <View accessibilityRole="radiogroup" style={styles.pills}>
+              <View
+                accessibilityRole="radiogroup"
+                accessibilityLabel={`${category.title} 전송 방식`}
+                style={styles.pills}
+              >
                 {MODES.map((item) => (
                   <ChoicePill
                     key={item.key}
@@ -149,6 +137,23 @@ export function SensitiveInfoScreen({ onBack }: { onBack: () => void }) {
           확인한 뒤 원문을 보내요. 대화에서는 ‘항상 확인’을 켜면 목록에 없는
           단어도 직접 가릴 수 있어요.
         </Text>
+        {Platform.OS === 'android' && (
+          <View style={styles.card}>
+            <View style={styles.switchRow}>
+              <Text style={typography.titleSmall}>문장 추상화</Text>
+              <Switch
+                accessibilityLabel="문장 추상화"
+                value={generalization === true}
+                disabled={!sensitiveReady || generalization === null}
+                onValueChange={setGeneralization}
+              />
+            </View>
+            <Text style={typography.bodyMedium}>
+              대화에서 식별 단서가 있는 문장의 세부사항을 줄여요. 보내기 전에
+              결과를 확인할 수 있어요.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -160,17 +165,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgCanvas,
   },
   content: {
-    gap: 12,
+    gap: 10,
     paddingHorizontal: 16,
-    paddingTop: 4,
+    paddingTop: 12,
     paddingBottom: 24,
   },
   intro: {
     color: colors.textSecondary,
   },
   card: {
-    gap: 10,
-    padding: 16,
+    gap: 6,
+    padding: 12,
     borderRadius: radius.r16,
     borderWidth: 1,
     borderColor: colors.borderDefault,
@@ -190,7 +195,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   example: {
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   pills: {
     flexDirection: 'row',
@@ -198,6 +203,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   note: {
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
 });

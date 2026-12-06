@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
+import { BottomSheet } from './BottomSheet';
 
 import ChatIcon from '../assets/icons/chat.svg';
 import InfoIcon from '../assets/icons/info.svg';
@@ -30,16 +30,9 @@ export function ConversationStyleSheet({
   ...props
 }: ConversationStyleSheetProps) {
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={onCancel}
-    >
-      {/* 열 때마다 새로 그려 지난번 선택으로 다시 시작한다. */}
+    <BottomSheet visible={visible} onClose={onCancel}>
       {visible && <SheetBody {...props} onCancel={onCancel} />}
-    </Modal>
+    </BottomSheet>
   );
 }
 
@@ -52,110 +45,76 @@ function SheetBody({
   onStart,
 }: Omit<ConversationStyleSheetProps, 'visible'>) {
   const [selected, setSelected] = useState(initialStyle);
-  const insets = useSafeAreaInsets();
 
   return (
-    <View style={styles.root}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="닫기"
-        style={styles.scrim}
-        disabled={starting}
-        onPress={onCancel}
-      />
-      <View style={[styles.sheet, { paddingBottom: 24 + insets.bottom }]}>
-        <View style={styles.handle} />
-        <View style={styles.titleRow}>
-          <ChatIcon width={22} height={22} color={colors.textPrimary} />
-          <Text
-            accessibilityRole="header"
-            style={[typography.titleMedium, styles.title]}
-          >
-            어떻게 이야기할까요?
-          </Text>
-        </View>
-        <Text style={[typography.bodyMedium, styles.subtitle]}>
-          {
-            '고른 방식으로 대화를 시작해요.\n지난번에 고른 방식이 먼저 선택돼 있어요.'
-          }
+    <>
+      <View style={styles.titleRow}>
+        <ChatIcon width={22} height={22} color={colors.textPrimary} />
+        <Text
+          accessibilityRole="header"
+          style={[typography.titleMedium, styles.title]}
+        >
+          어떻게 이야기할까요?
         </Text>
-        <View accessibilityRole="radiogroup" style={styles.options}>
-          {conversationStyles.map((item) => (
-            <StyleOption
-              key={item.key}
-              title={item.label}
-              description={item.description}
-              Icon={item.Icon}
-              selected={selected === item.key}
-              onPress={() => {
-                if (!starting) setSelected(item.key);
-              }}
-            />
-          ))}
-        </View>
-        <View style={styles.note}>
-          <InfoIcon width={16} height={16} color={colors.textTertiary} />
-          <Text style={[typography.caption, styles.noteText]}>
-            {'대화 중에도 “그냥 들어줘”, “질문해 줘”처럼\n말로 바꿀 수 있어요.'}
-          </Text>
-        </View>
-        {preview && (
-          <Text style={[typography.caption, styles.subtitle]}>
-            웹 개발 미리보기 · 메시지는 이 기기에만 표시돼요.
-          </Text>
-        )}
-        {error && (
-          <Text
-            accessibilityRole="alert"
-            style={[typography.caption, styles.error]}
-          >
-            {error}
-          </Text>
-        )}
-        <View style={styles.actions}>
-          <Button
-            variant="secondary"
-            label="취소"
-            disabled={starting}
-            onPress={onCancel}
-            style={styles.cancel}
-          />
-          <Button
-            label={starting ? '대화 시작 중…' : '이 방식으로 시작'}
-            disabled={starting}
-            onPress={() => onStart(selected)}
-            style={styles.start}
-          />
-        </View>
       </View>
-    </View>
+      <Text style={[typography.bodyMedium, styles.subtitle]}>
+        {
+          '고른 방식으로 대화를 시작해요.\n지난번에 고른 방식이 먼저 선택돼 있어요.'
+        }
+      </Text>
+      <View accessibilityRole="radiogroup" style={styles.options}>
+        {conversationStyles.map((item) => (
+          <StyleOption
+            key={item.key}
+            title={item.label}
+            description={item.description}
+            Icon={item.Icon}
+            selected={selected === item.key}
+            onPress={() => {
+              if (!starting) setSelected(item.key);
+            }}
+          />
+        ))}
+      </View>
+      <View style={styles.note}>
+        <InfoIcon width={16} height={16} color={colors.textTertiary} />
+        <Text style={[typography.caption, styles.noteText]}>
+          {'대화 중에도 “그냥 들어줘”, “질문해 줘”처럼\n말로 바꿀 수 있어요.'}
+        </Text>
+      </View>
+      {preview && (
+        <Text style={[typography.caption, styles.subtitle]}>
+          웹 개발 미리보기 · 메시지는 이 기기에만 표시돼요.
+        </Text>
+      )}
+      {error && (
+        <Text
+          accessibilityRole="alert"
+          style={[typography.caption, styles.error]}
+        >
+          {error}
+        </Text>
+      )}
+      <View style={styles.actions}>
+        <Button
+          variant="secondary"
+          label="취소"
+          disabled={starting}
+          onPress={onCancel}
+          style={styles.cancel}
+        />
+        <Button
+          label={starting ? '대화 시작 중…' : '이 방식으로 시작'}
+          disabled={starting}
+          onPress={() => onStart(selected)}
+          style={styles.start}
+        />
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  scrim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(20, 20, 26, 0.45)',
-  },
-  sheet: {
-    gap: 16,
-    paddingTop: 12,
-    paddingHorizontal: 20,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: colors.bgSurface,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderStrong,
-  },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',

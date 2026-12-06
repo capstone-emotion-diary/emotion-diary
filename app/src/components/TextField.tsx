@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import {
   StyleSheet,
   Text,
@@ -11,15 +11,23 @@ import { colors, radius, typography } from '../theme/tokens';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
+  inputRef?: Ref<TextInput>;
 };
 
 // 라벨이 있는 한 줄 입력칸. 로그인 등에서 사용.
-export function TextField({ label, onFocus, onBlur, ...rest }: TextFieldProps) {
+export function TextField({
+  inputRef,
+  label,
+  onFocus,
+  onBlur,
+  ...rest
+}: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.wrap}>
       <Text style={[typography.labelMedium, styles.label]}>{label}</Text>
       <TextInput
+        ref={inputRef}
         accessibilityLabel={label}
         placeholderTextColor={colors.textTertiary}
         onFocus={(e) => {

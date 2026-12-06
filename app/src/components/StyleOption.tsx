@@ -50,8 +50,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    minHeight: 73,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
     borderRadius: radius.r12,
   },
   cardOff: {
@@ -65,8 +66,8 @@ const styles = StyleSheet.create({
     borderColor: colors.brandPrimary,
   },
   icon: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -88,8 +89,8 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   radio: {
-    width: 20,
-    height: 20,
+    width: 18,
+    height: 18,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -100,12 +101,14 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   radioOn: {
-    backgroundColor: colors.brandPrimary,
+    borderWidth: 1.5,
+    borderColor: colors.brandPrimary,
+    backgroundColor: colors.bgSurface,
   },
   dot: {
     width: 8,
     height: 8,
     borderRadius: radius.full,
-    backgroundColor: colors.textOnPrimary,
+    backgroundColor: colors.brandPrimary,
   },
 });

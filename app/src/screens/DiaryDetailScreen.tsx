@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AlertIcon from '../assets/icons/alert.svg';
-import InfoIcon from '../assets/icons/info.svg';
+import LockIcon from '../assets/icons/lock.svg';
 import PencilIcon from '../assets/icons/pencil.svg';
 import { DiarySourceReview } from '../diary/DiarySourceReview';
 import { Badge } from '../components/Badge';
@@ -164,7 +164,7 @@ export function DiaryDetailScreen({
           </View>
         )}
 
-        <View style={[styles.editor, editable && styles.editorActive]}>
+        <View style={[styles.editor, editing && styles.editorActive]}>
           {archiveDraft ? (
             <TextInput
               accessibilityLabel="일기 제목"
@@ -261,6 +261,22 @@ export function DiaryDetailScreen({
           )}
         </View>
 
+        <View style={styles.info}>
+          {entry.status !== 'confirmed' && (
+            <LockIcon width={16} height={16} color={colors.brandOnContainer} />
+          )}
+          <Text style={[typography.bodyMedium, styles.infoText]}>
+            {entry.partialNativeRestore
+              ? '이 기기에서 확인할 수 있는 이름만 표시했어요. 가려진 내용이 남아 있어 읽기 전용으로 볼 수 있어요.'
+              : entry.recoveredNames
+                ? '백업에서 복원한 이름을 표시했어요. 이 일기는 새 기기에서 읽기 전용이에요.'
+                : imported || syncMasked
+                  ? '서버에 저장된 가림 상태의 일기예요.'
+                  : pendingClose
+                    ? '대화를 마치면 다음 대화에서 이 일기를 참고할 수 있어요.'
+                    : restoredNotice(restored)}
+          </Text>
+        </View>
         {onMoodSave && archiveRevision !== undefined && (
           <MoodEditor
             mood={entry.mood}
@@ -286,20 +302,6 @@ export function DiaryDetailScreen({
             onStale={() => setSourcesChanged(true)}
           />
         )}
-        <View style={styles.info}>
-          <InfoIcon width={18} height={18} color={colors.brandOnContainer} />
-          <Text style={[typography.bodyMedium, styles.infoText]}>
-            {entry.partialNativeRestore
-              ? '이 기기에서 확인할 수 있는 이름만 표시했어요. 가려진 내용이 남아 있어 읽기 전용으로 볼 수 있어요.'
-              : entry.recoveredNames
-                ? '백업에서 복원한 이름을 표시했어요. 이 일기는 새 기기에서 읽기 전용이에요.'
-                : imported || syncMasked
-                  ? '서버에 저장된 가림 상태의 일기예요.'
-                  : pendingClose
-                    ? '대화를 마치면 다음 대화에서 이 일기를 참고할 수 있어요.'
-                    : restoredNotice(restored)}
-          </Text>
-        </View>
       </ScrollView>
 
       {!imported && (showActions || showArchiveActions || error) && (
@@ -533,7 +535,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgSurface,
   },
   error: { ...typography.bodyMedium, color: colors.statusDanger },
-  archiveActions: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
+  archiveActions: {
+    flexWrap: 'wrap',
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'flex-end',
+  },
   pending: {
     flexDirection: 'row',
     alignItems: 'center',

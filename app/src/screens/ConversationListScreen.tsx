@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   card: {
-    gap: 8,
+    gap: 5,
     padding: 16,
     borderRadius: radius.r16,
     borderWidth: 1,
@@ -307,6 +307,7 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
   },
   actions: {
+    gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },

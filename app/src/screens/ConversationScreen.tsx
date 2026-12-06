@@ -428,9 +428,9 @@ function Message({
         accessibilityLabel="보낸 내용 보기"
         onPress={onViewSent}
         hitSlop={6}
-        style={[styles.meta, styles.metaUser]}
+        style={[styles.meta, styles.metaUser, styles.sentLink]}
       >
-        <LockIcon width={12} height={12} color={colors.textTertiary} />
+        <LockIcon width={14} height={14} color={colors.brandOnContainer} />
         {message.masked && (
           <Text style={[typography.caption, styles.tertiary]}>
             가려서 보냄 ·
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    gap: 12,
+    gap: 16,
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 16,
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   withMeta: {
-    gap: 4,
+    gap: 6,
   },
   withError: {
     gap: 6,
@@ -610,8 +610,12 @@ const styles = StyleSheet.create({
   metaUser: {
     alignSelf: 'flex-end',
   },
+  sentLink: {
+    minHeight: 44,
+    paddingHorizontal: 8,
+  },
   link: {
-    color: colors.brandPrimary,
+    color: colors.brandOnContainer,
   },
   processing: {
     alignSelf: 'flex-start',
@@ -655,7 +659,7 @@ const styles = StyleSheet.create({
   },
   wrapUpButton: {
     flex: 1,
-    height: 40,
+    minHeight: 48,
   },
   notice: {
     color: colors.textTertiary,
