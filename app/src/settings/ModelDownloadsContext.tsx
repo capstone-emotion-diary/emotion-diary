@@ -39,7 +39,7 @@ type Library = {
 const LibraryContext = createContext<Library | null>(null);
 
 export function ModelDownloadsProvider({ children }: { children: ReactNode }) {
-  const { serviceServer } = useAuth();
+  const { serviceServer, modelDownloadSource } = useAuth();
   const available = !!native?.getModelDownloads && !!native.downloadModelGroup;
   const [models, setModels] = useState<ModelDownloads>();
   const [readFailed, setReadFailed] = useState(false);
@@ -101,13 +101,16 @@ export function ModelDownloadsProvider({ children }: { children: ReactNode }) {
     setStarting([...running.current]);
     setFailures((previous) => ({ ...previous, [group]: undefined }));
     try {
-      await native.downloadModelGroup(
-        group,
-        serviceServer + '/api/device-models/v1',
-      );
-    } catch {
-      // Native state holds the specific storage, verification, or network error.
-      setFailures((previous) => ({ ...previous, [group]: 'network' }));
+      const source = await modelDownloadSource(group);
+      await native.downloadModelGroup(group, source);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : '';
+      let error = 'network';
+      if (message === 'http_status_401' || message === 'unauthorized')
+        error = 'unauthorized';
+      else if (message === 'model_download_forbidden') error = 'forbidden';
+      else if (message === 'model_download_source') error = 'source';
+      setFailures((previous) => ({ ...previous, [group]: error }));
     } finally {
       await refresh();
       running.current.delete(group);

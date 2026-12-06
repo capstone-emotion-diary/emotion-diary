@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { requestModelDownloadSource } from '../src/settings/modelDownloads.ts';
 import {
   AccountSessions,
   createAuthClient,
@@ -121,5 +122,58 @@ test('invalid credentials are sanitized and origin is HTTPS or loopback', async 
   assert.throws(
     () => authOrigin('https://user@example.test/path'),
     /auth_server_missing/,
+  );
+});
+
+test('model ticket uses the signed-in account, refreshes on 401 and keeps the download on its own service', async () => {
+  const env = setup();
+  const manager = env.manager();
+  await manager.signIn('login', user.email, 'password-test');
+  const ticket = 'a'.repeat(43);
+  const calls = [];
+  const source = await manager.authorized(env.id(), (token) =>
+    requestModelDownloadSource(
+      origin,
+      'generalization',
+      token,
+      async (url, init) => {
+        calls.push(url);
+        assert.equal(init.method, 'POST');
+        assert.equal(init.redirect, 'error');
+        assert.deepEqual(JSON.parse(init.body), { group: 'generalization' });
+        assert.equal(
+          init.headers.Authorization,
+          'Bearer ' + response(calls.length).access_token,
+        );
+        if (calls.length === 1) return new Response(null, { status: 401 });
+        return Response.json({ ticket });
+      },
+    ),
+  );
+  assert.deepEqual(
+    calls,
+    Array(2).fill(origin + '/api/device-models/v1/tickets'),
+  );
+  assert.equal(source, origin + '/api/device-models/t/' + ticket);
+  assert.ok(!env.saved().includes(ticket));
+  for (const invalid of ['https://different.example/asset', '../private', '']) {
+    await assert.rejects(
+      requestModelDownloadSource(
+        origin,
+        'identity',
+        response(2).access_token,
+        async () => Response.json({ ticket: invalid }),
+      ),
+      /model_download_source/,
+    );
+  }
+  await assert.rejects(
+    requestModelDownloadSource(
+      origin,
+      'identity',
+      response(2).access_token,
+      async () => new Response(null, { status: 403 }),
+    ),
+    /model_download_forbidden/,
   );
 });

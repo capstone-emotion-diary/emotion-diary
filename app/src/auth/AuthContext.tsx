@@ -10,6 +10,10 @@ import {
   type ReactNode,
 } from 'react';
 import { Platform } from 'react-native';
+import {
+  requestModelDownloadSource,
+  type ModelGroup,
+} from '../settings/modelDownloads';
 import * as SecureStore from 'expo-secure-store';
 import { conversationTransport } from '../../modules/local-identity/conversation';
 import type {
@@ -43,6 +47,7 @@ type AuthValue = {
   enterDemo(): void;
   openConversation(): Promise<BackgroundConversation>;
   requestAI: ConversationTransport;
+  modelDownloadSource(group: ModelGroup): Promise<string>;
 };
 const AuthContext = createContext<AuthValue | null>(null);
 const key = 'emotion-diary.account.refresh.v1';
@@ -161,6 +166,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return pending;
     };
   }, [session, requestAI]);
+  const modelDownloadSource = useCallback(
+    async (group: ModelGroup) => {
+      if (!manager) throw new AuthError('auth_server_missing');
+      if (process.env.EXPO_PUBLIC_MODEL_TICKETS !== '1')
+        return manager.serviceServer + '/api/device-models/v1';
+      if (session?.kind !== 'account') throw new AuthError('unauthorized');
+      return manager.authorized(session, (token) =>
+        requestModelDownloadSource(session.serviceServer, group, token),
+      );
+    },
+    [manager, session],
+  );
   const value = useMemo<AuthValue>(
     () => ({
       ready,
@@ -179,8 +196,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       openConversation: client,
       requestAI,
+      modelDownloadSource,
     }),
-    [ready, session, restoreFailed, authenticate, client, requestAI, manager],
+    [
+      ready,
+      session,
+      restoreFailed,
+      authenticate,
+      client,
+      requestAI,
+      manager,
+      modelDownloadSource,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
