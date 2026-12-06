@@ -1,0 +1,4 @@
+Classifier v13 base: https://huggingface.co/beomi/KcELECTRA-small-v2022
+KcELECTRA license: https://github.com/Beomi/KcELECTRA/blob/master/LICENSE
+4B base model and license: https://huggingface.co/nvidia/Privasis-Cleaner-4B/tree/187da88fea4faaaf64566a713dc6b776ec79b820
+Korean cleaner adapter v22 (epoch 2), sha256 23f1c711edf6d127a89ceb4de30f3e423347147cd1824a3d4b52603973484f2f

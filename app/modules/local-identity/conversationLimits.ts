@@ -18,6 +18,8 @@ export function conversationInputError(failure: unknown) {
   if (failure instanceof MaskedMessageTooLong)
     return `가린 문장이 이 서버의 한도 ${failure.limit}자를 넘었어요. 입력을 줄여 다시 보내 주세요.`;
   const message = failure instanceof Error ? failure.message : '';
+  if (message.includes('bundled_model_storage_full'))
+    return '기기 모델을 준비할 저장 공간이 부족해요. 공간을 확보한 뒤 다시 보내 주세요.';
   if (
     /generalization_model_missing|generalization_checksum_mismatch|generalization_requires_android_build/.test(
       message,

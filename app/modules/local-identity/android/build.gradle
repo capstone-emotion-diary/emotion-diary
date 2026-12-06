@@ -53,3 +53,4 @@ android {
 }
 
 apply from: 'ner-assets.gradle'
+apply from: 'offline-models.gradle'

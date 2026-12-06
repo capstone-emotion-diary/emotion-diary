@@ -1,0 +1,34 @@
+def enabled = providers.gradleProperty('localIdentityFullModels').getOrElse('false')
+if (!(enabled in ['true', 'false'])) {
+    throw new GradleException('localIdentityFullModels must be true or false')
+}
+if (enabled == 'true') {
+    def configured = providers.gradleProperty('localIdentityModelAssetsDir').orNull
+    if (!configured) {
+        throw new GradleException('Full model build requires -PlocalIdentityModelAssetsDir=<directory containing offline-models>')
+    }
+    def assetsDir = file(configured)
+    def modelDir = new File(assetsDir, 'offline-models')
+    def python = providers.gradleProperty('localIdentityPython').getOrElse('python')
+    def helper = file('stage_offline_models.py')
+    def stamp = layout.buildDirectory.file('verification/offline-models.ok')
+    def verify = tasks.register('verifyOfflineModels', Exec) {
+        inputs.dir(assetsDir)
+        inputs.files(helper, file('offline-identity-lock.json'), file('src/main/assets/generalization-assets.json'))
+        outputs.file(stamp)
+        commandLine python, helper, '--output', modelDir, '--verify'
+        doFirst {
+            if (assetsDir.list()?.toList() != ['offline-models']) {
+                throw new GradleException('The model assets directory must contain only the staged offline-models directory.')
+            }
+        }
+        doLast {
+            def output = stamp.get().asFile
+            output.parentFile.mkdirs()
+            output.text = 'verified\n'
+        }
+    }
+    android.sourceSets.main.assets.srcDir(assetsDir)
+    android.androidResources.noCompress += 'gz'
+    tasks.named('preBuild').configure { dependsOn(verify) }
+}

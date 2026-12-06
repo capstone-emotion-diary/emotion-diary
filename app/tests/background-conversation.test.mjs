@@ -2005,3 +2005,10 @@ test('일기 최종 가림과 실제 전송 사이의 설정 변경은 보류하
   assert.equal(posted.length, 2);
   assert.equal(posted[0], posted[1]);
 });
+
+test('내장 모델을 펼칠 공간이 부족하면 저장 공간 확보를 안내한다', () => {
+  const failure = new Error(
+    'Calling the loadEmbedding function failed: bundled_model_storage_full',
+  );
+  assert.match(conversationInputError(failure), /저장 공간이 부족/);
+});

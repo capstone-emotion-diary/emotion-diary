@@ -1,0 +1,12 @@
+Identity model files
+
+qwen.gguf is Qwen3-1.7B. The project requantized the official Q8_0
+weights to Q4_K_M using llama.cpp. See Qwen-Apache-2.0-LICENSE.txt.
+Source: https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/tree/90862c4b9d2787eaed51d12237eafdfe7c5f6077
+License: https://huggingface.co/Qwen/Qwen3-1.7B/blob/main/LICENSE
+
+e5.onnx is the official portable multilingual-e5-small ONNX model.
+e5-normalizer.model and e5-tokenizer.model are project conversions of
+its tokenizer for SentencePiece. See E5-MIT-LICENSE.txt.
+Source: https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3
+License: https://github.com/microsoft/unilm/blob/master/LICENSE
