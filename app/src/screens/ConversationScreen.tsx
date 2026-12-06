@@ -87,6 +87,7 @@ export function ConversationScreen({
   onCloseSafety,
 }: ConversationScreenProps) {
   const scroll = useRef<ScrollView>(null);
+  const [confirmCloseId, setConfirmCloseId] = useState<string>();
   const [memory, setMemory] = useState<{ turnId?: string }>();
   const [viewingId, setViewingId] = useState<string>();
   const selected = conversation.messages.find((m) => m.id === viewingId);
@@ -111,6 +112,12 @@ export function ConversationScreen({
   const info = styleInfo(conversation.style);
   const closed = conversation.status === 'closed';
   const hasUserMessage = conversation.messages.some((m) => m.from === 'user');
+  const closeDisabled = Boolean(
+    conversation.processing ||
+    conversation.pendingCount ||
+    conversation.historyState ||
+    conversation.closing,
+  );
 
   return (
     // 아래쪽 안전 영역은 하단 탭 바가 맡는다.
@@ -260,13 +267,11 @@ export function ConversationScreen({
                     : '일기 없이 대화 끝내기'
                 }
                 variant="ghost"
-                disabled={Boolean(
-                  conversation.processing ||
-                  conversation.pendingCount ||
-                  conversation.historyState ||
-                  conversation.closing,
-                )}
-                onPress={onCloseSession}
+                disabled={closeDisabled}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setConfirmCloseId(conversation.id);
+                }}
               />
             )}
             {hasUserMessage && (
@@ -305,6 +310,33 @@ export function ConversationScreen({
           </>
         )}
       </KeyboardAvoidingView>
+      {confirmCloseId === conversation.id &&
+        onCloseSession &&
+        !closed &&
+        !serverHistory && (
+          <BottomSheet visible onClose={() => setConfirmCloseId(undefined)}>
+            <Text accessibilityRole="header" style={typography.titleMedium}>
+              일기 없이 대화를 끝낼까요?
+            </Text>
+            <Text style={typography.bodyMedium}>
+              종료하면 메시지를 더 보낼 수 없어요. 대화 내용은 목록에서 다시
+              읽을 수 있어요.
+            </Text>
+            <Button
+              label="취소"
+              variant="secondary"
+              onPress={() => setConfirmCloseId(undefined)}
+            />
+            <Button
+              label="대화 종료"
+              disabled={closeDisabled}
+              onPress={() => {
+                setConfirmCloseId(undefined);
+                onCloseSession();
+              }}
+            />
+          </BottomSheet>
+        )}
       {memory && (
         <MemorySheet
           sessionId={conversation.id}
