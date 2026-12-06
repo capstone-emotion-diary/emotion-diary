@@ -25,6 +25,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { ChatBubble } from '../components/ChatBubble';
 import { MemorySheet } from '../components/MemorySheet';
 import { Composer } from '../components/Composer';
+import { ConversationControls } from '../components/ConversationControls';
 import { SafetyCard } from '../components/SafetyCard';
 import { TopBar } from '../components/TopBar';
 import {
@@ -34,7 +35,7 @@ import {
 } from '../conversation/local';
 import type { PreparedSend, SentContent } from '../conversation/sendCheck';
 import { errorView } from '../conversation/errors';
-import { styleInfo } from '../conversation/styles';
+import { styleInfo, type ConversationStyle } from '../conversation/styles';
 import { keepAll } from '../theme/text';
 import { colors, radius, typography } from '../theme/tokens';
 
@@ -44,6 +45,7 @@ type ConversationScreenProps = {
   connected?: boolean;
   onBack: () => void;
   onSettings: () => void;
+  onChangeStyle?: (style: ConversationStyle) => Promise<void>;
   // 없으면 입력창 대신 안내를 보여준다(끝난 대화·개발용 예시).
   onSend?: (turn: PreparedSend) => Promise<void>;
   onRetry?: () => void;
@@ -64,7 +66,6 @@ type ConversationScreenProps = {
   onCloseSafety?: () => void;
 };
 
-// 01 대화 (F1): 날짜 옆 배지로 이 대화의 방식을 보여 준다.
 // 끝난 대화(status: closed)는 입력창 없이 읽기만 한다.
 export function ConversationScreen({
   conversation,
@@ -72,6 +73,7 @@ export function ConversationScreen({
   connected = false,
   onBack,
   onSettings,
+  onChangeStyle,
   onSend,
   onRetry,
   onPreviewSend,
@@ -111,11 +113,13 @@ export function ConversationScreen({
     shouldOfferSupport(localText);
   const info = styleInfo(conversation.style);
   const closed = conversation.status === 'closed';
+  const canAdjust = !closed && !serverHistory && !!onChangeStyle;
   const hasUserMessage = conversation.messages.some((m) => m.from === 'user');
   const closeDisabled = Boolean(
     conversation.processing ||
     conversation.pendingCount ||
     conversation.historyState ||
+    conversation.changingStyle ||
     conversation.closing,
   );
 
@@ -127,6 +131,14 @@ export function ConversationScreen({
         onBack={onBack}
         onSettings={onSettings}
       />
+      {canAdjust && (
+        <ConversationControls
+          key={conversation.id}
+          style={conversation.style}
+          busy={closeDisabled || !!conversation.closeError}
+          onChange={onChangeStyle}
+        />
+      )}
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -150,7 +162,7 @@ export function ConversationScreen({
                 ? '이전 대화'
                 : formatDay(conversation.startedAt)}
             </Text>
-            <Badge tone="neutral" label={info.label} />
+            {!canAdjust && <Badge tone="neutral" label={info.label} />}
           </View>
           {connected && closed && (
             <Button
@@ -164,7 +176,16 @@ export function ConversationScreen({
               웹 개발 미리보기 · 메시지는 이 기기에만 표시돼요.
             </Text>
           )}
-          {!serverHistory && <ChatBubble hug from="ai" text={info.greeting} />}
+          {!serverHistory && (
+            <ChatBubble
+              hug
+              from="ai"
+              text={
+                styleInfo(conversation.initialStyle ?? conversation.style)
+                  .greeting
+              }
+            />
+          )}
           {conversation.messages.map((message) => (
             <Message
               key={message.id}
@@ -292,16 +313,13 @@ export function ConversationScreen({
                 initialText={conversation.editedDraft?.text}
                 sessionId={conversation.id}
                 onSend={onSend}
-                disabled={Boolean(
-                  conversation.processing ||
-                  conversation.pendingCount ||
-                  conversation.historyState ||
-                  conversation.closing ||
-                  conversation.closeError,
-                )}
+                disabled={closeDisabled || !!conversation.closeError}
               />
             ) : onPreviewSend ? (
-              <Composer onPreviewSend={onPreviewSend} />
+              <Composer
+                onPreviewSend={onPreviewSend}
+                disabled={closeDisabled}
+              />
             ) : (
               <Text style={[typography.caption, styles.notice]}>
                 개발용 예시 대화에는 보낼 수 없어요.

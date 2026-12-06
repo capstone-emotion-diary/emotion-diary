@@ -130,10 +130,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new AuthError('unauthorized');
       if (!path.startsWith('/v1/'))
         throw new Error('invalid_conversation_path');
+      // The recording gateway shares the account origin with its existing diary archive.
+      const route =
+        process.env.EXPO_PUBLIC_AI_ROUTE === 'bedrock'
+          ? '/bedrock' + path
+          : path;
       return manager.authorized(session, (token) =>
         conversationTransport(session.server, token, streamFetch)(
           method,
-          path,
+          route,
           body,
           preview,
         ),

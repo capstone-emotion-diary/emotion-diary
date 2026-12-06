@@ -71,6 +71,10 @@ class ConversationStore:
                 started_at TEXT NOT NULL,
                 PRIMARY KEY(scope,session_id),
                 FOREIGN KEY(scope,session_id) REFERENCES conversations(scope,session_id))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS conversation_style_changes(
+                scope TEXT NOT NULL, session_id TEXT NOT NULL, request_id TEXT NOT NULL,
+                input_hash TEXT NOT NULL, PRIMARY KEY(scope,session_id,request_id),
+                FOREIGN KEY(scope,session_id) REFERENCES conversations(scope,session_id))""")
 
             columns = {r[1] for r in db.execute("PRAGMA table_info(conversations)")}
             for name, definition in {
@@ -79,6 +83,8 @@ class ConversationStore:
                 "memory_excluded": "INTEGER NOT NULL DEFAULT 0",
                 # 세션의 대화 방식. 이 열이 없던 기존 세션은 guided로 읽는다.
                 "style": "TEXT NOT NULL DEFAULT 'guided'",
+                # Preserve the original create request for idempotent retries after a switch.
+                "creation_style": "TEXT",
             }.items():
                 if name not in columns:
                     db.execute(
@@ -176,7 +182,8 @@ class ConversationStore:
     def create(self, scope, request_id, registry_id="", style="guided"):
         with self.transaction(write=True) as db:
             existing = db.execute(
-                "SELECT creation_response,registry_id,style FROM conversations WHERE scope=? AND creation_request_id=?",
+                "SELECT creation_response,registry_id,COALESCE(creation_style,style) "
+                "FROM conversations WHERE scope=? AND creation_request_id=?",
                 (scope, request_id),
             ).fetchone()
             if existing:
@@ -203,6 +210,43 @@ class ConversationStore:
                 ),
             )
             return response
+
+    def change_style(self, scope, session_id, request, key):
+        style = request["style"]
+        revision = request["expected_revision"]
+        with self.transaction(write=True) as db:
+            session = self.session_row(db, scope, session_id)
+            if session["status"] != "active":
+                raise PrivacyError("conversation_closed")
+            prior = db.execute(
+                "SELECT input_hash FROM conversation_style_changes WHERE scope=? AND session_id=? AND request_id=?",
+                (scope, session_id, request["request_id"]),
+            ).fetchone()
+            if prior:
+                if prior["input_hash"] != key:
+                    raise PrivacyError("request_id_conflict")
+                if session["style"] != style:
+                    raise PrivacyError("stale_conversation_style")
+            else:
+                if session["revision"] != revision:
+                    raise PrivacyError("stale_conversation_revision")
+                if session["style"] != request["expected_style"]:
+                    raise PrivacyError("stale_conversation_style")
+                if db.execute(
+                    "SELECT 1 FROM conversation_generations WHERE scope=? AND session_id=?",
+                    (scope, session_id),
+                ).fetchone():
+                    raise PrivacyError("conversation_busy")
+                db.execute(
+                    "UPDATE conversations SET creation_style=COALESCE(creation_style,style),style=?,updated_at=? "
+                    "WHERE scope=? AND session_id=?",
+                    (style, timestamp(), scope, session_id),
+                )
+                db.execute(
+                    "INSERT INTO conversation_style_changes VALUES (?,?,?,?)",
+                    (scope, session_id, request["request_id"], key),
+                )
+            return {"session_id": session_id, "style": style, "revision": revision}
 
     @staticmethod
     def epoch(db, scope, registry_id):
@@ -668,6 +712,8 @@ class ConversationStore:
                     timestamp(),
                 ),
             )
+            # Take the style in the same transaction that reserves the model call.
+            return session["style"]
 
     def clear_generation(self, scope, session_id, request_id):
         with self.transaction(write=True) as db:

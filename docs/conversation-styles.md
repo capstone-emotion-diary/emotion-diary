@@ -1,8 +1,8 @@
 # 대화 방식 선택 설계안
 
-2026년 12월 4일 · Android 대화 화면과 서버 연결. 실제 모델로 확인한 세션 값과 첫 답변은 10절에 기록했다.
+2026년 12월 7일 · Android 대화 화면과 서버 연결. 12월 4일 실제 모델로 확인한 세션 값과 첫 답변은 10절에 기록했다.
 
-사용자가 대화를 시작하기 전에 AI가 어떤 방식으로 대화할지 고른다. 현재 대화 지침(`conversation-ko-v20-guided-recall-paper`)은 막막한 사용자를 질문으로 이끄는 쪽에 맞춰져 있다. 위로를 받고 싶거나 그냥 털어놓고 싶은 사용자는 "그냥 들어줘"라고 직접 말해야 원하는 방식으로 바뀐다. 이 문서는 그 출발점을 사용자가 고를 수 있게 하는 방법을 정한다.
+사용자는 대화를 시작할 때와 대화를 이어가는 중에 AI의 대화 방식을 고를 수 있다. 같이 떠올리기를 고르면 AI가 질문으로 이끌고, 들어주기나 다독이기를 고르면 다음 답변부터 해당 지침을 따른다. 방식 선택과 별개로 현재 발언에서 "그냥 들어줘" 같은 요청을 하면 AI는 그 요청을 우선한다.
 
 ## 1. 현재 구조
 
@@ -80,20 +80,24 @@
 | [config.py](../ai/conversation/config.py) | 방식별 ARN 설정과 `for_style(style)`. 관리형 호출이면 방식별 ARN으로 바꾼 설정을, 직접 호출이면 원래 설정을 돌려준다. |
 | [history.py](../ai/conversation/history.py) | `prepare_history(..., style)`가 `messages_for()`에 방식을 넘긴다. 긴 대화 정리 로직은 그대로다. |
 | [responder.py](../ai/conversation/responder.py) | `respond(..., style)`이 `style`을 받아 `messages_for()`(직접 호출)와 Bedrock 관리형 호출의 `response_guidance`에 해당 블록을 넣는다. **주의:** [sync_bedrock_prompt.py](../ai/scripts/sync_bedrock_prompt.py)가 만드는 관리형 템플릿은 `POLICY` 전체(질문형 `FLOW_POLICY` 포함)를 고정 system 문장으로 담는다. 그래서 동적 변수만 바꾸면 들어주기·다독이기에 질문형 지침이 함께 들어가 충돌한다. 방식별로 관리형 프롬프트 버전을 따로 두거나(`guided` 버전은 그대로), 템플릿의 고정 부분에서 흐름 지침을 빼고 동적 변수로 옮겨야 한다. 후자는 `guided`의 관리형 프롬프트도 바뀌므로 재평가가 필요하다. |
-| [protocol.py](../ai/conversation/protocol.py) | 턴 요청(`turn_request`)은 바꾸지 않는다. 방식은 **세션 생성 때 한 번** 정하고 세션에 저장한다. 세션 생성 요청 검사(`identity_request`)에 선택 필드 `style`을 더하고, 허용 값 목록 밖의 값은 거절한다. 값이 없으면 `guided`(기존 동작과 같음, 하위 호환). |
-| 세션 저장소·API | [store.py](../ai/conversation/store.py)의 기존 열 추가 방식(`ALTER TABLE conversations ADD COLUMN`)으로 `style` 열을 기본값 `guided`로 더한다. 세션에 `style`을 저장하고 **조회 응답에만** 포함한다. 세션 생성 응답은 바꾸지 않는다. 앱(`app/modules/local-identity/conversation.ts`)과 [client.py](../ai/conversation/client.py)가 생성 응답의 필드를 `session_id`·`status`·`revision` 세 개로 정확히 검사하기 때문이다. 같은 `request_id`로 `style`만 다르게 다시 보내면 `request_id_conflict`(409)다. `style`을 생략한 요청과 `guided`를 명시한 요청은 같은 요청으로 본다. 대화 중 방식 변경 API는 첫 구현에서 두지 않는다(말로 바꾸는 기능이 있음). |
+| [protocol.py](../ai/conversation/protocol.py) | 세션 생성 요청에서 `style`을 생략하면 `guided`로 시작한다. 생성과 변경 모두 `guided`, `listening`, `comforting` 중 하나를 받는다. |
+| 세션 저장소·API | 진행 중인 세션에 `PATCH /v1/conversations/{session_id}/style`로 `request_id`, `expected_revision`, `expected_style`, `style`을 보낸다. 성공하면 `session_id`, 현재 `style`, 기존 턴 수인 `revision`을 돌려준다. 세션 조회에서도 현재 방식을 확인할 수 있다. 변경은 다음 턴의 프롬프트에 적용하며 이전 발언과 생성한 일기를 보존한다. |
+| 재시도와 충돌 | 같은 변경을 재전송할 수 있다. 그 사이 방식이나 턴 수가 바뀐 새 요청, 이미 종료한 세션, 답변 생성 중 새로 들어온 변경에는 409를 반환한다. 다른 기기에서 방식을 바꾼 뒤 예전 변경을 재전송해도 최신 설정을 덮어쓰지 않는다. |
 | `PROMPT_VERSION` | 버전 문자열은 그대로 둔다. 턴 기록의 `prompt_version`은 `guided`면 지금과 같고, 다른 방식은 뒤에 `+listening`·`+comforting`을 붙인다. Bedrock 관리형 호출은 방식별 ARN이 기록되므로 그대로 구분된다. |
-| Bedrock 관리형 프롬프트(결정: A안) | 방식별로 관리형 프롬프트를 따로 둔다. `guided`는 기존 `CONVERSATION_BEDROCK_PROMPT_ARN`을 그대로 쓰고, `CONVERSATION_BEDROCK_PROMPT_ARN_LISTENING`·`CONVERSATION_BEDROCK_PROMPT_ARN_COMFORTING`을 추가한다. [sync_bedrock_prompt.py](../ai/scripts/sync_bedrock_prompt.py)에 `--style`을 더해 방식별 템플릿(`policy_for(style)`)을 만든다. 관리형 호출을 쓰는 서버에서 해당 방식의 ARN이 없으면 세션 생성 때 `conversation_style_not_configured`(503)로 거절한다. 대화 도중에 다른 방식으로 바꿔 부르지 않는다. |
+| Bedrock 관리형 프롬프트(결정: A안) | 방식별로 관리형 프롬프트를 따로 둔다. `guided`는 기존 `CONVERSATION_BEDROCK_PROMPT_ARN`을 쓰고, 나머지는 `CONVERSATION_BEDROCK_PROMPT_ARN_LISTENING`·`CONVERSATION_BEDROCK_PROMPT_ARN_COMFORTING`을 사용한다. [sync_bedrock_prompt.py](../ai/scripts/sync_bedrock_prompt.py)의 `--style`로 방식별 템플릿을 만든다. 관리형 서버에서 선택한 방식의 ARN이 빠져 있으면 세션 생성이나 방식 변경 시 `conversation_style_not_configured`(503)를 반환한다. |
 | local_only | 이번 범위가 아니다. 로컬 전용 모드는 develop에 머지하지 않고 `feat/local-only-conversation` 브랜치에 보관한다. 나중에 그 브랜치에서 비교하려면 `ConversationResponder`를 물려받으므로 `style` 인자만 전달하면 된다. |
 
 ## 6. 앱 화면
+
+SEOLA의 화면 규격을 따른 Figma 시안에서 버튼 배치와 두 설정 창을 확인할 수 있다. [대화 화면](https://www.figma.com/design/XWv7hihRuXp0YJloChWQmA?node-id=2-132) · [대화 방식](https://www.figma.com/design/XWv7hihRuXp0YJloChWQmA?node-id=3-88) · [개인정보 보호](https://www.figma.com/design/XWv7hihRuXp0YJloChWQmA?node-id=3-197)
 
 - 대화 시작 화면에 칩 세 개를 둔다: "같이 떠올리기", "들어주기", "다독이기". 각 칩 아래 한 줄 설명을 단다.
   - 같이 떠올리기: "무슨 얘기부터 할지 모를 때, 질문으로 도와드려요"
   - 들어주기: "하고 싶은 말을 편하게 이어가세요"
   - 다독이기: "마음을 알아주는 말로 들어드려요"
 - 지난번 선택을 기본값으로 둔다. 매번 고르게 하지 않는다.
-- 대화 중에는 "말로 바꿀 수 있어요(예: 그냥 들어줘)" 안내만 둔다.
+- 진행 중인 ‘오늘의 대화’ 제목 아래 왼쪽 버튼에 현재 방식을 표시한다. 버튼을 누르면 화면 아래에서 세 가지 방식이 열린다. 새 방식을 선택하고 적용하면 같은 대화의 다음 답변부터 바뀐다. 메시지를 처리하는 동안에는 방식 버튼을 잠시 비활성화한다.
+- 오른쪽 ‘개인정보 보호’ 버튼으로 민감정보 종류별 전송 방식과 문맥 일반화 설정을 조절한다. 변경한 기기의 계정 설정은 다음 메시지와 일기 수정부터 적용된다.
 
 ## 7. 평가
 

@@ -58,4 +58,6 @@ adb reverse tcp:8000 tcp:8000
 python -m scripts.configure_android_conversation
 ```
 
+Bedrock 시연 게이트웨이용 APK는 빌드 환경에서 `EXPO_PUBLIC_AI_ROUTE=bedrock`을 지정한다. 이 빌드는 로그인한 계정의 AI 요청을 같은 서버의 `/bedrock/v1/` 경로로 보낸다. 게이트웨이가 별도 포트에서 실행 중이면 기기의 8000번 포트를 그 포트에 연결한다. 시연 PC가 실행하는 게이트웨이에서 AWS 인증을 관리한다.
+
 다른 환경에서는 `--service-server`에 Spring 주소, `--server`에 AI 서버 주소를 지정합니다. Expo의 `EXPO_PUBLIC_API_URL`과 `EXPO_PUBLIC_AI_URL`은 각 주소를 재정의합니다. 여러 기기가 연결되어 있으면 `adb -s SERIAL reverse …`와 `--serial SERIAL`로 같은 기기를 선택합니다. 앱을 다시 실행한 뒤 **새 대화 시작**에서 방식을 고릅니다. 회원가입·로그인 뒤 기기에는 갱신 토큰을 OS 보안 저장소에 보관하고, 앱 재시작 시 Spring에서 새 액세스 토큰을 발급받습니다. 로그아웃하면 해당 갱신 세션을 폐기합니다. 웹은 새로고침하면 다시 로그인합니다. Android는 계정별 로컬 저장소에 개인정보 대응표와 메시지를 보관합니다.

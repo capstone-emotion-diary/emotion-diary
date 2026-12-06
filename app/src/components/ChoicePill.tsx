@@ -19,6 +19,7 @@ export function ChoicePill({
   return (
     <Pressable
       accessibilityRole="radio"
+      aria-checked={selected}
       accessibilityState={{ checked: selected, disabled }}
       disabled={disabled}
       onPress={onPress}

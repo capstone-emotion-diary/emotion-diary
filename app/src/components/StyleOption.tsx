@@ -9,6 +9,7 @@ type StyleOptionProps = {
   description: string;
   Icon: FC<SvgProps>;
   selected: boolean;
+  disabled?: boolean;
   onPress: () => void;
 };
 
@@ -18,12 +19,15 @@ export function StyleOption({
   description,
   Icon,
   selected,
+  disabled = false,
   onPress,
 }: StyleOptionProps) {
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
       accessibilityLabel={title}
       accessibilityHint={description.replace('\n', ' ')}
       onPress={onPress}

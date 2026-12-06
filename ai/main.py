@@ -46,7 +46,10 @@ def create_app(
         conversation_settings or ConversationSettings.from_environment()
     )
     application.state.conversation_runtime = conversation_runtime
-    application.include_router(conversation_router(conversation_runtime))
+    routes = conversation_router(conversation_runtime)
+    application.include_router(routes)
+    if conversation_runtime.settings.provider == "bedrock":
+        application.include_router(routes, prefix="/bedrock", include_in_schema=False)
 
     @application.get("/")
     def read_root():

@@ -750,6 +750,7 @@ function ConversationListRoute({
 function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
   const {
     conversations,
+    changeStyle,
     send,
     retry,
     sendPreview,
@@ -765,6 +766,9 @@ function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
     <ConversationScreen
       conversation={conversation}
       connected={mine && !conversation.preview}
+      onChangeStyle={
+        active ? (style) => changeStyle(conversation.id, style) : undefined
+      }
       onLoadHistory={() => void openHistory(conversation.id)}
       onEditRejected={(edit) => {
         const action = conversation.recovery;
@@ -784,6 +788,7 @@ function ConversationRoute({ navigation, route }: ChatsProps<'Conversation'>) {
           : undefined
       }
       onWrapUp={
+        !conversation.changingStyle &&
         !conversation.closing &&
         !conversation.closeError &&
         !conversation.historyState &&

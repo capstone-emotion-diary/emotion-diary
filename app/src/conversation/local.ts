@@ -30,6 +30,8 @@ export type LocalConversation = {
   editedDraft?: { text: string; requestId: string };
   closeError?: boolean;
   style: ConversationStyle;
+  initialStyle?: ConversationStyle;
+  changingStyle?: boolean;
   preview?: boolean;
   // active: 진행 중, closed: 끝난 대화(읽기만 가능)
   status: 'active' | 'closed';

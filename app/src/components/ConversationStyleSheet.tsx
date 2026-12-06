@@ -19,11 +19,11 @@ type ConversationStyleSheetProps = {
   starting: boolean;
   error?: string;
   preview: boolean;
+  purpose?: 'start' | 'change';
   onCancel: () => void;
   onStart: (style: ConversationStyle) => void;
 };
 
-// 01-0 대화 방식 선택: 10 대화 목록의 "새 대화 시작"에서 아래로부터 올라오는 시트.
 export function ConversationStyleSheet({
   visible,
   onCancel,
@@ -41,10 +41,14 @@ function SheetBody({
   starting,
   error,
   preview,
+  purpose = 'start',
   onCancel,
   onStart,
 }: Omit<ConversationStyleSheetProps, 'visible'>) {
   const [selected, setSelected] = useState(initialStyle);
+  const changing = purpose === 'change';
+  const action = changing ? '적용' : '이 방식으로 시작';
+  const progress = changing ? '적용 중…' : '대화 시작 중…';
 
   return (
     <>
@@ -54,13 +58,13 @@ function SheetBody({
           accessibilityRole="header"
           style={[typography.titleMedium, styles.title]}
         >
-          어떻게 이야기할까요?
+          {changing ? '대화 방식' : '어떻게 이야기할까요?'}
         </Text>
       </View>
       <Text style={[typography.bodyMedium, styles.subtitle]}>
-        {
-          '고른 방식으로 대화를 시작해요.\n지난번에 고른 방식이 먼저 선택돼 있어요.'
-        }
+        {changing
+          ? '다음 답변부터 선택한 방식으로 이어가요.'
+          : '고른 방식으로 대화를 시작해요.\n지난번에 고른 방식이 먼저 선택돼 있어요.'}
       </Text>
       <View accessibilityRole="radiogroup" style={styles.options}>
         {conversationStyles.map((item) => (
@@ -70,19 +74,20 @@ function SheetBody({
             description={item.description}
             Icon={item.Icon}
             selected={selected === item.key}
-            onPress={() => {
-              if (!starting) setSelected(item.key);
-            }}
+            disabled={starting}
+            onPress={() => setSelected(item.key)}
           />
         ))}
       </View>
-      <View style={styles.note}>
-        <InfoIcon width={16} height={16} color={colors.textTertiary} />
-        <Text style={[typography.caption, styles.noteText]}>
-          {'대화 중에도 “그냥 들어줘”, “질문해 줘”처럼\n말로 바꿀 수 있어요.'}
-        </Text>
-      </View>
-      {preview && (
+      {!changing && (
+        <View style={styles.note}>
+          <InfoIcon width={16} height={16} color={colors.textTertiary} />
+          <Text style={[typography.caption, styles.noteText]}>
+            {'대화 중에도 “그냥 들어줘”, “질문해 줘”처럼\n말로 바꿀 수 있어요.'}
+          </Text>
+        </View>
+      )}
+      {preview && !changing && (
         <Text style={[typography.caption, styles.subtitle]}>
           웹 개발 미리보기 · 메시지는 이 기기에만 표시돼요.
         </Text>
@@ -104,8 +109,8 @@ function SheetBody({
           style={styles.cancel}
         />
         <Button
-          label={starting ? '대화 시작 중…' : '이 방식으로 시작'}
-          disabled={starting}
+          label={starting ? progress : action}
+          disabled={starting || (changing && initialStyle === selected)}
           onPress={() => onStart(selected)}
           style={styles.start}
         />

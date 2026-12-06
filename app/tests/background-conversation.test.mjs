@@ -596,6 +596,8 @@ function fakeServer() {
         creations.set(body.request_id, sid);
         sessions.set(sid, {
           revision: 0,
+          style: body.style ?? 'guided',
+          styleRequests: new Map(),
           turns: [],
           status: 'active',
           registry: body.registry_id,
@@ -611,6 +613,23 @@ function fakeServer() {
     const session = sessions.get(sid);
     if (changed)
       throw new Error('conversation_memory_changed_start_new_session');
+    if (method === 'PATCH' && path.endsWith('/style')) {
+      if (session.status === 'closed') throw Error('conversation_closed');
+      const previous = session.styleRequests.get(body.request_id);
+      if (previous) assert.deepEqual(previous, body);
+      else {
+        assert.equal(body.expected_revision, session.revision);
+        if (body.expected_style !== session.style)
+          throw Error('stale_conversation_style');
+        session.styleRequests.set(body.request_id, structuredClone(body));
+        session.style = body.style;
+      }
+      return {
+        session_id: sid,
+        revision: body.expected_revision,
+        style: session.style,
+      };
+    }
     if (path.endsWith('/close')) {
       if (session.closeBody) {
         assert.deepEqual(body, session.closeBody);
@@ -708,6 +727,7 @@ function fakeServer() {
       revision: session.revision,
       status: session.status,
       pending_generation: null,
+      style: session.style,
       turns: session.turns.map(({ response, ...turn }) => turn),
     };
   };
@@ -1913,6 +1933,97 @@ test('conversation style is sent only when chosen and kept per local session', a
     /invalid_conversation_style/,
   );
   assert.equal(creates().length, 2);
+});
+
+test('switching style keeps the greeting, conversation, turns and original creation request', async (t) => {
+  const f = setup(t, async () => spans);
+  const sid = await f.chat.create('start', 'listening');
+  await f.chat.prepare(sid, 'first', '합성민수와 발표했어요.', spans);
+  await f.chat.finalizeAndSend(sid, 'first');
+  await f.chat.changeStyle(sid, 'comforting');
+  const { chat } = f.reopen();
+  const card = sessionCard((await chat.deviceSessions())[0]);
+  assert.equal(card.initialStyle, 'listening');
+  assert.equal(card.style, 'comforting');
+  assert.deepEqual(
+    (await loadDeviceHistory(chat, sid)).messages.map((m) => m.id),
+    ['first', 'first-reply'],
+  );
+  assert.deepEqual(
+    (await chat.sessions()).map((s) => [s.session_id, s.revision]),
+    [[sid, 1]],
+  );
+  assert.equal(await chat.create('start', 'listening'), sid);
+  await assert.rejects(
+    chat.create('start', 'comforting'),
+    /request_id_conflict/,
+  );
+  await chat.changeStyle(sid, 'guided');
+  const change = f.remote.wires.at(-1);
+  assert.equal(change.expected_style, 'comforting');
+  assert.equal(change.expected_revision, 1);
+  await chat.close(sid, 'done');
+  await assert.rejects(
+    chat.changeStyle(sid, 'comforting'),
+    /conversation_closed/,
+  );
+});
+
+test('a lost style reply is recovered with the same request after restarting the phone', async (t) => {
+  const f = setup(t, async () => spans);
+  const sid = await f.chat.create('start');
+  const wire = f.remote.request;
+  let first;
+  f.remote.request = async (method, path, body) => {
+    const reply = await wire(method, path, body);
+    if (path.endsWith('/style')) {
+      first = structuredClone(body);
+      throw Error('connection_lost');
+    }
+    return reply;
+  };
+  await assert.rejects(f.chat.changeStyle(sid, 'listening'), /connection_lost/);
+  assert.equal((await f.chat.deviceSessions())[0].style, 'guided');
+  await assert.rejects(f.chat.resumeClose(sid), /local_style_pending/);
+  await f.chat.prepare(sid, 'next', '합성민수와 발표했어요.', spans);
+  await assert.rejects(
+    f.chat.finalizeAndSend(sid, 'next'),
+    /local_style_pending/,
+  );
+  const { chat } = f.reopen();
+  f.remote.request = wire;
+  const history = await loadDeviceHistory(chat, sid);
+  assert.equal(history.style, 'listening');
+  assert.deepEqual(
+    f.remote.wires.filter((b) => b?.expected_style),
+    [first, first],
+  );
+  assert.equal((await chat.deviceSessions())[0].initialStyle, 'guided');
+  await chat.finalizeAndSend(sid, 'next');
+});
+
+test('stale style choices can be refreshed from history and unsupported servers leave sending available', async (t) => {
+  const f = setup(t, async () => spans);
+  const sid = await f.chat.create('start');
+  const session = f.remote.sessions.get(sid);
+  session.style = 'comforting';
+  await assert.rejects(
+    f.chat.changeStyle(sid, 'listening'),
+    /stale_conversation_style/,
+  );
+  assert.equal((await loadDeviceHistory(f.chat, sid)).style, 'comforting');
+  assert.equal((await f.chat.deviceSessions())[0].initialStyle, 'guided');
+  const wire = f.remote.request;
+  f.remote.request = async (method, path, body) => {
+    if (method === 'PATCH') throw Error('http_status_405');
+    const response = await wire(method, path, body);
+    if (method === 'GET') delete response.style;
+    return response;
+  };
+  await assert.rejects(f.chat.changeStyle(sid, 'guided'), /http_status_405/);
+  assert.equal((await loadDeviceHistory(f.chat, sid)).style, 'comforting');
+  await f.chat.prepare(sid, 'next', '합성민수와 발표했어요.', spans);
+  await f.chat.finalizeAndSend(sid, 'next');
 });
 
 test('보호 설정이 전송 직전에 변경되면 일기 편집과 기억 정정은 HTTP 요청을 보내지 않는다', async (t) => {

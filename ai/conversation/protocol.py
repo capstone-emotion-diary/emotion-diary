@@ -29,12 +29,23 @@ def identity_request(value):
         valid_id(value["registry_id"])
     if isinstance(value, dict) and "style" in value:
         expected.add("style")
-        # 대화 방식은 세션 생성 때 한 번 정한다. 없으면 guided다.
-        if not isinstance(value["style"], str) or value["style"] not in STYLES:
-            raise PrivacyError("invalid_conversation_style", stage="request_validation")
+        conversation_style(value["style"])
     fields(value, expected)
     valid_id(value["request_id"])
     return value
+
+
+def conversation_style(value):
+    if not isinstance(value, str) or value not in STYLES:
+        raise PrivacyError("invalid_conversation_style", stage="request_validation")
+
+
+def style_request(value):
+    fields(value, {"request_id", "expected_revision", "expected_style", "style"})
+    valid_id(value["request_id"])
+    revision(value["expected_revision"])
+    conversation_style(value["expected_style"])
+    conversation_style(value["style"])
 
 
 def close_request(value):
