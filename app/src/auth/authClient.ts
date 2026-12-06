@@ -1,6 +1,7 @@
 export type AccountUser = { id: string; email: string };
 
 const apiErrors = [
+  'demo_finished',
   'invalid_credentials_input',
   'email_already_registered',
   'invalid_credentials',
@@ -27,6 +28,8 @@ export class AuthError extends Error {
 export function authErrorText(cause: unknown): string {
   const code = cause instanceof AuthError ? cause.code : undefined;
   switch (code) {
+    case 'demo_finished':
+      return '시연 기간이 끝났어요.';
     case 'invalid_credentials_input':
       return '이메일과 비밀번호 형식을 확인해 주세요.';
     case 'email_already_registered':
@@ -117,9 +120,18 @@ export type CredentialVault = {
   clear(): Promise<void>;
 };
 
+// A temporary public demo address may be reassigned after the server shuts down.
+function requireActiveDemo() {
+  const deadline = process.env.EXPO_PUBLIC_DEMO_END_UTC;
+  if (deadline && !(Date.now() < Date.parse(deadline))) {
+    throw new AuthError('demo_finished');
+  }
+}
+
 export function createAuthClient(server: string, send: AuthFetch = fetch) {
   const origin = authOrigin(server);
   async function request(path: string, input: object) {
+    requireActiveDemo();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
@@ -324,6 +336,7 @@ export class AccountSessions {
   ) {
     const get = (rejected?: string) =>
       this.serial(async () => {
+        requireActiveDemo();
         if (!this.grant || this.identity !== identity)
           throw new AuthError('unauthorized');
         if (

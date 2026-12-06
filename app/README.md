@@ -63,3 +63,5 @@ Bedrock 시연 게이트웨이용 APK는 빌드 환경에서 `EXPO_PUBLIC_AI_ROU
 인터넷에서 모델을 받는 시연 APK에는 `EXPO_PUBLIC_MODEL_TICKETS=1`도 설정한다. 사용자가 모델 그룹의 다운로드를 누르면 앱이 계정 인증으로 `POST /api/device-models/v1/tickets`를 호출한다. 서버가 발급한 임시 티켓으로 같은 서버에서 선택한 그룹의 파일 조각을 받는다. 티켓이 만료되면 **다시 시도**를 눌러 새 티켓을 발급받고 기기에서 검증이 끝난 조각부터 이어받는다.
 
 다른 환경에서는 `--service-server`에 Spring 주소, `--server`에 AI 서버 주소를 지정합니다. Expo의 `EXPO_PUBLIC_API_URL`과 `EXPO_PUBLIC_AI_URL`은 각 주소를 재정의합니다. 여러 기기가 연결되어 있으면 `adb -s SERIAL reverse …`와 `--serial SERIAL`로 같은 기기를 선택합니다. 앱을 다시 실행한 뒤 **새 대화 시작**에서 방식을 고릅니다. 회원가입·로그인 뒤 기기에는 갱신 토큰을 OS 보안 저장소에 보관하고, 앱 재시작 시 Spring에서 새 액세스 토큰을 발급받습니다. 로그아웃하면 해당 갱신 세션을 폐기합니다. 웹은 새로고침하면 다시 로그인합니다. Android는 계정별 로컬 저장소에 개인정보 대응표와 메시지를 보관합니다.
+
+한시적으로 운영하는 APK는 `EXPO_PUBLIC_DEMO_END_UTC`에 ISO 8601 종료 시각을 지정할 수 있다. 종료 후에는 앱이 해당 주소로 새로운 로그인 정보와 인증된 요청을 보내지 않는다.
