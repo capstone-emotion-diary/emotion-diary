@@ -37,6 +37,12 @@ export type SentContent = {
   items: MaskItem[];
 };
 
+export function originalMessageText(content: SentContent): string {
+  return (content.sourceParts ?? content.parts)
+    .map((part) => (part.kind === 'mask' ? part.original : part.text))
+    .join('');
+}
+
 export type PreparedSend = {
   requestId: string;
   confirmations: Confirmation[];

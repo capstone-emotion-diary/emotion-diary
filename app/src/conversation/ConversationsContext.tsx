@@ -9,7 +9,11 @@ import {
   type ReactNode,
 } from 'react';
 
-import type { PreparedSend, SentContent } from './sendCheck';
+import {
+  originalMessageText,
+  type PreparedSend,
+  type SentContent,
+} from './sendCheck';
 import { localId, type LocalConversation, type LocalMessage } from './local';
 import { failureText, type TurnRecovery } from './turnRecovery';
 import { Platform } from 'react-native';
@@ -196,9 +200,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       const message: LocalMessage = {
         id: localId('message'),
         from: 'user',
-        text: sentContent.parts
-          .map((p) => (p.kind === 'mask' ? p.sent : p.text))
-          .join(''),
+        text: originalMessageText(sentContent),
         sentContent,
       };
       update(id, (c) => ({
@@ -252,9 +254,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
         if (!saved && local?.requestId !== requestId) return;
         const original = saved
           ? await client.discardRejected(id, requestId)
-          : (local!.sentContent.sourceParts ?? local!.sentContent.parts)
-              .map((p) => (p.kind === 'text' ? p.text : p.original))
-              .join('');
+          : originalMessageText(local!.sentContent);
         pending.current.delete(id);
         update(id, (c) => ({
           ...c,
@@ -286,9 +286,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       const user: LocalMessage = {
         id: turn.requestId,
         from: 'user',
-        text: turn.sentContent.parts
-          .map((p) => (p.kind === 'mask' ? p.label : p.text))
-          .join(''),
+        text: originalMessageText(turn.sentContent),
       };
       update(id, (c) => ({
         ...c,

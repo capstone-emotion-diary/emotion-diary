@@ -12,7 +12,7 @@ type MaskTapProps = {
   original: string;
 };
 
-const VIEWS = ['cover', 'sent', 'original'] as const;
+const VIEWS = ['sent', 'original', 'cover'] as const;
 const HINTS = {
   cover: '가린 표시',
   sent: '전송용 표현',
@@ -20,7 +20,7 @@ const HINTS = {
 } as const;
 
 // Figma MaskTap 컴포넌트: 보낸 문장 속 가린 부분.
-// 누를 때마다 가린 표시(사람 A) → 서버에 보낸 값([PERSON_001]) → 원문 → 다시 가린 표시.
+// 누를 때마다 서버에 보낸 값([PERSON_001]) → 원문 → 가린 표시(사람 A).
 export function MaskTap({ label, type, sent, original }: MaskTapProps) {
   const [view, setView] = useState(0);
   const palette = maskColors[type];

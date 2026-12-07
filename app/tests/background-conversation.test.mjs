@@ -403,10 +403,9 @@ test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 
         (await chat.deviceOutbox(sid))[0].finalized.payload.masked_text,
         expected,
       );
-      assert.deepEqual(
-        (await loadDeviceHistory(chat, sid)).messages[0].sentContent,
-        receipt.sentContent,
-      );
+      const [bubble] = (await loadDeviceHistory(chat, sid)).messages;
+      assert.equal(bubble.text, raw);
+      assert.deepEqual(bubble.sentContent, receipt.sentContent);
     });
 });
 
