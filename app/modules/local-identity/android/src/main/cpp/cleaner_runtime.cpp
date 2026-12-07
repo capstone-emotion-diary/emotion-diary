@@ -115,6 +115,13 @@ Java_expo_modules_localidentity_CleanerRuntime_load(JNIEnv * env, jobject, jstri
         const std::string adapter_file(a); env->ReleaseStringUTFChars(adapter_path, a);
         auto params = llama_model_default_params();
         cleaner_device.select(params);
+#if defined(LOCAL_IDENTITY_VULKAN) && defined(__x86_64__)
+        // Streaming the weights avoids paging the large mmap through gfxstream
+        // on memory-constrained Android emulators.
+        char emulator[PROP_VALUE_MAX] = {};
+        if (cleaner_device.devices[0] && __system_property_get("ro.kernel.qemu", emulator) > 0 &&
+            std::strcmp(emulator, "1") == 0) params.load_mode = LLAMA_LOAD_MODE_NONE;
+#endif
         __android_log_print(ANDROID_LOG_INFO, log_tag, "loading backend=%s",
             cleaner_device.fallback ? cleaner_device.fallback : ggml_backend_dev_name(cleaner_device.devices[0]));
         params.progress_callback = [](float, void *) { return !abort_cleaner(nullptr); };
