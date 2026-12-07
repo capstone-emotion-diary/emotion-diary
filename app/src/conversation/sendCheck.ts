@@ -15,7 +15,6 @@ export type MaskedPart =
       // 서버에 보낸 값. 예: "[PERSON_001]", 민감정보는 바꾼 표현 그대로
       sent: string;
       original: string;
-      sensitiveMode?: 'mask' | 'meaning' | 'notify';
     }
   // 모델이 놓친 것 같은 후보(아직 가리지 않음)
   | { kind: 'suggestion'; id: string; text: string };
@@ -25,16 +24,15 @@ export type MaskItem = {
   id: string;
   label: string;
   type: MaskType;
-  // 원문과 덧붙임. 예: "김수정 (수정이 · 걔)", "우울증 · 뜻만 남김"
+  // 원문과 덧붙임. 예: "김수정 (수정이 · 걔)"
   detail: string;
-  // 03 오른쪽 작은 글. 예: "폰에만", "직접 가림", "뜻만 남김"
+  // 03 오른쪽 작은 글. 예: "폰에만", "직접 가림"
   note?: string;
 };
 
 export type SentContent = {
   // Local pre-Cleaner parts for verifying the approved payload and restoring an editable draft.
   sourceParts?: Exclude<MaskedPart, { kind: 'suggestion' }>[];
-  policyKey?: string;
   parts: Exclude<MaskedPart, { kind: 'suggestion' }>[];
   items: MaskItem[];
 };
@@ -75,17 +73,7 @@ export function sameChoice(a: WhoChoice | undefined, b: WhoChoice): boolean {
   return a.kind !== 'existing' || a.entityId === (b as typeof a).entityId;
 }
 
-// 02-2에서 고르는 가림 종류. 민감정보는 범주를 함께 고른다.
-export const SENSITIVE_CATEGORIES = [
-  '건강',
-  '종교·신념',
-  '정치 성향',
-  '그 밖의 민감정보',
-] as const;
-export type SensitiveCategory = (typeof SENSITIVE_CATEGORIES)[number];
-export type MaskPick =
-  | { type: Exclude<MaskType, 'SENSITIVE'> }
-  | { type: 'SENSITIVE'; category: SensitiveCategory };
+export type MaskPick = { type: Exclude<MaskType, 'SENSITIVE'> };
 
 // 따옴표로 감싼 말 뒤 조사: quoted('수정이', '은', '는') → "‘수정이’는"
 export function quoted(word: string, afterFinal: string, afterVowel: string) {

@@ -19,11 +19,6 @@ import {
 import { exportNames } from '../modules/local-identity/recovery.ts';
 import { storage, pipeline } from './support/background.mjs';
 import {
-  reviewSensitive,
-  DEFAULT_SENSITIVE,
-  policyKey,
-} from '../src/settings/sensitivePolicy.ts';
-import {
   reviewDiaryEdit,
   startDiaryEditDispatch,
 } from '../src/diary/reviewDiaryEdit.ts';
@@ -243,20 +238,44 @@ test('restored uncertain generation exposes only the matching confirmed attempt 
   assert.equal(attempt, 3);
   assert.equal(f.remote.replies, 1);
 });
-test('민감정보 확인을 마친 전송은 앱 재시작 후에도 같은 요청·본문·검토 설정을 사용한다', async (t) => {
+test('이전 앱의 고정 가림 전송은 재시작 후에도 같은 요청과 승인한 본문을 사용한다', async (t) => {
   const f = setup(t, async () => spans);
   const sid = await f.chat.create('start', 'comforting');
   const raw = '합성민수와 우울증 약, 범죄경력, 불교를 언급했다.';
   const prepared = await f.chat.prepare(sid, 'initial', raw);
-  const settings = { ...DEFAULT_SENSITIVE, religion: 'notify' };
-  const protectedReview = reviewSensitive(
-    reviewFromSpans(raw, prepared.spans).content,
-    settings,
-  );
+  const [person] = reviewFromSpans(raw, prepared.spans).content.parts;
+  const savedPolicy = 'sensitive-v1/meaning/notify/meaning/mask';
   const review = await applyReview(
     f.chat,
     prepared,
-    protectedReview.content,
+    {
+      policyKey: savedPolicy,
+      parts: [
+        person,
+        { kind: 'text', text: '와 ' },
+        {
+          kind: 'mask',
+          id: 'health',
+          type: 'SENSITIVE',
+          label: '약',
+          original: '우울증 약',
+          sent: '약',
+          sensitiveMode: 'meaning',
+        },
+        { kind: 'text', text: ', ' },
+        {
+          kind: 'mask',
+          id: 'other',
+          type: 'SENSITIVE',
+          label: '[민감정보]',
+          original: '범죄경력',
+          sent: '[민감정보]',
+          sensitiveMode: 'mask',
+        },
+        { kind: 'text', text: ', 불교를 언급했다.' },
+      ],
+      items: [],
+    },
     () => 'fixed',
   );
   const receipt = await finalizeReview(f.chat, review, []);
@@ -294,114 +313,101 @@ test('민감정보 확인을 마친 전송은 앱 재시작 후에도 같은 요
   );
   const history = await loadDeviceHistory(chat, sid);
   assert.deepEqual(history.messages[0].sentContent, receipt.sentContent);
-  assert.equal(history.messages[0].sentContent.policyKey, policyKey(settings));
+  assert.equal(history.messages[0].sentContent.policyKey, savedPolicy);
   assert.equal(f.remote.replies, 1);
 });
 
 test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 후 재전송에 유지한다', async (t) => {
-  for (const [health, fixed] of [
-    ['meaning', '진료 기관'],
-    ['mask', '[민감정보]'],
-    ['notify', '정신건강의학과'],
-  ]) {
-    for (const enabled of [false, true])
-      await t.test(health + '/' + enabled, async (t) => {
-        const calls = [];
-        const model = createLocalGeneralizer({
-          identity: 'scripted-v13-v22',
-          classify: async (text) => {
-            calls.push(text);
-            return { score: 0.5, truncated: false };
-          },
-          clean: async (text) => {
-            calls.push(text);
-            return text.replace('팀에서 유일하게 야간 당직', '당직');
-          },
-        });
-        const f = setup(
-          t,
-          async (text) => (text.startsWith('합성민수') ? spans : []),
-          {},
-          model,
-        );
-        const sid = await f.chat.create('start');
-        const raw =
-          '합성민수와 정신건강의학과에 다녀온 뒤 팀에서 유일하게 야간 당직을 선 내가 발표를 맡아 긴장했다.';
-        const initial = await f.chat.prepareTurn(sid, 'initial', raw);
-        const review = reviewSensitive(
-          reviewFromSpans(raw, initial.spans).content,
-          { ...DEFAULT_SENSITIVE, health },
-        );
-        const turn = await applyReview(
-          f.chat,
-          initial,
-          review.content,
-          () => 'edited',
-        );
-        const receipt = await finalizeReview(
-          f.chat,
-          turn,
+  for (const enabled of [false, true])
+    await t.test(String(enabled), async (t) => {
+      const calls = [];
+      const model = createLocalGeneralizer({
+        identity: 'scripted-v13-v22',
+        classify: async (text) => {
+          calls.push(text);
+          return { score: 0.5, truncated: false };
+        },
+        clean: async (text) => {
+          calls.push(text);
+          return text
+            .replace('정신건강의학과', '진료 기관')
+            .replace('팀에서 유일하게 야간 당직', '당직');
+        },
+      });
+      const f = setup(
+        t,
+        async (text) => (text.startsWith('합성민수') ? spans : []),
+        {},
+        model,
+      );
+      const sid = await f.chat.create('start');
+      const raw =
+        '합성민수와 정신건강의학과에 다녀온 뒤 팀에서 유일하게 야간 당직을 선 내가 발표를 맡아 긴장했다.';
+      const initial = await f.chat.prepareTurn(sid, 'initial', raw);
+      const turn = await applyReview(
+        f.chat,
+        initial,
+        reviewFromSpans(raw, initial.spans).content,
+        () => 'edited',
+      );
+      const receipt = await finalizeReview(
+        f.chat,
+        turn,
+        [],
+        true,
+        enabled ? f.chat.generalizeTurn.bind(f.chat) : undefined,
+      );
+      const expected =
+        '[PERSON_001]와 ' +
+        (enabled ? '진료 기관' : '정신건강의학과') +
+        '에 다녀온 뒤 ' +
+        (enabled ? '' : '팀에서 유일하게 야간 ') +
+        '당직을 선 내가 발표를 맡아 긴장했다.';
+      assert.equal(sentText(receipt.sentContent.parts), expected);
+      assert.deepEqual(await f.chat.deviceOutbox(sid), []);
+      assert.deepEqual((await f.storage.read('user-a')).state.entities, []);
+      assert.equal(calls.length, enabled ? 2 : 0);
+      for (const text of calls) {
+        assert.doesNotMatch(text, /합성민수/);
+        assert.match(text, /\[PERSON_001\]/);
+        assert.match(text, /정신건강의학과/);
+      }
+      const request = f.remote.request;
+      f.remote.request = async (...args) => {
+        const result = await request(...args);
+        if (args[1].endsWith('/turns')) throw Error('lost');
+        return result;
+      };
+      await assert.rejects(
+        f.chat.finalizeAndSend(
+          sid,
+          receipt.requestId,
           [],
           true,
-          enabled ? f.chat.generalizeTurn.bind(f.chat) : undefined,
-        );
-        const expected =
-          '[PERSON_001]와 ' +
-          fixed +
-          '에 다녀온 뒤 ' +
-          (enabled ? '' : '팀에서 유일하게 야간 ') +
-          '당직을 선 내가 발표를 맡아 긴장했다.';
-        assert.equal(sentText(receipt.sentContent.parts), expected);
-        assert.deepEqual(await f.chat.deviceOutbox(sid), []);
-        assert.deepEqual((await f.storage.read('user-a')).state.entities, []);
-        assert.equal(calls.length, enabled ? 2 : 0);
-        for (const text of calls) {
-          assert.doesNotMatch(
-            text,
-            /합성민수|정신건강의학과|진료 기관|민감정보/,
-          );
-          assert.match(text, /\[PERSON_001\]/);
-        }
-        const request = f.remote.request;
-        f.remote.request = async (...args) => {
-          const result = await request(...args);
-          if (args[1].endsWith('/turns')) throw Error('lost');
-          return result;
-        };
-        await assert.rejects(
-          f.chat.finalizeAndSend(
-            sid,
-            receipt.requestId,
-            [],
-            true,
-            receipt.sentContent,
-          ),
-          /lost/,
-        );
-        const { chat } = f.reopen();
-        f.remote.request = request;
-        await chat.send(sid, receipt.requestId);
-        const wires = f.remote.wires.filter(
-          (w) => w?.message?.request_id === receipt.requestId,
-        );
-        assert.equal(wires.length, 2);
-        assert.deepEqual(wires[0], wires[1]);
-        assert.equal(wires[0].message.masked_text, expected);
-        assert.doesNotMatch(
-          JSON.stringify(wires),
-          /sourceParts|KEEP_|합성민수/,
-        );
-        assert.equal(calls.length, enabled ? 2 : 0);
-        assert.equal(
-          (await chat.deviceOutbox(sid))[0].finalized.payload.masked_text,
-          expected,
-        );
-        assert.deepEqual(
-          (await loadDeviceHistory(chat, sid)).messages[0].sentContent,
           receipt.sentContent,
-        );
-      });
-  }
+        ),
+        /lost/,
+      );
+      const { chat } = f.reopen();
+      f.remote.request = request;
+      await chat.send(sid, receipt.requestId);
+      const wires = f.remote.wires.filter(
+        (w) => w?.message?.request_id === receipt.requestId,
+      );
+      assert.equal(wires.length, 2);
+      assert.deepEqual(wires[0], wires[1]);
+      assert.equal(wires[0].message.masked_text, expected);
+      assert.doesNotMatch(JSON.stringify(wires), /sourceParts|KEEP_|합성민수/);
+      assert.equal(calls.length, enabled ? 2 : 0);
+      assert.equal(
+        (await chat.deviceOutbox(sid))[0].finalized.payload.masked_text,
+        expected,
+      );
+      assert.deepEqual(
+        (await loadDeviceHistory(chat, sid)).messages[0].sentContent,
+        receipt.sentContent,
+      );
+    });
 });
 
 test('분류 통과와 Cleaner 오류를 구분하고 실패한 미리보기는 전송하지 않는다', async (t) => {
@@ -417,24 +423,17 @@ test('분류 통과와 Cleaner 오류를 구분하고 실패한 미리보기는 
   });
   const f = setup(t, async () => [], {}, model);
   const sid = await f.chat.create('start');
-  const raw = '정신건강의학과에 다녀왔다.';
+  const raw = '[참고] 정신건강의학과에 다녀왔다.';
   const initial = await f.chat.prepareTurn(sid, 'initial', raw);
-  const review = reviewSensitive(
-    reviewFromSpans(raw, initial.spans).content,
-    DEFAULT_SENSITIVE,
-  );
   const turn = await applyReview(
     f.chat,
     initial,
-    review.content,
+    reviewFromSpans(raw, initial.spans).content,
     () => 'edited',
   );
   const preview = () =>
     finalizeReview(f.chat, turn, [], true, f.chat.generalizeTurn.bind(f.chat));
-  assert.equal(
-    sentText((await preview()).sentContent.parts),
-    '진료 기관에 다녀왔다.',
-  );
+  assert.equal(sentText((await preview()).sentContent.parts), raw);
   assert.equal(clean, 0);
   score = 0.5;
   await assert.rejects(preview(), /generalization_token_mismatch/);
@@ -1030,77 +1029,56 @@ test('diary edits review ambiguous entities, explicit false positives and cancel
   assert.equal(remote.wires.length, 1);
 });
 
-test('일기 본문은 민감표현과 이름을 한 번에 검토하고 취소·설정 변경 후에는 새 방식으로 다시 확인한다', async (t) => {
-  const f = setup(t, async () => spans),
-    sid = await f.chat.create('start');
+test('일기 수정은 이름 보호 뒤 같은 문장 추상화를 적용하고 검토 취소와 설정 변경을 처리한다', async (t) => {
+  const model = createLocalGeneralizer({
+    identity: 'diary-edit',
+    classify: async () => ({ score: 1, truncated: false }),
+    clean: async (text) => text.replace('우울증 약', '약'),
+  });
+  const f = setup(
+    t,
+    async (text) => (text.startsWith('합성민수') ? spans : []),
+    {},
+    model,
+  );
+  const sid = await f.chat.create('start');
   const raw = '합성민수와 우울증 약 이야기를 했다.';
-  const settings = { ...DEFAULT_SENSITIVE, health: 'notify' };
-  let active = settings,
-    confirmations = 0;
-  const guarded = () => {
-    if (policyKey(settings) !== policyKey(active))
-      throw Error('privacy_settings_changed');
+  let enabled = true;
+  const guard = () => {
+    if (!enabled) throw Error('privacy_settings_changed');
   };
-  await assert.rejects(
+  const review = (id, accept) =>
     reviewDiaryEdit(
       f.chat,
       sid,
-      'cancel',
+      id,
       raw,
-      async (content) => {
-        confirmations++;
-        assert.equal(content.parts.filter((p) => p.kind === 'mask').length, 2);
-        assert.ok(content.parts.some((p) => p.sensitiveMode === 'notify'));
-        throw Error('diary_edit_cancelled');
-      },
-      () => assert.fail('취소된 수정'),
-      () => 'unused',
-      settings,
-      guarded,
-    ),
+      accept,
+      () => assert.fail('동명이인 없음'),
+      () => id + '-review',
+      f.chat.generalizeTurn.bind(f.chat),
+      guard,
+    );
+  await assert.rejects(
+    review('cancel', async (content) => {
+      assert.equal(content.parts.filter((p) => p.kind === 'mask').length, 1);
+      throw Error('diary_edit_cancelled');
+    }),
     /diary_edit_cancelled/,
   );
-  assert.equal(f.remote.wires.length, 1);
   await assert.rejects(
-    reviewDiaryEdit(
-      f.chat,
-      sid,
-      'changed',
-      raw,
-      async (c) => {
-        active = { ...settings, health: 'mask' };
-        return c;
-      },
-      () => assert.fail('변경된 설정'),
-      () => 'unused2',
-      settings,
-      guarded,
-    ),
+    review('changed', async (content) => {
+      enabled = false;
+      return content;
+    }),
     /privacy_settings_changed/,
   );
-  const saved = await reviewDiaryEdit(
-    f.chat,
-    sid,
-    'retry',
-    raw,
-    async (c) => {
-      confirmations++;
-      assert.ok(
-        c.parts.some((p) => p.kind === 'mask' && p.sent === '[민감정보]'),
-      );
-      return c;
-    },
-    () => assert.fail('동명이인 없음'),
-    () => 'retry-protected',
-    active,
+  enabled = true;
+  const saved = await review('retry', async (content) => content);
+  assert.equal(
+    sentText(saved.sentContent.parts),
+    '[PERSON_001]와 약 이야기를 했다.',
   );
-  assert.equal(confirmations, 2);
-  assert.equal(saved.sentContent.policyKey, policyKey(active));
-  const { state } = await f.read();
-  const payload = state.requests.find(
-    (r) => r.prepared.requestId === saved.requestId,
-  ).finalized.payload;
-  assert.equal(payload.masked_text, '[PERSON_001]와 [민감정보] 이야기를 했다.');
   assert.equal(f.remote.wires.length, 1);
 });
 
@@ -1951,35 +1929,55 @@ test('보호 설정이 전송 직전에 변경되면 일기 편집과 기억 정
 });
 
 test('일기 최종 가림과 실제 전송 사이의 설정 변경은 보류하고 발송 후 응답 유실은 동일 승인으로 복구한다', async (t) => {
-  const f = setup(t, async () => []);
+  const f = setup(
+    t,
+    async () => [],
+    {},
+    createLocalGeneralizer({
+      identity: 'edit-retry',
+      classify: async () => ({ score: 1, truncated: false }),
+      clean: async (text) => text.replace('우울증 약', '약'),
+    }),
+  );
   const sid = await f.chat.create('create');
   await f.chat.prepare(sid, 'turn', '합성민수와 발표했다.', spans);
   await f.chat.finalizeAndSend(sid, 'turn');
   const draft = await f.chat.diaryGenerate(sid, 'generate');
-  let settings = { ...DEFAULT_SENSITIVE, health: 'notify' };
-  const review = async (id) => ({
-    reviewedEdit: await reviewDiaryEdit(
-      f.chat,
-      sid,
-      id,
-      '우울증 약을 먹었다.',
-      async (content) => content,
-      () => assert.fail('unexpected name'),
-      () => id + '-review',
-      settings,
-    ),
-  });
+  let enabled = false;
+  const review = async (id) => {
+    const snapshot = enabled;
+    const assertCurrent = () => {
+      if (enabled !== snapshot) throw Error('privacy_settings_changed');
+    };
+    return {
+      reviewedEdit: {
+        ...(await reviewDiaryEdit(
+          f.chat,
+          sid,
+          id,
+          '우울증 약을 먹었다.',
+          async (content) => content,
+          () => assert.fail('unexpected name'),
+          () => id + '-review',
+          snapshot ? f.chat.generalizeTurn.bind(f.chat) : undefined,
+          assertCurrent,
+        )),
+        assertCurrent,
+      },
+    };
+  };
   const submit = (attempt) =>
     f.chat.diaryEdit(
       sid,
       draft.draft_id,
       draft.draft_revision,
       attempt.reviewedEdit.requestId,
-      () => startDiaryEditDispatch(attempt, settings),
+      () => startDiaryEditDispatch(attempt),
+      attempt.reviewedEdit.sentContent,
     );
   const old = await review('old-edit');
   const before = f.remote.wires.length;
-  settings = { ...settings, health: 'mask' };
+  enabled = true;
   await assert.rejects(submit(old), /privacy_settings_changed/);
   assert.equal(f.remote.wires.length, before);
   assert.equal(old.dispatched, undefined);
@@ -1996,11 +1994,8 @@ test('일기 최종 가림과 실제 전송 사이의 설정 변경은 보류하
   };
   await assert.rejects(submit(approved), /response_lost/);
   assert.equal(approved.dispatched, true);
-  assert.equal(
-    JSON.parse(posted[0]).message.masked_text,
-    '[민감정보]을 먹었다.',
-  );
-  settings = { ...settings, health: 'notify' };
+  assert.equal(JSON.parse(posted[0]).message.masked_text, '약을 먹었다.');
+  enabled = false;
   await submit(approved);
   assert.equal(posted.length, 2);
   assert.equal(posted[0], posted[1]);

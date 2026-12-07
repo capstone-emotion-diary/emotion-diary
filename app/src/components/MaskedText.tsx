@@ -43,14 +43,14 @@ export function MaskedText({
             <Pressable
               key={part.id}
               accessibilityRole={
-                onPressMask && !part.sensitiveMode ? 'button' : undefined
+                onPressMask && part.type !== 'SENSITIVE' ? 'button' : undefined
               }
               accessibilityHint={
-                onPressMask && !part.sensitiveMode
+                onPressMask && part.type !== 'SENSITIVE'
                   ? '눌러서 가림 풀기'
                   : undefined
               }
-              disabled={!onPressMask || !!part.sensitiveMode}
+              disabled={!onPressMask || part.type === 'SENSITIVE'}
               onPress={() => onPressMask?.(part.id)}
             >
               <MaskCover label={part.label} type={part.type} />

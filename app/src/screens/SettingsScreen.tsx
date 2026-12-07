@@ -45,7 +45,7 @@ type Row = {
 
 type SettingsScreenProps = {
   onBack: () => void;
-  onSensitive: () => void;
+  onGeneralization: () => void;
   onAccount: () => void;
   // 개발 빌드에서만 넘긴다. "개발용" 구역에 화면 미리보기 줄이 생긴다.
   onDevPreview?: () => void;
@@ -54,7 +54,7 @@ type SettingsScreenProps = {
 // 08 설정
 export function SettingsScreen({
   onBack,
-  onSensitive,
+  onGeneralization,
   onAccount,
   onDevPreview,
 }: SettingsScreenProps) {
@@ -117,12 +117,16 @@ export function SettingsScreen({
               }
             : undefined,
         },
-        {
-          title: '민감정보 처리',
-          description: '건강·종교·정치 성향 등 범주별 전송 방식',
-          Icon: AlertIcon,
-          onPress: onSensitive,
-        },
+        ...(Platform.OS === 'android'
+          ? [
+              {
+                title: '문장 추상화',
+                description: '기기에서 식별 단서를 줄여 보내기',
+                Icon: AlertIcon,
+                onPress: onGeneralization,
+              },
+            ]
+          : []),
       ],
     },
     {

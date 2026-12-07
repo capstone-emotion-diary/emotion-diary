@@ -1,12 +1,15 @@
 import { useSafetyPreferences } from '../settings/SafetyPreferences';
+import { useSettings } from '../settings/SettingsContext';
 import { shouldOfferSupport } from '../conversation/safety';
 import { useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
@@ -91,6 +94,8 @@ export function ConversationScreen({
   const selected = conversation.messages.find((m) => m.id === viewingId);
   const content = selected?.sentContent;
   const { enabled: safetyEnabled } = useSafetyPreferences();
+  const { generalization, generalizationReady, setGeneralization } =
+    useSettings();
   const [dismissed, setDismissed] = useState<string>();
   const latest = [...conversation.messages]
     .reverse()
@@ -119,6 +124,20 @@ export function ConversationScreen({
         onBack={onBack}
         onSettings={onSettings}
       />
+      {Platform.OS === 'android' && !closed && onSend && (
+        <View style={styles.generalizationRow}>
+          <Text style={[typography.bodyStrong, styles.primary]}>
+            문장 추상화
+          </Text>
+          <Switch
+            accessibilityLabel="문장 추상화"
+            accessibilityHint="다음 메시지부터 적용해요"
+            value={generalization === true}
+            disabled={!generalizationReady}
+            onValueChange={setGeneralization}
+          />
+        </View>
+      )}
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -129,6 +148,10 @@ export function ConversationScreen({
           style={styles.flex}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          onLayout={() => {
+            if (Platform.OS === 'android' && Keyboard.isVisible())
+              scroll.current?.scrollToEnd({ animated: false });
+          }}
           onContentSizeChange={() => scroll.current?.scrollToEnd()}
         >
           <View style={styles.dateRow}>
@@ -538,6 +561,14 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  generalizationRow: {
+    minHeight: 48,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.bgCanvas,
   },
   content: {
     gap: 12,

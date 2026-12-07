@@ -17,8 +17,8 @@
   768토큰이며 thinking은 비활성화한다.
 - E5: ONNX Runtime Android 1.23.2 CPU, SentencePiece 0.2.1, HF Unigram ID·점수 및
   Precompiled 문자 정규화 보존, query/passage 접두사, mask mean pooling + L2.
-  >=512 토큰은 자르지 않고 거부한다. ARM 전용 파일이 없는 고정 revision에서는 범용
-  `model.onnx`를 사용하며 ARM 최적화 성능을 보장하지 않는다.
+  > =512 토큰은 자르지 않고 거부한다. ARM 전용 파일이 없는 고정 revision에서는 범용
+  > `model.onnx`를 사용하며 ARM 최적화 성능을 보장하지 않는다.
 - 입력별 GBNF로 멘션별 판정 수·후보 ID·앞선 멘션 ID·원문 인용을 제한한다.
   TypeScript에서 유형·근거·별칭 충돌·명시적 새 대상 단서·지칭의 문맥 근거를 다시 검증한다.
 - 사용자별 SQLite 메모리, 캐시, 원문 snapshot, 동일 대상 토큰 재사용, 신규 그룹당 1회 발급,
@@ -28,7 +28,7 @@
 - E5와 Qwen은 앱 내부 `files/identity-models/`에 배치하고 로딩 전에 SHA-256을 검증한다.
   NER은 APK에 포함하고 최초 사용 시 검증된 파일을 앱의 백업 제외 디렉터리에 준비한다.
   원문은 기기 밖 추론 서버로 전송하지 않는다. DB는 `noBackupFilesDir`에 저장한다.
-- Android 대화의 **민감정보 처리 → 문장 추상화**는 계정별로 저장하며 기본값은 끄기다.
+- Android 대화 상단 또는 **설정**의 **문장 추상화**는 계정별로 저장하며 기본값은 끄기다.
   켜려면 [pr34-models-v1](https://github.com/capstone-emotion-diary/emotion-diary/releases/tag/pr34-models-v1)의 Android 모델 묶음에서
   `classifier.onnx`, `classifier-tokenizer.json`, `cleaner.gguf`, `cleaner-adapter.gguf`, `cleaner-instruction.txt`를
   앱 전용 `files/generalization-models/`에 배치한다. 앱은 첫 추론 전에 `generalization-assets.json`의 해시를 검증한다.

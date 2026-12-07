@@ -25,6 +25,7 @@ type DiaryClient = Pick<
   | 'prepare'
   | 'finalize'
   | 'diaryEdit'
+  | 'generalizeTurn'
   | 'diaryConfirm'
   | 'closeDiarySession'
 >;
@@ -76,7 +77,7 @@ function diaryError(error: unknown) {
       return '대화 응답을 받은 뒤 일기를 만들어 주세요.';
     case 'privacy_settings_changed':
     case 'privacy_settings_loading':
-      return '민감정보 설정을 확인한 뒤 다시 저장해 주세요.';
+      return '문장 추상화 설정을 확인한 뒤 다시 저장해 주세요.';
     case 'diary_empty':
       return '일기 내용을 한 줄 이상 적어 주세요.';
     case 'diary_saved_close_failed':
@@ -200,11 +201,7 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
             ].includes(errorCode(cause))
           )
             setStaleDraftId(key.slice('confirm:'.length));
-          if (
-            !['sensitive_edit_cancelled', 'diary_edit_cancelled'].includes(
-              errorCode(cause),
-            )
-          )
+          if (errorCode(cause) !== 'diary_edit_cancelled')
             setError(diaryError(cause));
           throw cause;
         })
@@ -358,6 +355,7 @@ export function DiaryWorkflowProvider({ children }: { children: ReactNode }) {
                 response.draft_revision,
                 attempt.reviewedEdit.requestId,
                 () => beginDispatch(reviewedAttempt),
+                attempt.reviewedEdit.sentContent,
               );
             } catch (cause) {
               if (

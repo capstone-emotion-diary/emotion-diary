@@ -20,8 +20,18 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ActivityIndicator, Platform, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  ActivityIndicator,
+  Dimensions,
+  Keyboard,
+  Platform,
+  Text,
+  View,
+} from 'react-native';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../auth/AuthContext';
 import { SignupScreen } from '../screens/SignupScreen';
@@ -45,7 +55,7 @@ import { DiaryHomeScreen } from '../screens/DiaryHomeScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { DevicePeople } from '../people/DevicePeople';
-import { SensitiveInfoScreen } from '../screens/SensitiveInfoScreen';
+import { GeneralizationScreen } from '../screens/GeneralizationScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { sampleConversations, sampleDiaries } from '../dev/samples';
 import type { LocalConversation } from '../conversation/local';
@@ -55,7 +65,7 @@ import type { DiaryEntry } from '../diary/types';
 import { colors, typography } from '../theme/tokens';
 
 // 화면 구조
-// Root(스택): 온보딩 → 로그인 → Main(탭) · 설정 · 민감정보 처리
+// Root(스택): 온보딩 → 로그인 → Main(탭) · 설정 · 문장 추상화
 // Main(탭): 대화(스택: 10 대화 목록 → 01 대화)
 //          · 일기(스택: 04 모아보기·04-1 달력 → 05 일기) · 인물(07 인물 목록)
 export type ChatsStackParamList = {
@@ -82,7 +92,7 @@ export type RootStackParamList = {
   Account: undefined;
   Main: NavigatorScreenParams<MainTabParamList>;
   Settings: undefined;
-  SensitiveInfo: undefined;
+  Generalization: undefined;
   // 개발 빌드 전용 화면
   DevPreview: undefined;
   DevScene: { scene: DevScene };
@@ -130,7 +140,10 @@ export function RootNavigator() {
             <Root.Screen name="Main" component={MainTabs} />
             <Root.Screen name="Settings" component={SettingsRoute} />
             <Root.Screen name="Account" component={AccountRoute} />
-            <Root.Screen name="SensitiveInfo" component={SensitiveInfoRoute} />
+            <Root.Screen
+              name="Generalization"
+              component={GeneralizationRoute}
+            />
             {__DEV__ && (
               <>
                 <Root.Screen name="DevPreview" component={DevPreviewRoute} />
@@ -191,7 +204,7 @@ function SettingsRoute({ navigation }: RootProps<'Settings'>) {
   return (
     <SettingsScreen
       onBack={() => navigation.goBack()}
-      onSensitive={() => navigation.navigate('SensitiveInfo')}
+      onGeneralization={() => navigation.navigate('Generalization')}
       onAccount={() => navigation.navigate('Account')}
       onDevPreview={
         __DEV__ ? () => navigation.navigate('DevPreview') : undefined
@@ -219,25 +232,71 @@ function DevSceneRoute({ navigation, route }: RootProps<'DevScene'>) {
   );
 }
 
-function SensitiveInfoRoute({ navigation }: RootProps<'SensitiveInfo'>) {
-  return <SensitiveInfoScreen onBack={() => navigation.goBack()} />;
+function GeneralizationRoute({ navigation }: RootProps<'Generalization'>) {
+  return <GeneralizationScreen onBack={() => navigation.goBack()} />;
 }
 
 function MainTabs({ navigation }: RootProps<'Main'>) {
   const openSettings = () => navigation.navigate('Settings');
+  const frame = useRef<View>(null);
+  const [frameBottom, setFrameBottom] = useState(0);
+  const [keyboard, setKeyboard] = useState(() =>
+    Platform.OS === 'android' ? Keyboard.metrics() : undefined,
+  );
+  const insets = useSafeAreaInsets();
+  const measureFrame = useCallback(() => {
+    frame.current?.measureInWindow((_x, y, _width, height) => {
+      setFrameBottom(y + height);
+    });
+  }, []);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const shown = Keyboard.addListener('keyboardDidShow', (event) => {
+      setKeyboard(event.endCoordinates);
+      measureFrame();
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () =>
+      setKeyboard(undefined),
+    );
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, [measureFrame]);
+
+  // edge-to-edge 기기에서는 창 전체가 자판 뒤에 남을 수 있다. adjustResize로
+  // 이미 줄어든 창에는 여백을 중복으로 더하지 않는다.
+  const keyboardTop =
+    keyboard &&
+    Math.min(
+      keyboard.screenY,
+      Dimensions.get('screen').height - insets.bottom - keyboard.height,
+    );
+  const keyboardOpen = !!keyboard && keyboard.height > 0;
+  const overlap =
+    keyboardOpen && keyboardTop !== undefined
+      ? Math.max(0, frameBottom - keyboardTop)
+      : 0;
   return (
     <DiaryWorkflowProvider>
       <DiaryArchiveProvider>
-        <Tabs.Navigator
-          tabBar={(props) => <BottomNav {...props} />}
-          screenOptions={{ ...noHeader, tabBarHideOnKeyboard: true }}
+        <View
+          ref={frame}
+          collapsable={false}
+          onLayout={Platform.OS === 'android' ? measureFrame : undefined}
+          style={{ flex: 1, paddingBottom: overlap }}
         >
-          <Tabs.Screen name="ChatsTab" component={ChatsStack} />
-          <Tabs.Screen name="DiariesTab" component={DiariesStack} />
-          <Tabs.Screen name="PeopleTab">
-            {() => <DevicePeople onSettings={openSettings} />}
-          </Tabs.Screen>
-        </Tabs.Navigator>
+          <Tabs.Navigator
+            tabBar={(props) => (keyboardOpen ? null : <BottomNav {...props} />)}
+            screenOptions={noHeader}
+          >
+            <Tabs.Screen name="ChatsTab" component={ChatsStack} />
+            <Tabs.Screen name="DiariesTab" component={DiariesStack} />
+            <Tabs.Screen name="PeopleTab">
+              {() => <DevicePeople onSettings={openSettings} />}
+            </Tabs.Screen>
+          </Tabs.Navigator>
+        </View>
       </DiaryArchiveProvider>
     </DiaryWorkflowProvider>
   );

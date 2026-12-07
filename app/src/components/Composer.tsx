@@ -16,11 +16,6 @@ import type {
   Confirmation,
   Prepared,
 } from '../../modules/local-identity';
-import {
-  policyKey,
-  reviewSensitive,
-  type SensitiveSettings,
-} from '../settings/sensitivePolicy';
 import { useSettings } from '../settings/SettingsContext';
 import {
   prepareSendReview,
@@ -73,8 +68,7 @@ export type ComposerProps = {
 );
 
 type Draft = SendReview & {
-  policy?: SensitiveSettings;
-  generalize?: boolean;
+  generalize: boolean;
   local?: { client: BackgroundConversation; prepared: Prepared };
 };
 type IdentityReview = {
@@ -89,25 +83,19 @@ export function Composer(props: ComposerProps) {
   const [text, setText] = useState(props.initialText ?? '');
   const length = Array.from(text).length;
   const { openConversation } = useAuth();
-  const { reviewMode, sensitive, sensitiveReady, generalization } =
-    useSettings();
+  const { reviewMode, generalizationReady, generalization } = useSettings();
   const generalizationEnabled =
-    Platform.OS === 'android' ? generalization : false;
+    Platform.OS === 'android'
+      ? generalizationReady
+        ? generalization
+        : null
+      : false;
   const latestMode = useRef(generalizationEnabled);
-  const ready = useRef(sensitiveReady);
-  const latestPolicy = useRef(sensitive);
   useLayoutEffect(() => {
-    latestPolicy.current = sensitive;
     latestMode.current = generalizationEnabled;
-    ready.current = sensitiveReady;
-  }, [sensitive, sensitiveReady, generalizationEnabled]);
-  function checkPolicy(draft: Draft) {
-    if (
-      !ready.current ||
-      draft.generalize !== latestMode.current ||
-      (draft.policy &&
-        policyKey(draft.policy) !== policyKey(latestPolicy.current))
-    )
+  }, [generalizationEnabled]);
+  function checkGeneralization(draft: Draft) {
+    if (draft.generalize !== latestMode.current)
       throw new Error('privacy_settings_changed');
   }
   const [finalReview, setFinalReview] = useState<{
@@ -137,7 +125,6 @@ export function Composer(props: ComposerProps) {
   const canSend =
     !disabled &&
     reviewMode !== null &&
-    sensitiveReady &&
     !preparing &&
     generalizationEnabled !== null &&
     !finalReview &&
@@ -185,7 +172,7 @@ export function Composer(props: ComposerProps) {
     active: () => boolean,
   ) {
     if (!active() || !draft.local || !props.onSend) return;
-    checkPolicy(draft);
+    checkGeneralization(draft);
     const who = pendingIdentity(turn, confirmations);
     if (who) {
       setReview(draft);
@@ -204,11 +191,11 @@ export function Composer(props: ComposerProps) {
         : undefined,
     );
     if (!active()) return;
-    checkPolicy(draft);
+    checkGeneralization(draft);
     const masked = sentText(message.sentContent.parts);
     assertMaskedLength(masked, await draft.local.client.maskedMessageLimit());
     if (!active()) return;
-    checkPolicy(draft);
+    checkGeneralization(draft);
     closeReview();
     setFinalReview({ draft, message });
   }
@@ -217,14 +204,7 @@ export function Composer(props: ComposerProps) {
     content: SentContent,
     active: () => boolean,
   ) {
-    checkPolicy(draft);
-    const checked = reviewSensitive(content, latestPolicy.current);
-    if (checked.found) {
-      setIdentity(undefined);
-      setReview({ ...draft, content: checked.content });
-      return;
-    }
-    content = checked.content;
+    checkGeneralization(draft);
     if (props.onPreviewSend) {
       assertMaskedLength(
         content.parts
@@ -249,9 +229,10 @@ export function Composer(props: ComposerProps) {
     if (!canSend) return;
     Keyboard.dismiss();
     void run(async (active) => {
+      const generalize = generalizationEnabled === true;
       let draft: Draft;
       if (props.onPreviewSend) {
-        draft = await prepareSendReview(text);
+        draft = { ...(await prepareSendReview(text)), generalize };
       } else {
         const client = await openConversation();
         if (!active()) return;
@@ -262,22 +243,16 @@ export function Composer(props: ComposerProps) {
         );
         draft = {
           ...reviewFromSpans(text, prepared.spans),
+          generalize,
           local: { prepared, client },
         };
       }
       if (!active()) return;
-      const protectedDraft = reviewSensitive(draft.content, sensitive);
-      draft = {
-        ...draft,
-        content: protectedDraft.content,
-        policy: sensitive,
-        generalize: generalizationEnabled === true,
-      };
+      checkGeneralization(draft);
       const unresolved = draft.local
         ? Boolean(blockingIdentity(draft.local.prepared))
         : draft.needsReview;
-      if (reviewMode === 'always' || unresolved || protectedDraft.found)
-        setReview(draft);
+      if (reviewMode === 'always' || unresolved) setReview(draft);
       else await confirm(draft, draft.content, active);
     });
   }
@@ -359,7 +334,6 @@ export function Composer(props: ComposerProps) {
           confirmLabel={props.onSend ? '전송문 확인' : undefined}
           initialParts={review.content.parts}
           initialItems={review.content.items}
-          sensitiveSettings={review.policy}
           detectionFailed={review.detectionFailed}
           onCancel={cancelReview}
           onConfirm={(content) =>
@@ -380,7 +354,7 @@ export function Composer(props: ComposerProps) {
             disabled={preparing || disabled}
             onPress={() =>
               void run(async () => {
-                checkPolicy(finalReview.draft);
+                checkGeneralization(finalReview.draft);
                 closeReview();
                 setText('');
                 await props.onSend?.(finalReview.message);

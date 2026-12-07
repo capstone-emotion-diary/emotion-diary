@@ -1,10 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import {
-  quoted,
-  SENSITIVE_CATEGORIES,
-  type MaskPick,
-} from '../conversation/sendCheck';
+import { quoted, type MaskPick } from '../conversation/sendCheck';
 import { keepAll } from '../theme/text';
 import { colors, radius, typography } from '../theme/tokens';
 import { Button } from './Button';
@@ -26,7 +22,7 @@ const TYPES = [
 ] as const;
 
 // 02-2 직접 가리기 · 종류 선택. 02-1 시트 위에 가운데 대화상자로 뜬다.
-// 지금 마스킹 모듈이 저장하는 종류는 사람·기관·전화·이메일뿐이다(주소·민감정보는 화면만).
+// 지금 마스킹 모듈이 저장하는 종류는 사람·기관·전화·이메일뿐이다(주소는 고정 표현으로 바꾼다).
 export function MaskTypePicker({ word, onPick, onSkip }: MaskTypePickerProps) {
   return (
     <Modal
@@ -69,27 +65,6 @@ export function MaskTypePicker({ word, onPick, onSkip }: MaskTypePickerProps) {
             <Text style={[typography.caption, styles.tertiary, keepAll]}>
               사람으로 고르면 선택한 부분에 사람 표시가 생겨요.
             </Text>
-            <View style={styles.sensitive}>
-              <Text style={[typography.captionStrong, styles.secondary]}>
-                민감정보 · 뜻은 남기고 표현만 바꿔요
-              </Text>
-              <View style={styles.chips}>
-                {SENSITIVE_CATEGORIES.map((category) => (
-                  <Pressable
-                    key={category}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${category}(으)로 바꾸기`}
-                    onPress={() => onPick({ type: 'SENSITIVE', category })}
-                  >
-                    <MaskCover label={category} type="SENSITIVE" />
-                  </Pressable>
-                ))}
-              </View>
-              <Text style={[typography.caption, styles.tertiary, keepAll]}>
-                예: &quot;우울증&quot; → &quot;건강 문제&quot;. 처리 방식은
-                08-1에서 바꿀 수 있어요.
-              </Text>
-            </View>
             <Button
               fullWidth
               variant="ghost"
@@ -126,9 +101,6 @@ const styles = StyleSheet.create({
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
-  },
-  sensitive: {
     gap: 6,
   },
   primary: {

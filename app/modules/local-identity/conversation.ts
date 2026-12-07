@@ -921,6 +921,24 @@ export class BackgroundConversation {
     return this.restoreText(text, bindings, allowed);
   }
 
+  private async generalizeField(sid: string, message: Payload) {
+    return this.generalizeTurn(sid, message, {
+      parts: [{ kind: 'text', text: message.masked_text }],
+      items: [],
+    });
+  }
+
+  async prepareMemoryCorrection(
+    sid: string,
+    requestId: string,
+    text: string,
+    generalize: boolean,
+  ) {
+    await this.prepare(sid, requestId, text);
+    const message = await this.finalize(sid, requestId);
+    return generalize ? this.generalizeField(sid, message) : undefined;
+  }
+
   async correctMemory(
     sid: string,
     sourceId: string,
@@ -929,8 +947,7 @@ export class BackgroundConversation {
     text: string,
     beforeDispatch?: () => void,
   ) {
-    await this.prepare(sid, requestId, text);
-    await this.finalize(sid, requestId);
+    await this.prepareMemoryCorrection(sid, requestId, text, false);
     return this.amendMemory(
       sid,
       sourceId,
@@ -948,11 +965,12 @@ export class BackgroundConversation {
     expectedMemoryRevision = 0,
     remove = false,
     beforeDispatch?: () => void,
+    review?: SentContent,
   ) {
     id(sourceRequestId);
     id(requestId);
     revision(expectedMemoryRevision);
-    const message = await this.change((state) => {
+    const message = await this.change(async (state) => {
       this.session(state, sid);
       if (remove) return undefined;
       if (
@@ -960,7 +978,10 @@ export class BackgroundConversation {
           .sessionId !== sid
       )
         throw new Error('conversation_request_mismatch');
-      return this.checkedMessage(state, requestId);
+      return reviewedPayload(
+        await this.checkedMessage(state, requestId),
+        review,
+      );
     });
     beforeDispatch?.();
     return this.request('POST', `/v1/conversations/${sid}/memory/amendments`, {
@@ -1111,6 +1132,7 @@ export class BackgroundConversation {
     registryId: string,
     requestId: string,
     text: string,
+    generalize = false,
   ): Promise<Payload> {
     const { state } = await this.storage.read(this.scope);
     if (!registryId || state.conversation?.registryId !== registryId)
@@ -1118,7 +1140,10 @@ export class BackgroundConversation {
     await this.prepare(sid, requestId, text);
     await this.pipeline.finalize(this.scope, requestId);
     const { state: prepared } = await this.storage.read(this.scope);
-    return this.checkedMessage(prepared, requestId);
+    const message = await this.checkedMessage(prepared, requestId);
+    return generalize
+      ? reviewedPayload(message, await this.generalizeField(sid, message))
+      : message;
   }
 
   async diarySources(
@@ -1181,18 +1206,22 @@ export class BackgroundConversation {
     expectedRevision: number,
     requestId: string,
     beforeDispatch?: () => void,
+    review?: SentContent,
   ) {
     id(draftId);
     id(requestId);
     revision(expectedRevision);
-    const message = await this.change((state) => {
+    const message = await this.change(async (state) => {
       this.session(state, sid);
       if (
         state.requests.find((record) => record.prepared.requestId === requestId)
           ?.prepared.sessionId !== sid
       )
         throw new Error('conversation_request_mismatch');
-      return this.checkedMessage(state, requestId);
+      return reviewedPayload(
+        await this.checkedMessage(state, requestId),
+        review,
+      );
     });
     return this.diaryRequest(
       sid,

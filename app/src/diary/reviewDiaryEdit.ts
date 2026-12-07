@@ -1,9 +1,3 @@
-import {
-  DEFAULT_SENSITIVE,
-  policyKey,
-  reviewSensitive,
-  type SensitiveSettings,
-} from '../settings/sensitivePolicy.ts';
 import type { Confirmation } from '../../modules/local-identity/pipeline-types';
 import { reviewFromSpans } from '../conversation/prepareSendReview.ts';
 import {
@@ -20,21 +14,14 @@ import type {
 } from '../conversation/sendCheck';
 
 export type DiaryEditDispatch = {
-  reviewedEdit?: PreparedSend;
+  reviewedEdit?: PreparedSend & { assertCurrent: () => void };
   dispatched?: boolean;
 };
 
-export function startDiaryEditDispatch(
-  attempt: DiaryEditDispatch,
-  current: SensitiveSettings | undefined,
-) {
+export function startDiaryEditDispatch(attempt: DiaryEditDispatch) {
   if (attempt.dispatched) return;
-  if (
-    !current ||
-    attempt.reviewedEdit?.sentContent.policyKey !== policyKey(current)
-  ) {
-    throw new Error('privacy_settings_changed');
-  }
+  if (!attempt.reviewedEdit) throw new Error('invalid_review_source');
+  attempt.reviewedEdit.assertCurrent();
   attempt.dispatched = true;
 }
 
@@ -46,24 +33,13 @@ export async function reviewDiaryEdit(
   review: (content: SentContent) => Promise<SentContent>,
   identify: (who: WhoCheck) => Promise<WhoChoice>,
   newId: () => string,
-  settings: SensitiveSettings = DEFAULT_SENSITIVE,
-  checkPolicy: () => void = () => {},
+  generalize?: Parameters<typeof finalizeReview>[4],
+  assertCurrent: () => void = () => {},
 ) {
   const initial = await client.prepare(sessionId, requestId, text);
-  const protectedDraft = reviewSensitive(
-    reviewFromSpans(text, initial.spans).content,
-    settings,
-  );
-  let content = await review(protectedDraft.content);
+  let content = await review(reviewFromSpans(text, initial.spans).content);
   while (true) {
-    checkPolicy();
-    const checked = reviewSensitive(content, settings);
-    if (checked.found) {
-      // Releasing a false positive can expose a previously hidden sensitive expression.
-      content = await review(checked.content);
-      continue;
-    }
-    content = checked.content;
+    assertCurrent();
     const turn = await applyReview(client, initial, content, newId);
     const confirmations: Confirmation[] = [];
     let who = pendingIdentity(turn, confirmations);
@@ -91,9 +67,15 @@ export async function reviewDiaryEdit(
       who = pendingIdentity(turn, confirmations);
     }
     if (!who) {
-      checkPolicy();
-      const received = await finalizeReview(client, turn, confirmations);
-      checkPolicy();
+      assertCurrent();
+      const received = await finalizeReview(
+        client,
+        turn,
+        confirmations,
+        false,
+        generalize,
+      );
+      assertCurrent();
       return received;
     }
   }

@@ -1,7 +1,5 @@
-import {
-  useReviewSensitiveEdits,
-  type SensitiveEditAttempt,
-} from '../settings/reviewSensitiveEdits';
+import { useEditGeneralization } from '../settings/useEditGeneralization';
+import type { SentContent } from '../conversation/sendCheck';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Text, TextInput, View } from 'react-native';
 import type { BackgroundConversation } from '../../modules/local-identity/conversation';
@@ -83,7 +81,7 @@ export function MemorySheet({
   turnId?: string;
   onClose: () => void;
 }) {
-  const reviewSensitiveEdits = useReviewSensitiveEdits();
+  const snapshotGeneralization = useEditGeneralization();
   const { session, openConversation, requestAI } = useAuth();
   const [target, setTarget] = useState({ sid: sessionId, rid: turnId });
   const [result, setResult] = useState<Result>();
@@ -95,7 +93,13 @@ export function MemorySheet({
   const device = useRef<BackgroundConversation | undefined>(undefined);
   const active = useRef(true);
   const attempt = useRef<
-    (SensitiveEditAttempt & { key: string; id: string }) | undefined
+    | {
+        key: string;
+        id: string;
+        dispatched?: boolean;
+        correction?: { review?: SentContent; assertCurrent: () => void };
+      }
+    | undefined
   >(undefined);
   const loading = useRef(false);
   const { sid, rid } = target;
@@ -186,16 +190,29 @@ export function MemorySheet({
           else throw Error('no_device');
         } else {
           if (!device.current) throw Error('no_device');
-          const [protectedText] = await reviewSensitiveEdits(attempt.current, [
-            edit!.text,
-          ]);
-          await device.current.correctMemory(
+          const pending = attempt.current;
+          if (!pending.correction) {
+            const { enabled, assertCurrent } = snapshotGeneralization();
+            const review = await device.current.prepareMemoryCorrection(
+              sid,
+              id,
+              edit!.text,
+              enabled,
+            );
+            pending.correction = { review, assertCurrent };
+          }
+          await device.current.amendMemory(
             sid,
             row.id,
             id,
             row.revision,
-            protectedText,
-            attempt.current.beforeDispatch,
+            false,
+            () => {
+              if (pending.dispatched) return;
+              pending.correction!.assertCurrent();
+              pending.dispatched = true;
+            },
+            pending.correction.review,
           );
         }
       }
@@ -203,15 +220,10 @@ export function MemorySheet({
         attempt.current = undefined;
         reloadView();
       }
-    } catch (cause) {
+    } catch {
       if (edit && !removal && !attempt.current?.dispatched)
         attempt.current = undefined;
-      if (
-        active.current &&
-        !(
-          cause instanceof Error && cause.message === 'sensitive_edit_cancelled'
-        )
-      )
+      if (active.current)
         setError(
           '기억을 변경하지 못했어요. 목록을 다시 불러오거나 수정할 문장을 확인해 주세요.',
         );
