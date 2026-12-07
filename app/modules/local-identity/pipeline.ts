@@ -550,6 +550,9 @@ export class BackgroundPipeline {
       );
     // Inference never holds a SQLite write transaction.
     let plans: LinkPlan[] = [];
+    if (earlyCollision && single.type === 'PERSON') {
+      aliasReview.add(single.mention_id);
+    }
     if (single && (earlyCollision || aliasReview.has(single.mention_id))) {
       plans = [
         { mentionId: single.mention_id, action: 'unresolved', evidence: '' },

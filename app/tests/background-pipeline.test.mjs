@@ -377,8 +377,10 @@ test('person fallback creates an independent ID, respects explicit new people, a
   await engine.register('a', 'PERSON', '민수', '회사');
   const school = await engine.register('a', 'PERSON', '민수', '동창');
   const ranked = await engine.prepare('a', 'ranked', 'day', '민수');
-  assert.equal(ranked.plans[0].action, 'new');
-  const saved = await engine.finalize('a', 'ranked');
+  assert.equal(ranked.plans[0].action, 'unresolved');
+  const saved = await engine.finalize('a', 'ranked', [
+    { mentionId: ranked.plans[0].mentionId, action: 'new' },
+  ]);
   const fresh = await engine.prepare(
     'a',
     'fresh',
@@ -418,6 +420,31 @@ test('person fallback creates an independent ID, respects explicit new people, a
     (await engine.finalize('empty', 'alone')).masked_text,
     '[PERSON_001]이 왔다.',
   );
+});
+
+test('a bare confirmed homonym waits for a user choice and reuses its selected token', async (t) => {
+  const db = database();
+  t.after(() => db.db.close());
+  const mock = runtime(() => assert.fail('an ambiguous name has no evidence'));
+  mock.detectEntities = async (text) => [span(text, '박지훈')];
+  const engine = new BackgroundPipeline(nativeStorage(db), mock);
+  const teammate = await engine.register('a', 'PERSON', '박지훈', '팀원');
+  const drummer = await engine.register('a', 'PERSON', '박지훈', '드럼 연주자');
+  const prepared = await engine.prepare('a', 'ambiguous', 'day', '박지훈');
+  const pending = blockingIdentity(prepared);
+  assert.ok(pending?.requiresAliasReview);
+  assert.deepEqual(
+    new Set(prepared.bundle.mentions[0].candidates.map((c) => c.entity_id)),
+    new Set([teammate.id, drummer.id]),
+  );
+  await assert.rejects(
+    engine.finalize('a', 'ambiguous'),
+    /confirmation_required/,
+  );
+  const wire = await engine.finalize('a', 'ambiguous', [
+    { mentionId: pending.mentionId, action: 'existing', entityId: drummer.id },
+  ]);
+  assert.equal(wire.masked_text, drummer.token);
 });
 
 test('one detected organization collision keeps review candidates and contacts without running the judge', async (t) => {
