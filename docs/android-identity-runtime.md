@@ -17,8 +17,8 @@
   768토큰이며 thinking은 비활성화한다.
 - E5: ONNX Runtime Android 1.23.2 CPU, SentencePiece 0.2.1, HF Unigram ID·점수 및
   Precompiled 문자 정규화 보존, query/passage 접두사, mask mean pooling + L2.
-  >=512 토큰은 자르지 않고 거부한다. ARM 전용 파일이 없는 고정 revision에서는 범용
-  `model.onnx`를 사용하며 ARM 최적화 성능을 보장하지 않는다.
+  > =512 토큰은 자르지 않고 거부한다. ARM 전용 파일이 없는 고정 revision에서는 범용
+  > `model.onnx`를 사용하며 ARM 최적화 성능을 보장하지 않는다.
 - 입력별 GBNF로 멘션별 판정 수·후보 ID·앞선 멘션 ID·원문 인용을 제한한다.
   TypeScript에서 유형·근거·별칭 충돌·명시적 새 대상 단서·지칭의 문맥 근거를 다시 검증한다.
 - 사용자별 SQLite 메모리, 캐시, 원문 snapshot, 동일 대상 토큰 재사용, 신규 그룹당 1회 발급,
@@ -28,11 +28,12 @@
 - E5와 Qwen은 앱 내부 `files/identity-models/`에 배치하고 로딩 전에 SHA-256을 검증한다.
   NER은 APK에 포함하고 최초 사용 시 검증된 파일을 앱의 백업 제외 디렉터리에 준비한다.
   원문은 기기 밖 추론 서버로 전송하지 않는다. DB는 `noBackupFilesDir`에 저장한다.
-- Android 대화의 **민감정보 처리 → 문장 추상화**는 계정별로 저장하며 기본값은 끄기다.
+- Android 대화 상단 또는 **설정**의 **문장 추상화**는 계정별로 저장하며 기본값은 끄기다.
   켜려면 [pr34-models-v1](https://github.com/capstone-emotion-diary/emotion-diary/releases/tag/pr34-models-v1)의 Android 모델 묶음에서
   `classifier.onnx`, `classifier-tokenizer.json`, `cleaner.gguf`, `cleaner-adapter.gguf`, `cleaner-instruction.txt`를
   앱 전용 `files/generalization-models/`에 배치한다. 앱은 첫 추론 전에 `generalization-assets.json`의 해시를 검증한다.
-  분류 점수가 0.5 이상인 문장만 Cleaner를 거친다. 두 모드 모두 최종 전송문을 확인한 뒤 보내며, 재전송은 대기열에 저장한 본문을 사용한다.
+  분류 점수가 0.5 이상인 문장만 Cleaner를 거친다. 인물 확인이 끝나면 처리된 본문을 전송한다.
+  본문은 대화의 **보낸 내용 보기**에서 확인할 수 있다. 재전송은 대기열에 저장한 본문을 사용한다.
 - Qwen 취소·120초 제한·해제, E5 직렬 실행·해제와 모듈 종료 정리를 제공한다.
   모델을 교체하면 이전 파이프라인 인스턴스는 추론을 계속할 수 없다.
 - Python 코드 포인트 오프셋과 JS/Kotlin UTF-16 차이를 이모지 테스트로 확인한다.
@@ -56,9 +57,19 @@ CPU 기준선은 Gradle에 `-PlocalIdentityVulkan=false`를 주어 별도 APK로
 `localIdentity.loadModel()`의 반환값과 `localIdentity.getLoadedModelInfo()`에서
 `backend`, `device`, `gpuModelBytes`, `fallbackReason`을 확인할 수 있다.
 Vulkan이면 선택한 장치 이름과 해당 GPU의 모델 가중치 버퍼 크기(바이트)가 기록되고
-`fallbackReason`은 `null`이다. CPU면 해당 크기는 0이며, 이유는 기본 빌드에서
-지원 장치가 없는 경우 `no_supported_physical_vulkan_gpu`, CPU 전용 빌드는
-`vulkan_build_disabled`다. 이 크기는 GPU 전체 메모리 사용량과 구별한다.
+`fallbackReason`은 `null`이다. CPU면 해당 크기는 0이며, 지원 장치가 없으면
+`no_supported_physical_vulkan_gpu`, Android의 Vulkan 로더가 1.2 미만이면
+`vulkan_loader_below_1_2`, CPU 전용 빌드이면 `vulkan_build_disabled`다.
+이 크기는 GPU 전체 메모리 사용량과 구별한다.
+
+x86_64 에뮬레이터용 Gradle 빌드는 `-PlocalIdentityAbi=x86_64 -PreactNativeArchitectures=x86_64`를 사용한다.
+x86_64 Android 에뮬레이터의 gfxstream에서 NVIDIA 하드웨어가 가상 Vulkan 장치로
+표시되는 경우도 지원한다. 로더와 GPU의 Vulkan 버전은 별개이므로, GPU에 Vulkan 1.3이
+표시되어도 로더가 1.1인 이미지에서는 CPU로 실행한다. `adb logcat -s DiaryCleaner`
+에서 Cleaner의 백엔드, 처리 시간과 오류 코드를 확인할 수 있다. 입력과 출력은 로그에 남기지 않는다.
+Android 14 gfxstream은 `storageBuffer16BitAccess`를 Vulkan 코어 기능으로 제공한다.
+빌드할 때 고정 버전 ggml의 장치 생성 코드를 보정해, `VK_KHR_16bit_storage` 확장 이름은
+장치가 열거한 경우에만 활성화한다. 16비트 저장 기능 검사는 계속 수행한다.
 
 ## 검증 경계
 

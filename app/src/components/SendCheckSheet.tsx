@@ -30,9 +30,8 @@ type SendCheckSheetProps = {
   who?: WhoCheck;
   whoChoice?: WhoChoice;
   onWhoChoice: (choice: WhoChoice) => void;
-  // 가린 표시 풀기(사람·주소 등), 민감정보 표현 바꾸기
+  // 가린 표시 풀기(사람·주소 등)
   onRelease: (id: string) => void;
-  onChangeSensitive: (id: string) => void;
   // 놓친 후보·단어를 가리기(02-2 종류 선택을 연다)
   onMaskSuggestion: (id: string) => void;
   onMaskWord: (selection: WordSelection) => void;
@@ -52,7 +51,6 @@ export function SendCheckSheet({
   whoChoice,
   onWhoChoice,
   onRelease,
-  onChangeSensitive,
   onMaskSuggestion,
   onMaskWord,
   onCancel,
@@ -76,17 +74,6 @@ export function SendCheckSheet({
         보낼 문장을 확인해 주세요. 놓친 단어는 길게 눌러 가리고, 잘못 찾은
         이름은 눌러서 풀 수 있어요.
       </Text>
-      {parts.some(
-        (part) => part.kind === 'mask' && part.sensitiveMode === 'notify',
-      ) && (
-        <Text
-          accessibilityRole="alert"
-          style={[typography.bodyStrong, styles.primary]}
-        >
-          ‘알려주기만’으로 선택한 민감표현은 원문 그대로 전송돼요. 전송할 문장을
-          확인해 주세요.
-        </Text>
-      )}
       {detectionFailed && (
         <Text
           accessibilityRole="alert"
@@ -151,22 +138,8 @@ export function SendCheckSheet({
       <MaskItemList
         items={items}
         action={{
-          label: (item) =>
-            parts.some(
-              (part) =>
-                part.kind === 'mask' &&
-                part.id === item.id &&
-                part.sensitiveMode,
-            )
-              ? undefined
-              : item.type === 'SENSITIVE'
-                ? '바꾸기'
-                : '풀기',
-          onPress: (id) => {
-            const item = items.find((i) => i.id === id);
-            if (item?.type === 'SENSITIVE') onChangeSensitive(id);
-            else onRelease(id);
-          },
+          label: (item) => (item.type === 'SENSITIVE' ? undefined : '풀기'),
+          onPress: onRelease,
         }}
         suggestions={suggestions}
         onMaskSuggestion={onMaskSuggestion}

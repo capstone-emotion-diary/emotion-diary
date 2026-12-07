@@ -129,35 +129,32 @@ test('서로 다르게 가린 두 말풍선은 각각 확정한 문장과 가림
     await picker.click();
     await button('이대로 보내기').click();
     await messages
-      .getByText(`${entry.type} ${entry.rest}`, { exact: true })
+      .getByText(`${entry.word} ${entry.rest}`, { exact: true })
       .waitFor();
   }
 
   async function inspect(entry, other) {
     await messages
-      .getByRole('button', { name: `${entry.type} ${entry.rest}`, exact: true })
+      .getByRole('button', { name: `${entry.word} ${entry.rest}`, exact: true })
       .click();
     const sheet = page.getByRole('dialog');
     await sheet.getByText('대화에 보낸 문장', { exact: true }).waitFor();
-    const cover = sheet.getByRole('button', {
-      name: `${entry.type}, 가린 표시`,
+    const sent = sheet.getByRole('button', {
+      name: `${entry.type}, 전송용 표현`,
       exact: true,
     });
-    await cover.waitFor();
+    await sent.waitFor();
     assert.ok((await sheet.innerText()).includes(entry.rest.split(' ')[0]));
     assert.equal(await sheet.getByText(entry.word, { exact: true }).count(), 1);
     assert.ok(!(await sheet.innerText()).includes(other.word));
     assert.ok(!(await sheet.innerText()).includes(other.rest.split(' ')[0]));
     assert.equal(
       await sheet
-        .getByRole('button', { name: `${other.type}, 가린 표시` })
+        .getByRole('button', { name: `${other.type}, 전송용 표현` })
         .count(),
       0,
     );
-    await cover.click();
-    await sheet
-      .getByRole('button', { name: `${entry.type}, 전송용 표현` })
-      .click();
+    await sent.click();
     await sheet
       .getByRole('button', { name: `${entry.word}, 원문, 이 폰에만` })
       .waitFor();
@@ -210,17 +207,14 @@ test('확인 방식 전환과 재시작 후에도 같은 문장에 선택한 동
   await dialog.getByText('그 사람', { exact: true }).waitFor();
   await button('취소').click();
   assert.equal(await input.inputValue(), ambiguous);
-  assert.equal(
-    await messages.getByText('🙂 사람이 연락했다.', { exact: true }).count(),
-    0,
-  );
+  assert.equal(await messages.getByText(ambiguous, { exact: true }).count(), 0);
   await button('보내기').click();
   await button('이대로 보내기').click();
-  await messages.getByText('🙂 사람이 연락했다.', { exact: true }).waitFor();
+  await messages.getByText(ambiguous, { exact: true }).waitFor();
 
   await send('연락처는 me@example.test');
   const email = messages.getByRole('button', {
-    name: '연락처는 이메일',
+    name: '연락처는 me@example.test',
     exact: true,
   });
   await email.waitFor();

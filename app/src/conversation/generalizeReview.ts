@@ -4,10 +4,6 @@ import {
   type LocalGeneralizer,
 } from '../../modules/local-identity/generalization.ts';
 import { stableJson } from '../../modules/local-identity/pipeline.ts';
-import {
-  reviewSensitive,
-  STRICT_SENSITIVE,
-} from '../settings/sensitivePolicy.ts';
 import type { SentContent } from './sendCheck';
 
 type Parts = SentContent['parts'];
@@ -70,9 +66,6 @@ export async function generalizeReview(
     parts.push({ kind: 'text', text: output.slice(cursor) });
   const result = { ...review, sourceParts: review.parts, parts };
   reviewedPayload(base, result);
-  // A rewrite may introduce a fresh sensitive expression outside the locked spans.
-  if (reviewSensitive(result, STRICT_SENSITIVE).found)
-    throw new Error('generalization_unreviewed_sensitive');
   const plain = plainContext(parts);
   if (plain.includes('[' + prefix))
     throw new Error('generalization_token_mismatch');

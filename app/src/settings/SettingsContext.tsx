@@ -1,6 +1,8 @@
 import { SafetyPreferences } from './SafetyPreferences';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { sensitivePreferences } from './sensitivePreferences';
+import { requireOptionalNativeModule } from 'expo';
+import { Platform } from 'react-native';
+import { generalizationPreferences } from './generalizationPreferences';
 import {
   createContext,
   useCallback,
@@ -12,23 +14,9 @@ import {
   type ReactNode,
 } from 'react';
 
-import {
-  DEFAULT_SENSITIVE,
-  STRICT_SENSITIVE,
-  type SensitiveCategory,
-  type SensitiveMode,
-  type SensitiveSettings,
-} from './sensitivePolicy';
-export {
-  DEFAULT_SENSITIVE,
-  type SensitiveCategory,
-  type SensitiveMode,
-  type SensitiveSettings,
-} from './sensitivePolicy';
-
 // 개인정보가 아닌 화면 설정만 저장한다. 원문·이름·대응표는 넣지 않는다.
 const STORAGE_KEY = 'emotion-diary/settings/v1';
-const preferences = sensitivePreferences(AsyncStorage);
+const preferences = generalizationPreferences(AsyncStorage);
 
 export type ReviewMode = 'always' | 'ambiguous';
 export const REVIEW_MODE_LABELS: Record<ReviewMode, string> = {
@@ -43,11 +31,8 @@ type SettingsValue = {
   generalization: boolean | null;
   generalizationError?: string;
   setGeneralization: (enabled: boolean) => void;
-  sensitiveReady: boolean;
-  sensitive: SensitiveSettings;
-  sensitiveError?: string;
-  reloadSensitive: () => void;
-  setSensitive: (category: SensitiveCategory, mode: SensitiveMode) => void;
+  generalizationReady: boolean;
+  reloadGeneralization: () => void;
 };
 
 const SettingsContext = createContext<SettingsValue | null>(null);
@@ -59,7 +44,7 @@ export function SettingsProvider({
   children: ReactNode;
   accountScope?: string;
 }) {
-  const sensitiveKey = accountScope
+  const settingsKey = accountScope
     ? STORAGE_KEY + '/' + accountScope
     : STORAGE_KEY;
   const reviewKey = accountScope
@@ -96,26 +81,32 @@ export function SettingsProvider({
   }>();
   const [generalizationError, setGeneralizationError] = useState<string>();
   const generalization =
-    generalizationSetting?.key === sensitiveKey
+    generalizationSetting?.key === settingsKey
       ? generalizationSetting.enabled
       : null;
-  const [loadedScope, setLoadedScope] = useState<string>();
   const [pendingWrites, setPendingWrites] = useState(0);
-  const sensitiveReady = loadedScope === sensitiveKey && pendingWrites === 0;
-  const [sensitive, setAll] = useState<SensitiveSettings>(DEFAULT_SENSITIVE);
-  const [sensitiveError, setSensitiveError] = useState<string>();
+  const generalizationReady = generalization !== null && pendingWrites === 0;
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !generalization || !generalizationReady)
+      return;
+    const native = requireOptionalNativeModule<{
+      preloadGeneralization?: () => Promise<void>;
+    }>('LocalIdentity');
+    // Sending retries an unavailable model through the normal review flow.
+    void native?.preloadGeneralization?.().catch(() => {});
+  }, [generalization, generalizationReady]);
   const [reload, setReload] = useState(0);
-  const reloadSensitive = useCallback(() => setReload((n) => n + 1), []);
+  const reloadGeneralization = useCallback(() => setReload((n) => n + 1), []);
   const activeScope = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
-    activeScope.current = sensitiveKey;
+    activeScope.current = settingsKey;
     preferences
-      .loadGeneralization(sensitiveKey)
+      .load(settingsKey)
       .then((enabled) => {
         if (active) {
-          setGeneralizationSetting({ key: sensitiveKey, enabled });
+          setGeneralizationSetting({ key: settingsKey, enabled });
           setGeneralizationError(undefined);
         }
       })
@@ -127,97 +118,50 @@ export function SettingsProvider({
           );
         }
       });
-    preferences
-      .load(sensitiveKey)
-      .then((saved) => {
-        if (active) {
-          setAll(saved);
-          setSensitiveError(undefined);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setAll(STRICT_SENSITIVE);
-          setSensitiveError(
-            '저장된 설정을 읽지 못해 모든 민감표현을 가리고 있어요.',
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setLoadedScope(sensitiveKey);
-      });
     return () => {
       active = false;
       activeScope.current = undefined;
     };
-  }, [sensitiveKey, reload]);
-
-  const setSensitive = useCallback(
-    (category: SensitiveCategory, mode: SensitiveMode) => {
-      setPendingWrites((count) => count + 1);
-      void preferences
-        .save(sensitiveKey, category, mode)
-        .then((saved) => {
-          if (activeScope.current === sensitiveKey) {
-            setAll(saved);
-            setSensitiveError(undefined);
-          }
-        })
-        .catch(() => {
-          if (activeScope.current === sensitiveKey)
-            setSensitiveError(
-              '설정을 저장하지 못했어요. 기존 설정을 유지했으니 다시 선택해 주세요.',
-            );
-        })
-        .finally(() => setPendingWrites((count) => count - 1));
-    },
-    [sensitiveKey],
-  );
+  }, [settingsKey, reload]);
 
   const setGeneralization = useCallback(
     (enabled: boolean) => {
       setPendingWrites((n) => n + 1);
       void preferences
-        .saveGeneralization(sensitiveKey, enabled)
+        .save(settingsKey, enabled)
         .then(() => {
-          if (activeScope.current === sensitiveKey) {
-            setGeneralizationSetting({ key: sensitiveKey, enabled });
+          if (activeScope.current === settingsKey) {
+            setGeneralizationSetting({ key: settingsKey, enabled });
             setGeneralizationError(undefined);
           }
         })
         .catch(() => {
-          if (activeScope.current === sensitiveKey)
+          if (activeScope.current === settingsKey)
             setGeneralizationError(
               '문장 추상화 설정을 저장하지 못했어요. 다시 시도해 주세요.',
             );
         })
         .finally(() => setPendingWrites((n) => n - 1));
     },
-    [sensitiveKey],
+    [settingsKey],
   );
 
   const value = useMemo(
     () => ({
-      sensitive,
-      sensitiveReady,
+      generalizationReady,
       generalization,
       generalizationError,
       setGeneralization,
-      sensitiveError,
-      reloadSensitive,
-      setSensitive,
+      reloadGeneralization,
       reviewMode,
       setReviewMode,
     }),
     [
-      sensitive,
-      sensitiveReady,
+      generalizationReady,
       generalization,
       generalizationError,
       setGeneralization,
-      sensitiveError,
-      reloadSensitive,
-      setSensitive,
+      reloadGeneralization,
       reviewMode,
       setReviewMode,
     ],

@@ -6,7 +6,6 @@ import {
 import type { LinkBundle, LinkMention, LinkPlan } from './types.ts';
 import { validateBundle } from './validation.ts';
 import {
-  localEvidence,
   personReference as reference,
   resolvePersonPlans,
 } from './person-context.ts';
@@ -231,6 +230,15 @@ function upgradePendingPersonPlans(record: MemoryState['requests'][number]) {
         prepared.bundle.mentions[i].type === 'PERSON',
     )
   ) {
+    for (const [i, plan] of prepared.plans.entries()) {
+      if (
+        plan.requiresAliasReview &&
+        prepared.bundle.mentions[i].type === 'PERSON'
+      ) {
+        (prepared.protectedAliasIds ??= []).push(plan.mentionId);
+        delete plan.requiresAliasReview;
+      }
+    }
     prepared.plans = resolvePersonPlans(prepared.bundle, prepared.plans);
   }
   return prepared;
@@ -428,6 +436,7 @@ export class BackgroundPipeline {
     text: string,
     supplied?: Span[] | ReviewedSpans,
     userStatement = false,
+    previousTurn?: string,
   ): Promise<Prepared> {
     [scope, requestId, sessionId].forEach(id);
     validateInput(text);
@@ -479,7 +488,11 @@ export class BackgroundPipeline {
       if (original.prepared.userStatement)
         originalStatement = original.prepared.text;
       for (const plan of original.prepared.plans) {
-        if (!plan.requiresAliasReview) continue;
+        if (
+          !plan.requiresAliasReview &&
+          !original.prepared.protectedAliasIds?.includes(plan.mentionId)
+        )
+          continue;
         const span = original.prepared.spans.find(
           (s) => s.mentionId === plan.mentionId,
         );
@@ -540,8 +553,7 @@ export class BackgroundPipeline {
     const earlyCollision =
       single &&
       collides(single) &&
-      (single.type !== 'PERSON' ||
-        !/\s+\S/u.test(localEvidence(bundle, single))) &&
+      single.type !== 'PERSON' &&
       automatic?.detected.some(
         (s) =>
           s.type === single.type &&
@@ -550,12 +562,16 @@ export class BackgroundPipeline {
       );
     // Inference never holds a SQLite write transaction.
     let plans: LinkPlan[] = [];
-    if (single && (earlyCollision || aliasReview.has(single.mention_id))) {
+    if (
+      single &&
+      single.type !== 'PERSON' &&
+      (earlyCollision || aliasReview.has(single.mention_id))
+    ) {
       plans = [
         { mentionId: single.mention_id, action: 'unresolved', evidence: '' },
       ];
     } else if (mentions.length) {
-      plans = await this.runtime.decide(bundle);
+      plans = await this.runtime.decide(bundle, previousTurn);
     }
     if (registry && !earlyCollision) {
       const held = new Set<string>();
@@ -580,7 +596,8 @@ export class BackgroundPipeline {
         const verified =
           plan.contextVerified &&
           plan.entityId &&
-          exactIds?.has(plan.entityId) &&
+          proposed?.alias_match &&
+          exactIds &&
           compared.length === exactIds.size &&
           compared.every((c) => exactIds.has(c.entity_id));
         if (
@@ -606,6 +623,7 @@ export class BackgroundPipeline {
         (plan.antecedentId && aliasReview.has(plan.antecedentId))
       ) {
         aliasReview.add(plan.mentionId);
+        if (mentions[i].type === 'PERSON') continue;
         plans[i] = {
           mentionId: plan.mentionId,
           action: 'unresolved',
@@ -670,6 +688,7 @@ export class BackgroundPipeline {
     const prepared: Prepared = {
       ...(originalStatement ? { userStatement: true } : {}),
       ...(links.length ? { personLinks: links } : {}),
+      ...(aliasReview.size ? { protectedAliasIds: [...aliasReview] } : {}),
       spanSource: reviewedSpans ? 'reviewed-v1' : 'auto-v1',
       requestId,
       scope,

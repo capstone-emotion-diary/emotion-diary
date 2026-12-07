@@ -19,10 +19,7 @@ import { conversationNative } from '../../modules/local-identity';
 import { nativeStorage } from '../../modules/local-identity/background';
 import { useAuth } from '../auth/AuthContext';
 import { localId } from '../conversation/local';
-import {
-  useReviewSensitiveEdits,
-  type SensitiveEditAttempt,
-} from '../settings/reviewSensitiveEdits';
+import { useEditGeneralization } from '../settings/useEditGeneralization';
 import { isMood, type DiaryMood } from './mood';
 import type { DiaryEntry } from './types';
 
@@ -107,7 +104,7 @@ function archiveError(cause: unknown) {
   switch (cause instanceof Error ? cause.message : '') {
     case 'privacy_settings_loading':
     case 'privacy_settings_changed':
-      return '민감정보 설정을 확인한 뒤 다시 저장해 주세요.';
+      return '문장 추상화 설정을 확인한 뒤 다시 저장해 주세요.';
     case 'http_status_401':
       return '로그인이 만료됐어요. 다시 로그인해 주세요.';
     case 'stale_diary_revision':
@@ -124,7 +121,7 @@ function archiveError(cause: unknown) {
 }
 
 export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
-  const reviewSensitiveEdits = useReviewSensitiveEdits();
+  const snapshotGeneralization = useEditGeneralization();
   const { session, requestAI, openConversation } = useAuth();
   const request = session?.kind === 'account' ? requestAI : undefined;
   const [diaries, setDiaries] = useState<ArchivedDiary[]>([]);
@@ -133,13 +130,13 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
     new Set(),
   );
   const published = useRef(new Set<string>());
-  const retry = useRef<
-    SensitiveEditAttempt & {
-      key: string;
-      requestId: string;
-      updates?: MaskedChange;
-    }
-  >(undefined);
+  const retry = useRef<{
+    dispatched?: boolean;
+    assertCurrent?: () => void;
+    key: string;
+    requestId: string;
+    updates?: MaskedChange;
+  }>(undefined);
   const rememberDeleted = useCallback((ids: string[]) => {
     if (ids.length)
       setDeletedSessions((previous) => new Set([...previous, ...ids]));
@@ -341,24 +338,26 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
         if (!attempt.updates) {
           const titleChanged = title !== (entry.title ?? '');
           const bodyChanged = body !== entry.body;
-          const [safeTitle, safeBody] = await reviewSensitiveEdits(attempt, [
-            titleChanged ? title : '',
-            bodyChanged ? body : '',
-          ]);
+          const { enabled, assertCurrent } = snapshotGeneralization();
+          attempt.assertCurrent = assertCurrent;
           const mask = (field: string, text: string) =>
             device.maskArchivedDiaryField(
               row.session_id,
               row.registry_id,
               attempt.requestId + '-' + field,
               text,
+              enabled,
             );
           if (titleChanged)
-            updates.title = safeTitle ? await mask('title', safeTitle) : null;
-          if (bodyChanged) updates.message = await mask('body', safeBody);
+            updates.title = title ? await mask('title', title) : null;
+          if (bodyChanged) updates.message = await mask('body', body);
           attempt.updates = updates;
         }
         if (!Object.keys(updates).length) return;
-        attempt.beforeDispatch?.();
+        if (!attempt.dispatched) {
+          attempt.assertCurrent?.();
+          attempt.dispatched = true;
+        }
         const updated = parseRow(
           await request('PATCH', path, {
             ...envelope,
@@ -379,10 +378,7 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
         );
       } catch (cause) {
         if (change && !retry.current?.dispatched) retry.current = undefined;
-        if (!(
-          cause instanceof Error && cause.message === 'sensitive_edit_cancelled'
-        ))
-          setError(archiveError(cause));
+        setError(archiveError(cause));
         throw cause;
       } finally {
         setBusy(false);
@@ -395,7 +391,7 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
       openDevice,
       rememberDeleted,
       request,
-      reviewSensitiveEdits,
+      snapshotGeneralization,
     ],
   );
   const value = useMemo<ArchiveValue>(

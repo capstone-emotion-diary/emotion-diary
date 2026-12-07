@@ -1,5 +1,6 @@
 import { recoveryAction } from './turnRecovery.ts';
 import type { BackgroundConversation } from '../../modules/local-identity/conversation';
+import { originalMessageText } from './sendCheck.ts';
 import { sentDeviceMasking } from './deviceSentContent.ts';
 import type { LocalConversation, LocalMessage } from './local';
 
@@ -50,9 +51,7 @@ export async function loadDeviceHistory(
     messages.push({
       id: rid,
       from: 'user',
-      text: sent.parts
-        .map((p) => (p.kind === 'text' ? p.text : p.label))
-        .join(''),
+      text: originalMessageText(sent),
       sentContent: sent,
       masked: sent.items.length > 0,
     });
@@ -71,9 +70,7 @@ export async function loadDeviceHistory(
     messages.push({
       id: pending.requestId,
       from: 'user',
-      text: sent.parts
-        .map((p) => (p.kind === 'text' ? p.text : p.label))
-        .join(''),
+      text: originalMessageText(sent),
     });
   }
   const recovery = pending

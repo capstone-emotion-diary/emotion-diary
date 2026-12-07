@@ -46,17 +46,25 @@ def confirmed_profiles(store, scope):
 
 
 class CollisionReviewResolver(ContextResolver):
-    def __init__(self, retriever, judge, *, early_collision_review=False):
+    def __init__(
+        self, retriever, judge, *, early_collision_review=False, review_people=True
+    ):
         super().__init__(retriever, judge)
         self.early_collision_review = early_collision_review
+        self.review_people = review_people
         # Existing request IDs replay the stored decision under the same policy.
         self.identity = fingerprint(
             ["confirmed-typed-collision-review-v1", self.identity]
+            if review_people
+            else ["organization-collision-review-v1", self.identity]
         )
 
     def _resolve_bundle(self, bundle, targets, candidates, store, scope):
         # Targets include registry hints and references. A second target may depend
         # on the judge's antecedent choice, so it always requires the normal path.
+        reviewed_spans = [
+            m for m in bundle["mentions"] if self.review_people or m["type"] != "PERSON"
+        ]
         check_early = (
             self.early_collision_review
             and len(targets) == 1
@@ -68,9 +76,7 @@ class CollisionReviewResolver(ContextResolver):
         direct = None
         details = {}
         if check_early:
-            direct = collision_holds(
-                confirmed_profiles(store, scope), bundle["mentions"]
-            )
+            direct = collision_holds(confirmed_profiles(store, scope), reviewed_spans)
         if direct:
             # The existing policy holds this target regardless of the judge's choice.
             # Keep model evidence empty. The actual span and review candidates persist.
@@ -81,9 +87,7 @@ class CollisionReviewResolver(ContextResolver):
                 bundle, targets, candidates, store, scope
             )
         if direct is None:
-            direct = collision_holds(
-                confirmed_profiles(store, scope), bundle["mentions"]
-            )
+            direct = collision_holds(confirmed_profiles(store, scope), reviewed_spans)
         blocked = set()
         reviewed = {"collisions": [], "dependent": []}
         for mention in targets:

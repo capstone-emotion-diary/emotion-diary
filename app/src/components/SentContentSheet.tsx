@@ -19,7 +19,7 @@ type SentContentSheetProps = {
 };
 
 // 03 보낸 내용 보기 (F3). 01 대화의 "보낸 내용 보기"에서 연다.
-// 가린 부분을 누르면 가린 표시 → 서버에 보낸 값 → 원문 → 가린 표시로 바뀐다(MaskTap).
+// 가린 부분을 누르면 서버에 보낸 값 → 원문 → 가린 표시로 바뀐다(MaskTap).
 export function SentContentSheet({
   visible,
   localReview = false,
@@ -41,13 +41,12 @@ export function SentContentSheet({
       <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
         {localReview
           ? '이 기기의 대화에 남은 문장과 가림 결과예요.'
-          : '전송 당시의 표현을 보여줘요. ‘알려주기만’을 선택해 확인한 민감표현은 원문으로 보냈어요.'}
+          : '전송 당시의 표현을 보여줘요.'}
       </Text>
       <MaskedText tap parts={parts} />
       {items.length > 0 && (
         <Text style={[typography.caption, styles.tertiary, keepAll]}>
-          가린 부분을 누르면 전송용 표현 → 원문 → 다시 가린 표시 순서로
-          바뀌어요.
+          전송용 표현을 누르면 이 기기에 저장된 원문을 볼 수 있어요.
         </Text>
       )}
       <Text style={[typography.captionStrong, styles.secondary]}>

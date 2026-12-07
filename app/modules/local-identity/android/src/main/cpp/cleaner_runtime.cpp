@@ -1,4 +1,5 @@
 #include "android-llama-placement.hpp"
+#include <android/log.h>
 #include <llama.h>
 #include <atomic>
 #include <chrono>
@@ -11,6 +12,7 @@
 #include <algorithm>
 
 namespace {
+constexpr char log_tag[] = "DiaryCleaner";
 std::mutex cleaner_gate;
 std::atomic<bool> cleaner_cancelled{false};
 std::atomic<int64_t> cleaner_deadline{0};
@@ -25,7 +27,10 @@ int64_t millis() {
 bool abort_cleaner(void *) {
     return cleaner_cancelled.load() || (cleaner_deadline.load() > 0 && millis() > cleaner_deadline.load());
 }
-void check() { if (abort_cleaner(nullptr)) throw std::runtime_error("generalization_cancelled_or_timeout"); }
+void check() {
+    if (cleaner_cancelled.load()) throw std::runtime_error("generalization_cancelled");
+    if (abort_cleaner(nullptr)) throw std::runtime_error("generalization_timeout");
+}
 void clear() {
     if (cleaner_context) llama_free(cleaner_context);
     if (cleaner_adapter) llama_adapter_lora_free(cleaner_adapter);
@@ -61,7 +66,12 @@ std::string generate(const std::string & instruction, const std::string & text) 
     for (int i = 0; i < count; i += 256) {
         check();
         auto batch = llama_batch_get_one(tokens.data() + i, std::min(256, count - i));
-        if (llama_decode(cleaner_context, batch)) throw std::runtime_error("generalization_prefill_failed");
+        const int status = llama_decode(cleaner_context, batch);
+        if (status != 0) {
+            __android_log_print(ANDROID_LOG_WARN, log_tag, "prefill status=%d tokens=%d/%d", status, i, count);
+            check();
+            throw std::runtime_error("generalization_prefill_failed");
+        }
     }
     auto sampler = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>(llama_sampler_init_greedy(), llama_sampler_free);
     std::string output;
@@ -76,7 +86,12 @@ std::string generate(const std::string & instruction, const std::string & text) 
         output.append(piece.data(), n);
         if (output.size() > 64000) throw std::runtime_error("generalization_output_too_long");
         auto batch = llama_batch_get_one(&token, 1);
-        if (llama_decode(cleaner_context, batch)) throw std::runtime_error("generalization_decode_failed");
+        const int status = llama_decode(cleaner_context, batch);
+        if (status != 0) {
+            __android_log_print(ANDROID_LOG_WARN, log_tag, "decode status=%d tokens=%d", status, i);
+            check();
+            throw std::runtime_error("generalization_decode_failed");
+        }
     }
     throw std::runtime_error("generalization_output_truncated");
 }
@@ -87,6 +102,7 @@ Java_expo_modules_localidentity_CleanerRuntime_load(JNIEnv * env, jobject, jstri
     std::unique_lock<std::mutex> lock(cleaner_gate, std::try_to_lock);
     if (!lock.owns_lock()) { fail(env, "generalization_runtime_busy"); return nullptr; }
     jobject placement = nullptr;
+    const auto started = millis();
     try {
         cleaner_cancelled.store(false); cleaner_deadline.store(millis() + 120000);
         android_llama::initialize();
@@ -99,6 +115,15 @@ Java_expo_modules_localidentity_CleanerRuntime_load(JNIEnv * env, jobject, jstri
         const std::string adapter_file(a); env->ReleaseStringUTFChars(adapter_path, a);
         auto params = llama_model_default_params();
         cleaner_device.select(params);
+#if defined(LOCAL_IDENTITY_VULKAN) && defined(__x86_64__)
+        // Streaming the weights avoids paging the large mmap through gfxstream
+        // on memory-constrained Android emulators.
+        char emulator[PROP_VALUE_MAX] = {};
+        if (cleaner_device.devices[0] && __system_property_get("ro.kernel.qemu", emulator) > 0 &&
+            std::strcmp(emulator, "1") == 0) params.load_mode = LLAMA_LOAD_MODE_NONE;
+#endif
+        __android_log_print(ANDROID_LOG_INFO, log_tag, "loading backend=%s",
+            cleaner_device.fallback ? cleaner_device.fallback : ggml_backend_dev_name(cleaner_device.devices[0]));
         params.progress_callback = [](float, void *) { return !abort_cleaner(nullptr); };
         cleaner_model = llama_model_load_from_file(model_file.c_str(), params);
         check();
@@ -121,7 +146,12 @@ Java_expo_modules_localidentity_CleanerRuntime_load(JNIEnv * env, jobject, jstri
         check();
         placement = cleaner_device.report(env, cleaner_context, "generalization_vulkan_weights_not_offloaded");
         if (!placement) clear();
-    } catch (const std::exception & e) { clear(); fail(env, e.what()); }
+        else __android_log_print(ANDROID_LOG_INFO, log_tag, "loaded in %lld ms", static_cast<long long>(millis() - started));
+    } catch (const std::exception & e) {
+        __android_log_print(ANDROID_LOG_WARN, log_tag, "load failed: %s", e.what());
+        clear();
+        fail(env, e.what());
+    }
     cleaner_deadline.store(0);
     return placement;
 }
@@ -129,14 +159,18 @@ extern "C" JNIEXPORT jbyteArray JNICALL
 Java_expo_modules_localidentity_CleanerRuntime_generate(JNIEnv * env, jobject, jbyteArray instruction, jbyteArray text) {
     std::unique_lock<std::mutex> lock(cleaner_gate, std::try_to_lock);
     if (!lock.owns_lock()) { fail(env, "generalization_runtime_busy"); return nullptr; }
+    const auto started = millis();
     try {
         cleaner_cancelled.store(false); cleaner_deadline.store(millis() + 120000);
         const auto output = generate(bytes(env, instruction), bytes(env, text));
+        __android_log_print(ANDROID_LOG_INFO, log_tag, "generated in %lld ms", static_cast<long long>(millis() - started));
         cleaner_deadline.store(0);
         auto result = env->NewByteArray(output.size());
         if (result) env->SetByteArrayRegion(result, 0, output.size(), reinterpret_cast<const jbyte *>(output.data()));
         return result;
     } catch (const std::exception & e) {
+        __android_log_print(ANDROID_LOG_WARN, log_tag, "generation failed after %lld ms: %s",
+            static_cast<long long>(millis() - started), e.what());
         cleaner_deadline.store(0);
         if (cleaner_context) llama_memory_clear(llama_get_memory(cleaner_context), true);
         fail(env, e.what()); return nullptr;

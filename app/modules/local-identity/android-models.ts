@@ -1,5 +1,5 @@
 import { identifySamePeople } from './person-memory.ts';
-import { verifyPersonChoices } from './person-context.ts';
+import { personReference, verifyPersonChoices } from './person-context.ts';
 import { createPipeline } from './background.ts';
 import type { NativeBackground } from './background.ts';
 import type { LinkBundle, LinkPlan } from './types.ts';
@@ -11,7 +11,9 @@ export type QwenModelInfo = Readonly<
         backend: 'cpu';
         gpuModelBytes: 0;
         fallbackReason:
-          'vulkan_build_disabled' | 'no_supported_physical_vulkan_gpu';
+          | 'vulkan_build_disabled'
+          | 'vulkan_loader_below_1_2'
+          | 'no_supported_physical_vulkan_gpu';
       }
   )
 >;
@@ -118,6 +120,7 @@ export function androidIdentityModels(
     current: number,
     contract: JudgeContract,
     forDiary = false,
+    previousTurn?: string,
   ) {
     const native = getNative();
     const request = cancellation;
@@ -130,7 +133,25 @@ export function androidIdentityModels(
       checkRequest();
       await activeQwen?.load();
       checkRequest();
-      const result = await contract.decide(native, bundle);
+      // A single named person with matching profiles can go straight to the
+      // contextual judge. Multi-mention inputs still need antecedent resolution.
+      const [only] = bundle.mentions;
+      const direct =
+        forDiary &&
+        bundle.mentions.length === 1 &&
+        only.type === 'PERSON' &&
+        !personReference.test(only.surface) &&
+        only.candidates.some((c) => c.alias_match);
+      const result: LinkPlan[] = direct
+        ? [
+            {
+              mentionId: only.mention_id,
+              action: 'new',
+              canonical: only.surface,
+              evidence: only.surface,
+            },
+          ]
+        : await contract.decide(native, bundle);
       checkRequest();
       if (forDiary) {
         await verifyPersonChoices(
@@ -142,6 +163,7 @@ export function androidIdentityModels(
             checkRequest();
             return raw;
           },
+          previousTurn,
         );
       }
       return result;
@@ -159,7 +181,7 @@ export function androidIdentityModels(
     const current = previous + 1;
     opening = true;
     try {
-      const modelIdentity = `${contract.identity}:context-review-v1:${qwenSha256}:${await native.hash(contract.system)}`;
+      const modelIdentity = `${contract.identity}:context-review-v2:${qwenSha256}:${await native.hash(contract.system)}`;
       check(previous);
       const loadE5 = loadOnce(() => native.loadEmbedding(hashes));
       const pipeline = createPipeline(
@@ -204,7 +226,8 @@ export function androidIdentityModels(
               historical,
             );
           },
-          decide: (bundle) => decide(bundle, current, contract, true),
+          decide: (bundle, previousTurn) =>
+            decide(bundle, current, contract, true, previousTurn),
         },
         options.topK ?? 5,
       );

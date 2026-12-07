@@ -29,6 +29,14 @@ class LocalIdentityModule : Module() {
         }
     }
     private val nerGate = Any()
+
+    // Both callers hold generalizationGate. A failed load remains retryable.
+    private fun ensureCleanerLoaded(directory: File) {
+        if (cleanerPlacement == null) {
+            cleanerPlacement = cleaner.load(File(directory, "cleaner.gguf").absolutePath, File(directory, "cleaner-adapter.gguf").absolutePath)
+        }
+        check(!closed.get()) { "identity_module_closed" }
+    }
     private var ner: NerRuntime? = null
     private val memoryGate = Any()
     private var memory: IdentityMemory? = null
@@ -109,13 +117,15 @@ class LocalIdentityModule : Module() {
                 current.tokenIds(text)
             }
         }
+        AsyncFunction("preloadGeneralization") Coroutine { ->
+            withContext(Dispatchers.IO) {
+                synchronized(generalizationGate) { ensureCleanerLoaded(generalizationFiles()) }
+            }
+        }
         AsyncFunction("cleanGeneralization") { text: String ->
             synchronized(generalizationGate) {
                 val directory = generalizationFiles()
-                if (cleanerPlacement == null) {
-                    cleanerPlacement = cleaner.load(File(directory, "cleaner.gguf").absolutePath, File(directory, "cleaner-adapter.gguf").absolutePath)
-                }
-                check(!closed.get()) { "identity_module_closed" }
+                ensureCleanerLoaded(directory)
                 val instruction = File(directory, "cleaner-instruction.txt").readText().trim()
                 val output = cleaner.clean(instruction, text).trim().removePrefix("**Sanitized Text:**").trim()
                 check(!closed.get()) { "identity_module_closed" }

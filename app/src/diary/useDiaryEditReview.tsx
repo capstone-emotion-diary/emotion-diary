@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MessageReview } from '../components/MessageReview';
 import { WhoCheckSheet } from '../components/WhoCheckSheet';
 import type { ReviewClient } from '../conversation/reviewedTurn';
@@ -14,8 +8,8 @@ import type {
   WhoChoice,
 } from '../conversation/sendCheck';
 import { localId } from '../conversation/local';
-import { useSettings } from '../settings/SettingsContext';
-import { policyKey, type SensitiveSettings } from '../settings/sensitivePolicy';
+import { useEditGeneralization } from '../settings/useEditGeneralization';
+import type { BackgroundConversation } from '../../modules/local-identity/conversation';
 import {
   reviewDiaryEdit,
   startDiaryEditDispatch,
@@ -26,20 +20,12 @@ type Prompt =
   | {
       kind: 'mask';
       initial: SentContent;
-      settings: SensitiveSettings;
       accept: (content: SentContent) => void;
     }
   | { kind: 'person'; who: WhoCheck; accept: (choice: WhoChoice) => void };
 
 export function useDiaryEditReview() {
-  const { sensitive, sensitiveReady } = useSettings();
-  const settings = useRef<SensitiveSettings | undefined>(undefined);
-  useLayoutEffect(() => {
-    settings.current = sensitiveReady ? sensitive : undefined;
-    return () => {
-      settings.current = undefined;
-    };
-  }, [sensitive, sensitiveReady]);
+  const snapshotGeneralization = useEditGeneralization();
   const [prompt, setPrompt] = useState<Prompt>();
   const [choice, setChoice] = useState<WhoChoice>();
   const rejectCurrent = useRef<(() => void) | undefined>(undefined);
@@ -77,40 +63,28 @@ export function useDiaryEditReview() {
   );
 
   const review = useCallback(
-    (
-      client: ReviewClient,
+    async (
+      client: ReviewClient & Pick<BackgroundConversation, 'generalizeTurn'>,
       sessionId: string,
       requestId: string,
       body: string,
     ) => {
-      const snapshot = settings.current;
-      if (!snapshot) throw Error('privacy_settings_loading');
-      const checkPolicy = () => {
-        if (
-          !settings.current ||
-          policyKey(settings.current) !== policyKey(snapshot)
-        )
-          throw Error('privacy_settings_changed');
-      };
-      return reviewDiaryEdit(
+      const { enabled, assertCurrent } = snapshotGeneralization();
+      const result = await reviewDiaryEdit(
         client,
         sessionId,
         requestId,
         body,
         (initial) =>
-          ask<SentContent>((accept) => ({
-            kind: 'mask',
-            initial,
-            settings: snapshot,
-            accept,
-          })),
+          ask<SentContent>((accept) => ({ kind: 'mask', initial, accept })),
         (who) => ask<WhoChoice>((accept) => ({ kind: 'person', who, accept })),
         () => localId('diary-edit'),
-        snapshot,
-        checkPolicy,
+        enabled ? client.generalizeTurn.bind(client) : undefined,
+        assertCurrent,
       );
+      return { ...result, assertCurrent };
     },
-    [ask],
+    [ask, snapshotGeneralization],
   );
   const dialog =
     prompt?.kind === 'mask' ? (
@@ -120,7 +94,6 @@ export function useDiaryEditReview() {
         key={prompt.initial.parts
           .map((part) => (part.kind === 'mask' ? part.id : ''))
           .join('/')}
-        sensitiveSettings={prompt.settings}
         initialParts={prompt.initial.parts}
         initialItems={prompt.initial.items}
         onCancel={cancel}
@@ -139,8 +112,7 @@ export function useDiaryEditReview() {
       />
     ) : null;
   const beginDispatch = useCallback(
-    (attempt: DiaryEditDispatch) =>
-      startDiaryEditDispatch(attempt, settings.current),
+    (attempt: DiaryEditDispatch) => startDiaryEditDispatch(attempt),
     [],
   );
   return { review, beginDispatch, dialog };
