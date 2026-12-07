@@ -1,5 +1,7 @@
 import { SafetyPreferences } from './SafetyPreferences';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { requireOptionalNativeModule } from 'expo';
+import { Platform } from 'react-native';
 import { generalizationPreferences } from './generalizationPreferences';
 import {
   createContext,
@@ -84,6 +86,12 @@ export function SettingsProvider({
       : null;
   const [pendingWrites, setPendingWrites] = useState(0);
   const generalizationReady = generalization !== null && pendingWrites === 0;
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !generalization || !generalizationReady) return;
+    const native = requireOptionalNativeModule<{ preloadGeneralization?: () => Promise<void> }>('LocalIdentity');
+    // Sending retries an unavailable model through the normal review flow.
+    void native?.preloadGeneralization?.().catch(() => {});
+  }, [generalization, generalizationReady]);
   const [reload, setReload] = useState(0);
   const reloadGeneralization = useCallback(() => setReload((n) => n + 1), []);
   const activeScope = useRef<string | undefined>(undefined);
