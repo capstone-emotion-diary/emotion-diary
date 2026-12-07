@@ -125,7 +125,7 @@ class ContextLinkingTest(unittest.TestCase):
         )
         self.assertEqual(self.engine.roundtrip(mode), text)
 
-    def test_alias_boundary_holds_model_choice_and_dependent_pronoun(self):
+    def test_alias_boundary_preserves_model_choice_and_dependent_pronoun(self):
         peer = self.store.register("alice", "PERSON", "김수정", aliases=["수정이"])
         resolver = self.resolver(
             [
@@ -139,11 +139,12 @@ class ContextLinkingTest(unittest.TestCase):
             detector("수정"),
             resolver=resolver,
         )
+        self.assertTrue(prepared["mentions"][0]["protected_alias"])
+        self.assertEqual(prepared["pending"], [])
         self.assertEqual(
-            [m["basis"] for m in prepared["mentions"]],
-            ["confirmed_alias_boundary", "pending_alias_antecedent"],
+            self.engine.finalize("context")["masked_text"],
+            f"{peer['token']}한테 물었어. {peer['token']}가 웃었어.",
         )
-        self.assertEqual([p["mention_id"] for p in prepared["pending"]], ["m1", "m2"])
 
     def test_explicit_rereview_keeps_alias_hold_but_allows_other_edits(self):
         peer = self.store.register("alice", "PERSON", "김수정", aliases=["수정이"])

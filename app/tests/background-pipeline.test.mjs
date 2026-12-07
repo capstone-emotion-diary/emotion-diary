@@ -253,33 +253,26 @@ test('auto NER repairs confirmed aliases and resolves dependent pronouns to the 
   const wire = await engine.finalize('a', 'r');
   assert.equal(wire.entity_refs.length, 1);
   partial = true;
-  const held = await engine.prepare('a', 'retry', 'day', text);
+  const expanded = await engine.prepare('a', 'retry', 'day', text);
   assert.deepEqual(
-    held.plans.map((p) => [p.action, p.requiresAliasReview]),
-    [
-      ['unresolved', true],
-      ['unresolved', true],
-    ],
+    expanded.spans.map((s) => s.surface),
+    ['민아', '걔'],
   );
-  assert.equal(blockingIdentity(held).mentionId, 'm1');
-  await assert.rejects(engine.finalize('a', 'retry'), /confirmation_required/);
-  const decisions = held.plans.map((p) => ({
-    mentionId: p.mentionId,
-    action: 'new',
-  }));
-  assert.equal(
-    (await engine.finalize('a', 'retry', decisions)).entity_refs.length,
-    2,
-  );
+  assert.equal(blockingIdentity(expanded), undefined);
+  assert.equal((await engine.finalize('a', 'retry')).entity_refs.length, 1);
 });
 
-test('a clipped Korean alias stays on hold through disk reload and an edited review until the user selects the full-name candidate', async (t) => {
+test('a clipped Korean alias remains masked across reload and an edit without asking the user', async (t) => {
   const db = database();
   t.after(() => db.db.close());
-  const mock = runtime();
+  const mock = runtime((m) => ({
+    action: 'link_existing',
+    target: m.candidates.find((c) => c.canonical === '수정이').entity_id,
+    evidence: m.surface,
+  }));
   mock.detectEntities = async (text) => [span(text, '수정')];
   const engine = new BackgroundPipeline(nativeStorage(db), mock);
-  const kim = await engine.register('a', 'PERSON', '김수정');
+  await engine.register('a', 'PERSON', '김수정');
   const other = await engine.register('a', 'PERSON', '수정이');
   const text = '😀 수정이한테 말했다.';
   const prep = await engine.prepare('a', 'first', 'day', text);
@@ -321,21 +314,10 @@ test('a clipped Korean alias stays on hold through disk reload and an edited rev
     reviewed: [span(updated, '수정이')],
   });
   const turn = { prepared: revised, partIds: ['chip'] };
-  const who = pendingIdentity(turn, []);
-  assert.equal(who.requiresAliasReview, true);
-  assert.deepEqual(
-    new Set(who.candidates.map((c) => c.entityId)),
-    new Set([kim.id, other.id]),
-  );
-  await assert.rejects(
-    reopened.finalize('a', 'review', [], true),
-    /confirmation_required/,
-  );
-  const confirmed = [{ mentionId: 'm1', action: 'existing', entityId: kim.id }];
-  assert.equal(pendingIdentity(turn, confirmed), undefined);
+  assert.equal(pendingIdentity(turn, []), undefined);
   assert.equal(
-    (await reopened.finalize('a', 'review', confirmed)).masked_text,
-    '오늘 😀 [PERSON_001]한테 말했다.',
+    (await reopened.finalize('a', 'review')).masked_text,
+    '오늘 😀 ' + other.token + '한테 말했다.',
   );
   assert.equal(await reopened.roundtrip('a', 'review'), updated);
 });
@@ -377,10 +359,8 @@ test('person fallback creates an independent ID, respects explicit new people, a
   await engine.register('a', 'PERSON', '민수', '회사');
   const school = await engine.register('a', 'PERSON', '민수', '동창');
   const ranked = await engine.prepare('a', 'ranked', 'day', '민수');
-  assert.equal(ranked.plans[0].action, 'unresolved');
-  const saved = await engine.finalize('a', 'ranked', [
-    { mentionId: ranked.plans[0].mentionId, action: 'new' },
-  ]);
+  assert.equal(ranked.plans[0].action, 'new');
+  const saved = await engine.finalize('a', 'ranked');
   const fresh = await engine.prepare(
     'a',
     'fresh',
@@ -422,29 +402,44 @@ test('person fallback creates an independent ID, respects explicit new people, a
   );
 });
 
-test('a bare confirmed homonym waits for a user choice and reuses its selected token', async (t) => {
+test('a bare confirmed homonym reaches the judge and finalizes without a user choice', async (t) => {
   const db = database();
   t.after(() => db.db.close());
-  const mock = runtime(() => assert.fail('an ambiguous name has no evidence'));
+  const mock = runtime();
   mock.detectEntities = async (text) => [span(text, '박지훈')];
   const engine = new BackgroundPipeline(nativeStorage(db), mock);
-  const teammate = await engine.register('a', 'PERSON', '박지훈', '팀원');
+  await engine.register('a', 'PERSON', '박지훈', '팀원');
   const drummer = await engine.register('a', 'PERSON', '박지훈', '드럼 연주자');
-  const prepared = await engine.prepare('a', 'ambiguous', 'day', '박지훈');
-  const pending = blockingIdentity(prepared);
-  assert.ok(pending?.requiresAliasReview);
-  assert.deepEqual(
-    new Set(prepared.bundle.mentions[0].candidates.map((c) => c.entity_id)),
-    new Set([teammate.id, drummer.id]),
+  let calls = 0;
+  mock.decide = async (bundle, previousTurn) => {
+    calls++;
+    assert.equal(previousTurn, '드럼 연주자를 말한 거야.');
+    assert.equal(bundle.mentions[0].candidates.length, 2);
+    return [
+      {
+        mentionId: 'm1',
+        action: 'existing',
+        entityId: drummer.id,
+        contextVerified: true,
+        evidence: '박지훈',
+      },
+    ];
+  };
+  const prep = await engine.prepare(
+    'a',
+    'ambiguous',
+    'day',
+    '박지훈',
+    undefined,
+    true,
+    '드럼 연주자를 말한 거야.',
   );
-  await assert.rejects(
-    engine.finalize('a', 'ambiguous'),
-    /confirmation_required/,
+  assert.equal(blockingIdentity(prep), undefined);
+  assert.equal(
+    (await engine.finalize('a', 'ambiguous')).masked_text,
+    drummer.token,
   );
-  const wire = await engine.finalize('a', 'ambiguous', [
-    { mentionId: pending.mentionId, action: 'existing', entityId: drummer.id },
-  ]);
-  assert.equal(wire.masked_text, drummer.token);
+  assert.equal(calls, 1);
 });
 
 test('one detected organization collision keeps review candidates and contacts without running the judge', async (t) => {

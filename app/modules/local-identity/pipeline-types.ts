@@ -46,6 +46,7 @@ export type PersonLink = {
   mentionIds: string[];
 };
 export type Prepared = {
+  protectedAliasIds?: string[];
   personLinks?: PersonLink[];
   userStatement?: boolean;
   spanSource?: 'auto-v1' | 'reviewed-v1' | 'legacy-checked-v1';
@@ -116,7 +117,7 @@ export interface BackgroundRuntime {
   hash(value: string): Promise<string>;
   uuid(): string;
   embed(text: string, query: boolean): Promise<number[]>;
-  decide(bundle: LinkBundle): Promise<LinkPlan[]>;
+  decide(bundle: LinkBundle, previousTurn?: string): Promise<LinkPlan[]>;
   identifySamePeople?(
     bundle: LinkBundle,
     historical?: Candidate[],

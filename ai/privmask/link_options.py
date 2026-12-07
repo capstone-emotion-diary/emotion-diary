@@ -17,7 +17,7 @@ def add_link_options(parser):
         "--early-collision-review",
         action=argparse.BooleanOptionalAction,
         default=True,
-        help="자동 탐지한 단일 이름이 같은 유형의 확인된 여러 프로필에 있으면 판정 모델 호출 전에 보류",
+        help="자동 탐지한 단일 기관명이 확인된 여러 기관에 있으면 판정 모델 호출 전에 보류",
     )
     parser.add_argument(
         "--link-wire-format",
@@ -60,5 +60,6 @@ def context_resolver(args):
             model_revision=args.link_model_revision,
             wire_format=args.link_wire_format,
         ),
+        review_people=False,
         early_collision_review=getattr(args, "early_collision_review", True),
     )

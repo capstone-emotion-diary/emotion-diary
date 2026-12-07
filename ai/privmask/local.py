@@ -282,9 +282,12 @@ class MaskingEngine:
             # A standalone ReviewedDetector can carry externally supplied, verified spans.
             return {}
         held = {
-            (m["type"], m["start"], m["end"]): m["basis"]
+            (m["type"], m["start"], m["end"]): (
+                "confirmed_alias_boundary" if m.get("protected_alias") else m["basis"]
+            )
             for m in json.loads(original["prepared"])["mentions"]
-            if m["basis"] in {"confirmed_alias_boundary", "pending_alias_antecedent"}
+            if m.get("protected_alias")
+            or m["basis"] in {"confirmed_alias_boundary", "pending_alias_antecedent"}
         }
         if held and (
             original["original"] != text
@@ -434,7 +437,12 @@ class MaskingEngine:
                 held_basis = reviewed_holds.get(
                     (mention.type, mention.start, mention.end)
                 )
-                if held_basis or mention.source == EXPANDED_ALIAS:
+                protected = bool(held_basis or mention.source == EXPANDED_ALIAS)
+                if protected:
+                    item["protected_alias"] = True
+                if protected and not (
+                    mention.type == "PERSON" and decision and decision.get("action")
+                ):
                     held_alias_mentions.add(mention.mention_id)
                     basis = held_basis or "confirmed_alias_boundary"
                 elif decision and decision.get("antecedent_id") in held_alias_mentions:

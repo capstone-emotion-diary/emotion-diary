@@ -424,10 +424,28 @@ export class BackgroundConversation {
     this.limitCache = { expires: now + 60000, value };
     return value;
   }
+  private previousUserTurn(sid: string) {
+    return this.change((state) => {
+      const session = this.session(state, sid);
+      const previous = state.requests
+        .slice()
+        .reverse()
+        .find(
+          ({ prepared }) =>
+            prepared.sessionId === sid &&
+            session.outbox[prepared.requestId]?.response &&
+            session.outbox[prepared.requestId].body.expected_revision ===
+              session.revision - 1,
+        );
+      return (
+        previous && Array.from(previous.prepared.text).slice(-200).join('')
+      );
+    });
+  }
   async prepareTurn(sid: string, requestId: string, text: string) {
     if (Array.from(text).length > CONVERSATION_ORIGINAL_LIMIT)
       throw Error('conversation_original_too_long');
-    await this.change((state) => this.session(state, sid));
+    const previousTurn = await this.previousUserTurn(sid);
     return this.pipeline.prepare(
       this.scope,
       requestId,
@@ -435,6 +453,7 @@ export class BackgroundConversation {
       text,
       undefined,
       true,
+      previousTurn,
     );
   }
   async prepare(
@@ -443,8 +462,16 @@ export class BackgroundConversation {
     text: string,
     spans?: Span[] | ReviewedSpans,
   ) {
-    await this.change((state) => this.session(state, sid));
-    return this.pipeline.prepare(this.scope, requestId, sid, text, spans);
+    const previousTurn = await this.previousUserTurn(sid);
+    return this.pipeline.prepare(
+      this.scope,
+      requestId,
+      sid,
+      text,
+      spans,
+      false,
+      previousTurn,
+    );
   }
   async finalize(
     sid: string,

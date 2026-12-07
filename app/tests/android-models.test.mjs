@@ -136,7 +136,8 @@ test('모델은 처음 필요할 때만 준비하고 확정 요청 재시도는 
   await pipeline.prepare('a', 'next', 'today', '민수', person);
   assert.equal(events.filter((x) => x === 'load e5').length, 1);
   assert.equal(events.filter((x) => x === 'load qwen.gguf').length, 1);
-  assert.equal(events.filter((x) => x === 'judge input').length, 2);
+  // A bare name without a previous turn has no identity evidence.
+  assert.equal(events.filter((x) => x === 'judge input').length, 1);
 });
 
 test('중복 열기·교체·해제 후에는 이전 모델 핸들이 새 모델로 판정할 수 없다', async () => {

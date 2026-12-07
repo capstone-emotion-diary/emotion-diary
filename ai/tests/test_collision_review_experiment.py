@@ -198,6 +198,32 @@ class CollisionReviewTest(unittest.TestCase):
             del default_args.early_collision_review
             self.assertTrue(context_resolver(default_args).early_collision_review)
 
+    def test_production_person_collision_calls_judge_and_sends_without_confirmation(
+        self,
+    ):
+        parser = argparse.ArgumentParser()
+        add_link_options(parser)
+        args = parser.parse_args(["--link-context", "--link-e5-dir", "stub"])
+        first = self.store.register("scope", "PERSON", "김수정", aliases=["수정이"])
+        second = self.store.register("scope", "PERSON", "이수정", aliases=["수정이"])
+        with (
+            patch("privacy_memory.semantic.E5Embedder", return_value=Encoder()),
+            patch("privmask.linking.LocalLinkJudge", return_value=self.judge),
+        ):
+            resolver = context_resolver(args)
+        text = "발표 팀원 수정이한테 말했다."
+        result = self.prepare(text, ["수정이"], resolver=resolver)
+        self.assertEqual(self.judge.calls, 1)
+        self.assertEqual(result["pending"], [])
+        payload = self.engine.finalize("request")
+        self.assertEqual(
+            payload["masked_text"],
+            text.replace("수정이", payload["entity_refs"][0]["token"]),
+        )
+        self.assertIn(
+            payload["entity_refs"][0]["token"], [first["token"], second["token"]]
+        )
+
     def test_namesake_registered_while_judge_runs_requires_a_fresh_prepare(self):
         self.store.register("scope", "PERSON", "다온")
         decide = self.judge.decide
