@@ -11,7 +11,9 @@ export type QwenModelInfo = Readonly<
         backend: 'cpu';
         gpuModelBytes: 0;
         fallbackReason:
-          'vulkan_build_disabled' | 'vulkan_loader_below_1_2' | 'no_supported_physical_vulkan_gpu';
+          | 'vulkan_build_disabled'
+          | 'vulkan_loader_below_1_2'
+          | 'no_supported_physical_vulkan_gpu';
       }
   )
 >;

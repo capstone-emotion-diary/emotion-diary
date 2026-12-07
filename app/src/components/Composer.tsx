@@ -36,8 +36,6 @@ import {
   type ReviewedTurn,
 } from '../conversation/reviewedTurn';
 import { newRequestId } from '../conversation/runtime';
-import { Button } from './Button';
-import { BottomSheet } from './BottomSheet';
 import { sentText } from '../conversation/generalizeReview';
 import { MessageReview } from './MessageReview';
 import { WhoCheckSheet } from './WhoCheckSheet';
@@ -98,10 +96,6 @@ export function Composer(props: ComposerProps) {
     if (draft.generalize !== latestMode.current)
       throw new Error('privacy_settings_changed');
   }
-  const [finalReview, setFinalReview] = useState<{
-    draft: Draft;
-    message: PreparedSend;
-  }>();
   const [review, setReview] = useState<Draft>();
   const [identity, setIdentity] = useState<IdentityReview>();
   const [choice, setChoice] = useState<WhoChoice>();
@@ -113,7 +107,6 @@ export function Composer(props: ComposerProps) {
       () => () => {
         pending.current = null;
         setPreparing(false);
-        setFinalReview(undefined);
         setReview(undefined);
         setIdentity(undefined);
         setChoice(undefined);
@@ -127,13 +120,11 @@ export function Composer(props: ComposerProps) {
     reviewMode !== null &&
     !preparing &&
     generalizationEnabled !== null &&
-    !finalReview &&
     !review &&
     text.trim().length > 0 &&
     length <= CONVERSATION_ORIGINAL_LIMIT;
 
   function closeReview() {
-    setFinalReview(undefined);
     setReview(undefined);
     setIdentity(undefined);
     setChoice(undefined);
@@ -196,8 +187,8 @@ export function Composer(props: ComposerProps) {
     assertMaskedLength(masked, await draft.local.client.maskedMessageLimit());
     if (!active()) return;
     checkGeneralization(draft);
-    closeReview();
-    setFinalReview({ draft, message });
+    setText('');
+    await props.onSend(message);
   }
   async function confirm(
     draft: Draft,
@@ -288,7 +279,7 @@ export function Composer(props: ComposerProps) {
           {error}
         </Text>
       )}
-      {preparing && !review && !identity && !finalReview && (
+      {preparing && !review && !identity && (
         <Text accessibilityLiveRegion="polite" style={styles.counter}>
           기기에서 전송문을 준비하고 있어요…
         </Text>
@@ -331,7 +322,6 @@ export function Composer(props: ComposerProps) {
           key={review.content.parts
             .map((part) => (part.kind === 'mask' ? part.id : ''))
             .join('/')}
-          confirmLabel={props.onSend ? '전송문 확인' : undefined}
           initialParts={review.content.parts}
           initialItems={review.content.items}
           detectionFailed={review.detectionFailed}
@@ -340,33 +330,6 @@ export function Composer(props: ComposerProps) {
             void run((active) => confirm(review, content, active))
           }
         />
-      )}
-      {finalReview && (
-        <BottomSheet visible onClose={cancelReview}>
-          <Text accessibilityRole="header" style={typography.titleMedium}>
-            최종 전송문
-          </Text>
-          <Text selectable style={typography.bodyMedium}>
-            {sentText(finalReview.message.sentContent.parts)}
-          </Text>
-          <Button
-            label="이대로 보내기"
-            disabled={preparing || disabled}
-            onPress={() =>
-              void run(async () => {
-                checkGeneralization(finalReview.draft);
-                closeReview();
-                setText('');
-                await props.onSend?.(finalReview.message);
-              })
-            }
-          />
-          <Button
-            variant="secondary"
-            label="다시 작성하기"
-            onPress={cancelReview}
-          />
-        </BottomSheet>
       )}
       {identity && (
         <WhoCheckSheet

@@ -87,8 +87,11 @@ export function SettingsProvider({
   const [pendingWrites, setPendingWrites] = useState(0);
   const generalizationReady = generalization !== null && pendingWrites === 0;
   useEffect(() => {
-    if (Platform.OS !== 'android' || !generalization || !generalizationReady) return;
-    const native = requireOptionalNativeModule<{ preloadGeneralization?: () => Promise<void> }>('LocalIdentity');
+    if (Platform.OS !== 'android' || !generalization || !generalizationReady)
+      return;
+    const native = requireOptionalNativeModule<{
+      preloadGeneralization?: () => Promise<void>;
+    }>('LocalIdentity');
     // Sending retries an unavailable model through the normal review flow.
     void native?.preloadGeneralization?.().catch(() => {});
   }, [generalization, generalizationReady]);
