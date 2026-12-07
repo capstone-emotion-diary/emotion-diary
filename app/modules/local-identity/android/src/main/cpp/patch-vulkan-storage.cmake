@@ -1,0 +1,15 @@
+# gfxstream can expose storageBuffer16BitAccess in Vulkan 1.1 core without
+# advertising the legacy extension name. Keep ggml's feature check intact.
+set(source "${LLAMA_DIR}/ggml/src/ggml-vulkan/ggml-vulkan.cpp")
+file(READ "${source}" content)
+set(original "        device_extensions.push_back(\"VK_KHR_16bit_storage\");")
+set(replacement "        if (fp16_storage) device_extensions.push_back(\"VK_KHR_16bit_storage\");")
+string(FIND "${content}" "${replacement}" patched)
+if(patched EQUAL -1)
+    string(FIND "${content}" "${original}" position)
+    if(position EQUAL -1)
+        message(FATAL_ERROR "Unexpected pinned ggml Vulkan storage extension code")
+    endif()
+    string(REPLACE "${original}" "${replacement}" content "${content}")
+    file(WRITE "${source}" "${content}")
+endif()

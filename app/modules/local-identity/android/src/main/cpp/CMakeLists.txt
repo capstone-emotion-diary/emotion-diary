@@ -24,6 +24,7 @@ endif()
 FetchContent_Declare(llamacpp
     URL https://codeload.github.com/ggml-org/llama.cpp/tar.gz/c49edf0963a76d5e78b2a7278c9bd5b71d26c84f
     URL_HASH SHA256=6adfe8a9335d289b633ed50a836e5394ea6fbe5808f432e5ad82553cfa81e6a4
+    PATCH_COMMAND "${CMAKE_COMMAND}" "-DLLAMA_DIR=<SOURCE_DIR>" -P "${CMAKE_CURRENT_SOURCE_DIR}/patch-vulkan-storage.cmake"
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(llamacpp)
 if(LOCAL_IDENTITY_VULKAN)

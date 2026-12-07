@@ -182,7 +182,9 @@ class IdentityRuntimeTest {
                     }
                     "cpu" -> {
                         assertEquals(0L, placement.gpuModelBytes)
-                        assertTrue(placement.fallbackReason in setOf("vulkan_build_disabled", "no_supported_physical_vulkan_gpu"))
+                        assertTrue(placement.fallbackReason in setOf(
+                            "vulkan_build_disabled", "vulkan_loader_below_1_2", "no_supported_physical_vulkan_gpu",
+                        ))
                     }
                     else -> fail("unknown Qwen backend: $info")
                 }

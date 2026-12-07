@@ -56,9 +56,19 @@ CPU 기준선은 Gradle에 `-PlocalIdentityVulkan=false`를 주어 별도 APK로
 `localIdentity.loadModel()`의 반환값과 `localIdentity.getLoadedModelInfo()`에서
 `backend`, `device`, `gpuModelBytes`, `fallbackReason`을 확인할 수 있다.
 Vulkan이면 선택한 장치 이름과 해당 GPU의 모델 가중치 버퍼 크기(바이트)가 기록되고
-`fallbackReason`은 `null`이다. CPU면 해당 크기는 0이며, 이유는 기본 빌드에서
-지원 장치가 없는 경우 `no_supported_physical_vulkan_gpu`, CPU 전용 빌드는
-`vulkan_build_disabled`다. 이 크기는 GPU 전체 메모리 사용량과 구별한다.
+`fallbackReason`은 `null`이다. CPU면 해당 크기는 0이며, 지원 장치가 없으면
+`no_supported_physical_vulkan_gpu`, Android의 Vulkan 로더가 1.2 미만이면
+`vulkan_loader_below_1_2`, CPU 전용 빌드이면 `vulkan_build_disabled`다.
+이 크기는 GPU 전체 메모리 사용량과 구별한다.
+
+x86_64 에뮬레이터용 Gradle 빌드는 `-PlocalIdentityAbi=x86_64 -PreactNativeArchitectures=x86_64`를 사용한다.
+x86_64 Android 에뮬레이터의 gfxstream에서 NVIDIA 하드웨어가 가상 Vulkan 장치로
+표시되는 경우도 지원한다. 로더와 GPU의 Vulkan 버전은 별개이므로, GPU에 Vulkan 1.3이
+표시되어도 로더가 1.1인 이미지에서는 CPU로 실행한다. `adb logcat -s DiaryCleaner`
+에서 Cleaner의 백엔드, 처리 시간과 오류 코드를 확인할 수 있다. 입력과 출력은 로그에 남기지 않는다.
+Android 14 gfxstream은 `storageBuffer16BitAccess`를 Vulkan 코어 기능으로 제공한다.
+빌드할 때 고정 버전 ggml의 장치 생성 코드를 보정해, `VK_KHR_16bit_storage` 확장 이름은
+장치가 열거한 경우에만 활성화한다. 16비트 저장 기능 검사는 계속 수행한다.
 
 ## 검증 경계
 

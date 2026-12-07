@@ -11,6 +11,9 @@
 #include <vulkan/vulkan.h>
 #include <algorithm>
 #include <vector>
+#if defined(__x86_64__)
+#include <sys/system_properties.h>
+#endif
 #endif
 
 namespace android_llama {
@@ -23,11 +26,23 @@ inline void initialize() {
 }
 
 #ifdef LOCAL_IDENTITY_VULKAN
+inline bool supports_vulkan_inference() {
+    // The pinned ggml backend requires Vulkan 1.2 from the Android loader.
+    const auto enumerate_version = reinterpret_cast<PFN_vkEnumerateInstanceVersion>(
+        vkGetInstanceProcAddr(VK_NULL_HANDLE, "vkEnumerateInstanceVersion"));
+    uint32_t version = 0;
+    return enumerate_version && enumerate_version(&version) == VK_SUCCESS && version >= VK_API_VERSION_1_2;
+}
+
 // The pinned Vulkan backend labels every non-integrated adapter "GPU", even a
 // software ICD. Its description is VkPhysicalDeviceProperties::deviceName.
 inline std::vector<VkPhysicalDeviceProperties> vulkan_properties() {
+    VkApplicationInfo app{};
+    app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+    app.apiVersion = VK_API_VERSION_1_2;
     VkInstanceCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+    info.pApplicationInfo = &app;
     VkInstance instance = VK_NULL_HANDLE;
     const auto status = vkCreateInstance(&info, nullptr, &instance);
     if (status == VK_ERROR_INCOMPATIBLE_DRIVER) return {};
@@ -66,8 +81,15 @@ inline ggml_backend_dev_t physical_vulkan_device() {
             return std::strcmp(p.deviceName, ggml_backend_dev_description(dev)) == 0;
         };
         if (std::count_if(properties.begin(), properties.end(), matches) != 1) continue;
-        if (std::find_if(properties.begin(), properties.end(), matches)->deviceType ==
-                VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) return dev;
+        const auto & adapter = *std::find_if(properties.begin(), properties.end(), matches);
+        if (adapter.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) return dev;
+#if defined(__x86_64__)
+        // Android Emulator's gfxstream reports a hardware NVIDIA adapter as virtual.
+        // Restrict the exception to that host renderer, keeping software Vulkan on CPU.
+        char emulator[PROP_VALUE_MAX] = {};
+        if (adapter.deviceType == VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU && adapter.vendorID == 0x10de &&
+            __system_property_get("ro.kernel.qemu", emulator) > 0 && std::strcmp(emulator, "1") == 0) return dev;
+#endif
     }
     return nullptr;
 }
@@ -96,8 +118,13 @@ struct ModelDevice {
 
     void select(llama_model_params & params) {
 #ifdef LOCAL_IDENTITY_VULKAN
-        devices[0] = physical_vulkan_device();
-        fallback = devices[0] ? nullptr : "no_supported_physical_vulkan_gpu";
+        if (supports_vulkan_inference()) {
+            devices[0] = physical_vulkan_device();
+            fallback = devices[0] ? nullptr : "no_supported_physical_vulkan_gpu";
+        } else {
+            devices[0] = nullptr;
+            fallback = "vulkan_loader_below_1_2";
+        }
 #else
         fallback = "vulkan_build_disabled";
 #endif

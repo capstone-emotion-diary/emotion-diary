@@ -1,6 +1,6 @@
 # Android provides the runtime loader, while shaders are compiled on the build host.
-if(NOT ANDROID OR NOT ANDROID_ABI STREQUAL "arm64-v8a")
-    message(FATAL_ERROR "The identity Vulkan backend requires the arm64-v8a Android NDK toolchain")
+if(NOT ANDROID OR NOT ANDROID_ABI MATCHES "^(arm64-v8a|x86_64)$")
+    message(FATAL_ERROR "The identity Vulkan backend requires an arm64-v8a or x86_64 Android NDK toolchain")
 endif()
 
 # Match the SDK revision used by b11879's Windows Vulkan build. The Android NDK
