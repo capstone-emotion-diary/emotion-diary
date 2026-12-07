@@ -728,9 +728,7 @@ export class BackgroundConversation {
       }
       return binding.canonical;
     };
-    return diary
-      ? restoreDiaryTokens(text, resolve, diary.onRestored)
-      : text.replace(tokenPattern, (token) => resolve(token)!);
+    return restoreDiaryTokens(text, resolve, diary?.onRestored);
   }
   private async restoreTurn(
     sid: string,

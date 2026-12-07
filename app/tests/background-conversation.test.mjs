@@ -800,7 +800,7 @@ test('reviewed chips match the wire text including manual replacements; only the
     JSON.stringify(wire),
     /합성민수|비밀주소|original|detail|items/,
   );
-  assert.equal(reply.restored_text, '합성민수과 발표했군요.');
+  assert.equal(reply.restored_text, '합성민수와 발표했군요.');
 });
 
 test('explicit review can release a false name but never a required contact', async (t) => {
@@ -1203,7 +1203,7 @@ test('SQLite restart, registry stability, session recall, local history and toke
   const sid = await chat.create('create-a');
   await chat.prepare(sid, 'turn-a', '합성민수와 발표했다.', spans);
   const first = await chat.finalizeAndSend(sid, 'turn-a');
-  assert.equal(first.restored_text, '합성민수과 발표했군요.');
+  assert.equal(first.restored_text, '합성민수와 발표했군요.');
   await chat.close(sid, 'close-a');
   const registry = (await f.read()).state.conversation.registryId;
   ({ chat } = f.reopen());
@@ -1217,6 +1217,10 @@ test('SQLite restart, registry stability, session recall, local history and toke
   assert.equal(
     (await chat.show(second)).turns[0].restored_user,
     '합성민수와 발표했던 거 기억나?',
+  );
+  assert.equal(
+    (await chat.show(second)).turns[0].restored_reply,
+    '합성민수와 발표했군요.',
   );
   assert.equal(
     (await chat.send(second, 'turn-b')).restored_text,
@@ -1754,7 +1758,7 @@ test('normal send and an explicitly consented retry stream the same reviewed tur
     undefined,
     (text) => shown.push(text),
   );
-  assert.equal(result.restored_text, '합성민수과 발표했군요.');
+  assert.equal(result.restored_text, '합성민수와 발표했군요.');
   assert.deepEqual(
     posted.map((body) => [
       body.message.request_id,

@@ -10,6 +10,7 @@ test('person and organization particles follow the restored Hangul ending', () =
       ['지민', '는', '은'],
       ['민수', '이', '가'],
       ['지민', '가', '이'],
+      ['박서진', '가', '이'],
       ['중앙대학교', '을', '를'],
       ['서울대병원', '를', '을'],
       ['민수', '과', '와'],
