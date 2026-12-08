@@ -31,6 +31,11 @@ import {
   type CredentialVault,
 } from './authClient';
 
+import {
+  requestModelDownloadSource,
+  type ModelGroup,
+} from '../settings/modelDownloads';
+
 export type AuthSession = AccountIdentity | { kind: 'demo' };
 type AuthValue = {
   ready: boolean;
@@ -43,6 +48,8 @@ type AuthValue = {
   enterDemo(): void;
   openConversation(): Promise<BackgroundConversation>;
   requestAI: ConversationTransport;
+  serviceServer?: string;
+  modelDownloadSource(group: ModelGroup): Promise<string>;
 };
 const AuthContext = createContext<AuthValue | null>(null);
 const key = 'emotion-diary.account.refresh.v1';
@@ -166,6 +173,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       restoreFailed,
       serverConfigured: manager !== null,
+      serviceServer:
+        session?.kind === 'account' ? session.serviceServer : undefined,
+      modelDownloadSource: async (group: ModelGroup) => {
+        if (!manager || session?.kind !== 'account')
+          throw new AuthError('unauthorized');
+        return manager.authorized(session, (token) =>
+          requestModelDownloadSource(session.serviceServer, group, token),
+        );
+      },
       signIn: (email, password) => authenticate('login', email, password),
       signUp: (email, password) => authenticate('register', email, password),
       signOut: async () => {
