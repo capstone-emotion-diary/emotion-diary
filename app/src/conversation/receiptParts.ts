@@ -1,7 +1,8 @@
 import type { SentContent } from './sendCheck';
 
 type Part = SentContent['parts'][number];
-type ReceiptPart = Part | { kind: 'change'; before: string; after: string };
+export type ReceiptPart =
+  Part | { kind: 'change'; before: string; after: string };
 
 // Mask tokens are fixed anchors in the two saved versions. Never compare a
 // restored name with a server token as though that were a model rewrite.

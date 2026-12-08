@@ -26,9 +26,8 @@ export function SentContentSheet({
   items,
   onClose,
 }: SentContentSheetProps) {
-  const changes = receiptParts(parts, sourceParts).filter(
-    (part) => part.kind === 'change',
-  );
+  const sentence = receiptParts(parts, sourceParts);
+  const changes = sentence.filter((part) => part.kind === 'change');
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.titleRow}>
@@ -45,8 +44,8 @@ export function SentContentSheet({
           ? '이 기기의 대화에 남은 문장과 가림 결과예요.'
           : '전송 당시의 표현을 보여줘요.'}
       </Text>
-      <MaskedText tap parts={parts} />
-      {items.length > 0 && (
+      <MaskedText tap parts={sentence} />
+      {(items.length > 0 || changes.some((change) => change.after.trim())) && (
         <Text style={[typography.caption, styles.tertiary, keepAll]}>
           전송용 표현을 누르면 이 기기에 저장된 원문을 볼 수 있어요.
         </Text>
