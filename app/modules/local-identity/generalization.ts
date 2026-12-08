@@ -1,10 +1,8 @@
 import { assertMaskedContacts, stableJson } from './pipeline.ts';
 import type { Payload } from './pipeline-types.ts';
 
-export type ClassifierDecision = { score: number; truncated: boolean };
 export interface GeneralizationRuntime {
   identity: string;
-  classify(text: string): Promise<ClassifierDecision>;
   clean(text: string): Promise<string>;
 }
 export interface LocalGeneralizer {
@@ -51,18 +49,7 @@ export function createLocalGeneralizer(
           output.push(piece);
           continue;
         }
-        const decision = await runtime.classify(piece);
-        if (
-          !Number.isFinite(decision.score) ||
-          decision.score < 0 ||
-          decision.score > 1 ||
-          typeof decision.truncated !== 'boolean'
-        )
-          throw new Error('invalid_generalization_classification');
-        if (decision.truncated)
-          throw new Error('generalization_sentence_too_long');
-        const result =
-          decision.score >= 0.5 ? await runtime.clean(piece) : piece;
+        const result = await runtime.clean(piece);
         if (typeof result !== 'string')
           throw new Error('invalid_generalization_output');
         validateGeneralization(piece, result);

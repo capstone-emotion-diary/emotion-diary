@@ -34,6 +34,7 @@ type ConversationsValue = {
   // 시트를 다시 열면 지난번에 고른 방식이 먼저 선택돼 있다(앱을 껐다 켜면 처음 값).
   lastStyle: ConversationStyle;
   start: (style: ConversationStyle) => Promise<string>;
+  changeStyle: (id: string, style: ConversationStyle) => Promise<void>;
   send: (id: string, turn: PreparedSend) => Promise<void>;
   retry: (
     id: string,
@@ -56,12 +57,14 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   const closing = useRef(new Set<string>());
   const pending = useRef(new Map<string, PreparedSend>());
   const sending = useRef(new Set<string>());
+  const changing = useRef(new Set<string>());
 
   const add = useCallback(
     (id: string, style: ConversationStyle, preview = false) => {
       const conversation: LocalConversation = {
         id,
         style,
+        initialStyle: style,
         preview,
         startedAt: new Date(),
         status: 'active',
@@ -111,6 +114,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       update(id, (c) => ({
         ...c,
         messages: result.messages,
+        style: result.style,
         status: result.status,
         startedAt: result.startedAt ?? c.startedAt,
         undated: !result.startedAt && c.undated,
@@ -132,7 +136,12 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   );
   const openHistory = useCallback(
     async (id: string) => {
-      if (recovering.current.has(id) || sending.current.has(id)) return;
+      if (
+        recovering.current.has(id) ||
+        sending.current.has(id) ||
+        changing.current.has(id)
+      )
+        return;
       recovering.current.add(id);
       update(id, (c) => ({ ...c, historyState: 'loading' }));
       try {
@@ -162,7 +171,12 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   );
   const close = useCallback(
     async (id: string) => {
-      if (closing.current.has(id) || sending.current.has(id)) return;
+      if (
+        closing.current.has(id) ||
+        sending.current.has(id) ||
+        changing.current.has(id)
+      )
+        return;
       closing.current.add(id);
       update(id, (c) => ({ ...c, closing: true, closeError: false }));
       try {
@@ -194,6 +208,56 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   const startPreview = useCallback(
     (style: ConversationStyle) => add(localId('preview'), style, true),
     [add],
+  );
+  const changeStyle = useCallback(
+    async (id: string, style: ConversationStyle) => {
+      const current = conversations.find((c) => c.id === id);
+      if (!current) throw new Error('unknown_local_conversation');
+      if (current.status === 'closed') throw new Error('conversation_closed');
+      if (
+        changing.current.has(id) ||
+        sending.current.has(id) ||
+        closing.current.has(id) ||
+        recovering.current.has(id) ||
+        pending.current.has(id) ||
+        current.pendingCount ||
+        current.closeError
+      )
+        throw new Error('conversation_busy');
+
+      changing.current.add(id);
+      update(id, (c) => ({ ...c, changingStyle: true }));
+      try {
+        if (!current.preview) {
+          const client = await openConversation();
+          try {
+            await client.changeStyle(id, style);
+          } catch (cause) {
+            // An interrupted reply or a change on another device needs reconciliation.
+            const history = await loadDeviceHistory(client, id).catch(
+              () => undefined,
+            );
+            if (!history) {
+              update(id, (c) => ({ ...c, historyState: 'failed' }));
+              throw cause;
+            }
+            applyHistory(id, history);
+            if (history.style !== style || history.status !== 'active')
+              throw cause;
+          }
+        }
+        update(id, (c) => ({
+          ...c,
+          initialStyle: c.initialStyle ?? c.style,
+          style,
+        }));
+        setLastStyle(style);
+      } finally {
+        changing.current.delete(id);
+        update(id, (c) => ({ ...c, changingStyle: false }));
+      }
+    },
+    [conversations, openConversation, applyHistory, update],
   );
   const sendPreview = useCallback(
     (id: string, sentContent: SentContent) => {
@@ -277,6 +341,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
   );
   const send = useCallback(
     async (id: string, turn: PreparedSend) => {
+      if (changing.current.has(id)) throw new Error('local_style_pending');
       const previous = pending.current.get(id);
       if (previous && previous.requestId !== turn.requestId)
         throw new Error('local_turn_pending');
@@ -424,6 +489,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       close,
       lastStyle,
       start,
+      changeStyle,
       send,
       retry,
       finishDiary,
@@ -439,6 +505,7 @@ export function ConversationsProvider({ children }: { children: ReactNode }) {
       close,
       lastStyle,
       start,
+      changeStyle,
       send,
       retry,
       finishDiary,

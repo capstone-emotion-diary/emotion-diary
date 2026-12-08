@@ -77,6 +77,8 @@ class ConversationRuntime:
             return service.create(scope, body)
         if operation == "view":
             return service.view(scope, session_id)
+        if operation == "change_style":
+            return service.change_style(scope, session_id, body)
         if operation == "turn":
             return service.turn(scope, session_id, body)
         if operation == "memory_details":
@@ -133,6 +135,7 @@ def failure(exc):
         "request_id_conflict",
         "conversation_closed",
         "stale_conversation_revision",
+        "stale_conversation_style",
         "conversation_busy",
         "bedrock_outcome_unknown",
         "conversation_memory_changed_start_new_session",
@@ -285,6 +288,10 @@ def conversation_router(runtime):
     @router.get("/v1/conversations/{session_id}")
     async def view(session_id: str, request: Request):
         return await invoke(request, "view", session_id)
+
+    @router.patch("/v1/conversations/{session_id}/style")
+    async def change_style(session_id: str, request: Request):
+        return await invoke(request, "change_style", session_id)
 
     @router.post("/v1/conversations/{session_id}/turns")
     async def turn(session_id: str, request: Request):

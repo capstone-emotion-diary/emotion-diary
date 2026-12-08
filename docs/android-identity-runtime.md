@@ -32,7 +32,8 @@
   켜려면 [pr34-models-v1](https://github.com/capstone-emotion-diary/emotion-diary/releases/tag/pr34-models-v1)의 Android 모델 묶음에서
   `classifier.onnx`, `classifier-tokenizer.json`, `cleaner.gguf`, `cleaner-adapter.gguf`, `cleaner-instruction.txt`를
   앱 전용 `files/generalization-models/`에 배치한다. 앱은 첫 추론 전에 `generalization-assets.json`의 해시를 검증한다.
-  분류 점수가 0.5 이상인 문장만 Cleaner를 거친다. 인물 확인이 끝나면 처리된 본문을 전송한다.
+  인물 처리가 끝난 뒤 문장 추상화가 켜져 있으면 각 문장을 기기의 Cleaner에 전달한다.
+  모델이 같은 문장을 반환해도 그대로 전송한다. 문장 추상화가 꺼져 있으면 인물 처리 결과를 바로 전송한다.
   본문은 대화의 **보낸 내용 보기**에서 확인할 수 있다. 재전송은 대기열에 저장한 본문을 사용한다.
 - Qwen 취소·120초 제한·해제, E5 직렬 실행·해제와 모듈 종료 정리를 제공한다.
   모델을 교체하면 이전 파이프라인 인스턴스는 추론을 계속할 수 없다.

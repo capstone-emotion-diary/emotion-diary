@@ -7,6 +7,12 @@ export const CONVERSATION_STYLES = [
   'comforting',
 ] as const;
 export type ConversationStyle = (typeof CONVERSATION_STYLES)[number];
+export type StyleChange = {
+  request_id: string;
+  expected_revision: number;
+  expected_style: ConversationStyle;
+  style: ConversationStyle;
+};
 export type DiaryGenerationMode = 'user_excerpt' | 'ai_diary';
 export type DiaryRestoredSpan = {
   start: number;
@@ -55,6 +61,8 @@ export type ChatSession = {
   createdAt?: string;
   // 없으면 guided. 이 필드가 생기기 전에 저장된 세션도 guided로 읽는다.
   style?: ConversationStyle;
+  initialStyle?: ConversationStyle;
+  pendingStyle?: StyleChange;
   revision: number;
   status: 'active' | 'closed';
   bindings: Record<string, Binding>;

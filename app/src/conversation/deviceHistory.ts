@@ -12,6 +12,7 @@ export function sessionCard(row: DeviceSession): LocalConversation {
     id: row.id,
     status: row.status,
     style: row.style,
+    initialStyle: row.initialStyle,
     startedAt: new Date(row.startedAt ?? 0),
     lastAt: row.lastAt ? new Date(row.lastAt) : undefined,
     undated: !row.startedAt,
@@ -31,7 +32,8 @@ export async function loadDeviceHistory(
   client: BackgroundConversation,
   sid: string,
 ) {
-  const remote: Record<string, unknown> = await client.show(sid, true);
+  const shown = await client.show(sid, true);
+  const remote: Record<string, unknown> = shown;
   const outbox = await client.deviceOutbox(sid);
   const byId = new Map(outbox.map((row) => [row.requestId, row]));
   const messages: LocalMessage[] = [];
@@ -87,6 +89,7 @@ export async function loadDeviceHistory(
       : undefined;
   return {
     messages,
+    style: shown.style,
     status: remote.status as 'active' | 'closed',
     lastAt,
     startedAt,

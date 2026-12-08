@@ -323,10 +323,6 @@ test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 
       const calls = [];
       const model = createLocalGeneralizer({
         identity: 'scripted-v13-v22',
-        classify: async (text) => {
-          calls.push(text);
-          return { score: 0.5, truncated: false };
-        },
         clean: async (text) => {
           calls.push(text);
           return text
@@ -366,7 +362,7 @@ test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 
       assert.equal(sentText(receipt.sentContent.parts), expected);
       assert.deepEqual(await f.chat.deviceOutbox(sid), []);
       assert.deepEqual((await f.storage.read('user-a')).state.entities, []);
-      assert.equal(calls.length, enabled ? 2 : 0);
+      assert.equal(calls.length, enabled ? 1 : 0);
       for (const text of calls) {
         assert.doesNotMatch(text, /합성민수/);
         assert.match(text, /\[PERSON_001\]/);
@@ -398,7 +394,7 @@ test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 
       assert.deepEqual(wires[0], wires[1]);
       assert.equal(wires[0].message.masked_text, expected);
       assert.doesNotMatch(JSON.stringify(wires), /sourceParts|KEEP_|합성민수/);
-      assert.equal(calls.length, enabled ? 2 : 0);
+      assert.equal(calls.length, enabled ? 1 : 0);
       assert.equal(
         (await chat.deviceOutbox(sid))[0].finalized.payload.masked_text,
         expected,
@@ -409,20 +405,19 @@ test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 
     });
 });
 
-test('분류 통과와 Cleaner 오류를 구분하고 실패한 미리보기는 전송하지 않는다', async (t) => {
-  let score = 0.49;
-  let clean = 0;
+test('모든 문장을 Cleaner에 보내고 원문 유지와 잘못된 토큰 출력을 구분한다', async (t) => {
+  let invalid = false;
+  const calls = [];
   const model = createLocalGeneralizer({
     identity: 'test',
-    classify: async () => ({ score, truncated: false }),
-    clean: async () => {
-      clean++;
-      return '표시가 사라졌다.';
+    clean: async (text) => {
+      calls.push(text);
+      return invalid ? '표시가 사라졌다.' : text;
     },
   });
   const f = setup(t, async () => [], {}, model);
   const sid = await f.chat.create('start');
-  const raw = '[참고] 정신건강의학과에 다녀왔다.';
+  const raw = '[참고] 오늘 편두통이 심했다.  발표 날이 걱정된다.';
   const initial = await f.chat.prepareTurn(sid, 'initial', raw);
   const turn = await applyReview(
     f.chat,
@@ -432,13 +427,32 @@ test('분류 통과와 Cleaner 오류를 구분하고 실패한 미리보기는 
   );
   const preview = () =>
     finalizeReview(f.chat, turn, [], true, f.chat.generalizeTurn.bind(f.chat));
-  assert.equal(sentText((await preview()).sentContent.parts), raw);
-  assert.equal(clean, 0);
-  score = 0.5;
+  const receipt = await preview();
+  assert.equal(sentText(receipt.sentContent.parts), raw);
+  assert.deepEqual(calls, [
+    '[참고] 오늘 편두통이 심했다.',
+    '발표 날이 걱정된다.',
+  ]);
+  invalid = true;
   await assert.rejects(preview(), /generalization_token_mismatch/);
-  assert.equal(clean, 1);
+  assert.equal(calls.length, 3);
   assert.deepEqual(await f.chat.deviceOutbox(sid), []);
   assert.equal(f.remote.replies, 0);
+  const request = f.remote.request;
+  f.remote.request = async (...args) => {
+    const response = await request(...args);
+    return args[1].endsWith('/turns')
+      ? { ...response, masked_reply: '발표 날이 걱정되는군요.' }
+      : response;
+  };
+  await f.chat.finalizeAndSend(
+    sid,
+    receipt.requestId,
+    [],
+    true,
+    receipt.sentContent,
+  );
+  assert.equal(f.remote.wires.at(-1).message.masked_text, raw);
 });
 
 test('새 대화 원문 2,000자와 서버 마스킹 상한은 코드 포인트로 판정하고 일기·구버전 준비를 보존한다', async (t) => {
@@ -594,6 +608,8 @@ function fakeServer() {
         creations.set(body.request_id, sid);
         sessions.set(sid, {
           revision: 0,
+          style: body.style ?? 'guided',
+          styleRequests: new Map(),
           turns: [],
           status: 'active',
           registry: body.registry_id,
@@ -609,6 +625,23 @@ function fakeServer() {
     const session = sessions.get(sid);
     if (changed)
       throw new Error('conversation_memory_changed_start_new_session');
+    if (method === 'PATCH' && path.endsWith('/style')) {
+      if (session.status === 'closed') throw Error('conversation_closed');
+      const previous = session.styleRequests.get(body.request_id);
+      if (previous) assert.deepEqual(previous, body);
+      else {
+        assert.equal(body.expected_revision, session.revision);
+        if (body.expected_style !== session.style)
+          throw Error('stale_conversation_style');
+        session.styleRequests.set(body.request_id, structuredClone(body));
+        session.style = body.style;
+      }
+      return {
+        session_id: sid,
+        revision: body.expected_revision,
+        style: session.style,
+      };
+    }
     if (path.endsWith('/close')) {
       if (session.closeBody) {
         assert.deepEqual(body, session.closeBody);
@@ -706,6 +739,7 @@ function fakeServer() {
       revision: session.revision,
       status: session.status,
       pending_generation: null,
+      style: session.style,
       turns: session.turns.map(({ response, ...turn }) => turn),
     };
   };
@@ -1031,7 +1065,7 @@ test('diary edits review ambiguous entities, explicit false positives and cancel
 test('일기 수정은 이름 보호 뒤 같은 문장 추상화를 적용하고 검토 취소와 설정 변경을 처리한다', async (t) => {
   const model = createLocalGeneralizer({
     identity: 'diary-edit',
-    classify: async () => ({ score: 1, truncated: false }),
+
     clean: async (text) => text.replace('우울증 약', '약'),
   });
   const f = setup(
@@ -1896,6 +1930,97 @@ test('conversation style is sent only when chosen and kept per local session', a
   assert.equal(creates().length, 2);
 });
 
+test('switching style keeps the greeting, conversation, turns and original creation request', async (t) => {
+  const f = setup(t, async () => spans);
+  const sid = await f.chat.create('start', 'listening');
+  await f.chat.prepare(sid, 'first', '합성민수와 발표했어요.', spans);
+  await f.chat.finalizeAndSend(sid, 'first');
+  await f.chat.changeStyle(sid, 'comforting');
+  const { chat } = f.reopen();
+  const card = sessionCard((await chat.deviceSessions())[0]);
+  assert.equal(card.initialStyle, 'listening');
+  assert.equal(card.style, 'comforting');
+  assert.deepEqual(
+    (await loadDeviceHistory(chat, sid)).messages.map((m) => m.id),
+    ['first', 'first-reply'],
+  );
+  assert.deepEqual(
+    (await chat.sessions()).map((s) => [s.session_id, s.revision]),
+    [[sid, 1]],
+  );
+  assert.equal(await chat.create('start', 'listening'), sid);
+  await assert.rejects(
+    chat.create('start', 'comforting'),
+    /request_id_conflict/,
+  );
+  await chat.changeStyle(sid, 'guided');
+  const change = f.remote.wires.at(-1);
+  assert.equal(change.expected_style, 'comforting');
+  assert.equal(change.expected_revision, 1);
+  await chat.close(sid, 'done');
+  await assert.rejects(
+    chat.changeStyle(sid, 'comforting'),
+    /conversation_closed/,
+  );
+});
+
+test('a lost style reply is recovered with the same request after restarting the phone', async (t) => {
+  const f = setup(t, async () => spans);
+  const sid = await f.chat.create('start');
+  const wire = f.remote.request;
+  let first;
+  f.remote.request = async (method, path, body) => {
+    const reply = await wire(method, path, body);
+    if (path.endsWith('/style')) {
+      first = structuredClone(body);
+      throw Error('connection_lost');
+    }
+    return reply;
+  };
+  await assert.rejects(f.chat.changeStyle(sid, 'listening'), /connection_lost/);
+  assert.equal((await f.chat.deviceSessions())[0].style, 'guided');
+  await assert.rejects(f.chat.resumeClose(sid), /local_style_pending/);
+  await f.chat.prepare(sid, 'next', '합성민수와 발표했어요.', spans);
+  await assert.rejects(
+    f.chat.finalizeAndSend(sid, 'next'),
+    /local_style_pending/,
+  );
+  const { chat } = f.reopen();
+  f.remote.request = wire;
+  const history = await loadDeviceHistory(chat, sid);
+  assert.equal(history.style, 'listening');
+  assert.deepEqual(
+    f.remote.wires.filter((b) => b?.expected_style),
+    [first, first],
+  );
+  assert.equal((await chat.deviceSessions())[0].initialStyle, 'guided');
+  await chat.finalizeAndSend(sid, 'next');
+});
+
+test('stale style choices can be refreshed from history and unsupported servers leave sending available', async (t) => {
+  const f = setup(t, async () => spans);
+  const sid = await f.chat.create('start');
+  const session = f.remote.sessions.get(sid);
+  session.style = 'comforting';
+  await assert.rejects(
+    f.chat.changeStyle(sid, 'listening'),
+    /stale_conversation_style/,
+  );
+  assert.equal((await loadDeviceHistory(f.chat, sid)).style, 'comforting');
+  assert.equal((await f.chat.deviceSessions())[0].initialStyle, 'guided');
+  const wire = f.remote.request;
+  f.remote.request = async (method, path, body) => {
+    if (method === 'PATCH') throw Error('http_status_405');
+    const response = await wire(method, path, body);
+    if (method === 'GET') delete response.style;
+    return response;
+  };
+  await assert.rejects(f.chat.changeStyle(sid, 'guided'), /http_status_405/);
+  assert.equal((await loadDeviceHistory(f.chat, sid)).style, 'comforting');
+  await f.chat.prepare(sid, 'next', '합성민수와 발표했어요.', spans);
+  await f.chat.finalizeAndSend(sid, 'next');
+});
+
 test('보호 설정이 전송 직전에 변경되면 일기 편집과 기억 정정은 HTTP 요청을 보내지 않는다', async (t) => {
   const f = setup(t, async () => []);
   const sid = await f.chat.create('create');
@@ -1938,7 +2063,7 @@ test('일기 최종 가림과 실제 전송 사이의 설정 변경은 보류하
     {},
     createLocalGeneralizer({
       identity: 'edit-retry',
-      classify: async () => ({ score: 1, truncated: false }),
+
       clean: async (text) => text.replace('우울증 약', '약'),
     }),
   );

@@ -38,6 +38,7 @@ import type {
   DiaryResponse,
   DiaryRestoredSpan,
   Outbox,
+  StyleChange,
 } from './conversation-types.ts';
 
 export type ConversationTransport = (
@@ -48,6 +49,28 @@ export type ConversationTransport = (
 ) => Promise<unknown>;
 const tokenPattern = /\[(?:PERSON|ORG|PHONE|EMAIL)_[0-9]{3,}\]/g;
 const marker = /\[(?:PERSON|ORG|PHONE|EMAIL)_/i;
+function isConversationStyle(value: unknown): value is ConversationStyle {
+  return CONVERSATION_STYLES.some((style) => style === value);
+}
+function styleRejected(cause: unknown) {
+  if (!(cause instanceof Error)) return false;
+  return [
+    'stale_conversation_style',
+    'stale_conversation_revision',
+    'conversation_closed',
+    'conversation_busy',
+    'conversation_not_found',
+    'conversation_style_not_configured',
+    'conversation_model_not_configured',
+    'conversation_memory_changed_start_new_session',
+    'invalid_conversation_fields',
+    'http_status_400',
+    'http_status_404',
+    'http_status_405',
+    'http_status_409',
+    'http_status_422',
+  ].includes(cause.message);
+}
 function id(value: string) {
   if (
     !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/.test(value) ||
@@ -251,6 +274,7 @@ export class BackgroundConversation {
     return Object.entries(sessions).map(([id, s]) => ({
       id,
       style: s.style ?? 'guided',
+      initialStyle: s.initialStyle ?? s.style ?? 'guided',
       status: s.status,
       startedAt: s.createdAt,
       lastAt: Object.values(s.outbox).at(-1)?.createdAt,
@@ -353,7 +377,11 @@ export class BackgroundConversation {
       const server = this.serverState(state);
       const sid = server.creations[requestId];
       // 서버와 같이, 같은 생성 ID로 다른 방식을 요청하면 충돌로 본다.
-      if (sid && (server.sessions[sid]?.style ?? 'guided') !== wanted)
+      const session = server.sessions[sid];
+      if (
+        sid &&
+        (session?.initialStyle ?? session?.style ?? 'guided') !== wanted
+      )
         throw new Error('request_id_conflict');
       return { registry: state.conversation!.registryId, sid };
     });
@@ -388,6 +416,63 @@ export class BackgroundConversation {
         ...(wanted === 'guided' ? {} : { style: wanted }),
       };
       return sid;
+    });
+  }
+  async changeStyle(sid: string, style: ConversationStyle): Promise<void> {
+    if (!CONVERSATION_STYLES.includes(style))
+      throw new Error('invalid_conversation_style');
+    const body = await this.change((state) => {
+      const session = this.session(state, sid);
+      if (session.status !== 'active') throw new Error('conversation_closed');
+      if (session.close) throw new Error('local_close_pending');
+      if (Object.values(session.outbox).some((turn) => !turn.response))
+        throw new Error('local_turn_pending');
+      if (session.pendingStyle) return session.pendingStyle;
+      const current = session.style ?? 'guided';
+      if (current === style) return;
+      return (session.pendingStyle = {
+        request_id: this.uuid(),
+        expected_revision: session.revision,
+        expected_style: current,
+        style,
+      });
+    });
+    if (!body) return;
+    await this.finishStyleChange(sid, body);
+    // A previous choice may have reached the server before the connection was lost.
+    if (body.style !== style) await this.changeStyle(sid, style);
+  }
+  private async finishStyleChange(sid: string, body: StyleChange) {
+    let response;
+    try {
+      response = await this.request(
+        'PATCH',
+        `/v1/conversations/${sid}/style`,
+        body,
+      );
+    } catch (cause) {
+      if (styleRejected(cause)) {
+        await this.change((state) => {
+          const session = this.session(state, sid);
+          if (session.pendingStyle?.request_id === body.request_id)
+            delete session.pendingStyle;
+        });
+      }
+      throw cause;
+    }
+    const row = fields(response, ['session_id', 'style', 'revision']);
+    if (
+      row.session_id !== sid ||
+      row.style !== body.style ||
+      revision(row.revision) !== body.expected_revision
+    )
+      throw new Error('invalid_conversation_response');
+    await this.change((state) => {
+      const session = this.session(state, sid);
+      if (session.pendingStyle?.request_id !== body.request_id) return;
+      session.initialStyle ??= session.style ?? 'guided';
+      session.style = body.style;
+      delete session.pendingStyle;
     });
   }
   async maskedMessageLimit(): Promise<number> {
@@ -574,6 +659,7 @@ export class BackgroundConversation {
       }
       if (session.status !== 'active') throw new Error('conversation_closed');
       if (session.close) throw new Error('local_close_pending');
+      if (session.pendingStyle) throw new Error('local_style_pending');
       if (Object.values(session.outbox).some((o) => !o.response))
         throw new Error('local_turn_pending');
       assertMaskedLength(payload.masked_text, await this.maskedMessageLimit());
@@ -799,7 +885,16 @@ export class BackgroundConversation {
     return this.restoreText(row.masked_reply, outbox.bindings, tokens);
   }
   async show(sid: string, recoverCommitted = false) {
-    const local = await this.change((state) => this.session(state, sid));
+    let local = await this.change((state) => this.session(state, sid));
+    if (local.pendingStyle) {
+      try {
+        await this.finishStyleChange(sid, local.pendingStyle);
+      } catch (cause) {
+        if (!styleRejected(cause)) throw cause;
+      }
+      const { state } = await this.storage.read(this.scope);
+      local = this.session(state, sid);
+    }
     const row = object(await this.request('GET', `/v1/conversations/${sid}`));
     if (
       row.session_id !== sid ||
@@ -851,7 +946,21 @@ export class BackgroundConversation {
         ),
       });
     }
-    return { ...row, turns };
+    const remoteStyle = row.style;
+    if (remoteStyle !== undefined && !isConversationStyle(remoteStyle))
+      throw new Error('invalid_conversation_response');
+    let style = local.style ?? 'guided';
+    if (remoteStyle !== undefined && remoteStyle !== style) {
+      style = await this.change((state) => {
+        const session = this.session(state, sid);
+        if (!session.pendingStyle && session.style === local.style) {
+          session.initialStyle ??= style;
+          session.style = remoteStyle;
+        }
+        return session.style ?? 'guided';
+      });
+    }
+    return { ...row, style, turns };
   }
   async close(sid: string, requestId: string) {
     return this.finishClose(sid, requestId);
@@ -885,6 +994,7 @@ export class BackgroundConversation {
         throw new Error('stale_diary_revision');
       if (Object.values(session.outbox).some((o) => !o.response))
         throw new Error('local_turn_pending');
+      if (session.pendingStyle) throw new Error('local_style_pending');
       if (
         requestId !== undefined &&
         session.close &&

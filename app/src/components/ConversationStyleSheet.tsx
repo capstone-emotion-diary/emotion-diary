@@ -19,6 +19,7 @@ type ConversationStyleSheetProps = {
   starting: boolean;
   error?: string;
   preview: boolean;
+  purpose?: 'start' | 'change';
   onCancel: () => void;
   onStart: (style: ConversationStyle) => void;
 };
@@ -48,10 +49,12 @@ function SheetBody({
   starting,
   error,
   preview,
+  purpose = 'start',
   onCancel,
   onStart,
 }: Omit<ConversationStyleSheetProps, 'visible'>) {
   const [selected, setSelected] = useState(initialStyle);
+  const changing = purpose === 'change';
   const insets = useSafeAreaInsets();
 
   return (
@@ -71,13 +74,13 @@ function SheetBody({
             accessibilityRole="header"
             style={[typography.titleMedium, styles.title]}
           >
-            어떻게 이야기할까요?
+            {changing ? '대화 방식' : '어떻게 이야기할까요?'}
           </Text>
         </View>
         <Text style={[typography.bodyMedium, styles.subtitle]}>
-          {
-            '고른 방식으로 대화를 시작해요.\n지난번에 고른 방식이 먼저 선택돼 있어요.'
-          }
+          {changing
+            ? '다음 답변부터 선택한 방식으로 이어가요.'
+            : '고른 방식으로 대화를 시작해요.\n지난번에 고른 방식이 먼저 선택돼 있어요.'}
         </Text>
         <View accessibilityRole="radiogroup" style={styles.options}>
           {conversationStyles.map((item) => (
@@ -86,6 +89,7 @@ function SheetBody({
               title={item.label}
               description={item.description}
               Icon={item.Icon}
+              disabled={starting}
               selected={selected === item.key}
               onPress={() => {
                 if (!starting) setSelected(item.key);
@@ -96,7 +100,7 @@ function SheetBody({
         <View style={styles.note}>
           <InfoIcon width={16} height={16} color={colors.textTertiary} />
           <Text style={[typography.caption, styles.noteText]}>
-            {'대화 중에도 “그냥 들어줘”, “질문해 줘”처럼\n말로 바꿀 수 있어요.'}
+            {'대화 중에는 상단의 대화 방식에서 바꿀 수 있어요.'}
           </Text>
         </View>
         {preview && (
@@ -121,7 +125,15 @@ function SheetBody({
             style={styles.cancel}
           />
           <Button
-            label={starting ? '대화 시작 중…' : '이 방식으로 시작'}
+            label={
+              changing
+                ? starting
+                  ? '적용 중…'
+                  : '적용'
+                : starting
+                  ? '대화 시작 중…'
+                  : '이 방식으로 시작'
+            }
             disabled={starting}
             onPress={() => onStart(selected)}
             style={styles.start}

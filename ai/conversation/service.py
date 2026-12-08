@@ -16,6 +16,7 @@ from .protocol import (
     identity_request,
     model_output,
     revision,
+    style_request,
     turn_request,
 )
 
@@ -56,6 +57,18 @@ class ConversationService:
         session, _ = self.store.snapshot(scope, session_id)
         self.store.check_memory_epoch(scope, session)
         return self.store.view(scope, session_id)
+
+    def change_style(self, scope, session_id, request):
+        valid_id(scope)
+        valid_id(session_id)
+        style_request(request)
+        with self.store.transaction() as db:
+            self.store.session_row(db, scope, session_id)
+        self.settings.for_style(request["style"])
+        with self.session_lock(scope, session_id):
+            return self.store.change_style(
+                scope, session_id, request, fingerprint(request)
+            )
 
     def turn(self, scope, session_id, request, *, emit=None):
         valid_id(scope)
@@ -157,14 +170,15 @@ class ConversationService:
                     for t in turns
                 ]
                 allowed |= {aliases[t] for t in allowed if t in aliases}
-            self.store.begin_generation(scope, session_id, request, key, consent)
+            style = self.store.begin_generation(
+                scope, session_id, request, key, consent
+            )
             try:
                 options = (
                     {"memories": records}
                     if self.settings.memory_enabled and "memory_entity_refs" in request
                     else {}
                 )
-                style = session.get("style", DEFAULT_STYLE)
                 if style != DEFAULT_STYLE:
                     # guided는 기존과 같은 호출을 유지한다.
                     options["style"] = style

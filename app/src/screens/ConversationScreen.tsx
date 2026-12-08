@@ -36,7 +36,8 @@ import {
 } from '../conversation/local';
 import type { PreparedSend, SentContent } from '../conversation/sendCheck';
 import { errorView } from '../conversation/errors';
-import { styleInfo } from '../conversation/styles';
+import { ConversationStyleSheet } from '../components/ConversationStyleSheet';
+import { styleInfo, type ConversationStyle } from '../conversation/styles';
 import { keepAll } from '../theme/text';
 import { colors, radius, typography } from '../theme/tokens';
 
@@ -44,6 +45,7 @@ type ConversationScreenProps = {
   conversation: LocalConversation;
   serverHistory?: boolean;
   connected?: boolean;
+  onChangeStyle?: (style: ConversationStyle) => Promise<void>;
   onBack: () => void;
   onSettings: () => void;
   // 없으면 입력창 대신 안내를 보여준다(끝난 대화·개발용 예시).
@@ -72,6 +74,7 @@ export function ConversationScreen({
   conversation,
   serverHistory = false,
   connected = false,
+  onChangeStyle,
   onBack,
   onSettings,
   onSend,
@@ -114,6 +117,27 @@ export function ConversationScreen({
     shouldOfferSupport(localText);
   const info = styleInfo(conversation.style);
   const closed = conversation.status === 'closed';
+  const [choosingStyle, setChoosingStyle] = useState(false);
+  const [styleError, setStyleError] = useState<string>();
+  const busy = Boolean(
+    conversation.processing ||
+    conversation.pendingCount ||
+    conversation.historyState ||
+    conversation.closing ||
+    conversation.changingStyle,
+  );
+
+  async function applyStyle(style: ConversationStyle) {
+    if (!onChangeStyle || busy) return;
+    setStyleError(undefined);
+    try {
+      await onChangeStyle(style);
+      setChoosingStyle(false);
+    } catch {
+      setStyleError('대화 방식을 바꾸지 못했어요. 다시 시도해 주세요.');
+    }
+  }
+
   const hasUserMessage = conversation.messages.some((m) => m.from === 'user');
 
   return (
@@ -124,6 +148,21 @@ export function ConversationScreen({
         onBack={onBack}
         onSettings={onSettings}
       />
+      {onChangeStyle && !closed && (
+        <View style={styles.generalizationRow}>
+          <Text style={[typography.bodyStrong, styles.primary]}>대화 방식</Text>
+          <Button
+            variant="tonal"
+            label={info.label}
+            disabled={busy || !!conversation.closeError}
+            onPress={() => {
+              Keyboard.dismiss();
+              setStyleError(undefined);
+              setChoosingStyle(true);
+            }}
+          />
+        </View>
+      )}
       {Platform.OS === 'android' && !closed && onSend && (
         <View style={styles.generalizationRow}>
           <Text style={[typography.bodyStrong, styles.primary]}>
@@ -160,7 +199,9 @@ export function ConversationScreen({
                 ? '이전 대화'
                 : formatDay(conversation.startedAt)}
             </Text>
-            <Badge tone="neutral" label={info.label} />
+            {(!onChangeStyle || closed) && (
+              <Badge tone="neutral" label={info.label} />
+            )}
           </View>
           {connected && closed && (
             <Button
@@ -174,7 +215,16 @@ export function ConversationScreen({
               웹 개발 미리보기 · 메시지는 이 기기에만 표시돼요.
             </Text>
           )}
-          {!serverHistory && <ChatBubble hug from="ai" text={info.greeting} />}
+          {!serverHistory && (
+            <ChatBubble
+              hug
+              from="ai"
+              text={
+                styleInfo(conversation.initialStyle ?? conversation.style)
+                  .greeting
+              }
+            />
+          )}
           {conversation.messages.map((message) => (
             <Message
               key={message.id}
@@ -278,6 +328,7 @@ export function ConversationScreen({
                 }
                 variant="ghost"
                 disabled={Boolean(
+                  conversation.changingStyle ||
                   conversation.processing ||
                   conversation.pendingCount ||
                   conversation.historyState ||
@@ -291,7 +342,7 @@ export function ConversationScreen({
                 <Button
                   variant="tonal"
                   label="여기까지, 일기로 정리하기"
-                  disabled={!onWrapUp}
+                  disabled={!onWrapUp || busy}
                   onPress={onWrapUp}
                   style={styles.wrapUpButton}
                 />
@@ -305,6 +356,7 @@ export function ConversationScreen({
                 sessionId={conversation.id}
                 onSend={onSend}
                 disabled={Boolean(
+                  conversation.changingStyle ||
                   conversation.processing ||
                   conversation.pendingCount ||
                   conversation.historyState ||
@@ -313,7 +365,7 @@ export function ConversationScreen({
                 )}
               />
             ) : onPreviewSend ? (
-              <Composer onPreviewSend={onPreviewSend} />
+              <Composer onPreviewSend={onPreviewSend} disabled={busy} />
             ) : (
               <Text style={[typography.caption, styles.notice]}>
                 개발용 예시 대화에는 보낼 수 없어요.
@@ -322,6 +374,20 @@ export function ConversationScreen({
           </>
         )}
       </KeyboardAvoidingView>
+      {choosingStyle && (
+        <ConversationStyleSheet
+          visible
+          purpose="change"
+          initialStyle={conversation.style}
+          starting={!!conversation.changingStyle}
+          error={styleError}
+          preview={!!conversation.preview}
+          onCancel={() => {
+            if (!conversation.changingStyle) setChoosingStyle(false);
+          }}
+          onStart={applyStyle}
+        />
+      )}
       {memory && (
         <MemorySheet
           sessionId={conversation.id}
