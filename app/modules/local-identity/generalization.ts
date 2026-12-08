@@ -13,6 +13,9 @@ export interface LocalGeneralizer {
 }
 const tokens = /\[(?:PERSON|ORG|PHONE|EMAIL)_[0-9]{3,}\]/g;
 const bracket = /\[[^\]\r\n]*\]/g;
+// Match the known Cleaner phrase as a whole and skip protected bracket spans.
+const cleanerHealthObject =
+  /\[[^\]\r\n]*\]|(?<![\p{L}\p{N}_])건강 이야기을(?![\p{L}\p{N}_])/gu;
 
 /** Structural checks only; this does not assess the meaning of the generated text. */
 export function validateGeneralization(input: string, output: string): void {
@@ -61,10 +64,14 @@ export function createLocalGeneralizer(
           throw new Error('invalid_generalization_classification');
         if (decision.truncated)
           throw new Error('generalization_sentence_too_long');
-        const result =
-          decision.score >= 0.5 ? await runtime.clean(piece) : piece;
+        let result = decision.score >= 0.5 ? await runtime.clean(piece) : piece;
         if (typeof result !== 'string')
           throw new Error('invalid_generalization_output');
+        if (result !== piece && !piece.includes('건강 이야기을')) {
+          result = result.replace(cleanerHealthObject, (match) =>
+            match.startsWith('[') ? match : '건강 이야기를',
+          );
+        }
         validateGeneralization(piece, result);
         output.push(result);
       }

@@ -1081,6 +1081,52 @@ test('일기 수정은 이름 보호 뒤 같은 문장 추상화를 적용하고
   assert.equal(f.remote.wires.length, 1);
 });
 
+test('the Cleaner particle repair is used on the wire and in the sent receipt', async (t) => {
+  const generalizer = createLocalGeneralizer({
+    identity: 'demo-cleaner',
+    classify: async () => ({ score: 1, truncated: false }),
+    clean: async (text) =>
+      text.replace('친구가 우울증 약을 복용한다고', '친구의 건강 이야기을'),
+  });
+  const f = setup(
+    t,
+    async (text) => (text.startsWith('합성민수') ? spans : []),
+    {},
+    generalizer,
+  );
+  const sid = await f.chat.create('start');
+  const source =
+    '합성민수와 친구가 우울증 약을 복용한다고 들었어. 내가 쓴 건강 이야기을 그대로 남겨.';
+  const prepared = await f.chat.prepareTurn(sid, 'turn', source);
+  const turn = await applyReview(
+    f.chat,
+    prepared,
+    reviewFromSpans(source, prepared.spans).content,
+    () => 'reviewed',
+  );
+  const result = await finalizeReview(
+    f.chat,
+    turn,
+    [],
+    true,
+    f.chat.generalizeTurn.bind(f.chat),
+  );
+  const sent =
+    '[PERSON_001]와 친구의 건강 이야기를 들었어. 내가 쓴 건강 이야기을 그대로 남겨.';
+  assert.equal(sentText(result.sentContent.parts), sent);
+  await f.chat.finalizeAndSend(
+    sid,
+    result.requestId,
+    result.confirmations,
+    true,
+    result.sentContent,
+  );
+  assert.equal(f.remote.wires.at(-1).message.masked_text, sent);
+  const history = await loadDeviceHistory(f.chat, sid);
+  assert.equal(history.messages[0].text, source);
+  assert.equal(sentText(history.messages[0].sentContent.parts), sent);
+});
+
 test('a review belongs to the original text, session and device registry revision', async (t) => {
   const { chat, mask, remote } = setup(t, async () => spans);
   const sid = await chat.create('first');
