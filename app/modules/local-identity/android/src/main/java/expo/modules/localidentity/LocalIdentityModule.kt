@@ -126,7 +126,10 @@ class LocalIdentityModule : Module() {
             synchronized(generalizationGate) {
                 val directory = generalizationFiles()
                 ensureCleanerLoaded(directory)
-                val instruction = File(directory, "cleaner-instruction.txt").readText().trim()
+                val instruction = File(directory, "cleaner-instruction.txt").readText().trim() +
+                    " 문장을 짧게 바꿀 때는 기존 조사를 복사하지 말고, 바뀐 낱말의 마지막 받침에 맞춰 " +
+                    "이/가, 은/는, 을/를, 과/와, 으로/로를 다시 붙여라. " +
+                    "한국어 조사와 띄어쓰기를 확인하고 최종 본문만 출력하라."
                 val output = cleaner.clean(instruction, text).trim().removePrefix("**Sanitized Text:**").trim()
                 check(!closed.get()) { "identity_module_closed" }
                 output
