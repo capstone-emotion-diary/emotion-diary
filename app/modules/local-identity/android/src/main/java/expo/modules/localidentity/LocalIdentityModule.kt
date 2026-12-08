@@ -127,9 +127,11 @@ class LocalIdentityModule : Module() {
                 val directory = generalizationFiles()
                 ensureCleanerLoaded(directory)
                 val instruction = File(directory, "cleaner-instruction.txt").readText().trim() +
-                    " 문장을 짧게 바꿀 때는 기존 조사를 복사하지 말고, 바뀐 낱말의 마지막 받침에 맞춰 " +
-                    "이/가, 은/는, 을/를, 과/와, 으로/로를 다시 붙여라. " +
-                    "한국어 조사와 띄어쓰기를 확인하고 최종 본문만 출력하라."
+                    " 한국어 문법에 맞게 조사와 서술어의 연결을 유지하라. " +
+                    "일반화할 때는 바뀌는 명사와 그 조사까지 한 덩어리로 바꾼다. " +
+                    "원문의 주어는 주격으로, 목적어는 목적격으로, 그 밖의 성분도 같은 역할을 유지한다. " +
+                    "바뀐 표현의 받침에 맞춰 이/가, 은/는, 을/를, 과/와, 으로/로를 선택하라. " +
+                    "피동 표현에서는 알려지거나 보이는 대상을 주어로 유지한다. 일반화된 본문만 출력하라."
                 val output = cleaner.clean(instruction, text).trim().removePrefix("**Sanitized Text:**").trim()
                 check(!closed.get()) { "identity_module_closed" }
                 output
