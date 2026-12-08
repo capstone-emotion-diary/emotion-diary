@@ -7,7 +7,7 @@ import { keepAll } from '../theme/text';
 import { colors, radius, typography } from '../theme/tokens';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
-import { MaskTap } from './MaskTap';
+import { MaskedText } from './MaskedText';
 import { MaskItemList } from './MaskItemList';
 
 type SentContentSheetProps = SentContent & {
@@ -26,8 +26,9 @@ export function SentContentSheet({
   items,
   onClose,
 }: SentContentSheetProps) {
-  const sentence = receiptParts(parts, sourceParts);
-  const changes = sentence.filter((part) => part.kind === 'change');
+  const changes = receiptParts(parts, sourceParts).filter(
+    (part) => part.kind === 'change',
+  );
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.titleRow}>
@@ -39,20 +40,12 @@ export function SentContentSheet({
           {localReview ? '대화에 보낸 문장' : '서버에 실제로 보낸 문장'}
         </Text>
       </View>
-      <View style={styles.sentence}>
-        <Text style={[typography.bodyLarge, styles.primary, keepAll]}>
-          {sentence.map((part, i) => {
-            if (part.kind === 'mask')
-              return <MaskTap key={part.id} {...part} />;
-            if (part.kind === 'text') return part.text;
-            return (
-              <Text key={i} style={styles.highlight}>
-                {part.after}
-              </Text>
-            );
-          })}
-        </Text>
-      </View>
+      <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
+        {localReview
+          ? '이 기기의 대화에 남은 문장과 가림 결과예요.'
+          : '전송 당시의 표현을 보여줘요.'}
+      </Text>
+      <MaskedText tap parts={parts} />
       {items.length > 0 && (
         <Text style={[typography.caption, styles.tertiary, keepAll]}>
           전송용 표현을 누르면 이 기기에 저장된 원문을 볼 수 있어요.
@@ -102,17 +95,12 @@ export function SentContentSheet({
           </View>
         </View>
       )}
-      {items.length > 0 && (
-        <View style={styles.section}>
-          <Text
-            accessibilityRole="header"
-            style={[typography.labelMedium, styles.primary]}
-          >
-            가린 항목
-          </Text>
-          <MaskItemList items={items} />
-        </View>
+      {(items.length > 0 || changes.length === 0) && (
+        <Text style={[typography.captionStrong, styles.secondary]}>
+          전송 시 확인한 항목
+        </Text>
       )}
+      {items.length > 0 && <MaskItemList items={items} />}
       {!items.length && !changes.length && (
         <Text style={[typography.bodyMedium, styles.secondary]}>
           확인한 항목이 없어요.
@@ -124,17 +112,6 @@ export function SentContentSheet({
 }
 
 const styles = StyleSheet.create({
-  sentence: {
-    borderRadius: radius.r12,
-    padding: 14,
-    backgroundColor: colors.bgSubtle,
-  },
-  highlight: {
-    ...typography.bodyStrong,
-    fontSize: typography.bodyLarge.fontSize,
-    color: colors.brandOnContainer,
-    backgroundColor: colors.brandPrimaryContainer,
-  },
   section: { gap: 8 },
   comparison: {
     borderWidth: 1,
