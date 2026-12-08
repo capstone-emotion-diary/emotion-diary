@@ -186,39 +186,43 @@ class LocalIdentityModule : Module() {
         AsyncFunction("readVector") { scope: String, key: String -> withMemory { it.vector(scope, key) } }
         AsyncFunction("cacheVector") { scope: String, key: String, vector: String -> withMemory { it.cache(scope, key, vector) } }
 
-        AsyncFunction("loadModel") { filename: String, expectedSha256: String ->
-            check(!closed.get()) { "identity_module_closed" }
-            require(Regex("[A-Za-z0-9_.-]+\\.gguf").matches(filename)) { "invalid_model_filename" }
-            require(Regex("[a-fA-F0-9]{64}").matches(expectedSha256)) { "invalid_model_sha256" }
-            val context = requireNotNull(appContext.reactContext) { "identity_context_missing" }
-            val directory = File(context.filesDir, "identity-models").canonicalFile
-            directory.mkdirs()
-            val file = File(directory, filename).canonicalFile
-            require(file.parentFile == directory && file.isFile) { "identity_model_missing" }
-            val digest = MessageDigest.getInstance("SHA-256")
-            file.inputStream().buffered().use { stream ->
-                val buffer = ByteArray(1024 * 1024)
-                while (true) {
-                    check(!closed.get()) { "identity_module_closed" }
-                    val count = stream.read(buffer)
-                    if (count < 0) break
-                    digest.update(buffer, 0, count)
+        AsyncFunction("loadModel") Coroutine { filename: String, expectedSha256: String ->
+            withContext(Dispatchers.IO) {
+                val started = android.os.SystemClock.elapsedRealtime()
+                check(!closed.get()) { "identity_module_closed" }
+                require(Regex("[A-Za-z0-9_.-]+\\.gguf").matches(filename)) { "invalid_model_filename" }
+                require(Regex("[a-fA-F0-9]{64}").matches(expectedSha256)) { "invalid_model_sha256" }
+                val context = requireNotNull(appContext.reactContext) { "identity_context_missing" }
+                val directory = File(context.filesDir, "identity-models").canonicalFile
+                directory.mkdirs()
+                val file = File(directory, filename).canonicalFile
+                require(file.parentFile == directory && file.isFile) { "identity_model_missing" }
+                val digest = MessageDigest.getInstance("SHA-256")
+                file.inputStream().buffered().use { stream ->
+                    val buffer = ByteArray(1024 * 1024)
+                    while (true) {
+                        check(!closed.get()) { "identity_module_closed" }
+                        val count = stream.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                    }
                 }
+                val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+                require(actual.equals(expectedSha256, ignoreCase = true)) { "identity_model_checksum_mismatch" }
+                check(!closed.get()) { "identity_module_closed" }
+                val placement = qwen.load(file.absolutePath)
+                android.util.Log.i("DiaryIdentity", "model ready backend=${placement.backend} elapsedMs=${android.os.SystemClock.elapsedRealtime() - started}")
+                if (closed.get()) {
+                    qwen.cancel()
+                    qwen.unload()
+                    error("identity_module_closed")
+                }
+                mapOf(
+                    "sha256" to actual, "runtime" to "llama.cpp-b11879", "abi" to "arm64-v8a",
+                    "backend" to placement.backend, "device" to placement.device,
+                    "gpuModelBytes" to placement.gpuModelBytes, "fallbackReason" to placement.fallbackReason
+                )
             }
-            val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-            require(actual.equals(expectedSha256, ignoreCase = true)) { "identity_model_checksum_mismatch" }
-            check(!closed.get()) { "identity_module_closed" }
-            val placement = qwen.load(file.absolutePath)
-            if (closed.get()) {
-                qwen.cancel()
-                qwen.unload()
-                error("identity_module_closed")
-            }
-            mapOf(
-                "sha256" to actual, "runtime" to "llama.cpp-b11879", "abi" to "arm64-v8a",
-                "backend" to placement.backend, "device" to placement.device,
-                "gpuModelBytes" to placement.gpuModelBytes, "fallbackReason" to placement.fallbackReason
-            )
         }
 
         AsyncFunction("judge") { system: String, bundle: String, grammar: String ->

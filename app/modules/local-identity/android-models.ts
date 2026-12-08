@@ -110,7 +110,19 @@ export function androidIdentityModels(
   let cancellation = 0;
   let opening = false;
   let activeQwen: ReturnType<typeof loadOnce<QwenModelInfo>> | undefined;
+  let qwenKey: string | undefined;
   let activeFormat: IdentityFormat | undefined;
+  function modelKey(filename: string, sha256: string) {
+    return filename + ':' + sha256.toLowerCase();
+  }
+  function selectQwen(filename: string, sha256: string) {
+    const key = modelKey(filename, sha256);
+    if (!activeQwen || qwenKey !== key) {
+      activeQwen = loadOnce(() => getNative().loadModel(filename, sha256));
+      qwenKey = key;
+    }
+    return activeQwen;
+  }
   function check(current: number) {
     if (current !== generation) throw new Error('identity_runtime_changed');
   }
@@ -232,7 +244,7 @@ export function androidIdentityModels(
         options.topK ?? 5,
       );
       generation = current;
-      activeQwen = loadOnce(() => native.loadModel(qwenFilename, qwenSha256));
+      selectQwen(qwenFilename, qwenSha256);
       activeFormat = wireFormat;
       return pipeline;
     } finally {
@@ -242,6 +254,19 @@ export function androidIdentityModels(
 
   return {
     open,
+    async preload(options: PipelineOptions) {
+      validateModelOptions(options);
+      // Startup may race with a caller that has already selected another model.
+      if (
+        activeQwen &&
+        qwenKey !== modelKey(options.qwenFilename, options.qwenSha256)
+      )
+        return;
+      const slot = selectQwen(options.qwenFilename, options.qwenSha256);
+      await withQwen(async () => {
+        if (slot === activeQwen) await slot.load();
+      });
+    },
     detectEntities: (text: string) =>
       withNER(() => getNative().detectEntities(text)),
     getLoadedModelInfo(): QwenModelInfo | null {
@@ -250,9 +275,9 @@ export function androidIdentityModels(
     },
     loadModel(filename: string, sha256: string) {
       const current = ++generation;
-      const native = getNative();
-      const slot = loadOnce(() => native.loadModel(filename, sha256));
-      activeQwen = slot;
+      // An explicit replacement revalidates the file, even for the same key.
+      activeQwen = undefined;
+      const slot = selectQwen(filename, sha256);
       activeFormat = undefined;
       return withQwen(async () => {
         check(current);

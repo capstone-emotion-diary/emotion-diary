@@ -12,9 +12,10 @@ import {
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { conversationTransport } from '../../modules/local-identity/conversation';
-import type {
-  BackgroundConversation,
-  ConversationTransport,
+import {
+  localIdentity,
+  type BackgroundConversation,
+  type ConversationTransport,
 } from '../../modules/local-identity';
 import {
   accountConversation,
@@ -69,6 +70,10 @@ async function configuredServers() {
     Platform.OS === 'android'
       ? await getDeviceConfig().catch(() => undefined)
       : undefined;
+  if (provisioned) {
+    // Startup continues while weights load. A failed preload retries on first use.
+    void localIdentity.preload(provisioned.models).catch(() => {});
+  }
   const service =
     process.env.EXPO_PUBLIC_API_URL?.trim() ||
     provisioned?.service_server ||

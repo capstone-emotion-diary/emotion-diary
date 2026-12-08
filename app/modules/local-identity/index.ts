@@ -42,6 +42,7 @@ const models = androidIdentityModels(runtime, (format) =>
   contractFor(format, contract),
 );
 export const localIdentity = {
+  preload: models.preload,
   loadModel: models.loadModel,
   detectEntities: models.detectEntities,
   getLoadedModelInfo: models.getLoadedModelInfo,
