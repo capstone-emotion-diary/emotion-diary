@@ -46,7 +46,7 @@ export function resolvePersonPlans(bundle: LinkBundle, plans: LinkPlan[]) {
 }
 
 const instruction =
-  '이름을 가린 두 발언에 나오는 인물 각각의 구체적인 역할이나 활동을 짧게 쓰고, 그 역할이나 활동이 같으면 일치, 다르거나 알 수 없으면 다름으로 분류하세요.';
+  '두 발언에서 이름이 가려진 사람이 한 구체적인 행동을 각각 짧게 쓰세요. 같은 사건의 같은 당사자면 일치, 다른 당사자이거나 알 수 없으면 다름으로 분류하세요.';
 const comparisonGrammar =
   'root ::= "활동 1: " [^\\n]{1,32} "\\n활동 2: " [^\\n]{1,32} "\\n분류: " ("일치" | "다름")';
 
