@@ -110,6 +110,40 @@ function fixture() {
   return { api, native, events };
 }
 
+test('시작 시 미리 읽는 모델을 첫 판정이 기다리고 두 대화에서 재사용한다', async () => {
+  const { api, native, events } = fixture();
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const load = native.loadModel;
+  native.loadModel = async (file) => {
+    started.resolve();
+    await release.promise;
+    return load(file);
+  };
+  const warming = api.preload(options);
+  await started.promise;
+  await api.open(options);
+  const first = api.decide(bundle);
+  release.resolve();
+  await Promise.all([warming, first]);
+  await api.open(options);
+  await api.decide(bundle);
+  assert.deepEqual(events, ['load qwen.gguf', 'judge input', 'judge input']);
+});
+
+test('사전 로딩 실패 후 전송 시 다시 로딩한다', async () => {
+  const { api, native, events } = fixture();
+  const load = native.loadModel;
+  native.loadModel = async () => {
+    throw new Error('identity_model_missing');
+  };
+  await assert.rejects(api.preload(options), /identity_model_missing/);
+  native.loadModel = load;
+  await api.open(options);
+  await api.decide(bundle);
+  assert.deepEqual(events, ['load qwen.gguf', 'judge input']);
+});
+
 test('모델은 처음 필요할 때만 준비하고 확정 요청 재시도는 추론하지 않는다', async () => {
   const { api, events } = fixture();
   assert.equal(api.getLoadedModelInfo(), null);
