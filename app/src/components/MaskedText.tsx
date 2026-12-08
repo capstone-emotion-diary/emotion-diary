@@ -5,12 +5,9 @@ import type { MaskedPart } from '../conversation/sendCheck';
 import { colors, radius, typography } from '../theme/tokens';
 import { MaskCover } from './MaskCover';
 import { MaskSuggestion } from './MaskSuggestion';
-import { MaskTap } from './MaskTap';
 
 type MaskedTextProps = {
   parts: MaskedPart[];
-  // tap: 03처럼 가린 부분을 눌러 서버 값·원문을 본다. 없으면 MaskCover로 그린다.
-  tap?: boolean;
   // 02-1: 가린 표시를 눌러 풀기, 후보를 눌러 가리기, 단어를 길게 눌러 가리기.
   onPressMask?: (id: string) => void;
   onPressSuggestion?: (id: string) => void;
@@ -20,7 +17,6 @@ type MaskedTextProps = {
 // 가린 문장 상자. Figma "Masked text": 회색 상자 안에 글자와 가림 표시를 줄바꿈하며 늘어놓는다.
 export function MaskedText({
   parts,
-  tap = false,
   onPressMask,
   onPressSuggestion,
   onLongPressWord,
@@ -29,16 +25,6 @@ export function MaskedText({
     <View style={styles.box}>
       {parts.map((part, i) => {
         if (part.kind === 'mask') {
-          if (tap)
-            return (
-              <MaskTap
-                key={part.id}
-                label={part.label}
-                type={part.type}
-                sent={part.sent}
-                original={part.original}
-              />
-            );
           return (
             <Pressable
               key={part.id}

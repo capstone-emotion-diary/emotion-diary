@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
-import { maskColors, radius, typography, type MaskType } from '../theme/tokens';
+import { maskColors, type MaskType } from '../theme/tokens';
 
 type MaskTapProps = {
   label: string;
@@ -27,31 +27,18 @@ export function MaskTap({ label, type, sent, original }: MaskTapProps) {
   const now = VIEWS[view];
   const text = now === 'cover' ? label : now === 'sent' ? sent : original;
   return (
-    <Pressable
+    <Text
       accessibilityRole="button"
       accessibilityLabel={`${text}, ${HINTS[now]}`}
       accessibilityHint="눌러서 다음 보기로 바꾸기"
       onPress={() => setView((v) => (v + 1) % VIEWS.length)}
-      style={[
-        styles.tap,
-        { backgroundColor: palette.bg, borderColor: palette.fg },
-      ]}
+      style={{
+        backgroundColor: palette.bg,
+        color: palette.fg,
+        textDecorationLine: 'underline',
+      }}
     >
-      <Text style={[typography.captionStrong, { color: palette.fg }]}>
-        {text}
-      </Text>
-    </Pressable>
+      {text}
+    </Text>
   );
 }
-
-const styles = StyleSheet.create({
-  tap: {
-    minWidth: 64,
-    minHeight: 23,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderRadius: radius.r8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
