@@ -64,7 +64,10 @@ class LabeledDetector:
 
     def detect(self, text):
         start = text.index("가나다")
-        mentions = explicit_mentions(text, [("PERSON", start, start + 3)])
+        reference = text.index("걔")
+        mentions = explicit_mentions(
+            text, [("PERSON", start, start + 3), ("PERSON", reference, reference + 1)]
+        )
         assert mentions[0].raw_label == "NAME"
         return mentions
 

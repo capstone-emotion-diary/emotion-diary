@@ -231,8 +231,10 @@ test('auto NER repairs confirmed aliases and resolves dependent pronouns to the 
     evidence: m.surface,
   }));
   let partial = false;
-  mock.detectEntities = async () =>
-    partial ? [{ type: 'PERSON', surface: '민', start: 2, end: 3 }] : [];
+  mock.detectEntities = async (text) => [
+    ...(partial ? [span(text, '민')] : []),
+    span(text, '걔'),
+  ];
   const engine = new BackgroundPipeline(nativeStorage(db), mock);
   await engine.register('a', 'PERSON', '김민아', '', ['민아']);
   await engine.register('a', 'PERSON', '박민아', '', ['민아']);
@@ -354,7 +356,11 @@ test('person fallback creates an independent ID, respects explicit new people, a
   mock.embed = async (text, query) =>
     query || text.includes('동창') ? [1, 0] : [0, 1];
   mock.detectEntities = async (text) =>
-    text.includes('민수') ? [span(text, '민수')] : [];
+    text.includes('민수')
+      ? [span(text, '민수')]
+      : text.includes('그분')
+        ? [span(text, '그분')]
+        : [];
   const engine = new BackgroundPipeline(store, mock);
   await engine.register('a', 'PERSON', '민수', '회사');
   const school = await engine.register('a', 'PERSON', '민수', '동창');
@@ -509,7 +515,7 @@ test('registry-only collision and detected collision with a reference still use 
     return decide(bundle);
   };
   mock.detectEntities = async (text) =>
-    text.includes('그분') ? [span(text, '다온')] : [];
+    text.includes('그분') ? [span(text, '다온'), span(text, '그분')] : [];
   const engine = new BackgroundPipeline(nativeStorage(db), mock);
   await engine.register('a', 'PERSON', '박다온', '', ['다온']);
   await engine.register('a', 'PERSON', '이다온', '', ['다온']);
@@ -554,6 +560,7 @@ test('새 이름·별칭·대명사와 연락처: 같은 토큰, 이모지 왕�
   const prepared = await engine.prepare('alice', 'r1', 's1', text, [
     span(text, '김민수'),
     span(text, '민수', text.indexOf('김민수') + 3),
+    span(text, '걔'),
   ]);
   assert.equal((await storage.read('alice')).state.entities.length, 0);
   assert.equal(prepared.plans.length, 3);

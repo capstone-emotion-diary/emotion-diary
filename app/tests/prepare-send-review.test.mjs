@@ -30,6 +30,15 @@ test('기기 모델이 찾은 미확인 인물과 기관은 검토한다', async
   );
 });
 
+test('모델이 찾지 않은 대명사와 호칭은 마스킹 후보로 추가하지 않는다', async () => {
+  const text = '🙂 걔가 왔다. 그분이 우리 팀장한테 연락했다.';
+  const result = await prepareSendReview(text, async () => []);
+  assert.equal(result.needsReview, false);
+  assert.equal(result.detectionFailed, false);
+  assert.deepEqual(result.content.items, []);
+  assert.deepEqual(result.content.parts, [{ kind: 'text', text }]);
+});
+
 test('탐지 실패 시 연락처 가림을 유지하고 반드시 확인한다', async () => {
   const result = await prepareSendReview(
     '🙂 그 사람 번호 010-1234-5678',
@@ -41,6 +50,6 @@ test('탐지 실패 시 연락처 가림을 유지하고 반드시 확인한다'
   assert.equal(result.needsReview, true);
   assert.deepEqual(
     result.content.items.map((item) => item.type),
-    ['PERSON', 'PHONE'],
+    ['PHONE'],
   );
 });

@@ -311,7 +311,7 @@ class CollisionReviewTest(unittest.TestCase):
         prior = self.store.revision("scope")
         prepared = self.prepare(
             "다온이 들어왔다. 그분이 자리에 앉았다. 시율도 옆에 섰다.",
-            ["다온", "시율"],
+            ["다온", "그분", "시율"],
             resolver=self.early,
         )
         self.assertEqual(self.judge.calls, 1)
