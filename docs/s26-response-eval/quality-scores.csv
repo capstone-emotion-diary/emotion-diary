@@ -1,0 +1,7 @@
+﻿scenario,round,A_context,A_natural,A_faithful,B_context,B_natural,B_faithful,reason_A,reason_B
+S1-friend-borrow,1,,,,,,,,
+S1-friend-borrow,2,,,,,,,,
+S2-work-presentation,1,,,,,,,,
+S2-work-presentation,2,,,,,,,,
+S3-hospital-family,1,,,,,,,,
+S3-hospital-family,2,,,,,,,,
