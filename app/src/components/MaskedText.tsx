@@ -1,6 +1,8 @@
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { WordSelection } from '../conversation/review';
+import type { ReceiptPart } from '../conversation/receiptParts';
 import type { MaskedPart } from '../conversation/sendCheck';
 import { colors, radius, typography } from '../theme/tokens';
 import { MaskCover } from './MaskCover';
@@ -8,7 +10,7 @@ import { MaskSuggestion } from './MaskSuggestion';
 import { MaskTap } from './MaskTap';
 
 type MaskedTextProps = {
-  parts: MaskedPart[];
+  parts: (MaskedPart | ReceiptPart)[];
   // tap: 03처럼 가린 부분을 눌러 서버 값·원문을 본다. 없으면 MaskCover로 그린다.
   tap?: boolean;
   // 02-1: 가린 표시를 눌러 풀기, 후보를 눌러 가리기, 단어를 길게 눌러 가리기.
@@ -28,6 +30,37 @@ export function MaskedText({
   return (
     <View style={styles.box}>
       {parts.map((part, i) => {
+        if (part.kind === 'change') {
+          const sent = part.after.trim();
+          if (!sent)
+            return part.after ? (
+              <Text key={i} style={typography.bodyLarge}>
+                {part.after}
+              </Text>
+            ) : null;
+          const start = part.after.indexOf(sent);
+          const trailing = part.after.slice(start + sent.length);
+          return (
+            <Fragment key={i}>
+              {start > 0 && (
+                <Text style={typography.bodyLarge}>
+                  {part.after.slice(0, start)}
+                </Text>
+              )}
+              <MaskTap
+                type="ABSTRACTION"
+                label="문장 추상화"
+                sent={sent}
+                original={
+                  part.before.trim() || (part.before ? '공백' : '표현 없음')
+                }
+              />
+              {!!trailing && (
+                <Text style={typography.bodyLarge}>{trailing}</Text>
+              )}
+            </Fragment>
+          );
+        }
         if (part.kind === 'mask') {
           if (tap)
             return (

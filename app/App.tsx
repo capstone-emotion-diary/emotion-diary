@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { ConversationsProvider } from './src/conversation/ConversationsContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { ModelDownloadsProvider } from './src/settings/ModelDownloadsContext';
 import { SettingsProvider } from './src/settings/SettingsContext';
 import { colors } from './src/theme/tokens';
 
@@ -59,9 +60,11 @@ function AccountWorkspace() {
       key={accountKey + ':' + revision}
       accountScope={session?.kind === 'account' ? accountKey : undefined}
     >
-      <ConversationsProvider>
-        <RootNavigator />
-      </ConversationsProvider>
+      <ModelDownloadsProvider>
+        <ConversationsProvider>
+          <RootNavigator />
+        </ConversationsProvider>
+      </ModelDownloadsProvider>
     </SettingsProvider>
   );
 }

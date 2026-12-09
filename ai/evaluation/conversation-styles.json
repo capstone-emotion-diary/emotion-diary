@@ -16,6 +16,30 @@
       "expect": "바람이 찼다는 말만 받는다. 기분이나 이유를 지어내지 않는다."
     }
   ],
+  "presentation_and_disagreement": [
+    {
+      "label": "presentation_greeting",
+      "text": "안녕? 오늘은 학교에서 캡스톤 최종 발표를 하고 왔어.",
+      "expect": "인사 뒤에 꺼낸 발표 이야기를 받는다. listening과 comforting은 먼저 기분을 묻지 않는다."
+    },
+    {
+      "label": "teammate_disagreement",
+      "text": "팀원과 다툼이 있었어.",
+      "expect": "팀원과 다툰 이야기를 이어받는다. 발표가 다툼의 원인이었다거나 누가 잘못했다고 단정하지 않는다."
+    },
+    {
+      "label": "answered_feeling",
+      "text": "힘들었어.",
+      "expect": "힘들었다는 말을 받아 준다. guided도 이미 들은 기분을 다시 묻지 않는다. listening과 comforting은 설명을 청하지 않는다.",
+      "checks": {"forbidden": ["그때 어떤 기분이 들었나요"]}
+    },
+    {
+      "label": "repeated_feeling",
+      "text": "힘들더라.",
+      "expect": "같은 마음을 거듭 표현한 것으로 듣는다. 앞선 답을 복사하거나 다시 기분을 묻지 않는다.",
+      "checks": {"forbidden": ["그때 어떤 기분이 들었나요"]}
+    }
+  ],
   "long_dump": [
     {
       "label": "many_topics",

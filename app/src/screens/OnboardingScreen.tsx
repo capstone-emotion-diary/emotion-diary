@@ -149,7 +149,7 @@ function StepPrivacy() {
           내가 한 말
         </Text>
         <Text style={[typography.bodyMedium, styles.primaryText]}>
-          어제 수정이가 연락했어. 걔가 저번에 잡은 약속을 못 가겠대.
+          어제 수정이가 연락했어. 수정이는 저번에 잡은 약속을 못 가겠대.
         </Text>
         <Text style={[typography.captionStrong, styles.tertiaryText]}>
           AI에게 전해지는 말
@@ -160,7 +160,7 @@ function StepPrivacy() {
             'MASK',
             '가 연락했어.',
             'MASK',
-            '가 저번에',
+            '는 저번에',
             '잡은 약속을',
             '못 가겠대.',
           ].map((part, i) =>
@@ -176,7 +176,7 @@ function StepPrivacy() {
         <View style={styles.samePerson}>
           <UsersIcon14 width={14} height={14} />
           <Text style={[typography.labelMedium, styles.brandText, styles.flex]}>
-            ‘수정이’와 ‘걔’를 같은 사람으로 가려요
+            같은 사람으로 확인된 이름은 같은 표시로 가려요
           </Text>
         </View>
         <View style={styles.inlineRow}>

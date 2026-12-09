@@ -202,15 +202,10 @@ test('확인 방식 전환과 재시작 후에도 같은 문장에 선택한 동
   await bubble.nth(1).waitFor();
   assert.equal(await dialog.count(), 0);
 
-  const ambiguous = '🙂 그 사람이 연락했다.';
-  await send(ambiguous);
-  await dialog.getByText('그 사람', { exact: true }).waitFor();
-  await button('취소').click();
-  assert.equal(await input.inputValue(), ambiguous);
-  assert.equal(await messages.getByText(ambiguous, { exact: true }).count(), 0);
-  await button('보내기').click();
-  await button('이대로 보내기').click();
-  await messages.getByText(ambiguous, { exact: true }).waitFor();
+  const reference = '🙂 그 사람이 연락했다.';
+  await send(reference);
+  await messages.getByText(reference, { exact: true }).waitFor();
+  assert.equal(await dialog.count(), 0);
 
   await send('연락처는 me@example.test');
   const email = messages.getByRole('button', {

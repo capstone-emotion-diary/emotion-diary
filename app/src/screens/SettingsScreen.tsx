@@ -46,6 +46,7 @@ type Row = {
 
 type SettingsScreenProps = {
   onBack: () => void;
+  onModels: () => void;
   onGeneralization: () => void;
   onAccount: () => void;
   // 개발 빌드에서만 넘긴다. "개발용" 구역에 화면 미리보기 줄이 생긴다.
@@ -55,6 +56,7 @@ type SettingsScreenProps = {
 // 08 설정
 export function SettingsScreen({
   onBack,
+  onModels,
   onGeneralization,
   onAccount,
   onDevPreview,
@@ -120,6 +122,12 @@ export function SettingsScreen({
         },
         ...(Platform.OS === 'android'
           ? [
+              {
+                title: '기기 모델',
+                description: '인물 판정과 문장 추상화 모델 다운로드',
+                Icon: InfoIcon,
+                onPress: onModels,
+              },
               {
                 title: GENERALIZATION_LABEL,
                 description: '민감한 말을 덜 구체적으로 바꿔 보내기',
