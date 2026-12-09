@@ -28,7 +28,7 @@
 - E5와 Qwen은 앱 내부 `files/identity-models/`에 배치하고 로딩 전에 SHA-256을 검증한다.
   NER은 APK에 포함하고 최초 사용 시 검증된 파일을 앱의 백업 제외 디렉터리에 준비한다.
   원문은 기기 밖 추론 서버로 전송하지 않는다. DB는 `noBackupFilesDir`에 저장한다.
-- Android 대화 상단 또는 **설정**의 **문장 추상화**는 계정별로 저장하며 기본값은 끄기다.
+- Android 대화 상단 또는 **설정**의 **민감한 말 돌려 말하기**(문장 추상화)는 계정별로 저장하며 기본값은 끄기다.
   켜려면 [pr34-models-v1](https://github.com/capstone-emotion-diary/emotion-diary/releases/tag/pr34-models-v1)의 Android 모델 묶음에서
   `classifier.onnx`, `classifier-tokenizer.json`, `cleaner.gguf`, `cleaner-adapter.gguf`, `cleaner-instruction.txt`를
   앱 전용 `files/generalization-models/`에 배치한다. 앱은 첫 추론 전에 `generalization-assets.json`의 해시를 검증한다.

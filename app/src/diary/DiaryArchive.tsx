@@ -104,7 +104,7 @@ function archiveError(cause: unknown) {
   switch (cause instanceof Error ? cause.message : '') {
     case 'privacy_settings_loading':
     case 'privacy_settings_changed':
-      return '문장 추상화 설정을 확인한 뒤 다시 저장해 주세요.';
+      return '‘민감한 말 돌려 말하기’ 설정을 확인한 뒤 다시 저장해 주세요.';
     case 'http_status_401':
       return '로그인이 만료됐어요. 다시 로그인해 주세요.';
     case 'stale_diary_revision':

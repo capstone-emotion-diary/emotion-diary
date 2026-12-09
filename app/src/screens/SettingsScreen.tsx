@@ -31,6 +31,7 @@ import {
   useSettings,
   type ReviewMode,
 } from '../settings/SettingsContext';
+import { GENERALIZATION_LABEL } from '../settings/generalizationText';
 import { Badge } from '../components/Badge';
 import { TopBar } from '../components/TopBar';
 import { colors, radius, typography } from '../theme/tokens';
@@ -128,8 +129,8 @@ export function SettingsScreen({
                 onPress: onModels,
               },
               {
-                title: '문장 추상화',
-                description: '기기에서 식별 단서를 줄여 보내기',
+                title: GENERALIZATION_LABEL,
+                description: '민감한 말을 덜 구체적으로 바꿔 보내기',
                 Icon: AlertIcon,
                 onPress: onGeneralization,
               },
