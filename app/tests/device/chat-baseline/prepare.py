@@ -6,8 +6,10 @@
 
 저장소 루트에서:
     python app/tests/device/chat-baseline/prepare.py
+    python app/tests/device/chat-baseline/prepare.py --plan docs/s26-response-eval/timing-inputs.json
 """
 
+import argparse
 import json
 import re
 import sys
@@ -37,7 +39,9 @@ def baseline_system(style):
 
 
 def main():
-    plan = json.loads(SOURCE.read_text(encoding="utf-8"))
+    p = argparse.ArgumentParser()
+    p.add_argument("--plan", default=str(SOURCE), help="입력 계획 JSON (기본: 대화 시나리오)")
+    plan = json.loads(Path(p.parse_args().plan).read_text(encoding="utf-8"))
     style = plan.get("style", "guided")
     out = {
         "promptSource": f"ai/conversation/prompts.py {PROMPT_VERSION} style={style} (format lines removed)",

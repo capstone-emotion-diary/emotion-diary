@@ -20,8 +20,14 @@ LOCAL_NAME = "로컬 LLM 단독"
 SERVICE_NAME = "우리 서비스"
 
 
-def load_plan():
-    return json.loads((HERE / "scenarios.json").read_text(encoding="utf-8"))
+def load_plan(args):
+    return json.loads(Path(args.plan).read_text(encoding="utf-8"))
+
+
+def out_path(args, name):
+    """기본 계획(scenarios.json)이 아니면 결과 파일 이름 앞에 계획 이름을 붙여 서로 덮어쓰지 않게 한다."""
+    stem = Path(args.plan).stem
+    return HERE / (name if stem == "scenarios" else f"{stem}-{name}")
 
 
 def load_local(path):
@@ -54,7 +60,7 @@ def service_last_reply(rows, scenario, turns):
 
 
 def judge(args):
-    plan = load_plan()
+    plan = load_plan(args)
     report = load_local(args.local)
     rows = load_service(args.service)
     rng = random.Random(args.seed)
@@ -76,11 +82,12 @@ def judge(args):
             f"## {s['id']}\n\n[앞선 사용자 발화]\n{history}\n\n[마지막 사용자 발화]\n{users[-1]}"
             f"\n\n[답변 A]\n{answers[order[0]]}\n\n[답변 B]\n{answers[order[1]]}\n"
         )
-    (HERE / "judge-input.md").write_text("\n".join(blocks), encoding="utf-8")
-    (HERE / "judge-key.json").write_text(
+    out_path(args, "judge-input.md").write_text("\n".join(blocks), encoding="utf-8")
+    out_path(args, "judge-key.json").write_text(
         json.dumps(key, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print("judge-input.md, judge-key.json 생성. judge-key.json은 채점이 끝날 때까지 열지 않습니다.")
+    names = [out_path(args, n).name for n in ("judge-input.md", "judge-key.json")]
+    print(f"{names[0]}, {names[1]} 생성. {names[1]}은 채점이 끝날 때까지 열지 않습니다.")
 
 
 def stats(values):
@@ -91,18 +98,21 @@ def stats(values):
 
 
 def summary(args):
-    plan = load_plan()
+    plan = load_plan(args)
     report = load_local(args.local)
     rows = load_service(args.service)
     turns = max(len(s["userTurns"]) for s in plan["scenarios"])
 
+    ids = [s["id"] for s in plan["scenarios"]]
     local_all, local_by_turn = [], {t: [] for t in range(1, turns + 1)}
+    local_by_id, svc_by_id = {i: [] for i in ids}, {i: [] for i in ids}
     failures = 0
     for run in report.get("runs", []):
         for t in run["turns"]:
             if t.get("ok"):
                 local_all.append(t["durationMs"])
                 local_by_turn[t["turn"]].append(t["durationMs"])
+                local_by_id.setdefault(run["scenario"], []).append(t["durationMs"])
             else:
                 failures += 1
     svc_all, svc_by_turn = [], {t: [] for t in range(1, turns + 1)}
@@ -111,6 +121,7 @@ def summary(args):
             ms = float(r["service_ms"])
             svc_all.append(ms)
             svc_by_turn[int(r["turn"])].append(ms)
+            svc_by_id.setdefault(r["scenario"], []).append(ms)
 
     out = [
         "# S26 응답 시간·품질 비교 (예비 평가)",
@@ -132,8 +143,19 @@ def summary(args):
         + " |",
     ]
 
-    scores_path = Path(args.scores) if args.scores else HERE / "quality-scores.csv"
-    key_path = HERE / "judge-key.json"
+    if turns == 1:
+        # 단일 턴 계획(본 측정)은 입력별로도 보여 준다.
+        out += [
+            "",
+            "## 입력별 응답 시간 (중앙값)",
+            "",
+            f"| 입력 | {LOCAL_NAME} | {SERVICE_NAME} |",
+            "|---|---|---|",
+        ]
+        out += [f"| {i} | {stats(local_by_id[i])} | {stats(svc_by_id[i])} |" for i in ids]
+
+    scores_path = Path(args.scores) if args.scores else out_path(args, "quality-scores.csv")
+    key_path = out_path(args, "judge-key.json")
     if scores_path.exists() and key_path.exists():
         key = json.loads(key_path.read_text(encoding="utf-8"))
         with open(scores_path, encoding="utf-8-sig", newline="") as f:
@@ -165,7 +187,7 @@ def summary(args):
                     f"채점 {len(score_rows)}회(블라인드 A/B). 예비 평가이며 사람 평가가 아니다."
                 ),
             ]
-    (HERE / "results.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    out_path(args, "results.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print("\n".join(out))
 
 
@@ -176,6 +198,7 @@ def main():
         s = sub.add_parser(name)
         s.add_argument("--local", required=True)
         s.add_argument("--service", required=True)
+        s.add_argument("--plan", default=str(HERE / "scenarios.json"))
         if name == "judge":
             s.add_argument("--seed", type=int, default=20261211)
         else:
