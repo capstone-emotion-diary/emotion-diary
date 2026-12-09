@@ -182,6 +182,36 @@ test('generalize only the masked payload; persist output across retry and SQLite
   );
 });
 
+test('token loss and casing changes are sent verbatim with rebuilt refs, including retries', async (t) => {
+  for (const changed of ['연락처', '[Phone_001]']) {
+    const generalizer = createLocalGeneralizer({
+      identity: `token-forward-${changed}`,
+      classify: async () => ({ score: 1, truncated: false }),
+      clean: async (text) => text.replace('[PHONE_001]', changed),
+    });
+    const f = setup(t, async () => [], generalizer);
+    const sid = await f.chat.create('create');
+    await f.chat.prepare(
+      sid,
+      'changed-token',
+      '합성민수의 연락처는 010-0000-0000이다.',
+      spans,
+    );
+    await f.chat.finalizeAndSend(sid, 'changed-token');
+    const wire = f.remote.wires.find(
+      (w) => w?.message?.request_id === 'changed-token',
+    );
+    assert.equal(
+      wire.message.masked_text,
+      `[PERSON_001]의 연락처는 ${changed}이다.`,
+    );
+    assert.deepEqual(wire.message.entity_refs, [
+      { type: 'PERSON', token: '[PERSON_001]' },
+    ]);
+    await f.reopen().chat.send(sid, 'changed-token');
+  }
+});
+
 test('generalization failure produces no turn, memory amendment or diary edit HTTP request', async (t) => {
   const f = setup(t, undefined, {
     identity: 'missing-model-test',
@@ -411,40 +441,10 @@ test('a finalized source changed while the Cleaner runs cannot create a pending 
   assert.equal(f.remote.replies, 0);
 });
 
-test('an alias registered during the post-Cleaner check blocks the CAS retry without running the Cleaner twice', async (t) => {
+test('new aliases do not block a saved generalized outbox retry', async (t) => {
   let calls = 0;
-  const f = setup(
-    t,
-    async () => {
-      await f.mask.register('user-a', 'ORGANIZATION', '다온연구기관', '', [
-        '다온회',
-      ]);
-      return [];
-    },
-    {
-      identity: 'concurrent-alias',
-      async protect(message) {
-        calls++;
-        return { ...message, masked_text: message.masked_text + ' 다온회' };
-      },
-    },
-  );
-  const sid = await f.chat.create('create');
-  await f.chat.prepare(sid, 'turn', '합성민수와 걸었다.', spans);
-  const before = f.remote.wires.length;
-  await assert.rejects(
-    f.chat.finalizeAndSend(sid, 'turn'),
-    /generalization_unmasked_entity/,
-  );
-  assert.equal(calls, 1);
-  assert.equal(f.remote.wires.length, before);
-  assert.deepEqual((await f.chat.sessions())[0].pending_request_ids, []);
-});
-
-test('a saved outbox retry rechecks aliases registered after the first attempt', async (t) => {
-  let calls = 0;
-  const f = setup(t, async () => [], {
-    identity: 'pending-alias',
+  const f = setup(t, undefined, {
+    identity: 'pending-alias-forward',
     async protect(message) {
       calls++;
       return { ...message, masked_text: message.masked_text + ' 다온회' };
@@ -457,19 +457,13 @@ test('a saved outbox retry rechecks aliases registered after the first attempt',
     throw new Error('connection_lost');
   };
   await assert.rejects(f.chat.finalizeAndSend(sid, 'turn'), /connection_lost/);
-  assert.deepEqual((await f.chat.sessions())[0].pending_request_ids, ['turn']);
   f.remote.request = normal;
   await f.mask.register('user-a', 'ORGANIZATION', '다온연구기관', '', [
     '다온회',
   ]);
-  const before = f.remote.wires.length;
-  const { chat } = f.reopen();
-  await assert.rejects(
-    chat.send(sid, 'turn'),
-    /generalization_unmasked_entity/,
-  );
+  await f.reopen().chat.send(sid, 'turn');
   assert.equal(calls, 1);
-  assert.equal(f.remote.wires.length, before);
+  assert.ok(f.remote.wires.at(-1).message.masked_text.endsWith(' 다온회'));
 });
 
 test('raw Android turn detects names and organizations, masks contacts and sends only tokens', async (t) => {
@@ -717,32 +711,17 @@ test('generation-cost consent is explicit per call and never persisted in the ou
   assert.equal(f.remote.replies, 1);
 });
 
-test('generalized text cannot expose a masked surface, registered alias or new NER entity at any send boundary', async (t) => {
-  for (const [extra, kind] of [
-    ['합성민수', 'source'],
-    ['푸른연구회', 'alias'],
-    ['가상공방', 'detected'],
-    ['새 인물', 'missing-detector'],
+test('generated names, organizations and contacts pass every send boundary without another NER call', async (t) => {
+  for (const extra of [
+    '합성민수',
+    '푸른연구회',
+    '가상공방',
+    'new@example.com',
+    '010-0000-1234',
   ]) {
-    await t.test(kind, async (sub) => {
-      const classifier =
-        kind === 'missing-detector'
-          ? undefined
-          : async (view) => {
-              assert.ok(!view.includes('[PERSON_'));
-              return kind === 'detected'
-                ? [
-                    {
-                      type: 'ORGANIZATION',
-                      surface: extra,
-                      start: view.indexOf(extra),
-                      end: view.indexOf(extra) + extra.length,
-                    },
-                  ]
-                : [];
-            };
-      const f = setup(sub, classifier, {
-        identity: 'unsafe-test',
+    await t.test(extra, async (sub) => {
+      const f = setup(sub, undefined, {
+        identity: 'output-forward-test',
         async protect(message) {
           return { ...message, masked_text: message.masked_text + ' ' + extra };
         },
@@ -753,40 +732,34 @@ test('generalized text cannot expose a masked surface, registered alias or new N
       const sid = await f.chat.create('create');
       await f.chat.prepare(sid, 'turn', '합성민수와 산책했다.', spans);
       await f.mask.finalize('user-a', 'turn');
-      const count = f.remote.wires.length;
-      const error =
-        kind === 'missing-detector'
-          ? /entity_detector_unavailable/
-          : /generalization_unmasked_entity/;
-      for (const action of [
-        () => f.chat.send(sid, 'turn'),
-        () => f.chat.amendMemory(sid, 'previous', 'turn'),
-        () => f.chat.diaryEdit(sid, 'draft', 0, 'turn'),
-      ])
-        await assert.rejects(action, error);
-      assert.equal(f.remote.wires.length, count);
+      const calls = [];
+      const normal = f.remote.request;
+      f.remote.request = async (method, path, body) => {
+        if (body?.message) calls.push(structuredClone(body.message));
+        if (path.includes('/memory/')) return { ok: true };
+        if (path.endsWith('/diary-draft'))
+          return {
+            draft_id: 'draft',
+            draft_revision: 1,
+            source_revision: 1,
+            status: 'draft',
+            entry_id: null,
+            masked_text: '[PERSON_001]와 산책했다.',
+            allowed_entity_refs: [{ type: 'PERSON', token: '[PERSON_001]' }],
+            source_request_ids: ['turn'],
+            generation_mode: 'user_excerpt',
+          };
+        return normal(method, path, body);
+      };
+      await f.chat.send(sid, 'turn');
+      await f.chat.amendMemory(sid, 'previous', 'turn');
+      await f.chat.diaryEdit(sid, 'draft', 0, 'turn');
+      assert.equal(calls.length, 3);
+      for (const message of calls)
+        assert.ok(message.masked_text.endsWith(' ' + extra));
+      await f.reopen().chat.send(sid, 'turn');
     });
   }
-});
-
-test('pre-fix cached Cleaner output is rechecked before a retry', async (t) => {
-  const f = setup(t, async () => [], testGeneralizer);
-  const sid = await f.chat.create('create');
-  await f.chat.prepare(sid, 'turn', '합성민수와 걸었다.', spans);
-  await f.mask.finalize('user-a', 'turn');
-  await f.chat.amendMemory(sid, 'previous', 'turn');
-  const saved = await f.read();
-  const prior =
-    saved.state.conversation.servers['https://conversation.example']
-      .generalizationCache.turn;
-  prior.message.masked_text += ' 합성민수';
-  await f.storage.compareAndSwap('user-a', saved.revision, saved.state);
-  const count = f.remote.wires.length;
-  await assert.rejects(
-    f.reopen().chat.send(sid, 'turn'),
-    /generalization_unmasked_entity/,
-  );
-  assert.equal(f.remote.wires.length, count);
 });
 
 test('Cleaner expansion uses server code-point limit before enqueue and lets the next turn proceed', async (t) => {

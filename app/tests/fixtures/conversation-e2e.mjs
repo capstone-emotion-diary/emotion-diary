@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { storage, pipeline } from '../support/background.mjs';
 import { testGeneralizer } from '../support/generalization.mjs';
+import { createLocalGeneralizer } from '../../modules/local-identity/generalization.ts';
 import {
   BackgroundConversation,
   conversationTransport,
@@ -117,6 +118,49 @@ try {
   );
   assert.equal(replacement.revision, 1);
   await limitClient.close(limitSid, 'finished');
+  // A dropped phone token must not leave stale refs that the real API rejects.
+  const tokenClient = client(
+    createLocalGeneralizer({
+      identity: 'http-token-forward',
+      classify: async () => ({ score: 1, truncated: false }),
+      clean: async (text) => text.replace('[PHONE_001]', '연락처'),
+    }),
+  );
+  const tokenSid = await tokenClient.create('token-forward');
+  await tokenClient.prepare(
+    tokenSid,
+    'drop-phone',
+    '합성민수의 연락처는 010-0000-0000이다.',
+    span,
+  );
+  const tokenResult = await tokenClient.finalizeAndSend(tokenSid, 'drop-phone');
+  assert.equal(tokenResult.revision, 1);
+  assert.equal(
+    (await tokenClient.show(tokenSid)).turns[0].user.masked_text.includes(
+      '[PHONE_001]',
+    ),
+    false,
+  );
+  const outputText =
+    '[PERSON_001]은 합성민수, 가상공방, 010-0000-1234, new@example.com을 이야기했다.';
+  const contactClient = client(
+    createLocalGeneralizer({
+      identity: 'http-output-forward',
+      classify: async () => ({ score: 1, truncated: false }),
+      clean: async () => outputText,
+    }),
+  );
+  const contactSid = await contactClient.create('output-forward');
+  await contactClient.prepare(
+    contactSid,
+    'generated-contact',
+    '합성민수와 이야기했다.',
+    span,
+  );
+  await assert.rejects(
+    contactClient.finalizeAndSend(contactSid, 'generated-contact'),
+    /http_status_422/,
+  );
   console.log(
     JSON.stringify({
       status: 'passed',

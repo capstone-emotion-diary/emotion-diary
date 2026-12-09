@@ -1,5 +1,6 @@
 """Headless Android TypeScript adapter → real HTTP API/SQLite; scripted models only."""
 
+import json
 import shutil
 import socket
 import subprocess
@@ -105,7 +106,15 @@ class AndroidConversationTest(unittest.TestCase):
                         r[0]
                         for r in db.execute("SELECT masked_text FROM diary_entries")
                     ]
+                self.assertFalse(
+                    any(
+                        json.loads(value)["request_id"] == "generated-contact"
+                        for value in all_payloads
+                    )
+                )
                 self.assertNotIn("합성민수", "".join(all_payloads + diaries))
+                self.assertNotIn("010-0000-1234", "".join(all_payloads + diaries))
+                self.assertNotIn("new@example.com", "".join(all_payloads + diaries))
                 self.assertTrue(any("세 개" in text for text in diaries))
             finally:
                 server.should_exit = True
