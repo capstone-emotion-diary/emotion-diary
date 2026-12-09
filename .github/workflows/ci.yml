@@ -193,7 +193,7 @@ jobs:
           npm run format
           git diff --exit-code
           npm run typecheck
-          node --test tests/*.test.mjs
+          node --test tests/*.test.mjs ../.github/scripts/prune-device-artifacts.test.cjs
 
   android-identity:
     if: github.event_name != 'workflow_dispatch' || !inputs.model_benchmark

@@ -1,0 +1,28 @@
+name: Retain latest device artifacts
+
+on:
+  workflow_run:
+    workflows: [CI, S26 transmission benchmark APK]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  prune:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      # workflow_run uses the default branch SHA. Never check out the producer's code.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const prune = require('./.github/scripts/prune-device-artifacts.cjs')
+            await prune({ github, context, core })
