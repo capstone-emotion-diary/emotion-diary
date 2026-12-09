@@ -1,5 +1,10 @@
 import type { LocalConversation } from '../conversation/local';
-import type { MaskedPart, MaskItem, WhoCheck } from '../conversation/sendCheck';
+import type {
+  MaskedPart,
+  MaskItem,
+  SentContent,
+  WhoCheck,
+} from '../conversation/sendCheck';
 import type { DiaryEntry, RestoredSpan } from '../diary/types';
 import type { PeopleEntity } from '../people/labels';
 
@@ -266,17 +271,18 @@ export const sampleWho: WhoCheck = {
 };
 
 // 03은 보람을 직접 가린 뒤 보낸 상태다.
-export const sampleSentParts: MaskedPart[] = sampleSendParts.map((part) =>
-  part.kind === 'suggestion'
-    ? {
-        kind: 'mask',
-        id: 'p3',
-        label: '사람 B',
-        type: 'PERSON',
-        sent: '[PERSON_002]',
-        original: '보람',
-      }
-    : part,
+export const sampleSentParts: SentContent['parts'] = sampleSendParts.map(
+  (part) =>
+    part.kind === 'suggestion'
+      ? {
+          kind: 'mask',
+          id: 'p3',
+          label: '사람 B',
+          type: 'PERSON',
+          sent: '[PERSON_002]',
+          original: '보람',
+        }
+      : part,
 );
 
 export const sampleSentItems: MaskItem[] = [

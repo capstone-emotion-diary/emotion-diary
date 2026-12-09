@@ -5,7 +5,7 @@ import { maskColors, radius, typography, type MaskType } from '../theme/tokens';
 
 type MaskTapProps = {
   label: string;
-  type: MaskType;
+  type: MaskType | 'ABSTRACTION';
   // 서버에 보낸 값. 예: [PERSON_001]
   sent: string;
   // 원문. 이 폰 화면에만 보인다.
@@ -23,7 +23,7 @@ const HINTS = {
 // 누를 때마다 서버에 보낸 값([PERSON_001]) → 원문 → 가린 표시(사람 A).
 export function MaskTap({ label, type, sent, original }: MaskTapProps) {
   const [view, setView] = useState(0);
-  const palette = maskColors[type];
+  const palette = type === 'ABSTRACTION' ? maskColors.PERSON : maskColors[type];
   const now = VIEWS[view];
   const text = now === 'cover' ? label : now === 'sent' ? sent : original;
   return (
@@ -34,6 +34,7 @@ export function MaskTap({ label, type, sent, original }: MaskTapProps) {
       onPress={() => setView((v) => (v + 1) % VIEWS.length)}
       style={[
         styles.tap,
+        type === 'ABSTRACTION' && styles.phrase,
         { backgroundColor: palette.bg, borderColor: palette.fg },
       ]}
     >
@@ -45,6 +46,7 @@ export function MaskTap({ label, type, sent, original }: MaskTapProps) {
 }
 
 const styles = StyleSheet.create({
+  phrase: { maxWidth: '100%' },
   tap: {
     minWidth: 64,
     minHeight: 23,
