@@ -77,7 +77,7 @@ function diaryError(error: unknown) {
       return '대화 응답을 받은 뒤 일기를 만들어 주세요.';
     case 'privacy_settings_changed':
     case 'privacy_settings_loading':
-      return '문장 추상화 설정을 확인한 뒤 다시 저장해 주세요.';
+      return '‘민감한 말 돌려 말하기’ 설정을 확인한 뒤 다시 저장해 주세요.';
     case 'diary_empty':
       return '일기 내용을 한 줄 이상 적어 주세요.';
     case 'diary_saved_close_failed':

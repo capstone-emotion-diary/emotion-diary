@@ -39,6 +39,10 @@ import { errorView } from '../conversation/errors';
 import { ConversationStyleSheet } from '../components/ConversationStyleSheet';
 import { styleInfo, type ConversationStyle } from '../conversation/styles';
 import { keepAll } from '../theme/text';
+import {
+  GENERALIZATION_DESCRIPTION,
+  GENERALIZATION_LABEL,
+} from '../settings/generalizationText';
 import { colors, radius, typography } from '../theme/tokens';
 
 type ConversationScreenProps = {
@@ -165,11 +169,16 @@ export function ConversationScreen({
       )}
       {Platform.OS === 'android' && !closed && onSend && (
         <View style={styles.generalizationRow}>
-          <Text style={[typography.bodyStrong, styles.primary]}>
-            문장 추상화
-          </Text>
+          <View style={styles.generalizationText}>
+            <Text style={[typography.bodyStrong, styles.primary]}>
+              {GENERALIZATION_LABEL}
+            </Text>
+            <Text style={[typography.caption, styles.tertiary, keepAll]}>
+              {GENERALIZATION_DESCRIPTION}
+            </Text>
+          </View>
           <Switch
-            accessibilityLabel="문장 추상화"
+            accessibilityLabel={GENERALIZATION_LABEL}
             accessibilityHint="다음 메시지부터 적용해요"
             value={generalization === true}
             disabled={!generalizationReady}
@@ -635,6 +644,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: colors.bgCanvas,
+  },
+  generalizationText: {
+    flex: 1,
+    gap: 2,
+    paddingVertical: 6,
+    paddingRight: 12,
   },
   content: {
     gap: 12,

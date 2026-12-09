@@ -23,9 +23,9 @@ export function conversationInputError(failure: unknown) {
       message,
     )
   )
-    return '기기의 문장 추상화 모델을 확인하지 못했어요. 메시지는 보내지 않았어요.';
+    return '기기의 ‘민감한 말 돌려 말하기’ 모델을 확인하지 못했어요. 메시지는 보내지 않았어요.';
   if (/generalization_/.test(message))
-    return '문장 추상화 결과를 확인하지 못했어요. 입력한 내용을 유지했으니 다시 확인해 주세요.';
+    return '민감한 말을 바꾼 결과를 확인하지 못했어요. 입력한 내용을 유지했으니 다시 확인해 주세요.';
   switch (message) {
     case 'privacy_settings_changed':
       return '민감정보 설정이 바뀌었어요. 입력한 내용을 다시 확인해 주세요.';
