@@ -19,6 +19,7 @@ import { conversationNative } from '../../modules/local-identity';
 import { nativeStorage } from '../../modules/local-identity/background';
 import { useAuth } from '../auth/AuthContext';
 import { localId } from '../conversation/local';
+import { restoreNovemberSample } from '../dev/novemberDiary';
 import { useEditGeneralization } from '../settings/useEditGeneralization';
 import { isMood, type DiaryMood } from './mood';
 import type { DiaryEntry } from './types';
@@ -191,7 +192,16 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
               row,
             )
           : undefined;
-      const display = backup?.complete || !local ? (backup ?? local) : local;
+      const personal = backup?.complete || !local ? (backup ?? local) : local;
+      const sample =
+        !personal?.complete && session?.kind === 'account'
+          ? restoreNovemberSample(
+              row,
+              session.user.id,
+              process.env.EXPO_PUBLIC_NOVEMBER_DEMO_ACCOUNT,
+            )
+          : undefined;
+      const display = sample ?? personal;
       const complete = local?.complete === true;
       return {
         row,
@@ -203,6 +213,10 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
           date: new Date(row.started_at ?? row.created_at),
           title: display?.title ?? row.masked_title ?? undefined,
           body: display?.body ?? row.masked_text,
+          masked: {
+            title: row.masked_title ?? undefined,
+            body: row.masked_text,
+          },
           status: row.status,
           mood: row.mood ?? null,
           sourceCount: row.source_request_ids.length,
