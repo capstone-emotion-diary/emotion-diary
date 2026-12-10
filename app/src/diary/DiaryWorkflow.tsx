@@ -120,6 +120,7 @@ function record(
         requestIds: response.source_request_ids,
       },
       body: response.restored_text,
+      masked: { body: response.masked_text },
       restored: response.restored_spans.map(({ type, start, end, token }) => ({
         type: type === 'ORGANIZATION' ? 'ORG' : type,
         start,
