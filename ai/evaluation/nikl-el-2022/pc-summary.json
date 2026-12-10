@@ -1,0 +1,607 @@
+{
+  "evidence_sha256": {
+    "detection.csv.gz": "cf6d266f61c1d4d75ba18c576e09526da71cc0e5f30e6a9d3fa07d3016d9b5d4",
+    "alias.csv": "cc4b74ba75df161094e90bd4de1397732ae79f54705d6cf2f81b29d1dd37cc54",
+    "early-hold.csv": "9d5088d21feea464647419a14a84391a800e0142ee74dfe3d1c6b8b3c0b07f84"
+  },
+  "detection": {
+    "pre10_fp32": {
+      "docs": 600,
+      "gold": 384,
+      "tp": 205,
+      "fp": 140,
+      "fn": 179,
+      "precision_pct": 59.42029,
+      "recall_pct": 53.385417,
+      "f1_pct": 56.241427,
+      "full": 245,
+      "partial": 32,
+      "uncovered": 107,
+      "full_pct": 63.802083,
+      "p50_ms": 12.9834,
+      "p95_ms": 50.6867,
+      "by_type": {
+        "p": {
+          "gold": 106,
+          "tp": 85,
+          "fp": 60,
+          "fn": 21,
+          "precision_pct": 58.62069,
+          "recall_pct": 80.188679,
+          "f1_pct": 67.729084,
+          "full": 92,
+          "partial": 4,
+          "uncovered": 10,
+          "full_pct": 86.792453
+        },
+        "o": {
+          "gold": 278,
+          "tp": 120,
+          "fp": 80,
+          "fn": 158,
+          "precision_pct": 60.0,
+          "recall_pct": 43.165468,
+          "f1_pct": 50.209205,
+          "full": 153,
+          "partial": 28,
+          "uncovered": 97,
+          "full_pct": 55.035971
+        }
+      },
+      "by_genre": {
+        "online": {
+          "gold": 113,
+          "tp": 45,
+          "fp": 40,
+          "fn": 68,
+          "precision_pct": 52.941176,
+          "recall_pct": 39.823009,
+          "f1_pct": 45.454545,
+          "full": 60,
+          "partial": 9,
+          "uncovered": 44,
+          "full_pct": 53.097345
+        },
+        "news": {
+          "gold": 167,
+          "tp": 96,
+          "fp": 79,
+          "fn": 71,
+          "precision_pct": 54.857143,
+          "recall_pct": 57.48503,
+          "f1_pct": 56.140351,
+          "full": 108,
+          "partial": 18,
+          "uncovered": 41,
+          "full_pct": 64.670659
+        },
+        "spoken": {
+          "gold": 104,
+          "tp": 64,
+          "fp": 21,
+          "fn": 40,
+          "precision_pct": 75.294118,
+          "recall_pct": 61.538462,
+          "f1_pct": 67.724868,
+          "full": 77,
+          "partial": 5,
+          "uncovered": 22,
+          "full_pct": 74.038462
+        }
+      },
+      "errors": 0,
+      "hit_chars": 996,
+      "target_chars": 1445,
+      "outside_chars": 23525,
+      "over_chars": 303,
+      "negative_docs_with_prediction": 26
+    },
+    "combined10_fp32": {
+      "docs": 600,
+      "gold": 384,
+      "tp": 201,
+      "fp": 144,
+      "fn": 183,
+      "precision_pct": 58.26087,
+      "recall_pct": 52.34375,
+      "f1_pct": 55.144033,
+      "full": 237,
+      "partial": 40,
+      "uncovered": 107,
+      "full_pct": 61.71875,
+      "p50_ms": 12.9136,
+      "p95_ms": 49.4117,
+      "by_type": {
+        "p": {
+          "gold": 106,
+          "tp": 84,
+          "fp": 61,
+          "fn": 22,
+          "precision_pct": 57.931034,
+          "recall_pct": 79.245283,
+          "f1_pct": 66.932271,
+          "full": 88,
+          "partial": 8,
+          "uncovered": 10,
+          "full_pct": 83.018868
+        },
+        "o": {
+          "gold": 278,
+          "tp": 117,
+          "fp": 83,
+          "fn": 161,
+          "precision_pct": 58.5,
+          "recall_pct": 42.086331,
+          "f1_pct": 48.953975,
+          "full": 149,
+          "partial": 32,
+          "uncovered": 97,
+          "full_pct": 53.597122
+        }
+      },
+      "by_genre": {
+        "online": {
+          "gold": 113,
+          "tp": 42,
+          "fp": 43,
+          "fn": 71,
+          "precision_pct": 49.411765,
+          "recall_pct": 37.168142,
+          "f1_pct": 42.424242,
+          "full": 55,
+          "partial": 14,
+          "uncovered": 44,
+          "full_pct": 48.672566
+        },
+        "news": {
+          "gold": 167,
+          "tp": 95,
+          "fp": 80,
+          "fn": 72,
+          "precision_pct": 54.285714,
+          "recall_pct": 56.886228,
+          "f1_pct": 55.555556,
+          "full": 106,
+          "partial": 20,
+          "uncovered": 41,
+          "full_pct": 63.473054
+        },
+        "spoken": {
+          "gold": 104,
+          "tp": 64,
+          "fp": 21,
+          "fn": 40,
+          "precision_pct": 75.294118,
+          "recall_pct": 61.538462,
+          "f1_pct": 67.724868,
+          "full": 76,
+          "partial": 6,
+          "uncovered": 22,
+          "full_pct": 73.076923
+        }
+      },
+      "errors": 0,
+      "hit_chars": 988,
+      "target_chars": 1445,
+      "outside_chars": 23525,
+      "over_chars": 300,
+      "negative_docs_with_prediction": 26
+    },
+    "integrated_fp32": {
+      "docs": 600,
+      "gold": 384,
+      "tp": 205,
+      "fp": 140,
+      "fn": 179,
+      "precision_pct": 59.42029,
+      "recall_pct": 53.385417,
+      "f1_pct": 56.241427,
+      "full": 245,
+      "partial": 32,
+      "uncovered": 107,
+      "full_pct": 63.802083,
+      "p50_ms": 13.5646,
+      "p95_ms": 49.9674,
+      "by_type": {
+        "p": {
+          "gold": 106,
+          "tp": 85,
+          "fp": 60,
+          "fn": 21,
+          "precision_pct": 58.62069,
+          "recall_pct": 80.188679,
+          "f1_pct": 67.729084,
+          "full": 92,
+          "partial": 4,
+          "uncovered": 10,
+          "full_pct": 86.792453
+        },
+        "o": {
+          "gold": 278,
+          "tp": 120,
+          "fp": 80,
+          "fn": 158,
+          "precision_pct": 60.0,
+          "recall_pct": 43.165468,
+          "f1_pct": 50.209205,
+          "full": 153,
+          "partial": 28,
+          "uncovered": 97,
+          "full_pct": 55.035971
+        }
+      },
+      "by_genre": {
+        "online": {
+          "gold": 113,
+          "tp": 45,
+          "fp": 40,
+          "fn": 68,
+          "precision_pct": 52.941176,
+          "recall_pct": 39.823009,
+          "f1_pct": 45.454545,
+          "full": 60,
+          "partial": 9,
+          "uncovered": 44,
+          "full_pct": 53.097345
+        },
+        "news": {
+          "gold": 167,
+          "tp": 96,
+          "fp": 79,
+          "fn": 71,
+          "precision_pct": 54.857143,
+          "recall_pct": 57.48503,
+          "f1_pct": 56.140351,
+          "full": 108,
+          "partial": 18,
+          "uncovered": 41,
+          "full_pct": 64.670659
+        },
+        "spoken": {
+          "gold": 104,
+          "tp": 64,
+          "fp": 21,
+          "fn": 40,
+          "precision_pct": 75.294118,
+          "recall_pct": 61.538462,
+          "f1_pct": 67.724868,
+          "full": 77,
+          "partial": 5,
+          "uncovered": 22,
+          "full_pct": 74.038462
+        }
+      },
+      "errors": 0,
+      "hit_chars": 996,
+      "target_chars": 1445,
+      "outside_chars": 23525,
+      "over_chars": 303,
+      "negative_docs_with_prediction": 26,
+      "same_as_initial_docs": 600,
+      "changed_from_pr10_docs": 11,
+      "factorial_comparisons_all_match_docs": 600
+    },
+    "integrated_int8": {
+      "docs": 600,
+      "gold": 384,
+      "tp": 202,
+      "fp": 154,
+      "fn": 182,
+      "precision_pct": 56.741573,
+      "recall_pct": 52.604167,
+      "f1_pct": 54.594595,
+      "full": 242,
+      "partial": 37,
+      "uncovered": 105,
+      "full_pct": 63.020833,
+      "p50_ms": 7.4976,
+      "p95_ms": 25.6932,
+      "by_type": {
+        "p": {
+          "gold": 106,
+          "tp": 83,
+          "fp": 65,
+          "fn": 23,
+          "precision_pct": 56.081081,
+          "recall_pct": 78.301887,
+          "f1_pct": 65.354331,
+          "full": 90,
+          "partial": 4,
+          "uncovered": 12,
+          "full_pct": 84.90566
+        },
+        "o": {
+          "gold": 278,
+          "tp": 119,
+          "fp": 89,
+          "fn": 159,
+          "precision_pct": 57.211538,
+          "recall_pct": 42.805755,
+          "f1_pct": 48.971193,
+          "full": 152,
+          "partial": 33,
+          "uncovered": 93,
+          "full_pct": 54.676259
+        }
+      },
+      "by_genre": {
+        "online": {
+          "gold": 113,
+          "tp": 43,
+          "fp": 43,
+          "fn": 70,
+          "precision_pct": 50.0,
+          "recall_pct": 38.053097,
+          "f1_pct": 43.21608,
+          "full": 60,
+          "partial": 11,
+          "uncovered": 42,
+          "full_pct": 53.097345
+        },
+        "news": {
+          "gold": 167,
+          "tp": 94,
+          "fp": 93,
+          "fn": 73,
+          "precision_pct": 50.26738,
+          "recall_pct": 56.287425,
+          "f1_pct": 53.107345,
+          "full": 106,
+          "partial": 22,
+          "uncovered": 39,
+          "full_pct": 63.473054
+        },
+        "spoken": {
+          "gold": 104,
+          "tp": 65,
+          "fp": 18,
+          "fn": 39,
+          "precision_pct": 78.313253,
+          "recall_pct": 62.5,
+          "f1_pct": 69.518717,
+          "full": 76,
+          "partial": 4,
+          "uncovered": 24,
+          "full_pct": 73.076923
+        }
+      },
+      "errors": 0,
+      "hit_chars": 998,
+      "target_chars": 1445,
+      "outside_chars": 23525,
+      "over_chars": 314,
+      "negative_docs_with_prediction": 33
+    },
+    "klue_fp32": {
+      "docs": 600,
+      "gold": 384,
+      "tp": 54,
+      "fp": 73,
+      "fn": 330,
+      "precision_pct": 42.519685,
+      "recall_pct": 14.0625,
+      "f1_pct": 21.135029,
+      "full": 68,
+      "partial": 39,
+      "uncovered": 277,
+      "full_pct": 17.708333,
+      "p50_ms": 80.2342,
+      "p95_ms": 343.6943,
+      "by_type": {
+        "p": {
+          "gold": 106,
+          "tp": 51,
+          "fp": 44,
+          "fn": 55,
+          "precision_pct": 53.684211,
+          "recall_pct": 48.113208,
+          "f1_pct": 50.746269,
+          "full": 57,
+          "partial": 11,
+          "uncovered": 38,
+          "full_pct": 53.773585
+        },
+        "o": {
+          "gold": 278,
+          "tp": 3,
+          "fp": 29,
+          "fn": 275,
+          "precision_pct": 9.375,
+          "recall_pct": 1.079137,
+          "f1_pct": 1.935484,
+          "full": 11,
+          "partial": 28,
+          "uncovered": 239,
+          "full_pct": 3.956835
+        }
+      },
+      "by_genre": {
+        "online": {
+          "gold": 113,
+          "tp": 15,
+          "fp": 28,
+          "fn": 98,
+          "precision_pct": 34.883721,
+          "recall_pct": 13.274336,
+          "f1_pct": 19.230769,
+          "full": 22,
+          "partial": 10,
+          "uncovered": 81,
+          "full_pct": 19.469027
+        },
+        "news": {
+          "gold": 167,
+          "tp": 19,
+          "fp": 28,
+          "fn": 148,
+          "precision_pct": 40.425532,
+          "recall_pct": 11.377246,
+          "f1_pct": 17.757009,
+          "full": 20,
+          "partial": 20,
+          "uncovered": 127,
+          "full_pct": 11.976048
+        },
+        "spoken": {
+          "gold": 104,
+          "tp": 20,
+          "fp": 17,
+          "fn": 84,
+          "precision_pct": 54.054054,
+          "recall_pct": 19.230769,
+          "f1_pct": 28.368794,
+          "full": 26,
+          "partial": 9,
+          "uncovered": 69,
+          "full_pct": 25.0
+        }
+      },
+      "errors": 0,
+      "hit_chars": 305,
+      "target_chars": 1445,
+      "outside_chars": 23525,
+      "over_chars": 43,
+      "negative_docs_with_prediction": 3
+    }
+  },
+  "alias": {
+    "before": {
+      "docs": 20,
+      "status": {
+        "auto_finalized": 17,
+        "review_required": 2,
+        "prepare_error": 1
+      },
+      "prepared_exact": 18,
+      "issued_target_fully_covered": 17,
+      "issued_id_exact": 16,
+      "issued_gold": 27,
+      "issued_incomplete": 3,
+      "issued_partial": 2,
+      "expanded_holds": 0,
+      "p50_ms": 10.28335,
+      "p95_ms": 28.27415
+    },
+    "after": {
+      "docs": 20,
+      "status": {
+        "auto_finalized": 17,
+        "review_required": 3
+      },
+      "prepared_exact": 19,
+      "issued_target_fully_covered": 17,
+      "issued_id_exact": 16,
+      "issued_gold": 27,
+      "issued_incomplete": 3,
+      "issued_partial": 2,
+      "expanded_holds": 1,
+      "p50_ms": 10.504125,
+      "p95_ms": 26.3941
+    }
+  },
+  "early_hold": {
+    "collision": {
+      "off": {
+        "docs": 12,
+        "calls": 11,
+        "early": 0,
+        "outcome": {
+          "hold": 11,
+          "error": 1
+        },
+        "exposed": 0,
+        "wrong_id": 0,
+        "p50_ms": 1476.513,
+        "p95_ms": 2131.068
+      },
+      "on": {
+        "docs": 12,
+        "calls": 1,
+        "early": 10,
+        "outcome": {
+          "hold": 11,
+          "error": 1
+        },
+        "exposed": 0,
+        "wrong_id": 0,
+        "p50_ms": 156.281,
+        "p95_ms": 1954.925
+      },
+      "p50_reduction_pct": 89.415535,
+      "paired_saving_p50_ms": 1306.2905,
+      "changed_outcome": 0,
+      "changed_masked": 0,
+      "changed_review": 0
+    },
+    "control": {
+      "off": {
+        "docs": 12,
+        "calls": 11,
+        "early": 0,
+        "outcome": {
+          "sent": 9,
+          "error": 1,
+          "hold": 2
+        },
+        "exposed": 0,
+        "wrong_id": 0,
+        "p50_ms": 1513.147,
+        "p95_ms": 3125.298
+      },
+      "on": {
+        "docs": 12,
+        "calls": 11,
+        "early": 0,
+        "outcome": {
+          "sent": 9,
+          "error": 1,
+          "hold": 2
+        },
+        "exposed": 0,
+        "wrong_id": 0,
+        "p50_ms": 1477.618,
+        "p95_ms": 3165.048
+      },
+      "p50_reduction_pct": 2.34802,
+      "paired_saving_p50_ms": 18.0155,
+      "changed_outcome": 0,
+      "changed_masked": 0,
+      "changed_review": 0
+    },
+    "all": {
+      "off": {
+        "docs": 24,
+        "calls": 22,
+        "early": 0,
+        "outcome": {
+          "hold": 13,
+          "error": 2,
+          "sent": 9
+        },
+        "exposed": 0,
+        "wrong_id": 0,
+        "p50_ms": 1496.4695,
+        "p95_ms": 2330.428
+      },
+      "on": {
+        "docs": 24,
+        "calls": 12,
+        "early": 10,
+        "outcome": {
+          "hold": 13,
+          "error": 2,
+          "sent": 9
+        },
+        "exposed": 0,
+        "wrong_id": 0,
+        "p50_ms": 752.7895,
+        "p95_ms": 2058.667
+      },
+      "p50_reduction_pct": 49.695634,
+      "paired_saving_p50_ms": 163.474,
+      "changed_outcome": 0,
+      "changed_masked": 0,
+      "changed_review": 0
+    }
+  }
+}
