@@ -7,6 +7,10 @@ on:
     branches: [develop, main]
   workflow_dispatch:
     inputs:
+      upload_device_apk:
+        description: 'Save the verified ARM64 device test APK for download'
+        type: boolean
+        default: false
       model_benchmark:
         description: 'Run actual E5/Qwen CPU speed benchmark (2 CPUs, 4 GiB; not Android hardware)'
         type: boolean
@@ -286,9 +290,11 @@ jobs:
             done
           done
       - name: Save device test APK
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_device_apk
         uses: actions/upload-artifact@v4
         with:
           name: identity-arm64-device-tests
+          retention-days: 1
           path: app/modules/local-identity/android/build/outputs/apk/androidTest/debug/*.apk
           if-no-files-found: error
 
