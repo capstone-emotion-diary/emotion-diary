@@ -1,0 +1,232 @@
+{
+  "source": "synthetic_fixtures_only",
+  "js_commit": "ba72c8d6f5f5cf99b943677da906af0fefc140ea",
+  "base_native_commit": "646bd46500a1283b1afe4f5618e18bfaaba84d23",
+  "fixture_sha256": "34a00ad1131f59d1e1c6235450a33f3e96788dd1fa60823bf1c63475f4786109",
+  "device_config_sha256": "aed2b5cd45abb0c516ea3f29afc05dfc6a3a6c125dac626ad679cdc3cf6cd6ff",
+  "apk_sha256": "147e9c2c94050823541f71a92dd1036cbd0ea82bd280a334693051a2ad37c46d",
+  "device_model": "SM-S942N",
+  "results": {
+    "anonymous_csv_lf_sha256": "b6f878e0fb51d0265a23f53e61a5c9bca761ccc7450a66895cf8fb483d6a3177",
+    "primary_cases": 24,
+    "primary_attempts": 48,
+    "excluded_pilot_attempts": 8,
+    "groups": {
+      "collision": {
+        "cases": 12,
+        "off_first": 6,
+        "off": {
+          "attempts": 12,
+          "timing_including_errors": {
+            "p50_ms": 16504.63232399989,
+            "p95_ms": 19989.627381999977
+          },
+          "timing_error_free_pairs": {
+            "p50_ms": 16504.63232399989,
+            "p95_ms": 19989.627381999977
+          },
+          "qwen_calls_all": 12,
+          "qwen_calls_error_free_pairs": 12,
+          "status": {
+            "review_required": 12
+          },
+          "all_issued": 0,
+          "roundtrip_ok_issued": 0,
+          "target_incomplete_issued": 0,
+          "exact_target_span": 12,
+          "target_exact_held": 12,
+          "target_exact_correct_profile": 0
+        },
+        "on": {
+          "attempts": 12,
+          "timing_including_errors": {
+            "p50_ms": 97.81918000010774,
+            "p95_ms": 114.08687500003725
+          },
+          "timing_error_free_pairs": {
+            "p50_ms": 97.81918000010774,
+            "p95_ms": 114.08687500003725
+          },
+          "qwen_calls_all": 0,
+          "qwen_calls_error_free_pairs": 0,
+          "status": {
+            "review_required": 12
+          },
+          "all_issued": 0,
+          "roundtrip_ok_issued": 0,
+          "target_incomplete_issued": 0,
+          "exact_target_span": 12,
+          "target_exact_held": 12,
+          "target_exact_correct_profile": 0
+        },
+        "error_free_pairs": 12,
+        "pairs_with_error": 0,
+        "same_status_pairs": 12,
+        "same_status_error_free_pairs": 12,
+        "one_payload_error_free_pairs": 0,
+        "paired_saving_p50_ms": 16404.473632000154,
+        "p50_reduction_pct": 99.40732287711816,
+        "same_candidates": {
+          "matched": 12,
+          "comparable": 12
+        },
+        "same_spans": {
+          "matched": 12,
+          "comparable": 12
+        },
+        "same_plans": {
+          "matched": 12,
+          "comparable": 12
+        },
+        "same_mask": {
+          "matched": 0,
+          "comparable": 0
+        }
+      },
+      "control": {
+        "cases": 12,
+        "off_first": 6,
+        "off": {
+          "attempts": 12,
+          "timing_including_errors": {
+            "p50_ms": 15746.843047000002,
+            "p95_ms": 21711.060976999812
+          },
+          "timing_error_free_pairs": {
+            "p50_ms": 15746.843047000002,
+            "p95_ms": 21711.060976999812
+          },
+          "qwen_calls_all": 12,
+          "qwen_calls_error_free_pairs": 12,
+          "status": {
+            "auto_finalized": 12
+          },
+          "all_issued": 12,
+          "roundtrip_ok_issued": 12,
+          "target_incomplete_issued": 0,
+          "exact_target_span": 12,
+          "target_exact_held": 0,
+          "target_exact_correct_profile": 12
+        },
+        "on": {
+          "attempts": 12,
+          "timing_including_errors": {
+            "p50_ms": 16015.26832049992,
+            "p95_ms": 21318.316874999553
+          },
+          "timing_error_free_pairs": {
+            "p50_ms": 16015.26832049992,
+            "p95_ms": 21318.316874999553
+          },
+          "qwen_calls_all": 12,
+          "qwen_calls_error_free_pairs": 12,
+          "status": {
+            "auto_finalized": 12
+          },
+          "all_issued": 12,
+          "roundtrip_ok_issued": 12,
+          "target_incomplete_issued": 0,
+          "exact_target_span": 12,
+          "target_exact_held": 0,
+          "target_exact_correct_profile": 12
+        },
+        "error_free_pairs": 12,
+        "pairs_with_error": 0,
+        "same_status_pairs": 12,
+        "same_status_error_free_pairs": 12,
+        "one_payload_error_free_pairs": 0,
+        "paired_saving_p50_ms": 29.74167999997735,
+        "p50_reduction_pct": -1.7046291291450633,
+        "same_candidates": {
+          "matched": 12,
+          "comparable": 12
+        },
+        "same_spans": {
+          "matched": 12,
+          "comparable": 12
+        },
+        "same_plans": {
+          "matched": 12,
+          "comparable": 12
+        },
+        "same_mask": {
+          "matched": 12,
+          "comparable": 12
+        }
+      },
+      "all": {
+        "cases": 24,
+        "off_first": 12,
+        "off": {
+          "attempts": 24,
+          "timing_including_errors": {
+            "p50_ms": 16075.087030999828,
+            "p95_ms": 19989.627381999977
+          },
+          "timing_error_free_pairs": {
+            "p50_ms": 16075.087030999828,
+            "p95_ms": 19989.627381999977
+          },
+          "qwen_calls_all": 24,
+          "qwen_calls_error_free_pairs": 24,
+          "status": {
+            "review_required": 12,
+            "auto_finalized": 12
+          },
+          "all_issued": 12,
+          "roundtrip_ok_issued": 12,
+          "target_incomplete_issued": 0,
+          "exact_target_span": 24,
+          "target_exact_held": 12,
+          "target_exact_correct_profile": 12
+        },
+        "on": {
+          "attempts": 24,
+          "timing_including_errors": {
+            "p50_ms": 6649.777089499868,
+            "p95_ms": 18088.07499999972
+          },
+          "timing_error_free_pairs": {
+            "p50_ms": 6649.777089499868,
+            "p95_ms": 18088.07499999972
+          },
+          "qwen_calls_all": 12,
+          "qwen_calls_error_free_pairs": 12,
+          "status": {
+            "review_required": 12,
+            "auto_finalized": 12
+          },
+          "all_issued": 12,
+          "roundtrip_ok_issued": 12,
+          "target_incomplete_issued": 0,
+          "exact_target_span": 24,
+          "target_exact_held": 12,
+          "target_exact_correct_profile": 12
+        },
+        "error_free_pairs": 24,
+        "pairs_with_error": 0,
+        "same_status_pairs": 24,
+        "same_status_error_free_pairs": 24,
+        "one_payload_error_free_pairs": 0,
+        "paired_saving_p50_ms": 6643.728340500034,
+        "p50_reduction_pct": 58.63302589481365,
+        "same_candidates": {
+          "matched": 24,
+          "comparable": 24
+        },
+        "same_spans": {
+          "matched": 24,
+          "comparable": 24
+        },
+        "same_plans": {
+          "matched": 24,
+          "comparable": 24
+        },
+        "same_mask": {
+          "matched": 12,
+          "comparable": 12
+        }
+      }
+    }
+  }
+}
