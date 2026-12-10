@@ -194,11 +194,30 @@ jobs:
     name: App code checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      native_inputs_unchanged: ${{ steps.native.outputs.unchanged }}
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check for Android native build changes
+        id: native
+        if: github.event_name != 'workflow_dispatch'
+        working-directory: .
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Skip only changes known to be independent of the native module and test APK.
+          # If the shallow checkout lacks the base (e.g. a multi-commit push), build.
+          if git rev-parse --verify --quiet "${BASE_SHA}^{commit}" > /dev/null &&
+             git diff --quiet "$BASE_SHA" HEAD -- . \
+               ':(exclude)docs' ':(exclude)README.md' ':(exclude)backend' ':(exclude)ai' \
+               ':(exclude)app/src' ':(exclude)app/tests' ':(exclude)app/App.tsx'; then
+            echo 'unchanged=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version-file: app/.nvmrc
@@ -215,7 +234,11 @@ jobs:
           node --test tests/*.test.mjs ../.github/scripts/prune-device-artifacts.test.cjs
 
   android-identity:
-    if: github.event_name != 'workflow_dispatch' || !inputs.model_benchmark
+    needs: app
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'workflow_dispatch' || !inputs.model_benchmark) &&
+      needs.app.outputs.native_inputs_unchanged != 'true'
     name: Android identity ARM64 Vulkan native build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
