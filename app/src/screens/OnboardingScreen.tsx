@@ -17,16 +17,17 @@ import { ChatBubble } from '../components/ChatBubble';
 import { IconCircle } from '../components/IconCircle';
 import { MaskCover } from '../components/MaskCover';
 import { PageDots } from '../components/PageDots';
-import { colors, radius, typography } from '../theme/tokens';
+import { GENERALIZATION_LABEL } from '../settings/generalizationText';
+import { colors, maskColors, radius, typography } from '../theme/tokens';
 
 type OnboardingScreenProps = {
   // 건너뛰기 또는 마지막 페이지의 시작하기 → 00 로그인
   onFinish: () => void;
 };
 
-const TOTAL_STEPS = 3;
+const TOTAL_STEPS = 4;
 
-// 00 온보딩 1/3 ~ 3/3: 앱 소개 세 장.
+// 00 온보딩 1/4 ~ 4/4: 앱 소개 네 장.
 export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
   const [step, setStep] = useState(1);
   const isLast = step === TOTAL_STEPS;
@@ -43,12 +44,13 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
         style={styles.flex}
         contentContainerStyle={[
           styles.body,
-          step === 2 ? styles.bodyCompact : styles.bodyDefault,
+          step === 2 || step === 3 ? styles.bodyCompact : styles.bodyDefault,
         ]}
       >
         {step === 1 && <StepDiaryByChat />}
         {step === 2 && <StepPrivacy />}
-        {step === 3 && <StepHabit />}
+        {step === 3 && <StepGeneralization />}
+        {step === 4 && <StepHabit />}
       </ScrollView>
 
       <View style={styles.footer}>
@@ -89,7 +91,7 @@ function ExampleCard({
   return <View style={[styles.card, cardStyles[variant]]}>{children}</View>;
 }
 
-// 1/3 핵심 가치: 쓰지 않아도 대화만으로 일기 초안이 생김
+// 1/4 핵심 가치: 쓰지 않아도 대화만으로 일기 초안이 생김
 function StepDiaryByChat() {
   return (
     <>
@@ -131,7 +133,7 @@ function StepDiaryByChat() {
   );
 }
 
-// 2/3 개인정보 가림: 폰에서 먼저 가리고 AI에게는 가린 채로 전달
+// 2/4 개인정보 가림: 폰에서 먼저 가리고 AI에게는 가린 채로 전달
 function StepPrivacy() {
   return (
     <>
@@ -141,76 +143,98 @@ function StepPrivacy() {
       <Badge label="개인정보 보호" />
       <Heading lines={['대화를 보내기 전에', '개인정보를 확인해요']} />
       <Description>
-        찾아낸 이름은 ‘사람 A’처럼 바꿔요. 등록된 민감표현은 내가 고른 방식으로
-        처리하고, 보내기 전 확인 화면에서 놓친 단어를 직접 가릴 수 있어요.
+        찾아낸 이름은 기호로 바꿔서 보내요. 보내기 전 확인 화면에서 놓친 단어를
+        직접 가릴 수도 있어요.
       </Description>
       <ExampleCard variant="privacy">
-        <Text style={[typography.captionStrong, styles.tertiaryText]}>
-          내가 한 말
-        </Text>
-        <Text style={[typography.bodyMedium, styles.primaryText]}>
-          어제 수정이가 연락했어. 수정이는 저번에 잡은 약속을 못 가겠대.
-        </Text>
-        <Text style={[typography.captionStrong, styles.tertiaryText]}>
-          AI에게 전해지는 말
-        </Text>
-        <View style={styles.maskedSentence}>
-          {[
+        <SentencePair
+          said="어제 수정이가 연락했어. 수정이랑 민지는 저번 약속을 못 가겠대."
+          sent={[
             '어제',
-            'MASK',
+            { mask: 'PERSON_001', type: 'PERSON' },
             '가 연락했어.',
-            'MASK',
-            '는 저번에',
-            '잡은 약속을',
+            { mask: 'PERSON_001', type: 'PERSON' },
+            '랑',
+            { mask: 'PERSON_002', type: 'PERSON' },
+            '는 저번 약속을',
             '못 가겠대.',
-          ].map((part, i) =>
-            part === 'MASK' ? (
-              <MaskCover key={i} label="사람 A" />
-            ) : (
-              <Text key={i} style={[typography.bodyMedium, styles.primaryText]}>
-                {part}
-              </Text>
-            ),
-          )}
-        </View>
+          ]}
+        />
         <View style={styles.samePerson}>
           <UsersIcon14 width={14} height={14} />
           <Text style={[typography.labelMedium, styles.brandText, styles.flex]}>
-            같은 사람으로 확인된 이름은 같은 표시로 가려요
+            같은 사람은 같은 기호, 다른 사람은 다른 기호로 가려요
           </Text>
         </View>
-        <View style={styles.inlineRow}>
-          <LockIcon width={14} height={14} />
-          <Text style={[typography.caption, styles.secondaryText, styles.flex]}>
-            진짜 이름과 대응표는 이 폰 밖으로 나가지 않아요
-          </Text>
-        </View>
-        <View style={styles.categories}>
-          <Text style={[typography.labelMedium, styles.tertiaryText]}>
-            가리는 항목
-          </Text>
-          <View style={styles.chips}>
-            <MaskCover label="사람" type="PERSON" />
-            <MaskCover label="기관" type="ORG" />
-            <MaskCover label="전화" type="PHONE" />
-            <MaskCover label="이메일" type="EMAIL" />
-            <MaskCover label="주소" type="ADDRESS" />
-          </View>
-          <View style={styles.sensitiveChips}>
-            <MaskCover label="건강" type="SENSITIVE" />
-            <MaskCover label="종교" type="SENSITIVE" />
-            <MaskCover label="정치 성향" type="SENSITIVE" />
-            <Text style={[typography.caption, styles.tertiaryText]}>
-              뜻만 남기고 바꿔요
-            </Text>
-          </View>
-        </View>
+      </ExampleCard>
+      <View style={styles.inlineRow}>
+        <LockIcon width={14} height={14} />
+        <Text style={[typography.caption, styles.secondaryText, styles.flex]}>
+          진짜 이름과 대응표는 이 폰 밖으로 나가지 않아요
+        </Text>
+      </View>
+    </>
+  );
+}
+
+// 3/4 민감한 말 돌려 말하기(문장 추상화): 켰을 때만 문장을 다시 써서 보냄.
+// 문장 구성이 바뀌므로 마스킹처럼 태그를 붙이지 않고 바뀐 문장 그대로 보여 준다.
+function StepGeneralization() {
+  return (
+    <>
+      <IconCircle>
+        <ShieldIcon width={28} height={28} />
+      </IconCircle>
+      <Badge label="켜고 끌 수 있어요" />
+      <Heading lines={['민감한 말은', '돌려서 보낼 수 있어요']} />
+      <Description>
+        {`‘${GENERALIZATION_LABEL}’를 켜면 병명 같은 민감한 말을 뜻만 남기고 덜 구체적인 문장으로 바꿔 보내요.`}
+      </Description>
+      <ExampleCard variant="privacy">
+        <Text style={[typography.labelMedium, styles.sensitiveText]}>
+          켜면 · {GENERALIZATION_LABEL}
+        </Text>
+        <SentencePair
+          said="오늘 우울증 약을 까먹고 못 먹었어."
+          sent={['오늘 건강에 관련된 약을 못 먹었어.']}
+        />
+        <Text style={[typography.caption, styles.secondaryText]}>
+          무슨 일이 있었는지는 그대로 두고, 문장을 덜 구체적으로 다시 써요
+        </Text>
       </ExampleCard>
     </>
   );
 }
 
-// 3/3 습관 만들기: 털어놓기 → 누구인지 확인 → 일기 확정
+type SentPart = string | { mask: string; type: 'PERSON' | 'SENSITIVE' };
+
+// 개인정보 예시 한 쌍: 내가 한 말 → AI에게 전해지는 말
+function SentencePair({ said, sent }: { said: string; sent: SentPart[] }) {
+  return (
+    <>
+      <Text style={[typography.captionStrong, styles.tertiaryText]}>
+        내가 한 말
+      </Text>
+      <Text style={[typography.bodyMedium, styles.primaryText]}>{said}</Text>
+      <Text style={[typography.captionStrong, styles.tertiaryText]}>
+        AI에게 전해지는 말
+      </Text>
+      <View style={styles.maskedSentence}>
+        {sent.map((part, i) =>
+          typeof part === 'string' ? (
+            <Text key={i} style={[typography.bodyMedium, styles.primaryText]}>
+              {part}
+            </Text>
+          ) : (
+            <MaskCover key={i} label={part.mask} type={part.type} fit />
+          ),
+        )}
+      </View>
+    </>
+  );
+}
+
+// 4/4 습관 만들기: 털어놓기 → 누구인지 확인 → 일기 확정
 function StepHabit() {
   const steps = [
     {
@@ -351,21 +375,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.r12,
     backgroundColor: colors.brandPrimaryContainer,
   },
-  categories: {
-    gap: 6,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    rowGap: 6,
-    columnGap: 4,
-  },
-  sensitiveChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
+  sensitiveText: {
+    color: maskColors.SENSITIVE.fg,
   },
   stepRow: {
     flexDirection: 'row',
