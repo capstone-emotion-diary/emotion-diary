@@ -103,6 +103,8 @@ function parseRow(value: unknown): ArchiveRow {
 
 function archiveError(cause: unknown) {
   switch (cause instanceof Error ? cause.message : '') {
+    case 'generalization_sentence_too_long':
+      return '민감한 말을 확인하기에 한 문장이 너무 길어요. 줄을 나눠 다시 저장해 주세요.';
     case 'privacy_settings_loading':
     case 'privacy_settings_changed':
       return '‘민감한 말 돌려 말하기’ 설정을 확인한 뒤 다시 저장해 주세요.';

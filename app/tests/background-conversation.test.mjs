@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
@@ -40,6 +40,16 @@ import {
   reconcileFailedTurn,
   sessionCard,
 } from '../src/conversation/deviceHistory.ts';
+
+const assets = JSON.parse(
+  readFileSync(
+    new URL(
+      '../modules/local-identity/android/src/main/assets/generalization-assets.json',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+);
 
 test('interrupted streaming checks the ledger before recovering or offering another attempt', async (t) => {
   for (const outcome of ['committed', 'unresolved', 'absent', 'offline']) {
@@ -323,6 +333,11 @@ test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 
       const calls = [];
       const model = createLocalGeneralizer({
         identity: 'scripted-v13-v22',
+        threshold: assets.threshold,
+        classify: async (text) => {
+          calls.push(text);
+          return { score: 0.9, truncated: false };
+        },
         clean: async (text) => {
           calls.push(text);
           return text
@@ -362,7 +377,7 @@ test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 
       assert.equal(sentText(receipt.sentContent.parts), expected);
       assert.deepEqual(await f.chat.deviceOutbox(sid), []);
       assert.deepEqual((await f.storage.read('user-a')).state.entities, []);
-      assert.equal(calls.length, enabled ? 1 : 0);
+      assert.equal(calls.length, enabled ? 2 : 0);
       for (const text of calls) {
         assert.doesNotMatch(text, /합성민수/);
         assert.match(text, /\[PERSON_001\]/);
@@ -394,7 +409,7 @@ test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 
       assert.deepEqual(wires[0], wires[1]);
       assert.equal(wires[0].message.masked_text, expected);
       assert.doesNotMatch(JSON.stringify(wires), /sourceParts|KEEP_|합성민수/);
-      assert.equal(calls.length, enabled ? 1 : 0);
+      assert.equal(calls.length, enabled ? 2 : 0);
       assert.equal(
         (await chat.deviceOutbox(sid))[0].finalized.payload.masked_text,
         expected,
@@ -405,11 +420,69 @@ test('문장 추상화 선택과 승인한 구절을 최초 전송과 재시작 
     });
 });
 
-test('모든 문장을 Cleaner에 보내고 원문 유지와 잘못된 토큰 출력을 구분한다', async (t) => {
+test('0.15 이상인 문장만 다시 쓰고 마스킹과 문장 사이의 공백을 유지한다', async () => {
+  const scores = [0.149, 0.15, 0.8];
+  const classified = [];
+  const cleaned = [];
+  const model = createLocalGeneralizer({
+    identity: 'threshold',
+    threshold: assets.threshold,
+    classify: async (text) => {
+      classified.push(text);
+      return { score: scores.shift(), truncated: false };
+    },
+    clean: async (text) => {
+      cleaned.push(text);
+      return text.replace('치료', '건강').replace('진료를', '일정을');
+    },
+  });
+  const masked_text =
+    '[PERSON_001]와 만났다.  치료 얘기를 했다.\n진료를 예약했다.';
+  const result = await model.protect({ masked_text });
+  assert.deepEqual(classified, [
+    '[PERSON_001]와 만났다.',
+    '치료 얘기를 했다.',
+    '진료를 예약했다.',
+  ]);
+  assert.deepEqual(cleaned, classified.slice(1));
+  assert.equal(
+    result.masked_text,
+    '[PERSON_001]와 만났다.  건강 얘기를 했다.\n일정을 예약했다.',
+  );
+});
+
+test('분류 한도 초과나 잘못된 점수를 낮은 점수로 처리하지 않는다', async () => {
+  let decision = { score: 0, truncated: true };
+  const model = createLocalGeneralizer({
+    identity: 'invalid-decision',
+    threshold: assets.threshold,
+    classify: async () => decision,
+    clean: async () => assert.fail('분류 실패 시 Cleaner 호출 금지'),
+  });
+  const protect = () => model.protect({ masked_text: '확인할 문장.' });
+  await assert.rejects(protect(), /generalization_sentence_too_long/);
+  assert.match(
+    conversationInputError(Error('generalization_sentence_too_long')),
+    /줄을 나눠/,
+  );
+  for (decision of [
+    { score: -0.01, truncated: false },
+    { score: 1.01, truncated: false },
+    { score: NaN, truncated: false },
+    { score: 0.1 },
+    null,
+  ]) {
+    await assert.rejects(protect(), /invalid_generalization_classification/);
+  }
+});
+
+test('분류를 통과한 문장에서 Cleaner의 원문 유지와 잘못된 토큰 출력을 구분한다', async (t) => {
   let invalid = false;
   const calls = [];
   const model = createLocalGeneralizer({
     identity: 'test',
+    threshold: assets.threshold,
+    classify: async () => ({ score: 0.15, truncated: false }),
     clean: async (text) => {
       calls.push(text);
       return invalid ? '표시가 사라졌다.' : text;
@@ -1065,7 +1138,8 @@ test('diary edits review ambiguous entities, explicit false positives and cancel
 test('일기 수정은 이름 보호 뒤 같은 문장 추상화를 적용하고 검토 취소와 설정 변경을 처리한다', async (t) => {
   const model = createLocalGeneralizer({
     identity: 'diary-edit',
-
+    threshold: assets.threshold,
+    classify: async () => ({ score: 1, truncated: false }),
     clean: async (text) => text.replace('우울증 약', '약'),
   });
   const f = setup(
@@ -2063,7 +2137,8 @@ test('일기 최종 가림과 실제 전송 사이의 설정 변경은 보류하
     {},
     createLocalGeneralizer({
       identity: 'edit-retry',
-
+      threshold: assets.threshold,
+      classify: async () => ({ score: 1, truncated: false }),
       clean: async (text) => text.replace('우울증 약', '약'),
     }),
   );
