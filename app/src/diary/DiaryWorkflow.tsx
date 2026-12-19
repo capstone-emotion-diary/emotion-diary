@@ -70,6 +70,8 @@ function errorCode(error: unknown) {
 
 function diaryError(error: unknown) {
   switch (errorCode(error)) {
+    case 'generalization_sentence_too_long':
+      return '민감한 말을 확인하기에 한 문장이 너무 길어요. 줄을 나눠 다시 저장해 주세요.';
     case 'diary_source_limit':
     case 'no_diary_material':
       return '일기에 담을 이야기가 필요해요. 대화를 조금 더 이어가 주세요.';

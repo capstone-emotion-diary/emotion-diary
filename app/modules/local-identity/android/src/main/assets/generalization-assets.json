@@ -1,6 +1,6 @@
 {
   "identity": "generalization-v13-v22:d634333736d926b59b901532782c1f70f88ac25eae99abbd52e717f6855e61cb",
-  "threshold": 0.5,
+  "threshold": 0.15,
   "max_length": 128,
   "files": {
     "classifier-tokenizer.json": "76a98e27d81d2534ffd82d38d86e4e2b54a795ab9d03707ac0c7bc85f811190e",
