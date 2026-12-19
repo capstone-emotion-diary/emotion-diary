@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from privmask.detection import Mention
-from privmask.linking import ContextResolver, LocalLinkJudge, add_references
+from privmask.linking import ContextResolver, LocalLinkJudge
 from privmask.local import LocalStore, MaskingEngine
 from privmask.ner import explicit_mentions
 from privmask.observations import observation_context
@@ -136,7 +136,7 @@ class ContextLinkingTest(unittest.TestCase):
         prepared = self.engine.prepare(
             "context",
             "수정이한테 물었어. 걔가 웃었어.",
-            detector("수정"),
+            detector("수정", "걔"),
             resolver=resolver,
         )
         self.assertTrue(prepared["mentions"][0]["protected_alias"])
@@ -309,7 +309,7 @@ class ContextLinkingTest(unittest.TestCase):
             ]
         )
         prepared = self.engine.prepare(
-            "r2", text, detector("김민수", "민수"), resolver=resolver
+            "r2", text, detector("김민수", "민수", "걔"), resolver=resolver
         )
         self.assertEqual(prepared["pending"], [])
         wire = self.engine.finalize("r2")
@@ -351,7 +351,9 @@ class ContextLinkingTest(unittest.TestCase):
 
     def test_pronoun_alone_can_get_an_independent_id(self):
         resolver = self.resolver([decision("m1", "create_new", evidence="걔")])
-        prepared = self.engine.prepare("r5", "걔가 왔다", detector(), resolver=resolver)
+        prepared = self.engine.prepare(
+            "r5", "걔가 왔다", detector("걔"), resolver=resolver
+        )
         self.assertEqual(prepared["pending"], [])
         self.assertEqual(self.store.list_entities("alice"), [])
 
@@ -438,12 +440,16 @@ class ContextLinkingTest(unittest.TestCase):
             self.assertTrue(mock.call_args.kwargs["local_only"])
             self.assertEqual(mock.call_args.kwargs["max_tokens"], 768)
 
-    def test_reference_candidates_do_not_overlap_names_or_match_inside_words(self):
-        self.assertEqual(add_references("그사람들이 걔네를 만났다", []), [])
-        text = "김민수와 걔가 왔다"
-        named = Mention("m1", "PERSON", "김민수", 0, 3, "test")
+    def test_undetected_references_do_not_become_masking_candidates(self):
+        resolver = self.resolver([decision("m1", "create_new")])
+        text = "김민수와 만났다. 걔가 연락했다. 우리 팀장이 왔다."
+        prepared = self.engine.prepare(
+            "no_reference_rule", text, detector("김민수"), resolver=resolver
+        )
+        self.assertEqual([m["surface"] for m in prepared["mentions"]], ["김민수"])
         self.assertEqual(
-            [m.surface for m in add_references(text, [named])], ["김민수", "걔"]
+            self.engine.finalize("no_reference_rule")["masked_text"],
+            "[PERSON_001]와 만났다. 걔가 연락했다. 우리 팀장이 왔다.",
         )
 
     def test_failed_finalize_rolls_back_new_entities_and_observations(self):
@@ -513,7 +519,11 @@ class ContextLinkingTest(unittest.TestCase):
             [decision("m1", "link_existing", entity["entity_id"], evidence="걔")]
         )
         self.engine.prepare(
-            "second", "걔가 연락했다", detector(), resolver=resolver, session_id="chat1"
+            "second",
+            "걔가 연락했다",
+            detector("걔"),
+            resolver=resolver,
+            session_id="chat1",
         )
         second = self.engine.finalize("second")
         self.assertEqual(first["entity_refs"], second["entity_refs"])
@@ -595,7 +605,7 @@ class ContextLinkingTest(unittest.TestCase):
             [decision("m1", "link_existing", entity["entity_id"], "걔")]
         )
         prepared = self.engine.prepare(
-            "unanchored", "걔가 왔다", detector(), resolver=resolver
+            "unanchored", "걔가 왔다", detector("걔"), resolver=resolver
         )
         self.assertEqual(prepared["mentions"][0]["action"], "create_new")
         self.assertFalse(prepared["pending"])

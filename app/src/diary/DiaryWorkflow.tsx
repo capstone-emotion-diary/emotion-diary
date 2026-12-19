@@ -70,6 +70,8 @@ function errorCode(error: unknown) {
 
 function diaryError(error: unknown) {
   switch (errorCode(error)) {
+    case 'generalization_sentence_too_long':
+      return '민감한 말을 확인하기에 한 문장이 너무 길어요. 줄을 나눠 다시 저장해 주세요.';
     case 'diary_source_limit':
     case 'no_diary_material':
       return '일기에 담을 이야기가 필요해요. 대화를 조금 더 이어가 주세요.';
@@ -77,7 +79,7 @@ function diaryError(error: unknown) {
       return '대화 응답을 받은 뒤 일기를 만들어 주세요.';
     case 'privacy_settings_changed':
     case 'privacy_settings_loading':
-      return '문장 추상화 설정을 확인한 뒤 다시 저장해 주세요.';
+      return '‘민감한 말 돌려 말하기’ 설정을 확인한 뒤 다시 저장해 주세요.';
     case 'diary_empty':
       return '일기 내용을 한 줄 이상 적어 주세요.';
     case 'diary_saved_close_failed':
@@ -120,6 +122,7 @@ function record(
         requestIds: response.source_request_ids,
       },
       body: response.restored_text,
+      masked: { body: response.masked_text },
       restored: response.restored_spans.map(({ type, start, end, token }) => ({
         type: type === 'ORGANIZATION' ? 'ORG' : type,
         start,

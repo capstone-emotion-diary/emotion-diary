@@ -25,6 +25,7 @@ export type DiaryEntry = {
   title?: string;
   body: string;
   status: DiaryStatus;
+  masked?: { title?: string; body: string };
   // 초안을 만든 내 발언 수(source_request_ids 개수)
   sourceCount: number;
   sourceReview?: {

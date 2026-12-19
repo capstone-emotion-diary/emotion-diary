@@ -407,9 +407,6 @@ class MaskingEngine:
         mentions = self._known_alias_review(text, mentions)
         context_plans, resolution = {}, None
         if resolver is not None:
-            from .linking import add_references
-
-            mentions = add_references(text, mentions)
             context_plans, resolution = resolver.resolve(
                 text, mentions, self.store, self.scope, session_id
             )

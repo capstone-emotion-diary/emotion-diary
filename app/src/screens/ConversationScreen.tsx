@@ -39,6 +39,10 @@ import { errorView } from '../conversation/errors';
 import { ConversationStyleSheet } from '../components/ConversationStyleSheet';
 import { styleInfo, type ConversationStyle } from '../conversation/styles';
 import { keepAll } from '../theme/text';
+import {
+  GENERALIZATION_DESCRIPTION,
+  GENERALIZATION_LABEL,
+} from '../settings/generalizationText';
 import { colors, radius, typography } from '../theme/tokens';
 
 type ConversationScreenProps = {
@@ -139,6 +143,8 @@ export function ConversationScreen({
   }
 
   const hasUserMessage = conversation.messages.some((m) => m.from === 'user');
+  // 끝낸 대화는 다시 열 수 없어서, 처음 끝낼 때는 한 번 더 묻는다.
+  const [confirmingClose, setConfirmingClose] = useState(false);
 
   return (
     // 아래쪽 안전 영역은 하단 탭 바가 맡는다.
@@ -165,11 +171,16 @@ export function ConversationScreen({
       )}
       {Platform.OS === 'android' && !closed && onSend && (
         <View style={styles.generalizationRow}>
-          <Text style={[typography.bodyStrong, styles.primary]}>
-            문장 추상화
-          </Text>
+          <View style={styles.generalizationText}>
+            <Text style={[typography.bodyStrong, styles.primary]}>
+              {GENERALIZATION_LABEL}
+            </Text>
+            <Text style={[typography.caption, styles.tertiary, keepAll]}>
+              {GENERALIZATION_DESCRIPTION}
+            </Text>
+          </View>
           <Switch
-            accessibilityLabel="문장 추상화"
+            accessibilityLabel={GENERALIZATION_LABEL}
             accessibilityHint="다음 메시지부터 적용해요"
             value={generalization === true}
             disabled={!generalizationReady}
@@ -313,13 +324,29 @@ export function ConversationScreen({
           <Text style={[typography.caption, styles.notice]}>
             PC에서 보낸 대화 이력 · 읽기 전용
           </Text>
+        ) : closed &&
+          !hasUserMessage &&
+          !conversation.historyState &&
+          onNewConversation ? (
+          // 말 없이 끝난 대화는 읽을 것이 없으니 새 대화로 안내한다.
+          <View style={styles.footer}>
+            <Text style={[typography.caption, styles.tertiary]}>
+              이 대화는 끝났어요. 새 대화에서 이야기를 이어가 주세요.
+            </Text>
+            <Button
+              fullWidth
+              label="새 대화 시작"
+              onPress={onNewConversation}
+            />
+          </View>
         ) : closed ? (
           <Text style={[typography.caption, styles.notice]}>
             끝난 대화는 읽기만 할 수 있어요.
           </Text>
         ) : (
           <>
-            {onCloseSession && (
+            {/* 아직 보낸 말이 없으면 끝낼 이유가 없다. 뒤로 가면 대화가 남는다. */}
+            {onCloseSession && (hasUserMessage || conversation.closeError) && (
               <Button
                 label={
                   conversation.closeError
@@ -334,7 +361,14 @@ export function ConversationScreen({
                   conversation.historyState ||
                   conversation.closing,
                 )}
-                onPress={onCloseSession}
+                onPress={() => {
+                  // 종료 재시도는 이미 확인을 받은 뒤라 바로 보낸다.
+                  if (conversation.closeError) onCloseSession();
+                  else {
+                    Keyboard.dismiss();
+                    setConfirmingClose(true);
+                  }
+                }}
               />
             )}
             {hasUserMessage && (
@@ -387,6 +421,34 @@ export function ConversationScreen({
           }}
           onStart={applyStyle}
         />
+      )}
+      {confirmingClose && onCloseSession && (
+        <BottomSheet visible onClose={() => setConfirmingClose(false)}>
+          <Text
+            accessibilityRole="header"
+            style={[typography.titleMedium, styles.primary]}
+          >
+            일기 없이 대화를 끝낼까요?
+          </Text>
+          <Text style={[typography.bodyMedium, styles.secondary, keepAll]}>
+            끝낸 대화는 다시 이어갈 수 없고 읽기만 할 수 있어요. 나중에 이어서
+            쓰고 싶다면 뒤로 가기만 해도 대화가 그대로 남아 있어요.
+          </Text>
+          <View style={styles.sheetActions}>
+            <Button
+              variant="secondary"
+              label="계속 대화하기"
+              onPress={() => setConfirmingClose(false)}
+            />
+            <Button
+              label="대화 끝내기"
+              onPress={() => {
+                setConfirmingClose(false);
+                onCloseSession();
+              }}
+            />
+          </View>
+        </BottomSheet>
       )}
       {memory && (
         <MemorySheet
@@ -636,6 +698,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: colors.bgCanvas,
   },
+  generalizationText: {
+    flex: 1,
+    gap: 2,
+    paddingVertical: 6,
+    paddingRight: 12,
+  },
   content: {
     gap: 12,
     paddingHorizontal: 16,
@@ -761,6 +829,20 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.borderDefault,
     backgroundColor: colors.bgSurface,
+  },
+  footer: {
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.borderDefault,
+    backgroundColor: colors.bgSurface,
+  },
+  sheetActions: {
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'flex-end',
   },
   primary: {
     color: colors.textPrimary,

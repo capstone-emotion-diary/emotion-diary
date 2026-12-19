@@ -1,8 +1,11 @@
 import { assertMaskedContacts, stableJson } from './pipeline.ts';
 import type { Payload } from './pipeline-types.ts';
 
+export type ClassifierDecision = { score: number; truncated: boolean };
 export interface GeneralizationRuntime {
   identity: string;
+  threshold: number;
+  classify(text: string): Promise<ClassifierDecision>;
   clean(text: string): Promise<string>;
 }
 export interface LocalGeneralizer {
@@ -31,12 +34,18 @@ export function validateGeneralization(input: string, output: string): void {
   assertMaskedContacts(output);
 }
 
-/** Preserve whitespace; an over-budget sentence is blocked, never silently truncated. */
+const isProbability = (value: number) =>
+  Number.isFinite(value) && value >= 0 && value <= 1;
+
+/** 공백은 보존하고 분류 한도를 넘는 문장은 전송하지 않는다. */
 export function createLocalGeneralizer(
   runtime: GeneralizationRuntime,
 ): LocalGeneralizer {
   if (!runtime.identity.trim())
     throw new Error('invalid_generalization_identity');
+  const { threshold } = runtime;
+  if (!isProbability(threshold))
+    throw new Error('invalid_generalization_threshold');
   return {
     identity: runtime.identity,
     async protect(message) {
@@ -49,7 +58,18 @@ export function createLocalGeneralizer(
           output.push(piece);
           continue;
         }
-        const result = await runtime.clean(piece);
+        const decision = await runtime.classify(piece);
+        if (
+          !decision ||
+          !isProbability(decision.score) ||
+          typeof decision.truncated !== 'boolean'
+        )
+          throw new Error('invalid_generalization_classification');
+        // 분류 한도를 넘은 문장도 점수 0으로 반환되므로 먼저 확인한다.
+        if (decision.truncated)
+          throw new Error('generalization_sentence_too_long');
+        const result =
+          decision.score >= threshold ? await runtime.clean(piece) : piece;
         if (typeof result !== 'string')
           throw new Error('invalid_generalization_output');
         validateGeneralization(piece, result);

@@ -192,14 +192,6 @@ export function verifiedSpans(
       throw new Error('contact_span_conflict');
     if (!overlaps.length) spans.push(rule);
   }
-  const references =
-    /(?<![가-힣A-Za-z0-9_])(?:그\s+사람|이\s+사람|걔|그녀|그분|우리\s+팀장|엄마)(?=$|[\s,.!?。！？]|(?:은|는|이|가|을|를|와|과|랑|에게|한테|도|의|께|이라고|이랑)(?=$|[\s,.!?]))/gu;
-  for (const m of text.matchAll(references)) {
-    const start = pointLength(text.slice(0, m.index));
-    const end = start + pointLength(m[0]);
-    if (!spans.some((s) => s.start < end && start < s.end))
-      spans.push({ type: 'PERSON', surface: m[0], start, end });
-  }
   const points = Array.from(text);
   let end = 0;
   return spans

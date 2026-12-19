@@ -5,17 +5,12 @@
 
 import json
 import re
-from dataclasses import replace
 
-from .detection import Mention
 from .observations import observation_context
 from .protocol import PrivacyError, canonical_json, fingerprint, valid_id
 from .transport import chat, check_url
 
-REFERENCE = re.compile(
-    r"(?<![가-힣A-Za-z0-9_])(?:그\s+사람|이\s+사람|걔|그녀|그분|우리\s+팀장|엄마)"
-    r"(?=$|[\s,.!?。！？]|(?:은|는|이|가|을|를|와|과|랑|에게|한테|도|의|께|이라고|이랑)(?=$|[\s,.!?]))"
-)
+REFERENCE = re.compile(r"(?:그\s+사람|이\s+사람|걔|그녀|그분|우리\s+팀장|엄마)")
 
 
 def reference_surface(surface):
@@ -30,22 +25,6 @@ def explicit_new_context(text, mention):
             before,
         )
     )
-
-
-def add_references(text, mentions):
-    """이름 탐지기를 대체하지 않는 최소 대명사·관계 호칭 후보 보완기."""
-    result = list(mentions)
-    for match in REFERENCE.finditer(text):
-        start, end = match.span()
-        if any(start < m.end and m.start < end for m in result):
-            continue
-        result.append(
-            Mention("", "PERSON", match.group(), start, end, "local_reference")
-        )
-    return [
-        replace(m, mention_id=f"m{i + 1}")
-        for i, m in enumerate(sorted(result, key=lambda m: (m.start, m.end)))
-    ]
 
 
 DECISION_SCHEMA = {

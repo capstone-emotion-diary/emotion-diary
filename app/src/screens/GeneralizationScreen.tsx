@@ -4,6 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { TopBar } from '../components/TopBar';
 import { useSettings } from '../settings/SettingsContext';
+import {
+  GENERALIZATION_DESCRIPTION,
+  GENERALIZATION_LABEL,
+} from '../settings/generalizationText';
 import { colors, radius, typography } from '../theme/tokens';
 
 export function GeneralizationScreen({ onBack }: { onBack: () => void }) {
@@ -16,20 +20,24 @@ export function GeneralizationScreen({ onBack }: { onBack: () => void }) {
   } = useSettings();
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <TopBar title="문장 추상화" onBack={onBack} />
+      <TopBar title={GENERALIZATION_LABEL} onBack={onBack} />
       <View style={styles.content}>
         <View style={styles.card}>
           <View style={styles.row}>
-            <Text style={typography.titleSmall}>문장 추상화</Text>
+            <Text style={typography.titleSmall}>{GENERALIZATION_LABEL}</Text>
             <Switch
-              accessibilityLabel="문장 추상화"
+              accessibilityLabel={GENERALIZATION_LABEL}
               value={generalization === true}
               disabled={!generalizationReady}
               onValueChange={setGeneralization}
             />
           </View>
           <Text style={typography.bodyMedium}>
-            전송 전에 기기 모델이 식별 단서가 있는 표현의 세부사항을 줄여요.
+            {GENERALIZATION_DESCRIPTION}
+          </Text>
+          <Text style={typography.bodyMedium}>
+            이름·연락처는 이 설정과 관계없이 항상 가려서 보내요. 바뀐 문장은
+            대화의 ‘보낸 내용 보기’에서 확인할 수 있어요.
           </Text>
         </View>
         {generalizationError && (

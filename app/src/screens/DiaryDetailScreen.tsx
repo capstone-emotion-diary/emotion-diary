@@ -79,6 +79,7 @@ export function DiaryDetailScreen({
     revision: number;
   }>();
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const [showMasked, setShowMasked] = useState(false);
   const [deleteRevision, setDeleteRevision] = useState<number>();
   const [editedBody, setEditedBody] = useState<string>();
   const [editing, setEditing] = useState(false);
@@ -115,7 +116,15 @@ export function DiaryDetailScreen({
       ? (editedBody ?? entry.body)
       : entry.body;
   // 고친 뒤에는 밑줄 위치가 맞지 않으므로 밑줄을 그리지 않는다.
-  const restored = body === entry.body ? entry.restored : [];
+  const masked =
+    entry.status !== 'draft' && !pendingClose && !archiveDraft
+      ? entry.masked
+      : undefined;
+  const canToggle =
+    masked && (masked.body !== body || masked.title !== entry.title);
+  const maskedView = showMasked && canToggle ? masked : undefined;
+  const visibleBody = maskedView?.body ?? body;
+  const restored = !maskedView && body === entry.body ? entry.restored : [];
   const status = diaryStatusInfo[entry.status];
   const when = sameDay(entry.date, new Date()) ? '오늘' : '그날';
   const d = entry.date;
@@ -132,6 +141,19 @@ export function DiaryDetailScreen({
   const saveLabel = entry.status === 'stale' ? '다시 확정' : '일기 확정';
   const actionLabel = pendingClose ? '대화 마치기' : saveLabel;
   const busyLabel = pendingClose ? '대화 마치는 중…' : '일기 저장 중…';
+
+  function displayNotice() {
+    if (maskedView) return '서버에 저장된 가림 상태의 일기예요.';
+    if (entry.partialNativeRestore)
+      return '이 기기에서 확인할 수 있는 이름만 표시했어요. 가려진 내용이 남아 있어 읽기 전용으로 볼 수 있어요.';
+    if (entry.recoveredNames)
+      return '백업에서 복원한 이름을 표시했어요. 이 일기는 새 기기에서 읽기 전용이에요.';
+    if (canToggle) return '이 기기에서 복원한 내용이에요.';
+    if (imported || syncMasked) return '서버에 저장된 가림 상태의 일기예요.';
+    if (pendingClose)
+      return '대화를 마치면 다음 대화에서 이 일기를 참고할 수 있어요.';
+    return restoredNotice(restored);
+  }
 
   return (
     // 아래쪽 안전 영역은 하단 탭 바가 맡는다.
@@ -178,9 +200,26 @@ export function DiaryDetailScreen({
               style={[typography.titleMedium, styles.primary, noWebOutline]}
             />
           ) : (
-            <Text style={[typography.titleMedium, styles.primary]}>
-              {diaryTitle(entry)}
-            </Text>
+            <View style={styles.titleRow}>
+              <Text
+                style={[typography.titleMedium, styles.primary, styles.flex]}
+              >
+                {maskedView
+                  ? diaryTitle({ ...entry, title: maskedView.title })
+                  : diaryTitle(entry)}
+              </Text>
+              {canToggle && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setShowMasked((current) => !current)}
+                  style={styles.viewButton}
+                >
+                  <Text style={[typography.captionStrong, styles.viewLabel]}>
+                    {maskedView ? '원문 보기' : '가림 보기'}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
           )}
           <View style={styles.divider} />
           {archiveDraft ? (
@@ -231,7 +270,7 @@ export function DiaryDetailScreen({
                 lineBreakStrategyIOS="hangul-word"
                 style={[typography.bodyLarge, styles.primary, keepAll]}
               >
-                {splitRestored(body, restored).map((part, i) =>
+                {splitRestored(visibleBody, restored).map((part, i) =>
                   part.span ? (
                     <Text
                       key={i}
@@ -289,15 +328,7 @@ export function DiaryDetailScreen({
         <View style={styles.info}>
           <InfoIcon width={18} height={18} color={colors.brandOnContainer} />
           <Text style={[typography.bodyMedium, styles.infoText]}>
-            {entry.partialNativeRestore
-              ? '이 기기에서 확인할 수 있는 이름만 표시했어요. 가려진 내용이 남아 있어 읽기 전용으로 볼 수 있어요.'
-              : entry.recoveredNames
-                ? '백업에서 복원한 이름을 표시했어요. 이 일기는 새 기기에서 읽기 전용이에요.'
-                : imported || syncMasked
-                  ? '서버에 저장된 가림 상태의 일기예요.'
-                  : pendingClose
-                    ? '대화를 마치면 다음 대화에서 이 일기를 참고할 수 있어요.'
-                    : restoredNotice(restored)}
+            {displayNotice()}
           </Text>
         </View>
       </ScrollView>
@@ -495,6 +526,15 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.brandPrimary,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  viewButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: radius.r12,
+    backgroundColor: colors.brandPrimaryContainer,
+  },
+  viewLabel: { color: colors.brandOnContainer },
   divider: {
     height: 1,
     backgroundColor: colors.borderDefault,

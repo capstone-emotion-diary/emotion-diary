@@ -25,6 +25,10 @@ Expo Android 프로젝트를 생성한 다음 `app/android/`에서 실행한다.
 CI도 위 명령으로 테스트 APK까지 컴파일하고 `identity-arm64-device-tests` artifact로
 보관한다. CI의 성공은 기기에서 테스트를 실행했다는 뜻이 아니다.
 
+새 APK를 업로드한 실행이 끝나면 저장소 전체에서 `identity-arm64-device-tests`와
+`s26-transmission-benchmark`를 이름별로 최신 2개까지 보관한다. 기준은 업로드 시각이다.
+진행 중인 실행에서 사용하는 APK는 해당 실행이 끝난 뒤 정리한다. 각 파일의 기존 만료 기간도 적용된다.
+
 APK를 내려받거나 로컬 빌드 결과를 설치한다. 라이브러리 instrumentation APK는 앱 화면이나
 Metro 없이 네이티브 클래스를 검사한다. 운영 앱 대신 이 테스트 APK를 사용한다.
 

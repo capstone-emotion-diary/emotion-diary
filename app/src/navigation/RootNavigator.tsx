@@ -56,6 +56,7 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { DevicePeople } from '../people/DevicePeople';
 import { GeneralizationScreen } from '../screens/GeneralizationScreen';
+import { DeviceModelsScreen } from '../screens/DeviceModelsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { sampleConversations, sampleDiaries } from '../dev/samples';
 import type { LocalConversation } from '../conversation/local';
@@ -92,6 +93,7 @@ export type RootStackParamList = {
   Account: undefined;
   Main: NavigatorScreenParams<MainTabParamList>;
   Settings: undefined;
+  DeviceModels: undefined;
   Generalization: undefined;
   // 개발 빌드 전용 화면
   DevPreview: undefined;
@@ -139,6 +141,9 @@ export function RootNavigator() {
           <>
             <Root.Screen name="Main" component={MainTabs} />
             <Root.Screen name="Settings" component={SettingsRoute} />
+            {Platform.OS === 'android' && (
+              <Root.Screen name="DeviceModels" component={DeviceModelsRoute} />
+            )}
             <Root.Screen name="Account" component={AccountRoute} />
             <Root.Screen
               name="Generalization"
@@ -204,6 +209,7 @@ function SettingsRoute({ navigation }: RootProps<'Settings'>) {
   return (
     <SettingsScreen
       onBack={() => navigation.goBack()}
+      onModels={() => navigation.navigate('DeviceModels')}
       onGeneralization={() => navigation.navigate('Generalization')}
       onAccount={() => navigation.navigate('Account')}
       onDevPreview={
@@ -230,6 +236,10 @@ function DevSceneRoute({ navigation, route }: RootProps<'DevScene'>) {
       onSettings={() => navigation.navigate('Settings')}
     />
   );
+}
+
+function DeviceModelsRoute({ navigation }: RootProps<'DeviceModels'>) {
+  return <DeviceModelsScreen onBack={() => navigation.goBack()} />;
 }
 
 function GeneralizationRoute({ navigation }: RootProps<'Generalization'>) {

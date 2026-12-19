@@ -28,12 +28,15 @@
 - E5와 Qwen은 앱 내부 `files/identity-models/`에 배치하고 로딩 전에 SHA-256을 검증한다.
   NER은 APK에 포함하고 최초 사용 시 검증된 파일을 앱의 백업 제외 디렉터리에 준비한다.
   원문은 기기 밖 추론 서버로 전송하지 않는다. DB는 `noBackupFilesDir`에 저장한다.
-- Android 대화 상단 또는 **설정**의 **문장 추상화**는 계정별로 저장하며 기본값은 끄기다.
+- Android 대화 상단 또는 **설정**의 **민감한 말 돌려 말하기**(문장 추상화)는 계정별로 저장하며 기본값은 끄기다.
   켜려면 [pr34-models-v1](https://github.com/capstone-emotion-diary/emotion-diary/releases/tag/pr34-models-v1)의 Android 모델 묶음에서
   `classifier.onnx`, `classifier-tokenizer.json`, `cleaner.gguf`, `cleaner-adapter.gguf`, `cleaner-instruction.txt`를
   앱 전용 `files/generalization-models/`에 배치한다. 앱은 첫 추론 전에 `generalization-assets.json`의 해시를 검증한다.
-  인물 처리가 끝난 뒤 문장 추상화가 켜져 있으면 각 문장을 기기의 Cleaner에 전달한다.
-  모델이 같은 문장을 반환해도 그대로 전송한다. 문장 추상화가 꺼져 있으면 인물 처리 결과를 바로 전송한다.
+  문장 추상화를 켜면 기기에서 마스킹한 문장을 KcELECTRA 분류기로 한 문장씩 평가한다.
+  `generalization-assets.json`의 `threshold`(0.15) 이상인 문장만 Cleaner로 다시 쓴다.
+  점수가 기준 미만이거나 Cleaner가 같은 문장을 반환하면 마스킹한 문장을 유지한다.
+  특수 토큰을 포함해 128토큰을 넘는 문장이 있거나 분류 결과가 유효하지 않으면 전송을 중단한다.
+  문장 추상화를 끄면 분류와 재작성을 모두 건너뛰고 마스킹한 문장을 사용한다.
   본문은 대화의 **보낸 내용 보기**에서 확인할 수 있다. 재전송은 대기열에 저장한 본문을 사용한다.
 - Qwen 취소·120초 제한·해제, E5 직렬 실행·해제와 모듈 종료 정리를 제공한다.
   모델을 교체하면 이전 파이프라인 인스턴스는 추론을 계속할 수 없다.

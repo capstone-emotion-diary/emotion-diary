@@ -45,10 +45,6 @@ export function DiarySourceReview({
   }
   return (
     <View style={{ gap: 8 }}>
-      <Text selectable style={typography.caption}>
-        원본 대화 {sessionId} · 대화 버전 {review.sourceRevision} · 초안 버전{' '}
-        {review.draftRevision}
-      </Text>
       {sources ? (
         <>
           <Text style={typography.titleSmall}>일기에 쓰인 내 발언</Text>

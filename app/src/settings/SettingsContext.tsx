@@ -114,7 +114,7 @@ export function SettingsProvider({
         if (active) {
           setGeneralizationSetting(undefined);
           setGeneralizationError(
-            '문장 추상화 설정을 읽지 못했어요. 설정을 다시 불러와 주세요.',
+            '‘민감한 말 돌려 말하기’ 설정을 읽지 못했어요. 설정을 다시 불러와 주세요.',
           );
         }
       });
@@ -138,7 +138,7 @@ export function SettingsProvider({
         .catch(() => {
           if (activeScope.current === settingsKey)
             setGeneralizationError(
-              '문장 추상화 설정을 저장하지 못했어요. 다시 시도해 주세요.',
+              '‘민감한 말 돌려 말하기’ 설정을 저장하지 못했어요. 다시 시도해 주세요.',
             );
         })
         .finally(() => setPendingWrites((n) => n - 1));

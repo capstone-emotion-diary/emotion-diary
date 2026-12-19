@@ -19,6 +19,7 @@ import { conversationNative } from '../../modules/local-identity';
 import { nativeStorage } from '../../modules/local-identity/background';
 import { useAuth } from '../auth/AuthContext';
 import { localId } from '../conversation/local';
+import { restoreNovemberSample } from '../dev/novemberDiary';
 import { useEditGeneralization } from '../settings/useEditGeneralization';
 import { isMood, type DiaryMood } from './mood';
 import type { DiaryEntry } from './types';
@@ -102,9 +103,11 @@ function parseRow(value: unknown): ArchiveRow {
 
 function archiveError(cause: unknown) {
   switch (cause instanceof Error ? cause.message : '') {
+    case 'generalization_sentence_too_long':
+      return '민감한 말을 확인하기에 한 문장이 너무 길어요. 줄을 나눠 다시 저장해 주세요.';
     case 'privacy_settings_loading':
     case 'privacy_settings_changed':
-      return '문장 추상화 설정을 확인한 뒤 다시 저장해 주세요.';
+      return '‘민감한 말 돌려 말하기’ 설정을 확인한 뒤 다시 저장해 주세요.';
     case 'http_status_401':
       return '로그인이 만료됐어요. 다시 로그인해 주세요.';
     case 'stale_diary_revision':
@@ -191,7 +194,16 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
               row,
             )
           : undefined;
-      const display = backup?.complete || !local ? (backup ?? local) : local;
+      const personal = backup?.complete || !local ? (backup ?? local) : local;
+      const sample =
+        !personal?.complete && session?.kind === 'account'
+          ? restoreNovemberSample(
+              row,
+              session.user.id,
+              process.env.EXPO_PUBLIC_NOVEMBER_DEMO_ACCOUNT,
+            )
+          : undefined;
+      const display = sample ?? personal;
       const complete = local?.complete === true;
       return {
         row,
@@ -203,6 +215,10 @@ export function DiaryArchiveProvider({ children }: { children: ReactNode }) {
           date: new Date(row.started_at ?? row.created_at),
           title: display?.title ?? row.masked_title ?? undefined,
           body: display?.body ?? row.masked_text,
+          masked: {
+            title: row.masked_title ?? undefined,
+            body: row.masked_text,
+          },
           status: row.status,
           mood: row.mood ?? null,
           sourceCount: row.source_request_ids.length,
